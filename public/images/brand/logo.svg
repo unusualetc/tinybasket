@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60" fill="none">
+  <g transform="translate(4, 6)">
+    <path d="M24 4C36 4 44 12 44 24C44 36 36 44 24 44C12 44 4 36 4 24C4 12 12 4 24 4Z" fill="#FCC4C4" stroke="#6B1F2B" stroke-width="2.5"/>
+    <path d="M15 21C15 19 16.5 17.5 18.5 17.5C20.5 17.5 22 19 22 21" stroke="#6B1F2B" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M26 21C26 19 27.5 17.5 29.5 17.5C31.5 17.5 33 19 33 21" stroke="#6B1F2B" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M16 28C18 32 30 32 32 28" stroke="#6B1F2B" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M23 5C25 1 29 1 31 4" stroke="#55A64B" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+  <text x="58" y="37" font-family="'Fredoka', sans-serif" font-weight="700" font-size="28" fill="#6B1F2B">SobatBunda</text>
+</svg>

@@ -1,0 +1,101 @@
+import React from 'react';
+import { ArrowRight } from 'lucide-react';
+import type { Article } from '../../lib/notion';
+import { resolveAssetImage } from '../../data/brandImages';
+import { formatDateID } from '../../lib/utils';
+
+interface ArticleCardProps {
+  article: Article;
+  featuredLayout?: boolean;
+  onNavigate: (href: string) => void;
+}
+
+export const ArticleCard: React.FC<ArticleCardProps> = ({
+  article,
+  featuredLayout = false,
+  onNavigate,
+}) => {
+  const handleOpen = () => {
+    onNavigate(`/artikel/${article.slug}`);
+  };
+
+  if (featuredLayout) {
+    return (
+      <article
+        onClick={handleOpen}
+        className="organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer group shadow-xs hover:shadow-md"
+      >
+        <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8]">
+          <img
+            src={resolveAssetImage(article.coverImage)}
+            alt={article.title}
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
+          />
+        </div>
+        <div className="lg:col-span-5 space-y-2.5 sm:space-y-3 pr-1 sm:pr-2">
+          {/* Clean Unboxed Metadata */}
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#4A2525]/70">
+            <span className="font-semibold text-[#D9008B]">{article.category}</span>
+            <span aria-hidden="true">·</span>
+            <span>{formatDateID(article.publishedDate)}</span>
+          </div>
+
+          <h3 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors leading-snug sm:leading-tight">
+            {article.title}
+          </h3>
+
+          <p className="text-xs sm:text-base text-[#4A2525]/80 leading-relaxed line-clamp-3 sm:line-clamp-none">
+            {article.excerpt}
+          </p>
+
+          <div className="pt-1.5 sm:pt-2">
+            <span className="btn-playful inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 bg-[#FFD84D] text-[#4A2525] text-xs sm:text-sm font-semibold">
+              <span>Baca Cerita Lengkap</span>
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </span>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article
+      onClick={handleOpen}
+      className="organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between cursor-pointer group shadow-xs hover:shadow-md"
+    >
+      <div>
+        <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
+          <img
+            src={resolveAssetImage(article.coverImage)}
+            alt={article.title}
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+          />
+        </div>
+
+        {/* Clean Unboxed Metadata */}
+        <div className="flex items-center gap-1.5 text-xs text-[#4A2525]/70 mb-1.5">
+          <span className="font-semibold text-[#D9008B]">{article.category}</span>
+          <span aria-hidden="true">·</span>
+          <span>{formatDateID(article.publishedDate)}</span>
+        </div>
+
+        <h3 className="heading-card text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors mb-2">
+          {article.title}
+        </h3>
+
+        <p className="text-xs sm:text-sm text-[#4A2525]/75 line-clamp-3 leading-relaxed mb-4">
+          {article.excerpt}
+        </p>
+      </div>
+
+      <div className="pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]">
+        <span>Baca selengkapnya</span>
+        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+      </div>
+    </article>
+  );
+};

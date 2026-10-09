@@ -1,0 +1,174 @@
+import React from 'react';
+import { ArrowLeft } from 'lucide-react';
+import type { Article } from '../../lib/notion';
+import type { Product } from '../../data/products';
+import { resolveAssetImage } from '../../data/brandImages';
+import { formatDateID } from '../../lib/utils';
+import { Breadcrumbs } from '../ui/Breadcrumbs';
+import { ProductCard } from '../ui/ProductCard';
+import { ArticleCard } from '../ui/ArticleCard';
+import { Doodle } from '../ui/Doodle';
+
+interface ArticleDetailViewProps {
+  article?: Article;
+  allArticles: Article[];
+  allProducts: Product[];
+  onNavigate: (href: string) => void;
+  onAddToCart: (product: Product, quantity?: number, size?: '80g' | '125g') => void;
+}
+
+export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
+  article,
+  allArticles,
+  allProducts,
+  onNavigate,
+  onAddToCart,
+}) => {
+  if (!article) {
+    return (
+      <div className="py-20 px-4 text-center max-w-xl mx-auto">
+        <Doodle name="spoon" size={60} className="mx-auto mb-3" />
+        <h1 className="heading-section text-[#6B1F2B] mb-2">
+          Artikel Tidak Ditemukan
+        </h1>
+        <p className="text-sm text-[#4A2525]/80 mb-6">
+          Maaf Bunda, halaman artikel yang dicari belum tersedia.
+        </p>
+        <button
+          type="button"
+          onClick={() => onNavigate('/artikel')}
+          className="btn-playful px-6 py-3 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold cursor-pointer"
+        >
+          Kembali ke Semua Artikel
+        </button>
+      </div>
+    );
+  }
+
+  const relatedProducts = allProducts.filter((p) =>
+    article.relatedProductSlugs.includes(p.slug)
+  );
+  const relatedArticles = allArticles
+    .filter((a) => a.slug !== article.slug)
+    .slice(0, 3);
+
+  return (
+    <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
+      <div className="max-w-[1100px] mx-auto">
+        <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+          <Breadcrumbs
+            items={[
+              { name: 'Beranda', href: '/' },
+              { name: 'Blog', href: '/artikel' },
+              { name: article.title, href: `/artikel/${article.slug}` },
+            ]}
+            onNavigate={onNavigate}
+          />
+          <button
+            type="button"
+            onClick={() => onNavigate('/artikel')}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#6B1F2B] hover:text-[#D9008B] cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Kembali ke Blog</span>
+          </button>
+        </div>
+
+        {/* Premium Editorial Magazine Header */}
+        <article className="bg-[#FFFDF8] organic-panel p-5 sm:p-10 lg:p-14 shadow-xs">
+          <header className="max-w-3xl mx-auto text-center space-y-3 sm:space-y-4 mb-6 sm:mb-8">
+            {/* Clean Unboxed Metadata */}
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm text-[#4A2525]/75">
+              <span className="font-bold text-[#D9008B]">{article.category}</span>
+              <span aria-hidden="true">·</span>
+              <span>Oleh {article.author}</span>
+              <span aria-hidden="true">·</span>
+              <time dateTime={article.publishedDate}>
+                {formatDateID(article.publishedDate)}
+              </time>
+            </div>
+
+            <h1 className="font-display text-xl sm:text-3xl lg:text-[40px] font-bold text-[#6B1F2B] leading-snug sm:leading-tight text-balance">
+              {article.title}
+            </h1>
+
+            <p className="text-xs sm:text-base lg:text-lg text-[#4A2525]/80 leading-relaxed">
+              {article.excerpt}
+            </p>
+          </header>
+
+          {/* Hero Image */}
+          <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-6 sm:mb-10 bg-[#FFF7E8] shadow-xs">
+            <img
+              src={resolveAssetImage(article.coverImage)}
+              alt={article.title}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+
+          {/* Highlighted Bunda Tip Callout */}
+          {article.highlightedTip && (
+            <aside className="max-w-2xl mx-auto my-6 sm:my-8 p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#FFF6CC] border-2 border-[#FFD84D] flex items-start gap-3 sm:gap-4">
+              <Doodle name="star" size={32} className="shrink-0 mt-0.5" />
+              <p className="text-xs sm:text-base text-[#4A2525] font-medium leading-relaxed">
+                {article.highlightedTip}
+              </p>
+            </aside>
+          )}
+
+          {/* Rendered Notion HTML Content */}
+          <div
+            className="max-w-2xl mx-auto space-y-4 sm:space-y-5 text-[13.5px] sm:text-[16.5px] text-[#4A2525]/90 leading-relaxed [&_h2]:font-display [&_h2]:text-lg sm:[&_h2]:text-2xl [&_h2]:text-[#6B1F2B] [&_h2]:pt-3 sm:[&_h2]:pt-4 [&_blockquote]:p-4 sm:[&_blockquote]:p-5 [&_blockquote]:rounded-2xl [&_blockquote]:bg-[#FCC4C4]/30 [&_blockquote]:font-display [&_blockquote]:text-sm sm:[&_blockquote]:text-lg [&_blockquote]:text-[#6B1F2B]"
+            dangerouslySetInnerHTML={{ __html: article.contentHtml }}
+          />
+
+          {/* Tags as Clean Unboxed Text with Separators */}
+          {article.tags.length > 0 && (
+            <div className="max-w-2xl mx-auto mt-10 pt-6 border-t border-[#4A2525]/10 text-xs text-[#4A2525]/70">
+              <span className="font-semibold text-[#6B1F2B] mr-2">Topik:</span>
+              {article.tags.join(' · ')}
+            </div>
+          )}
+        </article>
+
+        {/* Related SobatBunda Products */}
+        {relatedProducts.length > 0 && (
+          <section className="mt-12">
+            <h2 className="heading-section text-[#6B1F2B] mb-6">
+              teman makan yang disebutkan di artikel ini
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {relatedProducts.map((prod) => (
+                <ProductCard
+                  key={prod.id}
+                  product={prod}
+                  onNavigate={onNavigate}
+                  onAddToCart={onAddToCart}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Related Articles */}
+        {relatedArticles.length > 0 && (
+          <section className="mt-12 pb-12">
+            <h2 className="heading-section text-[#6B1F2B] mb-6">
+              baca juga cerita lainnya
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {relatedArticles.map((rel) => (
+                <ArticleCard
+                  key={rel.id}
+                  article={rel}
+                  onNavigate={onNavigate}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+};

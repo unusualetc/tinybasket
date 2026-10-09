@@ -1,0 +1,33 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import type { Article } from '../lib/notion';
+import { generateArticleSchema, generateBreadcrumbSchema } from '../lib/seo';
+import { siteConfig } from '../data/siteConfig';
+
+interface Props {
+  article: Article;
+}
+
+const { article } = Astro.props;
+const title = article.seoTitle || `${article.title}${siteConfig.seoDefaults.titleSuffix}`;
+const description = article.seoDescription || article.excerpt;
+const schemas = [
+  generateArticleSchema(article),
+  generateBreadcrumbSchema([
+    { name: 'Beranda', href: '/' },
+    { name: 'Artikel', href: '/artikel' },
+    { name: article.title, href: `/artikel/${article.slug}` },
+  ]),
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={`/artikel/${article.slug}`}
+  ogImage={article.coverImage}
+  ogType="article"
+  jsonLd={schemas}
+>
+  <slot />
+</BaseLayout>

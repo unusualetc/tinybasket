@@ -1,0 +1,33 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import type { Product } from '../data/products';
+import { generateProductSchema, generateBreadcrumbSchema } from '../lib/seo';
+import { siteConfig } from '../data/siteConfig';
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+const title = `${product.name}${siteConfig.seoDefaults.titleSuffix}`;
+const schemas = [
+  generateProductSchema(product),
+  generateBreadcrumbSchema([
+    { name: 'Beranda', href: '/' },
+    { name: 'Produk', href: '/shop' },
+    { name: product.categoryDisplay, href: `/shop/${product.category}` },
+    { name: product.name, href: `/product/${product.slug}` },
+  ]),
+];
+---
+
+<BaseLayout
+  title={title}
+  description={product.shortDescription}
+  canonicalPath={`/product/${product.slug}`}
+  ogImage={product.image}
+  ogType="product"
+  jsonLd={schemas}
+>
+  <slot />
+</BaseLayout>

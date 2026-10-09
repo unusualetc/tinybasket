@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import Footer from '../../components/Footer.astro';
+import { filterProducts, type ShopFilterCategory } from '../../lib/products';
+
+export function getStaticPaths() {
+  return ['kremesan', 'abon', 'paket', 'best-seller'].map((category) => ({
+    params: { category },
+  }));
+}
+
+const { category } = Astro.params;
+const products = filterProducts({ filter: (category as ShopFilterCategory) || 'semua' });
+---
+<BaseLayout title={`Kategori ${category} — SobatBunda`}>
+  <Header />
+  <main class="max-w-[1240px] mx-auto py-10 px-6">
+    <h1 class="heading-section text-[#6B1F2B] mb-6">Kategori: {category}</h1>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {products.map((product) => (
+        <ProductCard product={product} />
+      ))}
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>

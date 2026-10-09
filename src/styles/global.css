@@ -1,0 +1,117 @@
+@import './tokens.css';
+@import './fonts.css';
+
+html {
+  background-color: var(--color-cream);
+  color: var(--color-dark-brown);
+  font-family: var(--font-body);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-dark-brown);
+  overflow-x: clip;
+  margin: 0;
+}
+
+/* Hand-drawn organic card & sticker styling inspired by reference */
+.organic-panel {
+  border-radius: 28px 34px 30px 32px;
+}
+
+.organic-card {
+  border-radius: 24px 28px 26px 24px;
+  transition: transform var(--duration-fast) var(--ease-playful),
+              box-shadow var(--duration-fast) var(--ease-playful);
+}
+
+.organic-card:hover {
+  transform: translateY(-4px);
+}
+
+.sticker-badge {
+  border-radius: 52% 48% 46% 54% / 48% 53% 47% 52%;
+  box-shadow: 0 3px 0 rgba(74, 37, 37, 0.14);
+}
+
+.btn-playful {
+  font-family: var(--font-display);
+  font-weight: 600;
+  border-radius: 16px 20px 18px 16px;
+  transition: transform var(--duration-fast) var(--ease-playful),
+              background-color var(--duration-fast) var(--ease-playful);
+}
+
+.btn-playful:hover {
+  transform: translateY(-2px);
+}
+
+.btn-playful:active {
+  transform: translateY(0);
+}
+
+/* Continuous Marquee Running Text Animation */
+@keyframes sobat-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-container {
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+}
+
+.marquee-track {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  animation: sobat-marquee 28s linear infinite;
+}
+
+.marquee-container:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Scale down floating/falling decorative SVG doodles on mobile viewports */
+@media (max-width: 639px) {
+  svg.absolute {
+    scale: 0.52 !important;
+  }
+}
+
+/* Hide scrollbar for clean horizontal pill/tab scrolling on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Focus states for accessibility */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--color-burgundy);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,35 @@
+---
+import { siteConfig } from '../data/siteConfig';
+---
+<footer class="bg-[#8E00C8] text-white pt-12 pb-10 px-6">
+  <div class="max-w-[1240px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+    <div>
+      <a href="/" class="font-display text-3xl font-bold text-white">{siteConfig.brandName}</a>
+      <p class="text-sm text-white/90 mt-3">{siteConfig.tagline}</p>
+    </div>
+    <div>
+      <h3 class="font-display text-lg text-[#FFD84D] mb-2">Belanja</h3>
+      <ul class="space-y-2 text-sm">
+        <li><a href="/shop">Semua Produk</a></li>
+        <li><a href="/shop/kremesan">Kremesan Bayi</a></li>
+        <li><a href="/shop/abon">Abon</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="font-display text-lg text-[#FFD84D] mb-2">Panduan</h3>
+      <ul class="space-y-2 text-sm">
+        <li><a href="/artikel">Artikel MPASI</a></li>
+        <li><a href="/tentang-kami">Tentang Kami</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="font-display text-lg text-[#FFD84D] mb-2">Bantuan</h3>
+      <ul class="space-y-2 text-sm">
+        <li><a href="/faq">FAQ</a></li>
+        <li><a href="/kontak">Kontak</a></li>
+        <li><a href="/kebijakan-privasi">Kebijakan Privasi</a></li>
+        <li><a href="/syarat-ketentuan">Syarat &amp; Ketentuan</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>

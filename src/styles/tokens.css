@@ -1,0 +1,76 @@
+:root {
+  /* Primary Brand Identity Colors */
+  --color-blue: #BCE4F4;
+  --color-pink: #FCC4C4;
+
+  /* Supporting Brand Palette */
+  --color-cream: #FFF7E8;
+  --color-off-white: #FFFDF8;
+  --color-burgundy: #6B1F2B;
+  --color-dark-brown: #4A2525;
+  --color-orange: #FF8A00;
+  --color-yellow: #FFD84D;
+  --color-magenta: #D9008B;
+  --color-purple: #8E00C8;
+  --color-navy: #052C65;
+  --color-cyan: #55C9E8;
+  --color-tomato: #E94B35;
+  --color-green: #55A64B;
+
+  /* Soft Section Tints */
+  --color-soft-lavender: #F3E8FF;
+  --color-soft-sky: #E3F5FC;
+  --color-soft-peach: #FFE8D6;
+  --color-soft-mint: #E2F7E1;
+  --color-soft-butter: #FFF6CC;
+
+  /* Typography */
+  --font-display: 'Fredoka', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Type Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.65rem;
+  --text-5xl: 3.5rem;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* Border Radii */
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+  --radius-2xl: 2.5rem;
+  --radius-pill: 9999px;
+
+  /* Organic Shadows */
+  --shadow-soft: 0 8px 24px -6px rgba(74, 37, 37, 0.07);
+  --shadow-card: 0 12px 28px -8px rgba(74, 37, 37, 0.1);
+  --shadow-sticker: 0 4px 0 rgba(74, 37, 37, 0.12);
+
+  /* Layout Containers */
+  --container-max: 1240px;
+  --container-narrow: 880px;
+
+  /* Transitions */
+  --ease-playful: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 160ms;
+  --duration-normal: 220ms;
+}

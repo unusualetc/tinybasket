@@ -1,0 +1,25 @@
+---
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { contentProvider } from '../../lib/notion';
+
+export async function getStaticPaths() {
+  const articles = await contentProvider.getArticles();
+  return articles.map((a) => ({
+    params: { slug: a.slug },
+  }));
+}
+
+const { slug } = Astro.params;
+const articles = await contentProvider.getArticles();
+const article = (await contentProvider.getArticleBySlug(slug || '')) || articles[0];
+---
+<ArticleLayout article={article}>
+  <Header />
+  <main class="max-w-[880px] mx-auto py-10 px-6">
+    <h1 class="heading-section text-[#6B1F2B] mb-4">{article.title}</h1>
+    <div set:html={article.contentHtml} />
+  </main>
+  <Footer />
+</ArticleLayout>

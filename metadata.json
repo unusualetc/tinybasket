@@ -1,0 +1,6 @@
+{
+  "name": "SobatBunda — MPASI & Teman Makan Si Kecil",
+  "description": "Menemani Bunda di setiap perjalanan MPASI si kecil dengan pilihan kremesan bayi, abon, dan panduan makan harian yang hangat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

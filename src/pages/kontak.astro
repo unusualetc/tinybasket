@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { siteConfig } from '../data/siteConfig';
+---
+<BaseLayout title="Hubungi Kami — SobatBunda">
+  <Header />
+  <main class="max-w-[960px] mx-auto py-10 px-6">
+    <h1 class="heading-section text-[#6B1F2B]">Sapa Tim SobatBunda</h1>
+    <p class="mt-3 text-sm">WhatsApp: {siteConfig.contact.whatsapp}</p>
+    <p class="mt-1 text-sm">Email: {siteConfig.contact.email}</p>
+  </main>
+  <Footer />
+</BaseLayout>

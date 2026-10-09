@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { contentProvider } from '../../lib/notion';
+
+const articles = await contentProvider.getArticles();
+---
+<BaseLayout title="Cerita, Tips, dan Teman Perjalanan MPASI — SobatBunda">
+  <Header />
+  <main class="max-w-[1240px] mx-auto py-10 px-6">
+    <h1 class="heading-section text-[#6B1F2B] mb-6">cerita, tips, dan teman perjalanan MPASI</h1>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {articles.map((article) => (
+        <a href={`/artikel/${article.slug}`} class="organic-card bg-[#FFFDF8] p-5 block">
+          <h2 class="heading-card text-[#6B1F2B]">{article.title}</h2>
+          <p class="text-sm text-[#4A2525]/80 mt-2">{article.excerpt}</p>
+        </a>
+      ))}
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
