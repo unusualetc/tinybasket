@@ -1,50 +1,127 @@
-import kremesanIkanImg from '../assets/images/kremesan_ikan_mpasi_1791440066800.jpg';
-import kremesanHatiAyamImg from '../assets/images/kremesan_hati_ayam_mpasi_1791440079263.jpg';
-import kremesanSapiImg from '../assets/images/kremesan_sapi_mpasi_1791440091569.jpg';
-import kremesanTeriNasiImg from '../assets/images/kremesan_teri_nasi_mpasi_1791444679498.jpg';
-import kremesanAyamKampungImg from '../assets/images/kremesan_ayam_kampung_mpasi_1791444689075.jpg';
-import abonAyamImg from '../assets/images/abon_ayam_mpasi_1791440101842.jpg';
-import abonSapiImg from '../assets/images/abon_sapi_mpasi_1791440112592.jpg';
-import kremesanPackImg from '../assets/images/kremesan_bayi_bowl_pack_1791444644821.jpg';
-import abonPackImg from '../assets/images/abon_bayi_fluffy_bowl_1791444658877.jpg';
-import bundlePackImg from '../assets/images/paket_bundling_kremesan_abon_1791444669408.jpg';
-import heroBabyImg from '../assets/images/sobatbunda_hero_baby_1791386487635.jpg';
+// 1. Kremesan Ikan Kembung
+import kremesanIkanKembung1 from '../assets/images/kremesan-ikan-kembung-1.jpg';
+import kremesanIkanKembung2 from '../assets/images/kremesan-ikan-kembung-2.jpg';
+import kremesanIkanKembung3 from '../assets/images/kremesan-ikan-kembung-3.jpg';
+
+// 2. Kremesan Hati Ayam
+import kremesanHatiAyam1 from '../assets/images/kremesan-hati-ayam-1.jpg';
+import kremesanHatiAyam2 from '../assets/images/kremesan-hati-ayam-2.jpg';
+import kremesanHatiAyam3 from '../assets/images/kremesan-hati-ayam-3.jpg';
+
+// 3. Kremesan Daging Sapi
+import kremesanDagingSapi1 from '../assets/images/kremesan-daging-sapi-1.jpg';
+import kremesanDagingSapi2 from '../assets/images/kremesan-daging-sapi-2.jpg';
+import kremesanDagingSapi3 from '../assets/images/kremesan-daging-sapi-3.jpg';
+
+// 4. Kremesan Otak Sapi
+import kremesanOtakSapi1 from '../assets/images/kremesan-otak-sapi-1.jpg';
+import kremesanOtakSapi2 from '../assets/images/kremesan-otak-sapi-2.jpg';
+import kremesanOtakSapi3 from '../assets/images/kremesan-otak-sapi-3.jpg';
+
+// 5. Kremesan Bebek
+import kremesanBebek1 from '../assets/images/kremesan-bebek-1.jpg';
+import kremesanBebek2 from '../assets/images/kremesan-bebek-2.jpg';
+import kremesanBebek3 from '../assets/images/kremesan-bebek-3.jpg';
+
+// 6. Kremesan Teri Nasi
+import kremesanTeriNasi1 from '../assets/images/kremesan-teri-nasi-1.jpg';
+import kremesanTeriNasi2 from '../assets/images/kremesan-teri-nasi-2.jpg';
+import kremesanTeriNasi3 from '../assets/images/kremesan-teri-nasi-3.jpg';
+
+// 7. Kremesan Ikan Tenggiri
+import kremesanIkanTenggiri1 from '../assets/images/kremesan-ikan-tenggiri-1.jpg';
+import kremesanIkanTenggiri2 from '../assets/images/kremesan-ikan-tenggiri-2.jpg';
+import kremesanIkanTenggiri3 from '../assets/images/kremesan-ikan-tenggiri-3.jpg';
+
+// 8. Kremesan Ayam Kampung
+import kremesanAyamKampung1 from '../assets/images/kremesan-ayam-kampung-1.jpg';
+import kremesanAyamKampung2 from '../assets/images/kremesan-ayam-kampung-2.jpg';
+import kremesanAyamKampung3 from '../assets/images/kremesan-ayam-kampung-3.jpg';
+
+// 9. Kremesan Ikan Gabus
+import kremesanIkanGabus1 from '../assets/images/kremesan-ikan-gabus-1.jpg';
+import kremesanIkanGabus2 from '../assets/images/kremesan-ikan-gabus-2.jpg';
+import kremesanIkanGabus3 from '../assets/images/kremesan-ikan-gabus-3.jpg';
+
+// 10. Kremesan Ikan Lele
+import kremesanIkanLele1 from '../assets/images/kremesan-ikan-lele-1.jpg';
+import kremesanIkanLele2 from '../assets/images/kremesan-ikan-lele-2.jpg';
+import kremesanIkanLele3 from '../assets/images/kremesan-ikan-lele-3.jpg';
+
+// 11. Abon Ayam Kampung
+import abonAyam1 from '../assets/images/abon-ayam-1.jpg';
+import abonAyam2 from '../assets/images/abon-ayam-2.jpg';
+import abonAyam3 from '../assets/images/abon-ayam-3.jpg';
+
+// 12. Abon Daging Sapi
+import abonSapi1 from '../assets/images/abon-sapi-1.jpg';
+import abonSapi2 from '../assets/images/abon-sapi-2.jpg';
+import abonSapi3 from '../assets/images/abon-sapi-3.jpg';
+
+// Brand & Banner Assets
+import heroBannerImg from '../assets/images/hero-banner.jpg';
+import kategoriKremesanImg from '../assets/images/kategori-kremesan.jpg';
+import kategoriAbonImg from '../assets/images/kategori-abon.jpg';
+import paketBundlingImg from '../assets/images/paket-bundling.jpg';
+
+export const productImages = {
+  'kremesan-ikan-kembung': [kremesanIkanKembung1, kremesanIkanKembung2, kremesanIkanKembung3],
+  'kremesan-hati-ayam': [kremesanHatiAyam1, kremesanHatiAyam2, kremesanHatiAyam3],
+  'kremesan-daging-sapi': [kremesanDagingSapi1, kremesanDagingSapi2, kremesanDagingSapi3],
+  'kremesan-otak-sapi': [kremesanOtakSapi1, kremesanOtakSapi2, kremesanOtakSapi3],
+  'kremesan-bebek': [kremesanBebek1, kremesanBebek2, kremesanBebek3],
+  'kremesan-teri-nasi': [kremesanTeriNasi1, kremesanTeriNasi2, kremesanTeriNasi3],
+  'kremesan-ikan-tenggiri': [kremesanIkanTenggiri1, kremesanIkanTenggiri2, kremesanIkanTenggiri3],
+  'kremesan-ayam-kampung': [kremesanAyamKampung1, kremesanAyamKampung2, kremesanAyamKampung3],
+  'kremesan-ikan-gabus': [kremesanIkanGabus1, kremesanIkanGabus2, kremesanIkanGabus3],
+  'kremesan-ikan-lele': [kremesanIkanLele1, kremesanIkanLele2, kremesanIkanLele3],
+  'abon-ayam': [abonAyam1, abonAyam2, abonAyam3],
+  'abon-sapi': [abonSapi1, abonSapi2, abonSapi3],
+} as const;
 
 export const brandImages = {
-  kremesanIkan: kremesanIkanImg,
-  kremesanHatiAyam: kremesanHatiAyamImg,
-  kremesanSapi: kremesanSapiImg,
-  kremesanTeriNasi: kremesanTeriNasiImg,
-  kremesanAyamKampung: kremesanAyamKampungImg,
-  abonAyam: abonAyamImg,
-  abonSapi: abonSapiImg,
-  kremesanPack: kremesanPackImg,
-  abonPack: abonPackImg,
-  bundlePack: bundlePackImg,
-  heroBaby: heroBabyImg,
-  ugcCollage: kremesanPackImg,
-  editorialKitchen: bundlePackImg,
+  kremesanIkan: kremesanIkanKembung1,
+  kremesanHatiAyam: kremesanHatiAyam1,
+  kremesanSapi: kremesanDagingSapi1,
+  kremesanTeriNasi: kremesanTeriNasi1,
+  kremesanAyamKampung: kremesanAyamKampung1,
+  abonAyam: abonAyam1,
+  abonSapi: abonSapi1,
+  kremesanPack: kategoriKremesanImg,
+  abonPack: kategoriAbonImg,
+  bundlePack: paketBundlingImg,
+  heroBaby: heroBannerImg,
+  ugcCollage: kategoriKremesanImg,
+  editorialKitchen: paketBundlingImg,
 } as const;
 
 const assetPathLookup: Record<string, string> = {
-  '/src/assets/images/kremesan_ikan_mpasi_1791440066800.jpg': kremesanIkanImg,
-  '/src/assets/images/kremesan_hati_ayam_mpasi_1791440079263.jpg': kremesanHatiAyamImg,
-  '/src/assets/images/kremesan_sapi_mpasi_1791440091569.jpg': kremesanSapiImg,
-  '/src/assets/images/kremesan_teri_nasi_mpasi_1791444679498.jpg': kremesanTeriNasiImg,
-  '/src/assets/images/kremesan_ayam_kampung_mpasi_1791444689075.jpg': kremesanAyamKampungImg,
-  '/src/assets/images/abon_ayam_mpasi_1791440101842.jpg': abonAyamImg,
-  '/src/assets/images/abon_sapi_mpasi_1791440112592.jpg': abonSapiImg,
-  '/src/assets/images/kremesan_bayi_bowl_pack_1791444644821.jpg': kremesanPackImg,
-  '/src/assets/images/abon_bayi_fluffy_bowl_1791444658877.jpg': abonPackImg,
-  '/src/assets/images/paket_bundling_kremesan_abon_1791444669408.jpg': bundlePackImg,
-  '/src/assets/images/sobatbunda_hero_baby_1791386487635.jpg': heroBabyImg,
-  '/src/assets/images/sobatbunda_kremesan_pack_1791386510512.jpg': kremesanPackImg,
-  '/src/assets/images/sobatbunda_abon_pack_1791386527953.jpg': abonPackImg,
-  '/src/assets/images/sobatbunda_ugc_collage_1791386542315.jpg': kremesanPackImg,
-  '/src/assets/images/sobatbunda_editorial_kitchen_1791386555288.jpg': bundlePackImg,
+  '/src/assets/images/hero-banner.jpg': heroBannerImg,
+  '/src/assets/images/kategori-kremesan.jpg': kategoriKremesanImg,
+  '/src/assets/images/kategori-abon.jpg': kategoriAbonImg,
+  '/src/assets/images/paket-bundling.jpg': paketBundlingImg,
+  '/src/assets/images/kremesan-ikan-kembung-1.jpg': kremesanIkanKembung1,
+  '/src/assets/images/kremesan-hati-ayam-1.jpg': kremesanHatiAyam1,
+  '/src/assets/images/kremesan-daging-sapi-1.jpg': kremesanDagingSapi1,
+  '/src/assets/images/kremesan-teri-nasi-1.jpg': kremesanTeriNasi1,
+  '/src/assets/images/kremesan-ayam-kampung-1.jpg': kremesanAyamKampung1,
+  '/src/assets/images/abon-ayam-1.jpg': abonAyam1,
+  '/src/assets/images/abon-sapi-1.jpg': abonSapi1,
+  // Legacy path compatibility
+  '/src/assets/images/kremesan_ikan_mpasi_1791440066800.jpg': kremesanIkanKembung1,
+  '/src/assets/images/kremesan_hati_ayam_mpasi_1791440079263.jpg': kremesanHatiAyam1,
+  '/src/assets/images/kremesan_sapi_mpasi_1791440091569.jpg': kremesanDagingSapi1,
+  '/src/assets/images/kremesan_teri_nasi_mpasi_1791444679498.jpg': kremesanTeriNasi1,
+  '/src/assets/images/kremesan_ayam_kampung_mpasi_1791444689075.jpg': kremesanAyamKampung1,
+  '/src/assets/images/abon_ayam_mpasi_1791440101842.jpg': abonAyam1,
+  '/src/assets/images/abon_sapi_mpasi_1791440112592.jpg': abonSapi1,
+  '/src/assets/images/kremesan_bayi_bowl_pack_1791444644821.jpg': kategoriKremesanImg,
+  '/src/assets/images/abon_bayi_fluffy_bowl_1791444658877.jpg': kategoriAbonImg,
+  '/src/assets/images/paket_bundling_kremesan_abon_1791444669408.jpg': paketBundlingImg,
+  '/src/assets/images/sobatbunda_hero_baby_1791386487635.jpg': heroBannerImg,
 };
 
 export function resolveAssetImage(src?: string): string {
-  if (!src) return bundlePackImg;
+  if (!src) return paketBundlingImg;
   return assetPathLookup[src] || src;
 }

@@ -1,13 +1,16 @@
 export type ArticleCategory =
   | 'MPASI'
+  | 'Nutrisi Bayi'
   | 'Nutrisi Anak'
+  | 'Resep MPASI'
   | 'Resep'
   | 'Tips Bunda'
   | 'Feeding'
   | 'Parenting'
-  | 'Produk SobatBunda';
+  | 'Produk SobatBunda'
+  | string;
 
-export type ArticleStatus = 'Draft' | 'Published';
+export type ArticleStatus = 'Draft' | 'Published' | 'Done' | 'In progress' | 'Not started';
 
 export interface Article {
   id: string;
@@ -38,10 +41,10 @@ export interface ContentProvider {
   getRelatedArticles(article: Article, limit?: number): Promise<Article[]>;
 }
 
-const editorialCover1 = '/src/assets/images/paket_bundling_kremesan_abon_1791444669408.jpg';
-const editorialCover2 = '/src/assets/images/kremesan_bayi_bowl_pack_1791444644821.jpg';
-const editorialCover3 = '/src/assets/images/kremesan_ikan_mpasi_1791440066800.jpg';
-const editorialCover4 = '/src/assets/images/abon_bayi_fluffy_bowl_1791444658877.jpg';
+const editorialCover1 = '/src/assets/images/paket-bundling.jpg';
+const editorialCover2 = '/src/assets/images/kategori-kremesan.jpg';
+const editorialCover3 = '/src/assets/images/kremesan-ikan-kembung-1.jpg';
+const editorialCover4 = '/src/assets/images/kategori-abon.jpg';
 
 /**
  * Fallback Editorial Articles used when NOTION_API_KEY / NOTION_DATABASE_ID
@@ -284,13 +287,13 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
  */
 export class NotionContentProvider implements ContentProvider {
   private cache: { articles: Article[]; expiresAt: number } | null = null;
-  private readonly ttlMs = 1000 * 60 * 5; // 5 minutes cache
+  private readonly ttlMs = 1000 * 30; // 30 seconds cache for fast Notion updates
 
   private getServerCredentials(): { apiKey: string; databaseId: string } {
     const env = typeof process !== 'undefined' && process.env ? process.env : ({} as Record<string, string | undefined>);
     return {
-      apiKey: env.NOTION_API_KEY || '',
-      databaseId: env.NOTION_DATABASE_ID || '',
+      apiKey: (env.NOTION_API_KEY || '').trim(),
+      databaseId: (env.NOTION_DATABASE_ID || '').trim(),
     };
   }
 
@@ -316,12 +319,6 @@ export class NotionContentProvider implements ContentProvider {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            filter: {
-              property: 'Status',
-              select: {
-                equals: 'Published',
-              },
-            },
             sorts: [
               {
                 property: 'Published Date',
@@ -338,34 +335,72 @@ export class NotionContentProvider implements ContentProvider {
       }
 
       const payload = (await response.json()) as { results?: Array<Record<string, any>> };
-      const results = payload.results || [];
+      const rawResults = payload.results || [];
 
-      if (results.length === 0) {
+      // Filter rows that have a non-empty Title and Status is Published or Done
+      const validPages = rawResults.filter((page) => {
+        const props = page.properties || {};
+        const rawTitle =
+          richTextToPlain(props['Title']?.title) ||
+          richTextToPlain(props['Name']?.title) ||
+          '';
+        if (!rawTitle.trim()) return false;
+
+        const statusName = (
+          props['Status']?.select?.name ||
+          props['Status']?.status?.name ||
+          ''
+        )
+          .trim()
+          .toLowerCase();
+
+        // Accept 'published' or 'done' (or unset status if not draft/in progress/not started)
+        if (!statusName) return true;
+        return statusName === 'published' || statusName === 'done';
+      });
+
+      if (validPages.length === 0) {
         return fallbackArticlesData.filter((a) => a.status === 'Published');
       }
 
+      const defaultCovers = [
+        editorialCover1,
+        editorialCover3,
+        editorialCover2,
+        editorialCover4,
+      ];
+
       const mappedArticles: Article[] = await Promise.all(
-        results.map(async (page) => {
+        validPages.map(async (page, idx) => {
           const props = page.properties || {};
-          const title = richTextToPlain(props['Title']?.title) || 'Artikel SobatBunda';
+          const title =
+            richTextToPlain(props['Title']?.title) ||
+            richTextToPlain(props['Name']?.title) ||
+            'Artikel SobatBunda';
           const slug =
             richTextToPlain(props['Slug']?.rich_text) ||
             title
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, '-')
               .replace(/(^-|-$)/g, '');
-          const excerpt = richTextToPlain(props['Excerpt']?.rich_text) || '';
-          const category = (props['Category']?.select?.name || 'MPASI') as ArticleCategory;
+          const metaDesc = richTextToPlain(props['Meta Description']?.rich_text);
+          const excerpt =
+            richTextToPlain(props['Excerpt']?.rich_text) ||
+            metaDesc ||
+            'Catatan dan tips hangat dari dapur SobatBunda untuk menemani perjalanan MPASI si kecil.';
+          const category = (props['Category']?.select?.name || 'Tips Bunda') as ArticleCategory;
           const tags = Array.isArray(props['Tags']?.multi_select)
             ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
-            : [];
+            : [category];
           const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur SobatBunda';
           const coverImage =
-            props['Cover']?.url ||
             props['Cover Image']?.url ||
+            props['Cover']?.url ||
+            props['Cover Image']?.files?.[0]?.external?.url ||
+            props['Cover Image']?.files?.[0]?.file?.url ||
             page.cover?.external?.url ||
             page.cover?.file?.url ||
-            editorialCover1;
+            defaultCovers[idx % defaultCovers.length];
           const publishedDate =
             props['Published Date']?.date?.start ||
             page.created_time?.slice(0, 10) ||
@@ -374,9 +409,13 @@ export class NotionContentProvider implements ContentProvider {
             props['Updated Date']?.date?.start ||
             page.last_edited_time?.slice(0, 10) ||
             publishedDate;
-          const featured = Boolean(props['Featured']?.checkbox);
-          const seoTitle = richTextToPlain(props['SEO Title']?.rich_text) || title;
-          const seoDescription = richTextToPlain(props['SEO Description']?.rich_text) || excerpt;
+          const featured =
+            props['Featured']?.checkbox !== undefined
+              ? Boolean(props['Featured']?.checkbox)
+              : idx < 2;
+          const seoTitle = richTextToPlain(props['SEO Title']?.rich_text) || `${title} — SobatBunda`;
+          const seoDescription =
+            richTextToPlain(props['SEO Description']?.rich_text) || metaDesc || excerpt;
 
           let contentHtml = '';
           try {

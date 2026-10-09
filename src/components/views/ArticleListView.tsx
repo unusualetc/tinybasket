@@ -21,15 +21,17 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
     setSelectedCategory(initialCategory || 'Semua');
   }, [initialCategory]);
 
-  const categories = [
+  const baseCategories = [
     'Semua',
-    'MPASI',
-    'Resep',
+    'Nutrisi Bayi',
+    'Resep MPASI',
     'Tips Bunda',
-    'Produk SobatBunda',
-    'Nutrisi Anak',
-    'Feeding',
+    'Parenting',
   ];
+  const dynamicCategories = Array.from(
+    new Set(articles.map((a) => a.category).filter(Boolean))
+  );
+  const categories = Array.from(new Set([...baseCategories, ...dynamicCategories]));
 
   const filteredArticles =
     selectedCategory === 'Semua'

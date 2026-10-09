@@ -1,4 +1,4 @@
-import { brandImages } from './brandImages';
+import { productImages } from './brandImages';
 
 export type ProductCategory = 'kremesan' | 'abon';
 
@@ -67,17 +67,6 @@ export interface Product {
   order: number;
 }
 
-const kremesanPackImage = brandImages.kremesanPack;
-const kremesanIkanImage = brandImages.kremesanIkan;
-const kremesanHatiAyamImage = brandImages.kremesanHatiAyam;
-const kremesanSapiImage = brandImages.kremesanSapi;
-const kremesanTeriNasiImage = brandImages.kremesanTeriNasi;
-const kremesanAyamKampungImage = brandImages.kremesanAyamKampung;
-const abonAyamImage = brandImages.abonAyam;
-const abonSapiImage = brandImages.abonSapi;
-const abonPackImage = brandImages.abonPack;
-const kitchenImage = brandImages.bundlePack;
-
 /**
  * CENTRALIZED PRODUCT CATALOG (EXACTLY 12 PRODUCTS):
  * 10 Kremesan Bayi (Ikan Kembung, Hati Ayam, Daging Sapi, Otak Sapi, Bebek,
@@ -138,8 +127,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Ikan kembung mengandung asam lemak esensial Omega-3 (EPA & DHA) serta protein hewani yang mudah dicerna untuk mendukung perkembangan otak dan berat badan si kecil.',
     },
-    image: kremesanIkanImage,
-    gallery: [kremesanIkanImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-ikan-kembung'][0],
+    gallery: [...productImages['kremesan-ikan-kembung']],
     badge: '6M+',
     featured: true,
     bestSeller: true,
@@ -208,8 +197,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Hati ayam kaya akan zat besi heme yang mudah diserap tubuh bayi, serta Vitamin A, B12, dan Zinc untuk mendukung pembentukan sel darah merah dan daya tahan tubuh.',
     },
-    image: kremesanHatiAyamImage,
-    gallery: [kremesanHatiAyamImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-hati-ayam'][0],
+    gallery: [...productImages['kremesan-hati-ayam']],
     badge: '6M+',
     featured: true,
     bestSeller: true,
@@ -278,8 +267,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Daging sapi menyediakan asam amino lengkap, Zinc, dan Zat Besi yang berperan penting dalam pertumbuhan linear serta menjaga nafsu makan si kecil.',
     },
-    image: kremesanSapiImage,
-    gallery: [kremesanSapiImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-daging-sapi'][0],
+    gallery: [...productImages['kremesan-daging-sapi']],
     badge: '6M+',
     featured: true,
     bestSeller: true,
@@ -348,8 +337,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Otak sapi kaya akan lemak baik, kolesterol sehat, DHA, dan kolin yang sangat dibutuhkan untuk perkembangan jaringan saraf dan penambahan berat badan bayi.',
     },
-    image: kremesanSapiImage,
-    gallery: [kremesanSapiImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-otak-sapi'][0],
+    gallery: [...productImages['kremesan-otak-sapi']],
     badge: '6M+',
     featured: false,
     bestSeller: false,
@@ -418,8 +407,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Daging bebek mengandung kalori padat, zat besi yang lebih tinggi dibanding unggas biasa, serta selenium dan vitamin B untuk mendukung metabolisme energi si kecil.',
     },
-    image: kremesanHatiAyamImage,
-    gallery: [kremesanHatiAyamImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-bebek'][0],
+    gallery: [...productImages['kremesan-bebek']],
     badge: '6M+',
     featured: false,
     bestSeller: false,
@@ -487,8 +476,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Teri nasi dikonsumsi utuh sehingga memberikan asupan kalsium dan fosfor alami yang sangat baik untuk kepadatan tulang serta pertumbuhan gigi si kecil.',
     },
-    image: kremesanTeriNasiImage,
-    gallery: [kremesanTeriNasiImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-teri-nasi'][0],
+    gallery: [...productImages['kremesan-teri-nasi']],
     badge: '6M+',
     featured: false,
     bestSeller: true,
@@ -557,8 +546,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Fillet ikan tenggiri mengandung protein berkualitas tinggi dan asam lemak tak jenuh ganda untuk mendukung fungsi kognitif dan kesehatan mata si kecil.',
     },
-    image: kremesanIkanImage,
-    gallery: [kremesanIkanImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-ikan-tenggiri'][0],
+    gallery: [...productImages['kremesan-ikan-tenggiri']],
     badge: '6M+',
     featured: false,
     bestSeller: false,
@@ -627,8 +616,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Ayam kampung merupakan sumber protein hewani yang lembut bagi pencernaan bayi serta membantu pembentukan jaringan otot dan daya tahan tubuh.',
     },
-    image: kremesanAyamKampungImage,
-    gallery: [kremesanAyamKampungImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-ayam-kampung'][0],
+    gallery: [...productImages['kremesan-ayam-kampung']],
     badge: '6M+',
     featured: false,
     bestSeller: false,
@@ -697,8 +686,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Kandungan albumin alami pada ikan gabus membantu penyerapan nutrisi di dalam tubuh, menjaga imunitas, serta mendukung regenerasi sel selama masa pertumbuhan cepat.',
     },
-    image: kremesanTeriNasiImage,
-    gallery: [kremesanTeriNasiImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-ikan-gabus'][0],
+    gallery: [...productImages['kremesan-ikan-gabus']],
     badge: '6M+',
     featured: false,
     bestSeller: false,
@@ -767,8 +756,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Ikan lele mengandung protein lengkap, vitamin B12, dan fosfor yang membantu pembentukan energi serta mendukung perkembangan tulang dan saraf si kecil.',
     },
-    image: kremesanIkanImage,
-    gallery: [kremesanIkanImage, kremesanPackImage, kitchenImage],
+    image: productImages['kremesan-ikan-lele'][0],
+    gallery: [...productImages['kremesan-ikan-lele']],
     badge: '6M+',
     featured: false,
     bestSeller: false,
@@ -835,8 +824,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Mengandung persentase daging ayam kampung yang tinggi sehingga memberikan asupan protein hewani padat dalam setiap sendok taburan untuk mendukung massa otot dan tumbuh kembang.',
     },
-    image: abonAyamImage,
-    gallery: [abonAyamImage, abonPackImage, kitchenImage],
+    image: productImages['abon-ayam'][0],
+    gallery: [...productImages['abon-ayam']],
     badge: '6M+',
     featured: true,
     bestSeller: true,
@@ -903,8 +892,8 @@ export const productsData: Product[] = [
       benefitSummary:
         'Daging sapi has dalam memberikan kombinasi protein tinggi, zat besi heme, dan zinc untuk membantu mencegah anemia defisiensi besi serta mendukung pertumbuhan optimal si kecil.',
     },
-    image: abonSapiImage,
-    gallery: [abonSapiImage, abonPackImage, kitchenImage],
+    image: productImages['abon-sapi'][0],
+    gallery: [...productImages['abon-sapi']],
     badge: '6M+',
     featured: true,
     bestSeller: true,
