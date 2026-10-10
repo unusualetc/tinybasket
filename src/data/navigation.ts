@@ -44,8 +44,8 @@ export const navigationConfig: NavigationItem[] = [
       {
         label: 'Abon',
         href: '/shop/abon',
-        description: '2 varian ayam & sapi ekstra halus',
-        doodle: 'beef',
+        description: '2 varian ayam & ikan lele ekstra halus',
+        doodle: 'fish',
       },
       {
         label: 'Paket Pilihan',

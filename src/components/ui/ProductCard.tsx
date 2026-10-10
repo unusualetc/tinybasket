@@ -7,7 +7,7 @@ import { Doodle } from './Doodle';
 interface ProductCardProps {
   product: Product;
   onNavigate: (href: string) => void;
-  onAddToCart: (product: Product, quantity?: number, size?: '80g' | '125g') => void;
+  onAddToCart: (product: Product, quantity?: number, size?: string) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
@@ -16,7 +16,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onAddToCart,
 }) => {
   const [imgError, setImgError] = useState(false);
-  const [selectedSize, setSelectedSize] = useState<'80g' | '125g'>('80g');
+  const [selectedSize, setSelectedSize] = useState<string>(
+    product.weightOptions[0]?.label || '80g'
+  );
 
   const handleCardClick = () => {
     onNavigate(`/product/${product.slug}`);
@@ -25,7 +27,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const activeWeightOption =
     product.weightOptions?.find((w) => w.label === selectedSize) ||
     product.weightOptions?.[0] || {
-      label: '80g' as const,
+      label: '80g',
       weightGrams: 80,
       price: product.price,
       compareAtPrice: product.compareAtPrice,
@@ -132,7 +134,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             aria-label={`Pilih ukuran kemasan ${product.name}`}
             className="inline-flex items-center gap-1 bg-[#FFF7E8] p-1 rounded-xl border border-[#4A2525]/10"
           >
-            {(['80g', '125g'] as const).map((sz) => {
+            {product.weightOptions.map((opt) => {
+              const sz = opt.label;
               const isSelected = selectedSize === sz;
               return (
                 <button

@@ -24,7 +24,7 @@ interface HomeViewProps {
   articles: Article[];
   testimonials: Testimonial[];
   onNavigate: (href: string) => void;
-  onAddToCart: (product: Product, quantity?: number, size?: '80g' | '125g') => void;
+  onAddToCart: (product: Product, quantity?: number, size?: string) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -432,7 +432,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             {/* 3. Paragraph */}
             <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-2xl mx-auto text-center">
-              Dari suapan pertama bubur saring hingga nasi tim hangat dengan taburan Kremesan Ikan Kembung, Hati Ayam, dan Abon Sapi—setiap senyum si kecil di kursi makan adalah kebahagiaan Bunda.
+              Dari suapan pertama bubur saring hingga nasi tim hangat dengan taburan Kremesan Ikan Kembung, Hati Ayam, dan Abon Ikan Lele—setiap senyum si kecil di kursi makan adalah kebahagiaan Bunda.
             </p>
 
             {/* 4. CTA Button */}
@@ -879,19 +879,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 },
                 {
                   benefit: 'Protein Padat Serat Halus',
-                  variants: 'Abon Ayam Kampung & Sapi',
+                  variants: 'Abon Ayam Kampung & Ikan Lele',
                   shortDesc: '100% daging asli bertekstur sehalus kapas untuk pelengkap bubur & nasi tim.',
-                  slug: 'abon-sapi',
+                  slug: 'abon-ikan-lele',
                   bg: '#FFE8EE',
                   accentBg: '#FCC4C4',
                   badgeText: 'Ekstra Halus',
                   badgeColor: '#6B1F2B',
                   illustration: 'fluffy-abon' as NutritionIllustrationType,
-                  photo: brandImages.abonSapi,
+                  photo: brandImages.abonIkanLele,
                   stats: [
-                    { val: '52 kkal', label: 'Energi' },
-                    { val: '4,8 g', label: 'Protein' },
-                    { val: '0,6 mg', label: 'Zinc' },
+                    { val: '48 kkal', label: 'Energi' },
+                    { val: '4,6 g', label: 'Protein' },
+                    { val: '14%', label: 'Zinc' },
                   ],
                 },
               ].map((card) => (

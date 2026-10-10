@@ -14,7 +14,7 @@ import { Doodle } from '../ui/Doodle';
 interface ShopViewProps {
   initialCategory?: ShopFilterCategory;
   onNavigate: (href: string) => void;
-  onAddToCart: (product: Product, quantity?: number, size?: '80g' | '125g') => void;
+  onAddToCart: (product: Product, quantity?: number, size?: string) => void;
 }
 
 export const ShopView: React.FC<ShopViewProps> = ({
@@ -127,7 +127,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 teman makan kaya protein hewani dari dapur SobatBunda
               </h1>
               <p className="text-sm sm:text-base text-[#4A2525]/85 mt-2.5 leading-relaxed">
-                Temukan 10 varian Kremesan Bayi (Ikan Kembung, Hati Ayam, Daging Sapi, Otak Sapi, Bebek, Teri Nasi, Ikan Tenggiri, Ayam Kampung, Ikan Gabus, Ikan Lele) serta Abon Ayam Kampung &amp; Abon Sapi dalam kemasan 80 gram dan 125 gram.
+                Temukan 10 varian Kremesan Bayi (kemasan 80g &amp; 125g) serta Abon Bayi Ayam Kampung &amp; Abon Ikan Lele (kemasan 50g &amp; 100g).
               </p>
             </div>
             <Doodle

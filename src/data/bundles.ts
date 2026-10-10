@@ -109,8 +109,8 @@ export const bundlesData: ProductBundle[] = [
         roleLabel: 'Zat Besi Tertinggi',
       },
       {
-        slug: 'abon-sapi',
-        roleLabel: 'Protein Merah & Zinc',
+        slug: 'abon-ikan-lele',
+        roleLabel: 'Protein Halus & Fosfor',
       },
       {
         slug: 'kremesan-daging-sapi',

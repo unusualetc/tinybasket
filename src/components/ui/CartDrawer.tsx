@@ -8,7 +8,7 @@ import { Doodle } from './Doodle';
 export interface CartItem {
   cartItemId: string;
   product: Product;
-  size: '80g' | '125g';
+  size: '80g' | '125g' | '50g' | '100g' | string;
   unitPrice: number;
   quantity: number;
 }

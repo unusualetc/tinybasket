@@ -11,7 +11,7 @@ import { formatPrice } from '../../lib/utils';
 interface BundleCardProps {
   bundle: ProductBundle;
   onNavigate: (href: string) => void;
-  onAddToCart: (product: Product, quantity?: number, size?: '80g' | '125g') => void;
+  onAddToCart: (product: Product, quantity?: number, size?: string) => void;
 }
 
 export const BundleCard: React.FC<BundleCardProps> = ({

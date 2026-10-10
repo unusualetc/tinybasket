@@ -17,7 +17,7 @@ const SITEMAP_PRODUCT_SLUGS = [
   'kremesan-ikan-gabus',
   'kremesan-ikan-lele',
   'abon-ayam',
-  'abon-sapi',
+  'abon-ikan-lele',
 ];
 
 const __filename = fileURLToPath(import.meta.url);

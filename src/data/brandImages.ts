@@ -53,10 +53,10 @@ import abonAyam1 from '../assets/images/abon-ayam-1.jpg';
 import abonAyam2 from '../assets/images/abon-ayam-2.jpg';
 import abonAyam3 from '../assets/images/abon-ayam-3.jpg';
 
-// 12. Abon Daging Sapi
-import abonSapi1 from '../assets/images/abon-sapi-1.jpg';
-import abonSapi2 from '../assets/images/abon-sapi-2.jpg';
-import abonSapi3 from '../assets/images/abon-sapi-3.jpg';
+// 12. Abon Ikan Lele
+import abonIkanLele1 from '../assets/images/abon-ikan-lele-1.jpg';
+import abonIkanLele2 from '../assets/images/abon-ikan-lele-2.jpg';
+import abonIkanLele3 from '../assets/images/abon-ikan-lele-3.jpg';
 
 // Brand & Banner Assets
 import heroBannerImg from '../assets/images/hero-banner.jpg';
@@ -76,7 +76,8 @@ export const productImages = {
   'kremesan-ikan-gabus': [kremesanIkanGabus1, kremesanIkanGabus2, kremesanIkanGabus3],
   'kremesan-ikan-lele': [kremesanIkanLele1, kremesanIkanLele2, kremesanIkanLele3],
   'abon-ayam': [abonAyam1, abonAyam2, abonAyam3],
-  'abon-sapi': [abonSapi1, abonSapi2, abonSapi3],
+  'abon-ikan-lele': [abonIkanLele1, abonIkanLele2, abonIkanLele3],
+  'abon-sapi': [abonIkanLele1, abonIkanLele2, abonIkanLele3],
 } as const;
 
 export const brandImages = {
@@ -86,7 +87,8 @@ export const brandImages = {
   kremesanTeriNasi: kremesanTeriNasi1,
   kremesanAyamKampung: kremesanAyamKampung1,
   abonAyam: abonAyam1,
-  abonSapi: abonSapi1,
+  abonIkanLele: abonIkanLele1,
+  abonSapi: abonIkanLele1,
   kremesanPack: kategoriKremesanImg,
   abonPack: kategoriAbonImg,
   bundlePack: paketBundlingImg,
@@ -106,7 +108,8 @@ const assetPathLookup: Record<string, string> = {
   '/src/assets/images/kremesan-teri-nasi-1.jpg': kremesanTeriNasi1,
   '/src/assets/images/kremesan-ayam-kampung-1.jpg': kremesanAyamKampung1,
   '/src/assets/images/abon-ayam-1.jpg': abonAyam1,
-  '/src/assets/images/abon-sapi-1.jpg': abonSapi1,
+  '/src/assets/images/abon-ikan-lele-1.jpg': abonIkanLele1,
+  '/src/assets/images/abon-sapi-1.jpg': abonIkanLele1,
   // Legacy path compatibility
   '/src/assets/images/kremesan_ikan_mpasi_1791440066800.jpg': kremesanIkanKembung1,
   '/src/assets/images/kremesan_hati_ayam_mpasi_1791440079263.jpg': kremesanHatiAyam1,
@@ -114,7 +117,7 @@ const assetPathLookup: Record<string, string> = {
   '/src/assets/images/kremesan_teri_nasi_mpasi_1791444679498.jpg': kremesanTeriNasi1,
   '/src/assets/images/kremesan_ayam_kampung_mpasi_1791444689075.jpg': kremesanAyamKampung1,
   '/src/assets/images/abon_ayam_mpasi_1791440101842.jpg': abonAyam1,
-  '/src/assets/images/abon_sapi_mpasi_1791440112592.jpg': abonSapi1,
+  '/src/assets/images/abon_sapi_mpasi_1791440112592.jpg': abonIkanLele1,
   '/src/assets/images/kremesan_bayi_bowl_pack_1791444644821.jpg': kategoriKremesanImg,
   '/src/assets/images/abon_bayi_fluffy_bowl_1791444658877.jpg': kategoriAbonImg,
   '/src/assets/images/paket_bundling_kremesan_abon_1791444669408.jpg': paketBundlingImg,

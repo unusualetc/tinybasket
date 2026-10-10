@@ -157,13 +157,14 @@ export default function App() {
   const handleAddToCart = (
     product: Product,
     quantity = 1,
-    size: '80g' | '125g' = '80g'
+    size?: string
   ) => {
-    const matchedOption =
-      product.weightOptions?.find((w) => w.label === size) ||
-      product.weightOptions?.[0];
-    const resolvedSize: '80g' | '125g' = matchedOption?.label || size;
-    const unitPrice = matchedOption ? matchedOption.price : product.price;
+    const matchedOption = size
+      ? product.weightOptions?.find((w) => w.label === size)
+      : product.weightOptions?.[0];
+    const activeOption = matchedOption || product.weightOptions?.[0];
+    const resolvedSize = activeOption?.label || size || '80g';
+    const unitPrice = activeOption ? activeOption.price : product.price;
     const cartItemId = `${product.slug}-${resolvedSize}`;
 
     setCartItems((prev) => {

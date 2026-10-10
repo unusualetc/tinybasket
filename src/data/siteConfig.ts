@@ -51,7 +51,7 @@ export const siteConfig: SiteConfig = {
   pronunciation: 'So-bat Bun-da',
   tagline: 'Menemani Bunda di setiap perjalanan MPASI si kecil.',
   description:
-    'Pilihan Kremesan Bayi kaya protein hewani dan Abon lembut dalam kemasan 80g & 125g untuk menemani perjalanan makan si kecil setiap harinya.',
+    'Pilihan Kremesan Bayi (80g & 125g) kaya protein hewani dan Abon halus (50g & 100g) untuk menemani perjalanan makan si kecil setiap harinya.',
   siteUrl: 'https://sobatbunda.id',
   logo: '/images/brand/logo.svg',
   favicon: '/images/brand/favicon.svg',
@@ -63,7 +63,7 @@ export const siteConfig: SiteConfig = {
     brandImages.kremesanPack,
     brandImages.kremesanIkan,
     brandImages.abonPack,
-    brandImages.abonSapi,
+    brandImages.abonIkanLele,
   ],
   kremesanCategoryImage: brandImages.kremesanPack,
   abonCategoryImage: brandImages.abonPack,
@@ -92,9 +92,9 @@ export const siteConfig: SiteConfig = {
   },
   seoDefaults: {
     titleSuffix: ' — SobatBunda',
-    defaultTitle: 'SobatBunda — Kremesan Bayi & Abon MPASI Protein Hewani (80g & 125g)',
+    defaultTitle: 'SobatBunda — Kremesan Bayi & Abon MPASI Protein Hewani',
     defaultDescription:
-      'Pilihan 10 varian Kremesan Bayi (Ikan Kembung, Hati Ayam, Daging Sapi, Otak Sapi, Bebek, Teri Nasi, Tenggiri, Ayam Kampung, Ikan Gabus, Lele) dan Abon Ayam & Sapi kemasan 80g & 125g.',
+      'Pilihan 10 varian Kremesan Bayi (80g & 125g) dan 2 varian Abon Bayi Ayam & Ikan Lele (50g & 100g) kaya nutrisi alami.',
     locale: 'id_ID',
   },
 };

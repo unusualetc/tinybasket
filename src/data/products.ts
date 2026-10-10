@@ -11,17 +11,22 @@ export interface ProductColorTheme {
   buttonText: string;
 }
 
+export type WeightOptionLabel = '80g' | '125g' | '50g' | '100g' | string;
+
 export interface ProductWeightOption {
-  label: '80g' | '125g';
+  label: WeightOptionLabel;
   weightGrams: number;
   price: number;
   compareAtPrice?: number;
+  servingsCount?: number;
 }
 
 export interface ProductNutritionFacts {
   servingSize: string;
-  servingsPer80g: number;
-  servingsPer125g: number;
+  servingsPer80g?: number;
+  servingsPer125g?: number;
+  servingsPer50g?: number;
+  servingsPer100g?: number;
   energyKcal: number;
   proteinGram: number;
   totalFatGram: number;
@@ -71,8 +76,8 @@ export interface Product {
  * CENTRALIZED PRODUCT CATALOG (EXACTLY 12 PRODUCTS):
  * 10 Kremesan Bayi (Ikan Kembung, Hati Ayam, Daging Sapi, Otak Sapi, Bebek,
  *    Teri Nasi, Ikan Tenggiri, Ayam Kampung, Ikan Gabus, Ikan Lele)
- * 2 Abon (Abon Ayam Kampung, Abon Sapi)
- * Semua tersedia dalam kemasan 80 gram dan 125 gram.
+ * 2 Abon Bayi (Abon Ayam Kampung, Abon Ikan Lele)
+ * Kremesan tersedia dalam ukuran 80g & 125g, sedangkan Abon dalam 50g & 100g.
  */
 export const productsData: Product[] = [
   {
@@ -799,17 +804,19 @@ export const productsData: Product[] = [
     storageInfo:
       'Simpan di tempat kering dan sejuk. Gunakan sendok bersih setiap kali mengambil produk.',
     ageRange: '6M+',
-    weight: '80g & 125g',
+    weight: '50g & 100g',
     weightOptions: [
-      { label: '80g', weightGrams: 80, price: 48000, compareAtPrice: 54000 },
-      { label: '125g', weightGrams: 125, price: 68000, compareAtPrice: 75000 },
+      { label: '50g', weightGrams: 50, price: 38000, compareAtPrice: 42000, servingsCount: 5 },
+      { label: '100g', weightGrams: 100, price: 68000, compareAtPrice: 75000, servingsCount: 10 },
     ],
-    price: 48000,
-    compareAtPrice: 54000,
+    price: 38000,
+    compareAtPrice: 42000,
     nutritionFacts: {
       servingSize: '10 g (sekitar 1 sdm penuh)',
       servingsPer80g: 8,
       servingsPer125g: 12.5,
+      servingsPer50g: 5,
+      servingsPer100g: 10,
       energyKcal: 49,
       proteinGram: 4.5,
       totalFatGram: 2.4,
@@ -843,57 +850,59 @@ export const productsData: Product[] = [
     order: 11,
   },
   {
-    id: 'abon-sapi',
-    slug: 'abon-sapi',
-    name: 'Abon Bayi — Daging Sapi',
-    variantLabel: 'Daging Sapi',
+    id: 'abon-ikan-lele',
+    slug: 'abon-ikan-lele',
+    name: 'Abon Bayi — Ikan Lele',
+    variantLabel: 'Ikan Lele',
     category: 'abon',
     categoryDisplay: 'Abon SobatBunda',
     shortDescription:
-      'Abon sapi has dalam (tenderloin) selembut kapas, tinggi protein, zat besi & zinc.',
+      'Abon ikan lele segar tanpa duri selembut kapas, kaya protein, fosfor & asam lemak esensial.',
     description:
-      'Menggunakan daging sapi has dalam bebas urat yang dihaluskan hingga selembut kapas (fluffy). Praktis memenuhi kebutuhan protein merah dan zat besi harian.',
+      'Dibuat dari 100% daging fillet ikan lele segar bebas duri dan bau amis yang dihaluskan ekstra lembut hingga sehalus kapas (fluffy). Pilihan lauk taburan praktis kaya protein dan fosfor untuk si kecil.',
     story:
-      'Memastikan si kecil tetap mendapatkan nutrisi daging merah (zat besi & zinc) kapan saja, baik di rumah maupun saat sedang bepergian bersama keluarga.',
+      'Ikan lele air tawar pilihan diolah secara higienis dengan bumbu aromatik alami dapur SobatBunda. Membantu memenuhi kebutuhan protein harian dan pembentukan tulang gigi si kecil.',
     ingredients: [
-      'Daging Sapi Has Dalam / Tenderloin Segar (80%)',
+      'Daging Fillet Ikan Lele Segar Bebas Duri (80%)',
       'Santan Kelapa Segar',
       'Bawang Merah & Bawang Putih',
-      'Ketumbar, Lengkuas, Daun Salam & Serai',
+      'Ketumbar, Lengkuas, Daun Salam, Serai & Jahe Segar',
       'Gula Kelapa Alami & Sedikit Garam',
     ],
     servingSuggestion:
-      'Sajikan bersama bubur hangat, nasi tim, roti panggang lembut, atau jadikan taburan praktis saat bepergian.',
+      'Sajikan bersama bubur hangat, nasi tim lembek, atau sup sayur bening untuk menemani makan si kecil.',
     storageInfo:
       'Pastikan penutup kemasan rapat kembali setelah dibuka agar kualitas tetap terjaga.',
     ageRange: '6M+',
-    weight: '80g & 125g',
+    weight: '50g & 100g',
     weightOptions: [
-      { label: '80g', weightGrams: 80, price: 54000, compareAtPrice: 60000 },
-      { label: '125g', weightGrams: 125, price: 76000, compareAtPrice: 84000 },
+      { label: '50g', weightGrams: 50, price: 38000, compareAtPrice: 42000, servingsCount: 5 },
+      { label: '100g', weightGrams: 100, price: 68000, compareAtPrice: 75000, servingsCount: 10 },
     ],
-    price: 54000,
-    compareAtPrice: 60000,
+    price: 38000,
+    compareAtPrice: 42000,
     nutritionFacts: {
       servingSize: '10 g (sekitar 1 sdm penuh)',
       servingsPer80g: 8,
       servingsPer125g: 12.5,
-      energyKcal: 52,
-      proteinGram: 4.8,
-      totalFatGram: 2.6,
-      saturatedFatGram: 1.1,
-      carbohydrateGram: 2.2,
-      sugarGram: 0.6,
-      sodiumMg: 26,
-      ironPercentAKG: 18,
-      calciumPercentAKG: 6,
-      zincPercentAKG: 20,
-      keyNutrients: ['Tinggi Protein Sapi (4,8g/saji)', 'Zat Besi Heme & Zinc', 'Tekstur Lembut Kapas'],
+      servingsPer50g: 5,
+      servingsPer100g: 10,
+      energyKcal: 48,
+      proteinGram: 4.6,
+      totalFatGram: 2.2,
+      saturatedFatGram: 0.9,
+      carbohydrateGram: 2.0,
+      sugarGram: 0.5,
+      sodiumMg: 24,
+      ironPercentAKG: 12,
+      calciumPercentAKG: 8,
+      zincPercentAKG: 14,
+      keyNutrients: ['Tinggi Protein Ikan Lele (4,6g/saji)', 'Fosfor & Kalsium Alami', 'Tekstur Lembut Fluffy Tanpa Duri'],
       benefitSummary:
-        'Daging sapi has dalam memberikan kombinasi protein tinggi, zat besi heme, dan zinc untuk membantu mencegah anemia defisiensi besi serta mendukung pertumbuhan optimal si kecil.',
+        'Fillet ikan lele segar memberikan kombinasi protein tinggi, fosfor, dan asam lemak esensial yang mudah dicerna untuk mendukung pembentukan tulang kuat dan tumbuh kembang aktif si kecil.',
     },
-    image: productImages['abon-sapi'][0],
-    gallery: [...productImages['abon-sapi']],
+    image: productImages['abon-ikan-lele'][0],
+    gallery: [...productImages['abon-ikan-lele']],
     badge: '6M+',
     featured: true,
     bestSeller: true,

@@ -14,7 +14,7 @@ interface ArticleDetailViewProps {
   allArticles: Article[];
   allProducts: Product[];
   onNavigate: (href: string) => void;
-  onAddToCart: (product: Product, quantity?: number, size?: '80g' | '125g') => void;
+  onAddToCart: (product: Product, quantity?: number, size?: string) => void;
 }
 
 export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({

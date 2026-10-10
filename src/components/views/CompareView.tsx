@@ -17,7 +17,7 @@ interface CompareViewProps {
   initialSlugA?: string;
   initialSlugB?: string;
   onNavigate: (href: string) => void;
-  onAddToCart: (product: Product, quantity?: number, size?: '80g' | '125g') => void;
+  onAddToCart: (product: Product, quantity?: number, size?: string) => void;
 }
 
 type SortCriterion =
@@ -49,7 +49,7 @@ const QUICK_PAIRS: {
     subtitle: 'Hati Ayam vs Daging Sapi',
     slugA: 'kremesan-hati-ayam',
     slugB: 'kremesan-daging-sapi',
-    slugC: 'abon-sapi',
+    slugC: 'kremesan-ikan-lele',
     bg: '#FFE8D6',
   },
   {
@@ -70,9 +70,9 @@ const QUICK_PAIRS: {
   },
   {
     label: 'Abon Ekstra Halus',
-    subtitle: 'Abon Ayam vs Abon Sapi',
+    subtitle: 'Abon Ayam vs Abon Ikan Lele',
     slugA: 'abon-ayam',
-    slugB: 'abon-sapi',
+    slugB: 'abon-ikan-lele',
     slugC: 'kremesan-ayam-kampung',
     bg: '#F3E8FF',
   },
@@ -96,6 +96,7 @@ const getPrimaryFocusLabel = (slug: string): string => {
     case 'kremesan-ayam-kampung':
       return 'Albumin & Daya Tahan Tubuh';
     case 'abon-ayam':
+    case 'abon-ikan-lele':
     case 'abon-sapi':
       return 'Protein Padat Serat Halus';
     default:
@@ -166,9 +167,24 @@ export const CompareView: React.FC<CompareViewProps> = ({
 
   const formatDecimal = (val: number) => String(val).replace('.', ',');
 
+  const getPackOption = (product: Product, size: '80g' | '125g') => {
+    const directMatch = product.weightOptions.find((w) => w.label === size);
+    if (directMatch) return directMatch;
+    // For Abon with 50g & 100g options:
+    if (size === '125g') {
+      return product.weightOptions[1] || product.weightOptions[0];
+    }
+    return product.weightOptions[0];
+  };
+
   const getPriceForSize = (product: Product, size: '80g' | '125g') => {
-    const opt = product.weightOptions.find((w) => w.label === size);
+    const opt = getPackOption(product, size);
     return opt ? opt.price : product.price;
+  };
+
+  const getPackSizeLabel = (product: Product, size: '80g' | '125g') => {
+    const opt = getPackOption(product, size);
+    return opt ? opt.label : size;
   };
 
   // Filtered & sorted list for the 12-product comparison matrix
@@ -471,7 +487,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 {/* Stacked Clean Price Block (Never collides horizontally on mobile) */}
                 <div className="pt-2 mt-2 border-t border-[#4A2525]/10 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5">
                   <span className="text-[10px] sm:text-xs text-[#4A2525]/70">
-                    Kemasan {selectedSize}
+                    Kemasan {getPackSizeLabel(slot.product, selectedSize)}
                   </span>
                   <span className="font-display text-sm sm:text-lg font-bold text-[#D9008B] tabular-nums">
                     {formatPrice(getPriceForSize(slot.product, selectedSize))}

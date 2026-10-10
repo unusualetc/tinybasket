@@ -71,7 +71,7 @@ export const fallbackArticlesData: Article[] = [
     tags: ['MPASI', 'Rutinitas Makan', 'Tips Bunda'],
     highlightedTip:
       'Tips Kecil SobatBunda: Tarik napas sejenak sebelum sesi makan dimulai—ketenangan Bunda sering kali menular pada suasana hati si kecil di kursi makannya.',
-    relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-hati-ayam', 'abon-ayam', 'abon-sapi'],
+    relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-hati-ayam', 'abon-ayam', 'abon-ikan-lele'],
     source: 'fallback',
     contentHtml: `
       <p>Memasuki masa MPASI, wajar sekali bila Bunda memiliki banyak pertanyaan di kepala—mulai dari menu apa yang ingin dimasak hari ini, hingga bagaimana respons si kecil terhadap rasa dan tekstur baru di piringnya.</p>
@@ -103,7 +103,7 @@ export const fallbackArticlesData: Article[] = [
     tags: ['Resep', 'Kremesan Bayi', 'Abon'],
     highlightedTip:
       'Tips Penyajian: Taburkan Kremesan Bayi sesaat sebelum makanan disajikan agar tekstur renyahnya memberikan sensasi menarik bagi si kecil.',
-    relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-daging-sapi', 'kremesan-otak-sapi', 'abon-sapi'],
+    relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-daging-sapi', 'kremesan-otak-sapi', 'abon-ikan-lele'],
     source: 'fallback',
     contentHtml: `
       <p>Terkadang perubahan kecil pada tampilan atau tekstur makanan di mangkuk sudah cukup untuk membuat si kecil kembali antusias menyambut sendok makannya.</p>
@@ -163,7 +163,7 @@ export const fallbackArticlesData: Article[] = [
     tags: ['Penyimpanan', 'Produk SobatBunda', 'Tips Dapur'],
     highlightedTip:
       'Selalu gunakan sendok yang bersih dan benar-benar kering setiap kali mengambil kremesan atau abon dari dalam kemasan.',
-    relatedProductSlugs: ['kremesan-ikan-tenggiri', 'kremesan-ayam-kampung', 'abon-ayam', 'abon-sapi'],
+    relatedProductSlugs: ['kremesan-ikan-tenggiri', 'kremesan-ayam-kampung', 'abon-ayam', 'abon-ikan-lele'],
     source: 'fallback',
     contentHtml: `
       <p>Menyimpan stok taburan pendamping makan dengan tepat akan membantu menjaga kualitas produk dari suapan pertama hingga suapan terakhir.</p>
@@ -454,7 +454,7 @@ export class NotionContentProvider implements ContentProvider {
             seoDescription,
             tags,
             contentHtml: contentHtml || `<p>${escapeHtml(excerpt)}</p>`,
-            relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-hati-ayam', 'abon-ayam', 'abon-sapi'],
+            relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-hati-ayam', 'abon-ayam', 'abon-ikan-lele'],
             source: 'notion',
           };
         })

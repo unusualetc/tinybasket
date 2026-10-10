@@ -21,7 +21,7 @@ interface ProductDetailViewProps {
   product?: Product;
   articles: Article[];
   onNavigate: (href: string) => void;
-  onAddToCart: (product: Product, quantity?: number, size?: '80g' | '125g') => void;
+  onAddToCart: (product: Product, quantity?: number, size?: string) => void;
 }
 
 export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
@@ -31,7 +31,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   onAddToCart,
 }) => {
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
-  const [selectedSize, setSelectedSize] = useState<'80g' | '125g'>('80g');
+  const [selectedSize, setSelectedSize] = useState<string>(
+    product?.weightOptions[0]?.label || '80g'
+  );
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<
     'gizi' | 'cerita' | 'komposisi' | 'penyajian' | 'penyimpanan'
@@ -40,7 +42,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
   useEffect(() => {
     setSelectedImageIdx(0);
-    setSelectedSize('80g');
+    setSelectedSize(product?.weightOptions[0]?.label || '80g');
     setQuantity(1);
   }, [product?.slug]);
 
@@ -74,7 +76,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const activeWeightOption =
     product.weightOptions?.find((w) => w.label === selectedSize) ||
     product.weightOptions?.[0] || {
-      label: '80g' as const,
+      label: '80g',
       weightGrams: 80,
       price: product.price,
       compareAtPrice: product.compareAtPrice,
@@ -115,8 +117,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   ];
 
   const formatDecimal = (val: number) => String(val).replace('.', ',');
-  const formatServings = (val: number) =>
-    val === 12.5 ? '12–13' : String(val).replace('.', ',');
+  const formatServings = (val?: number) => {
+    if (val === undefined || isNaN(val)) return '-';
+    return val === 12.5 ? '12–13' : String(val).replace('.', ',');
+  };
 
   return (
     <div className="py-4 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
@@ -360,7 +364,16 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 {product.weightOptions.map((opt) => {
                   const isSelected = selectedSize === opt.label;
                   const porsiCount =
-                    opt.label === '80g' ? nf.servingsPer80g : nf.servingsPer125g;
+                    opt.servingsCount ??
+                    (opt.label === '80g'
+                      ? nf.servingsPer80g
+                      : opt.label === '125g'
+                      ? nf.servingsPer125g
+                      : opt.label === '50g'
+                      ? nf.servingsPer50g
+                      : opt.label === '100g'
+                      ? nf.servingsPer100g
+                      : opt.weightGrams / 10);
                   return (
                     <button
                       key={opt.label}
@@ -536,8 +549,28 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   <div className="text-xs text-[#4A2525]/80 space-y-1 border-b border-[#4A2525]/15 pb-3 mb-3 tabular-nums">
                     <div>Takaran Saji: <strong>{nf.servingSize}</strong></div>
                     <div>
-                      Sajian per Kemasan: <strong>{formatServings(nf.servingsPer80g)} porsi (80g)</strong> ·{' '}
-                      <strong>{formatServings(nf.servingsPer125g)} porsi (125g)</strong>
+                      Sajian per Kemasan:{' '}
+                      {product.weightOptions.map((opt, idx) => {
+                        const count =
+                          opt.servingsCount ??
+                          (opt.label === '80g'
+                            ? nf.servingsPer80g
+                            : opt.label === '125g'
+                            ? nf.servingsPer125g
+                            : opt.label === '50g'
+                            ? nf.servingsPer50g
+                            : opt.label === '100g'
+                            ? nf.servingsPer100g
+                            : opt.weightGrams / 10);
+                        return (
+                          <React.Fragment key={opt.label}>
+                            {idx > 0 && ' · '}
+                            <strong>
+                              {formatServings(count)} porsi ({opt.label})
+                            </strong>
+                          </React.Fragment>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -612,7 +645,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                       {nf.keyNutrients.map((kn) => (
                         <li key={kn}>{kn}</li>
                       ))}
-                      <li>Tersedia dalam kemasan praktis 80g &amp; 125g</li>
+                      <li>Tersedia dalam kemasan praktis {product.weight}</li>
                     </ul>
                   </div>
                 </div>
