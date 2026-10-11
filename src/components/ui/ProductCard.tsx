@@ -37,7 +37,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     <article
       className="organic-card bg-[#FFFDF8] p-3.5 sm:p-4 flex flex-col justify-between relative group shadow-xs hover:shadow-md"
     >
-      {/* Top-left Sticker Badge (6M+) */}
+      {/* Top-left Sticker Badge (9M+) */}
       <div
         style={{
           backgroundColor: product.colors.badgeBg,

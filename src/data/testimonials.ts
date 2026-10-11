@@ -24,11 +24,12 @@ export interface Testimonial {
   isPlaceholder: boolean;
 }
 
-const heroBabyImg = brandImages.heroBaby;
+const arkaBabyImg = brandImages.testimoniBayiArka;
+const kianaBabyImg = brandImages.testimoniBayiKiana;
+const kenzoBabyImg = brandImages.testimoniBayiKenzo;
+const sakaBabyImg = brandImages.testimoniBayiSaka;
 const kremesanImg = brandImages.kremesanHatiAyam;
-const abonImg = brandImages.abonSapi;
-const ugcImg = brandImages.kremesanSapi;
-const kitchenImg = brandImages.kremesanIkan;
+const abonImg = brandImages.abonAyam;
 
 export const testimonialsData: Testimonial[] = [
   {
@@ -41,7 +42,7 @@ export const testimonialsData: Testimonial[] = [
     childName: 'Arka',
     childAge: '9 bulan',
     avatarVariant: 'bunda-1',
-    momentImage: heroBabyImg,
+    momentImage: arkaBabyImg,
     momentCaption: 'Momen sarapan Arka (9M+)',
     favoriteProductName: 'Kremesan Bayi — Hati Ayam (80g)',
     favoriteProductSlug: 'kremesan-hati-ayam',
@@ -65,7 +66,7 @@ export const testimonialsData: Testimonial[] = [
     childName: 'Kiana',
     childAge: '11 bulan',
     avatarVariant: 'bunda-2',
-    momentImage: ugcImg,
+    momentImage: kianaBabyImg,
     momentCaption: 'Bekal makan siang Kiana',
     favoriteProductName: 'Kremesan Bayi — Otak Sapi (125g)',
     favoriteProductSlug: 'kremesan-otak-sapi',
@@ -89,7 +90,7 @@ export const testimonialsData: Testimonial[] = [
     childName: 'Kenzo',
     childAge: '14 bulan',
     avatarVariant: 'bunda-3',
-    momentImage: abonImg,
+    momentImage: kenzoBabyImg,
     momentCaption: 'Taburan Abon Ikan Lele favorit Kenzo',
     favoriteProductName: 'Abon Bayi — Ikan Lele (100g)',
     favoriteProductSlug: 'abon-ikan-lele',
@@ -113,7 +114,7 @@ export const testimonialsData: Testimonial[] = [
     childName: 'Saka',
     childAge: '10 bulan',
     avatarVariant: 'bunda-4',
-    momentImage: kitchenImg,
+    momentImage: sakaBabyImg,
     momentCaption: 'Stok dapur Bunda Tari',
     favoriteProductName: 'Kremesan Bayi — Ikan Kembung (80g)',
     favoriteProductSlug: 'kremesan-ikan-kembung',

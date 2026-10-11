@@ -51,7 +51,7 @@ export const bundlesData: ProductBundle[] = [
     synergySummary:
       'Sinergi Omega-3 ikan laut dan Kolin otak sapi untuk perkembangan otak optimal.',
     keyHighlights: ['Tinggi DHA & EPA', 'Kolin 26% AKG', 'Bebas Amis'],
-    ageRange: '6M+',
+    ageRange: '9M+',
     items: [
       {
         slug: 'kremesan-ikan-kembung',
@@ -102,7 +102,7 @@ export const bundlesData: ProductBundle[] = [
     synergySummary:
       'Hati ayam dan duo daging sapi murni untuk menjaga kadar Hb darah tetap optimal.',
     keyHighlights: ['Zat Besi Heme 22% AKG', 'Tinggi Zinc 20% AKG', 'Cegah Anemia'],
-    ageRange: '6M+',
+    ageRange: '9M+',
     items: [
       {
         slug: 'kremesan-hati-ayam',
@@ -153,7 +153,7 @@ export const bundlesData: ProductBundle[] = [
     synergySummary:
       'Fat booster alami otak sapi & bebek dipadukan protein padat abon ayam kampung.',
     keyHighlights: ['60 kkal / Saji', 'Lemak Baik 4,1g', 'Protein 4,5g'],
-    ageRange: '6M+',
+    ageRange: '9M+',
     items: [
       {
         slug: 'kremesan-otak-sapi',
@@ -204,7 +204,7 @@ export const bundlesData: ProductBundle[] = [
     synergySummary:
       'Kalsium alami diserap optimal berkat dukungan Fosfor dan Vitamin D alami.',
     keyHighlights: ['Kalsium 28% AKG', 'Tinggi Fosfor', 'Vitamin D Alami'],
-    ageRange: '6M+',
+    ageRange: '9M+',
     items: [
       {
         slug: 'kremesan-teri-nasi',
@@ -254,7 +254,7 @@ export const bundlesData: ProductBundle[] = [
     synergySummary:
       'Albumin alami mempercepat pemulihan sel didampingi asam amino & zinc.',
     keyHighlights: ['Albumin Ikan Gabus', 'Asam Amino Kaldu', 'Vitamin A & Zinc'],
-    ageRange: '6M+',
+    ageRange: '9M+',
     items: [
       {
         slug: 'kremesan-ikan-gabus',
@@ -295,16 +295,16 @@ export const bundlesData: ProductBundle[] = [
   {
     id: 'paket-awal-mpasi',
     slug: 'paket-awal-mpasi',
-    name: 'Paket Kenalan Pertama MPASI 6M+',
-    needCategory: 'Awal MPASI 6M+',
+    name: 'Paket Eksplorasi Tekstur MPASI 9M+',
+    needCategory: 'Eksplorasi MPASI 9M+',
     needTag: 'Tekstur Lembut & Rotasi Protein',
-    badgeText: 'Pemula 6M+',
+    badgeText: 'Mulai 9M+',
     shortDescription:
-      'Tiga varian bertekstur ekstra lembut dan familiar di lidah bayi untuk rotasi protein ayam dan ikan di awal MPASI.',
+      'Tiga varian bertekstur renyah lembut dan serat halus untuk melatih kemampuan mengunyah dan rotasi protein si kecil mulai usia 9 bulan.',
     synergySummary:
-      'Mudah lumer di bubur hangat untuk perkenalan tekstur pertama yang menyenangkan.',
-    keyHighlights: ['Mudah Lumer di Bubur', 'Rotasi Ayam & Ikan', 'Bumbu Rempah Ringan'],
-    ageRange: '6M+',
+      'Renyah lembut dan mudah menyatu di atas nasi tim maupun bubur bertekstur hangat.',
+    keyHighlights: ['Mudah Lembut di Mulut', 'Rotasi Ayam & Ikan', 'Bumbu Rempah Ringan'],
+    ageRange: '9M+',
     items: [
       {
         slug: 'abon-ayam',

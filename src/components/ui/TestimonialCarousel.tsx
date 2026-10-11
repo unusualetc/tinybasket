@@ -227,7 +227,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
             </h2>
 
             <p className="text-sm text-[#4A2525]/85 leading-relaxed max-w-xs">
-              Momen piring bersih dan senyum si kecil saat menyantap taburan Kremesan &amp; Abon SobatBunda.
+              Cerita hangat tentang mangkuk tandas, si kecil lahap makan, dan tenangnya hati Bunda di setiap jam makan.
             </p>
 
             {/* Illustrated Highchair Visual Card */}
@@ -243,7 +243,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
                   Teman setia MPASI di meja makan rumah
                 </p>
                 <p className="text-[11px] text-[#4A2525]/70">
-                  12 Varian Protein Hewani (80g &amp; 125g)
+                  12 Pilihan Taburan Protein Hewani Asli (9M+)
                 </p>
               </div>
             </div>

@@ -228,25 +228,20 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {/* Social Links Row */}
           <div className="flex flex-wrap items-center justify-center gap-3">
             <a
-              href="/kontak"
-              onClick={(e) => linkClick(e, '/kontak')}
-              className="btn-playful px-4 py-2 bg-[#FFD84D] text-[#4A2525] text-xs font-bold hover:bg-[#FF8A00] hover:text-white"
-            >
-              Instagram: {siteConfig.contact.instagram}
-            </a>
-            <a
-              href="/kontak"
-              onClick={(e) => linkClick(e, '/kontak')}
-              className="btn-playful px-4 py-2 bg-[#BCE4F4] text-[#052C65] text-xs font-bold hover:bg-[#052C65] hover:text-white"
+              href={siteConfig.socialLinks.tiktok}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-playful px-4 py-2 bg-[#052C65] text-white text-xs font-bold hover:bg-[#FF8A00] hover:text-white transition-all"
             >
               TikTok: {siteConfig.contact.tiktok}
             </a>
             <a
-              href="/kontak"
-              onClick={(e) => linkClick(e, '/kontak')}
-              className="btn-playful px-4 py-2 bg-[#FCC4C4] text-[#6B1F2B] text-xs font-bold hover:bg-[#6B1F2B] hover:text-white"
+              href={siteConfig.socialLinks.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-playful px-4 py-2 bg-[#25D366] text-[#052C65] text-xs font-bold hover:bg-[#128C7E] hover:text-white transition-all shadow-xs"
             >
-              WhatsApp Bunda Care
+              WhatsApp Bunda Care: {siteConfig.contact.whatsapp}
             </a>
           </div>
 

@@ -41,10 +41,10 @@ export interface ContentProvider {
   getRelatedArticles(article: Article, limit?: number): Promise<Article[]>;
 }
 
-const editorialCover1 = '/src/assets/images/paket-bundling.jpg';
-const editorialCover2 = '/src/assets/images/kategori-kremesan.jpg';
-const editorialCover3 = '/src/assets/images/kremesan-ikan-kembung-1.jpg';
-const editorialCover4 = '/src/assets/images/kategori-abon.jpg';
+const editorialCover1 = '/src/assets/images/artikel-suasana-makan-tenang.jpg';
+const editorialCover2 = '/src/assets/images/artikel-pilih-pilih-makanan.jpg';
+const editorialCover3 = '/src/assets/images/artikel-ide-padu-padan.jpg';
+const editorialCover4 = '/src/assets/images/artikel-cara-simpan-stok.jpg';
 
 /**
  * Fallback Editorial Articles used when NOTION_API_KEY / NOTION_DATABASE_ID

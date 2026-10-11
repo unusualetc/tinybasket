@@ -103,10 +103,10 @@ export const productsData: Product[] = [
       'Sedikit Garam & Gula Alami',
     ],
     servingSuggestion:
-      'Taburkan 1–2 sendok makan (sekitar 10g) di atas bubur hangat, nasi tim, atau sup sayur si kecil. Untuk bayi 6–8 bulan dapat dihaluskan kembali bersama bubur.',
+      'Taburkan 1–2 sendok makan (sekitar 10g) di atas bubur hangat, nasi tim, atau sup sayur si kecil. Cocok untuk si kecil mulai usia 9 bulan ke atas (9M+).',
     storageInfo:
       'Simpan di tempat sejuk dan kering. Pastikan kemasan ziplock/toples tertutup rapat setelah dibuka. Habiskan dalam 30 hari setelah kemasan dibuka.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 38000, compareAtPrice: 42000 },
@@ -134,7 +134,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-ikan-kembung'][0],
     gallery: [...productImages['kremesan-ikan-kembung']],
-    badge: '6M+',
+    badge: '9M+',
     featured: true,
     bestSeller: true,
     inBundle: true,
@@ -173,10 +173,10 @@ export const productsData: Product[] = [
       'Sedikit Garam & Gula Alami',
     ],
     servingSuggestion:
-      'Taburkan 1–2 sendok makan di atas bubur saring, nasi tim, atau makanan hangat si kecil setiap kali makan.',
+      'Taburkan 1–2 sendok makan di atas nasi tim hangat, bubur bertekstur, atau makanan hangat si kecil mulai usia 9 bulan ke atas (9M+).',
     storageInfo:
       'Simpan di tempat sejuk dan kering. Gunakan sendok bersih dan kering, lalu rapatkan kembali kemasan sesudah dibuka.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 39000, compareAtPrice: 44000 },
@@ -204,7 +204,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-hati-ayam'][0],
     gallery: [...productImages['kremesan-hati-ayam']],
-    badge: '6M+',
+    badge: '9M+',
     featured: true,
     bestSeller: true,
     inBundle: true,
@@ -246,7 +246,7 @@ export const productsData: Product[] = [
       'Sajikan sebagai taburan di atas bubur nasi, kentang tumbuk (mashed potato), atau sup makaroni hangat si kecil.',
     storageInfo:
       'Simpan pada suhu ruang yang sejuk dan kering. Tutup rapat kemasan setelah digunakan.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 42000, compareAtPrice: 47000 },
@@ -274,7 +274,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-daging-sapi'][0],
     gallery: [...productImages['kremesan-daging-sapi']],
-    badge: '6M+',
+    badge: '9M+',
     featured: true,
     bestSeller: true,
     inBundle: true,
@@ -316,7 +316,7 @@ export const productsData: Product[] = [
       'Taburkan di atas bubur hangat atau nasi tim si kecil sebagai sumber tambahan lemak baik (fat booster) dan rasa gurih.',
     storageInfo:
       'Tutup rapat kembali sesudah dibuka dan simpan di tempat kering serta teduh.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 43000, compareAtPrice: 48000 },
@@ -344,7 +344,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-otak-sapi'][0],
     gallery: [...productImages['kremesan-otak-sapi']],
-    badge: '6M+',
+    badge: '9M+',
     featured: false,
     bestSeller: false,
     inBundle: true,
@@ -386,7 +386,7 @@ export const productsData: Product[] = [
       'Taburkan pada porsi nasi tim atau bubur hangat si kecil untuk menambah cita rasa gurih kaldu bebek.',
     storageInfo:
       'Simpan di tempat yang teduh, kering, dan tertutup rapat.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 42000, compareAtPrice: 46000 },
@@ -414,7 +414,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-bebek'][0],
     gallery: [...productImages['kremesan-bebek']],
-    badge: '6M+',
+    badge: '9M+',
     featured: false,
     bestSeller: false,
     inBundle: false,
@@ -455,7 +455,7 @@ export const productsData: Product[] = [
       'Gunakan sendok bersih dan kering, taburkan 1–2 sendok makan di atas bubur atau nasi hangat si kecil.',
     storageInfo:
       'Simpan di tempat sejuk dan kering, hindari udara lembap.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 41000, compareAtPrice: 45000 },
@@ -483,7 +483,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-teri-nasi'][0],
     gallery: [...productImages['kremesan-teri-nasi']],
-    badge: '6M+',
+    badge: '9M+',
     featured: false,
     bestSeller: true,
     inBundle: true,
@@ -525,7 +525,7 @@ export const productsData: Product[] = [
       'Taburkan di atas makanan hangat, sup bening, atau nasi tim si kecil.',
     storageInfo:
       'Tutup rapat kembali kemasan sesudah dibuka.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 42000, compareAtPrice: 46000 },
@@ -553,7 +553,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-ikan-tenggiri'][0],
     gallery: [...productImages['kremesan-ikan-tenggiri']],
-    badge: '6M+',
+    badge: '9M+',
     featured: false,
     bestSeller: false,
     inBundle: false,
@@ -595,7 +595,7 @@ export const productsData: Product[] = [
       'Padukan dengan bubur ayam rumahan, nasi tim sayur, atau mie kukus MPASI si kecil.',
     storageInfo:
       'Simpan di tempat kering dan tidak terkena sinar matahari langsung.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 37000, compareAtPrice: 41000 },
@@ -623,7 +623,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-ayam-kampung'][0],
     gallery: [...productImages['kremesan-ayam-kampung']],
-    badge: '6M+',
+    badge: '9M+',
     featured: false,
     bestSeller: false,
     inBundle: true,
@@ -665,7 +665,7 @@ export const productsData: Product[] = [
       'Taburkan secukupnya pada menu makan hangat si kecil, terutama saat si kecil sedang dalam masa pemulihan atau butuh tambahan protein.',
     storageInfo:
       'Simpan dalam wadah atau kemasan tertutup rapat.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 43000, compareAtPrice: 48000 },
@@ -693,7 +693,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-ikan-gabus'][0],
     gallery: [...productImages['kremesan-ikan-gabus']],
-    badge: '6M+',
+    badge: '9M+',
     featured: false,
     bestSeller: false,
     inBundle: false,
@@ -735,7 +735,7 @@ export const productsData: Product[] = [
       'Sajikan langsung di atas bubur nasi, nasi lembek, atau sayur bening hangat si kecil.',
     storageInfo:
       'Jaga kemasan tetap tertutup rapat setelah dibuka.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '80g & 125g',
     weightOptions: [
       { label: '80g', weightGrams: 80, price: 37000, compareAtPrice: 41000 },
@@ -763,7 +763,7 @@ export const productsData: Product[] = [
     },
     image: productImages['kremesan-ikan-lele'][0],
     gallery: [...productImages['kremesan-ikan-lele']],
-    badge: '6M+',
+    badge: '9M+',
     featured: false,
     bestSeller: false,
     inBundle: true,
@@ -789,7 +789,7 @@ export const productsData: Product[] = [
     shortDescription:
       'Abon dada ayam kampung ekstra halus (fluffy) tanpa pengawet, padat protein.',
     description:
-      'Dibuat dari 100% daging dada ayam kampung segar yang digiling ekstra halus sehingga mudah ditelan bayi mulai 6 bulan. Tanpa MSG dan pengawet.',
+      'Dibuat dari 100% daging dada ayam kampung segar yang digiling ekstra halus sehingga mudah ditelan si kecil mulai usia 9 bulan ke atas (9M+). Tanpa MSG dan pengawet.',
     story:
       'Dibuat sebagai lauk taburan pendamping yang kaya protein murni untuk menemani bubur, nasi tim, maupun bekal perjalanan si kecil.',
     ingredients: [
@@ -803,7 +803,7 @@ export const productsData: Product[] = [
       'Taburkan 1 sendok makan (sekitar 10g) di atas bubur hangat, nasi lembek, atau kentang tumbuk untuk menemani makan si kecil.',
     storageInfo:
       'Simpan di tempat kering dan sejuk. Gunakan sendok bersih setiap kali mengambil produk.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '50g & 100g',
     weightOptions: [
       { label: '50g', weightGrams: 50, price: 38000, compareAtPrice: 42000, servingsCount: 5 },
@@ -833,7 +833,7 @@ export const productsData: Product[] = [
     },
     image: productImages['abon-ayam'][0],
     gallery: [...productImages['abon-ayam']],
-    badge: '6M+',
+    badge: '9M+',
     featured: true,
     bestSeller: true,
     inBundle: true,
@@ -873,7 +873,7 @@ export const productsData: Product[] = [
       'Sajikan bersama bubur hangat, nasi tim lembek, atau sup sayur bening untuk menemani makan si kecil.',
     storageInfo:
       'Pastikan penutup kemasan rapat kembali setelah dibuka agar kualitas tetap terjaga.',
-    ageRange: '6M+',
+    ageRange: '9M+',
     weight: '50g & 100g',
     weightOptions: [
       { label: '50g', weightGrams: 50, price: 38000, compareAtPrice: 42000, servingsCount: 5 },
@@ -903,7 +903,7 @@ export const productsData: Product[] = [
     },
     image: productImages['abon-ikan-lele'][0],
     gallery: [...productImages['abon-ikan-lele']],
-    badge: '6M+',
+    badge: '9M+',
     featured: true,
     bestSeller: true,
     inBundle: true,

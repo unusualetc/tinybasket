@@ -127,7 +127,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 teman makan kaya protein hewani dari dapur SobatBunda
               </h1>
               <p className="text-sm sm:text-base text-[#4A2525]/85 mt-2.5 leading-relaxed">
-                Temukan 10 varian Kremesan Bayi (kemasan 80g &amp; 125g) serta Abon Bayi Ayam Kampung &amp; Abon Ikan Lele (kemasan 50g &amp; 100g).
+                Kremesan &amp; Abon gurih bernutrisi tinggi dari protein hewani asli untuk menemani makan lahap si kecil (mulai usia 9 bulan+).
               </p>
             </div>
             <Doodle

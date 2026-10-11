@@ -57,7 +57,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       cardBg: '#E3F5FC',
       circleBg: '#BCE4F4',
       title: 'Abon Bayi',
-      description: 'Abon ayam & sapi ekstra halus tanpa pengawet.',
+      description: 'Abon ayam kampung & abon ikan lele ekstra halus tanpa pengawet.',
       ctaLabel: 'Lihat 2 Abon +',
       href: '/shop/abon',
       image: siteConfig.abonCategoryImage,
@@ -255,7 +255,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="lg:col-span-6 bg-[#55C9E8] rounded-3xl p-5 sm:p-7 relative overflow-hidden min-h-[260px] flex items-center justify-between gap-4">
                 <div className="relative z-10 w-1/2">
                   <img
-                    src={siteConfig.kremesanCategoryImage}
+                    src={brandImages.sectionBikinWaktuMakanSeru}
                     alt="Koleksi Kremesan dan Abon SobatBunda"
                     referrerPolicy="no-referrer"
                     loading="lazy"
@@ -432,7 +432,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             {/* 3. Paragraph */}
             <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-2xl mx-auto text-center">
-              Dari suapan pertama bubur saring hingga nasi tim hangat dengan taburan Kremesan Ikan Kembung, Hati Ayam, dan Abon Ikan Lele—setiap senyum si kecil di kursi makan adalah kebahagiaan Bunda.
+              Mulai usia 9 bulan saat si kecil belajar tekstur baru, temani mangkuk nasi tim hangatnya dengan taburan Kremesan &amp; Abon SobatBunda—setiap suapan lahapnya adalah kebahagiaan terbaik Bunda.
             </p>
 
             {/* 4. CTA Button */}
@@ -714,13 +714,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {[
               {
                 title: 'kaya protein hewani asli',
-                desc: '10 varian Kremesan & 2 varian Abon dari ikan laut, ikan tawar, unggas, hati, otak, dan daging sapi pilihan.',
+                desc: '10 varian Kremesan & 2 varian Abon (Ayam Kampung & Ikan Lele) dari aneka ikan segar, unggas, hati, otak, serta daging sapi asli.',
                 bg: '#E3F5FC',
                 doodle: 'bowl' as const,
               },
               {
-                title: 'kemasan 80g & 125g',
-                desc: 'Ukuran 80g yang ringkas untuk travelling & coba varian, serta 125g yang lebih hemat untuk stok di rumah.',
+                title: 'pilihan kemasan praktis',
+                desc: 'Tersedia ukuran ringkas untuk travelling & coba varian, serta ukuran lebih besar yang hemat untuk stok di meja makan.',
                 bg: '#FFE8D6',
                 doodle: 'spoon' as const,
               },
@@ -732,7 +732,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               },
               {
                 title: 'mudah lumer & disajikan',
-                desc: 'Cukup taburkan 1–2 sendok makan di atas bubur hangat atau nasi tim untuk melengkapi gizi harian si kecil.',
+                desc: 'Cukup taburkan 1–2 sendok makan di atas nasi tim hangat atau makanan bertekstur si kecil (mulai usia 9 bulan+).',
                 bg: '#E2F7E1',
                 doodle: 'star' as const,
               },

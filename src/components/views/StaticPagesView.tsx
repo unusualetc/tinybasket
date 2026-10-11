@@ -167,13 +167,13 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
         id: 'faq-1',
         category: 'Produk',
         q: 'Apa saja pilihan varian produk dan ukuran kemasan yang tersedia di SobatBunda?',
-        a: 'SobatBunda menghadirkan 12 produk berbahan dasar protein hewani asli: 10 varian Kremesan Bayi (Ikan Kembung, Hati Ayam, Daging Sapi, Otak Sapi, Bebek, Teri Nasi, Ikan Tenggiri, Ayam Kampung, Ikan Gabus, dan Ikan Lele) serta 2 varian Abon (Abon Ayam Kampung & Abon Daging Sapi). Seluruh produk tersedia dalam kemasan 80 gram dan 125 gram.',
+        a: 'SobatBunda menghadirkan 12 produk berbahan dasar protein hewani asli: 10 varian Kremesan Bayi (Ikan Kembung, Hati Ayam, Daging Sapi, Otak Sapi, Bebek, Teri Nasi, Ikan Tenggiri, Ayam Kampung, Ikan Gabus, dan Ikan Lele) dalam kemasan 80g & 125g, serta 2 varian Abon Bayi (Abon Ayam Kampung & Abon Ikan Lele) dalam kemasan 50g & 100g.',
       },
       {
         id: 'faq-2',
         category: 'Cara Penyajian',
         q: 'Bagaimana cara menyajikan Kremesan Bayi dan Abon SobatBunda?',
-        a: 'Kremesan Bayi dan Abon SobatBunda dapat langsung ditaburkan sebanyak 1–2 sendok makan (sekitar 10g) di atas bubur hangat, nasi tim, nasi lembek, atau menu MPASI rumahan si kecil. Untuk bayi 6–8 bulan, kremesan dapat dihaluskan atau dicampur bersama bubur hangat agar langsung lumer.',
+        a: 'Kremesan Bayi dan Abon SobatBunda dapat langsung ditaburkan sebanyak 1–2 sendok makan (sekitar 10g) di atas nasi tim hangat, bubur bertekstur, atau menu makanan si kecil mulai usia 9 bulan ke atas (9M+). Teksturnya yang renyah lembut dan serat halusnya mudah menyatu di lidah si kecil.',
       },
       {
         id: 'faq-3',
@@ -184,8 +184,8 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
       {
         id: 'faq-4',
         category: 'Pemesanan',
-        q: 'Bagaimana cara memilih ukuran 80g atau 125g saat memesan?',
-        a: 'Pada setiap halaman produk, Bunda dapat memilih tombol ukuran "Kemasan 80g" atau "Kemasan 125g" sebelum menekan tombol "Tambah ke Tas" atau "Pesan via WhatsApp Bunda Care".',
+        q: 'Bagaimana cara memilih ukuran kemasan saat memesan?',
+        a: 'Pada setiap halaman produk, Bunda dapat memilih opsi ukuran kemasan yang diinginkan (kemasan 80g atau 125g untuk Kremesan Bayi, dan 50g atau 100g untuk Abon) sebelum menekan tombol "Tambah ke Tas" atau "Pesan via WhatsApp Bunda Care".',
       },
       {
         id: 'faq-5',
@@ -197,7 +197,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
         id: 'faq-6',
         category: 'MPASI',
         q: 'Untuk usia berapa produk SobatBunda dapat disajikan dan apa kandungan gizinya?',
-        a: 'Seluruh varian Kremesan Bayi dan Abon SobatBunda dapat mulai diberikan sejak awal MPASI (6 bulan ke atas / 6M+) dengan menyesuaikan tekstur makanan si kecil. Setiap varian kaya akan protein hewani, asam lemak esensial (Omega-3 & DHA pada varian ikan & otak sapi), zat besi heme (pada varian hati ayam, sapi, dan bebek), kalsium tinggi (pada teri nasi), serta albumin (pada ikan gabus).',
+        a: 'Seluruh varian Kremesan Bayi dan Abon SobatBunda direkomendasikan minimal untuk usia 9 bulan ke atas (9M+) saat si kecil mulai membutuhkan eksplorasi tekstur makanan pendamping ASI untuk melatih keterampilan mengunyah. Setiap varian kaya akan protein hewani asli, zat besi heme, asam lemak esensial (Omega-3 & DHA), kalsium, dan zinc tanpa MSG serta tanpa pengawet sintetik.',
       },
     ];
 
@@ -315,18 +315,40 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 </p>
 
                 <div className="space-y-3 pt-2 text-sm">
-                  <div className="p-4 rounded-2xl bg-[#FFFDF8]">
-                    <div className="text-xs font-bold text-[#D9008B]">WhatsApp Bunda Care</div>
-                    <div className="font-display text-base text-[#6B1F2B] mt-0.5">
+                  <a
+                    href={siteConfig.socialLinks.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block p-4 rounded-2xl bg-[#FFFDF8] hover:bg-[#E2F7E1] transition-colors group cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#D9008B]">WhatsApp Bunda Care</span>
+                      <span className="text-[11px] font-bold text-[#2E7D32] bg-[#E2F7E1] px-2 py-0.5 rounded-full group-hover:bg-[#2E7D32] group-hover:text-white transition-colors">
+                        Chat Sekarang ↗
+                      </span>
+                    </div>
+                    <div className="font-display text-base text-[#6B1F2B] mt-1 font-bold">
                       {siteConfig.contact.whatsapp}
                     </div>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-[#FFFDF8]">
-                    <div className="text-xs font-bold text-[#D9008B]">Instagram</div>
-                    <div className="font-display text-base text-[#6B1F2B] mt-0.5">
-                      {siteConfig.contact.instagram}
+                  </a>
+
+                  <a
+                    href={siteConfig.socialLinks.tiktok}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block p-4 rounded-2xl bg-[#FFFDF8] hover:bg-[#E3F5FC] transition-colors group cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#D9008B]">TikTok SobatBunda</span>
+                      <span className="text-[11px] font-bold text-[#052C65] bg-[#E3F5FC] px-2 py-0.5 rounded-full group-hover:bg-[#052C65] group-hover:text-white transition-colors">
+                        Kunjungi ↗
+                      </span>
                     </div>
-                  </div>
+                    <div className="font-display text-base text-[#6B1F2B] mt-1 font-bold">
+                      {siteConfig.contact.tiktok}
+                    </div>
+                  </a>
+
                   <div className="p-4 rounded-2xl bg-[#FFFDF8]">
                     <div className="text-xs font-bold text-[#D9008B]">Email Resmi</div>
                     <div className="font-display text-base text-[#6B1F2B] mt-0.5">

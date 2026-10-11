@@ -97,7 +97,6 @@ const getPrimaryFocusLabel = (slug: string): string => {
       return 'Albumin & Daya Tahan Tubuh';
     case 'abon-ayam':
     case 'abon-ikan-lele':
-    case 'abon-sapi':
       return 'Protein Padat Serat Halus';
     default:
       return 'Protein Hewani MPASI';
