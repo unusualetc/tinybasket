@@ -6,6 +6,7 @@ import {
   Check,
   ArrowRight,
   Scale,
+  ChevronDown,
 } from 'lucide-react';
 import type { Product } from '../../data/products';
 import { formatPrice } from '../../lib/utils';
@@ -134,6 +135,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
     'semua'
   );
   const [sortBy, setSortBy] = useState<SortCriterion>('default');
+  const [quickDropdownOpen, setQuickDropdownOpen] = useState(false);
 
   useEffect(() => {
     if (initialSlugA && products.some((p) => p.slug === initialSlugA)) {
@@ -327,7 +329,91 @@ export const CompareView: React.FC<CompareViewProps> = ({
             </span>
           </div>
 
-          <div className="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 gap-2 pb-1 -mx-1 px-1">
+          {/* Mobile View: Colorful Custom Dropdown for all 5 preset categories */}
+          <div className="sm:hidden relative z-30">
+            {(() => {
+              const activePair = QUICK_PAIRS.find(
+                (p) => p.slugA === slugA && p.slugB === slugB
+              );
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setQuickDropdownOpen((prev) => !prev)}
+                    aria-expanded={quickDropdownOpen}
+                    style={{
+                      backgroundColor: activePair ? activePair.bg : '#FFF6CC',
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-2xl border-2 border-[#6B1F2B] flex items-center justify-between gap-2 text-left shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-display text-xs font-bold text-[#6B1F2B] leading-tight">
+                        {activePair
+                          ? activePair.label
+                          : 'Pilih Kategori Perbandingan (5 Pilihan)'}
+                      </div>
+                      <div className="text-[11px] text-[#4A2525]/80 mt-0.5 truncate">
+                        {activePair
+                          ? activePair.subtitle
+                          : 'Ketuk untuk memilih rekomendasi pasangan produk'}
+                      </div>
+                    </div>
+                    <span className="w-7 h-7 rounded-xl bg-[#FFFDF8]/80 flex items-center justify-center text-[#6B1F2B] shrink-0">
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          quickDropdownOpen ? 'rotate-180 text-[#D9008B]' : ''
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  {quickDropdownOpen && (
+                    <div className="mt-2 p-2 rounded-2xl bg-[#FFFDF8] border-2 border-[#6B1F2B]/20 shadow-lg space-y-1.5">
+                      {QUICK_PAIRS.map((pair) => {
+                        const isCurrent =
+                          slugA === pair.slugA && slugB === pair.slugB;
+                        return (
+                          <button
+                            key={pair.label}
+                            type="button"
+                            onClick={() => {
+                              setSlugA(pair.slugA);
+                              setSlugB(pair.slugB);
+                              setSlugC(pair.slugC);
+                              setQuickDropdownOpen(false);
+                            }}
+                            style={{ backgroundColor: pair.bg }}
+                            className={`w-full px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 border-2 transition-all cursor-pointer ${
+                              isCurrent
+                                ? 'border-[#6B1F2B] shadow-2xs'
+                                : 'border-transparent hover:border-[#6B1F2B]/30'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="font-display text-xs font-bold text-[#6B1F2B] leading-tight">
+                                {pair.label}
+                              </div>
+                              <div className="text-[11px] text-[#4A2525]/80 mt-0.5">
+                                {pair.subtitle}
+                              </div>
+                            </div>
+                            {isCurrent && (
+                              <span className="w-5 h-5 rounded-full bg-[#6B1F2B] text-white flex items-center justify-center shrink-0">
+                                <Check className="w-3 h-3" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
+          {/* Desktop View: 5-Column Preset Cards */}
+          <div className="hidden sm:grid sm:grid-cols-5 gap-2 pb-1">
             {QUICK_PAIRS.map((pair) => {
               const isCurrent =
                 slugA === pair.slugA && slugB === pair.slugB;
@@ -341,7 +427,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     setSlugC(pair.slugC);
                   }}
                   style={{ backgroundColor: pair.bg }}
-                  className={`shrink-0 w-42 sm:w-auto p-2.5 sm:p-3 rounded-2xl text-left border-2 transition-all cursor-pointer ${
+                  className={`p-2.5 sm:p-3 rounded-2xl text-left border-2 transition-all cursor-pointer ${
                     isCurrent
                       ? 'border-[#6B1F2B] shadow-2xs'
                       : 'border-transparent hover:border-[#6B1F2B]/30'
