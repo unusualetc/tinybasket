@@ -34,13 +34,13 @@ import momenMakanBayi2Asset from '../assets/images/momen-makan-bayi-2.jpg';
 import momenMakanBayi3Asset from '../assets/images/momen-makan-bayi-3.jpg';
 import momenMakanKeluargaAsset from '../assets/images/momen-makan-keluarga.jpg';
 
-// 5. Section Gizi & Manfaat MPASI Assets
-import giziOmega3Asset from '../assets/images/section-gizi-omega3.jpg';
-import giziZatBesiAsset from '../assets/images/momen-kremesan-hati-ayam.jpg';
-import giziBbBoosterAsset from '../assets/images/section-gizi-bb-booster.jpg';
-import giziKalsiumAsset from '../assets/images/section-gizi-kalsium.jpg';
-import giziAlbuminAsset from '../assets/images/section-gizi-albumin.jpg';
-import giziSeratHalusAsset from '../assets/images/section-gizi-serat-halus.jpg';
+// 5. Section Gizi & Manfaat MPASI Assets (Menggunakan foto produk yang sesuai)
+import giziOmega3Asset from '../assets/images/kremesan-ikan-kembung-1.jpg';
+import giziZatBesiAsset from '../assets/images/kremesan-hati-ayam-1.jpg';
+import giziBbBoosterAsset from '../assets/images/kremesan-otak-sapi-1.jpg';
+import giziKalsiumAsset from '../assets/images/kremesan-teri-nasi-1.jpg';
+import giziAlbuminAsset from '../assets/images/kremesan-ikan-gabus-1.jpg';
+import giziSeratHalusAsset from '../assets/images/abon-ikan-lele-1.jpg';
 
 // 6. Artikel & Blog Covers Assets
 import artikelIdePaduPadanAsset from '../assets/images/artikel-ide-padu-padan.jpg';
@@ -86,14 +86,14 @@ export const sectionImages = {
     getSectionImage('momen-makan-keluarga.jpg', momenMakanKeluargaAsset),
   ],
 
-  // 5. Section Gizi & Manfaat MPASI (6 Kartu Manfaat)
+  // 5. Section Gizi & Manfaat MPASI (6 Kartu Manfaat — Menggunakan foto produk yang sesuai)
   gizi: {
-    omega3: getSectionImage('section-gizi-omega3.jpg', giziOmega3Asset),
-    zatBesi: getSectionImage('momen-kremesan-hati-ayam.jpg', giziZatBesiAsset),
-    bbBooster: getSectionImage('section-gizi-bb-booster.jpg', giziBbBoosterAsset),
-    kalsium: getSectionImage('section-gizi-kalsium.jpg', giziKalsiumAsset),
-    albumin: getSectionImage('section-gizi-albumin.jpg', giziAlbuminAsset),
-    seratHalus: getSectionImage('section-gizi-serat-halus.jpg', giziSeratHalusAsset),
+    omega3: getSectionImage('kremesan-ikan-kembung-1.jpg', giziOmega3Asset),
+    zatBesi: getSectionImage('kremesan-hati-ayam-1.jpg', giziZatBesiAsset),
+    bbBooster: getSectionImage('kremesan-otak-sapi-1.jpg', giziBbBoosterAsset),
+    kalsium: getSectionImage('kremesan-teri-nasi-1.jpg', giziKalsiumAsset),
+    albumin: getSectionImage('kremesan-ikan-gabus-1.jpg', giziAlbuminAsset),
+    seratHalus: getSectionImage('abon-ikan-lele-1.jpg', giziSeratHalusAsset),
   },
 
   // 6. Section Testimoni Bayi (Foto Momen Spesifik Tiap Anak)
