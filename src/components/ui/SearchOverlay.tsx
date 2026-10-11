@@ -3,6 +3,7 @@ import { Search, X, ArrowRight } from 'lucide-react';
 import { getAllProducts } from '../../lib/products';
 import type { Article } from '../../lib/notion';
 import { formatPrice } from '../../lib/utils';
+import { resolveAssetImage } from '../../data/brandImages';
 import { Doodle } from './Doodle';
 
 interface SearchOverlayProps {
@@ -204,7 +205,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                     className="w-full text-left p-3 rounded-2xl bg-[#FFFDF8] hover:bg-[#FCC4C4]/35 transition-colors flex items-start gap-3 cursor-pointer"
                   >
                     <img
-                      src={article.coverImage}
+                      src={resolveAssetImage(article.coverImage)}
                       alt={article.title}
                       referrerPolicy="no-referrer"
                       className="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#FFF7E8]"

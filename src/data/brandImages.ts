@@ -64,24 +64,17 @@ import kategoriKremesanImg from '../assets/images/kategori-kremesan.jpg';
 import kategoriAbonImg from '../assets/images/kategori-abon.jpg';
 import paketBundlingImg from '../assets/images/paket-bundling.jpg';
 
-// Dedicated Section Images
-import sectionBikinWaktuMakanSeruImg from '../assets/images/section-bikin-waktu-makan-seru.jpg';
-import momenKecil1Img from '../assets/images/momen-kecil-1.jpg';
-import momenKecil2Img from '../assets/images/momen-kecil-2.jpg';
-import momenKecil3Img from '../assets/images/momen-kecil-3.jpg';
-import momenKecil4Img from '../assets/images/momen-kecil-4.jpg';
+// Dedicated Section & Customizable Images resolver
+// Uses import.meta.glob so builds never fail if a user commits code before adding their custom images to git!
+const discoveredAssetImages = import.meta.glob<string>(
+  '../assets/images/*.{jpg,jpeg,png,webp,svg}',
+  { eager: true, import: 'default' }
+);
 
-// Dedicated Testimonial Baby Images
-import testimoniBayiArkaImg from '../assets/images/testimoni-bayi-arka.jpg';
-import testimoniBayiKianaImg from '../assets/images/testimoni-bayi-kiana.jpg';
-import testimoniBayiKenzoImg from '../assets/images/testimoni-bayi-kenzo.jpg';
-import testimoniBayiSakaImg from '../assets/images/testimoni-bayi-saka.jpg';
-
-// Dedicated Article Images
-import artikelSuasanaMakanTenangImg from '../assets/images/artikel-suasana-makan-tenang.jpg';
-import artikelIdePaduPadanImg from '../assets/images/artikel-ide-padu-padan.jpg';
-import artikelPilihPilihMakananImg from '../assets/images/artikel-pilih-pilih-makanan.jpg';
-import artikelCaraSimpanStokImg from '../assets/images/artikel-cara-simpan-stok.jpg';
+function getDedicatedImage(filename: string, fallback: string): string {
+  const relativePath = `../assets/images/${filename}`;
+  return discoveredAssetImages[relativePath] || fallback;
+}
 
 export const productImages = {
   'kremesan-ikan-kembung': [kremesanIkanKembung1, kremesanIkanKembung2, kremesanIkanKembung3],
@@ -113,22 +106,22 @@ export const brandImages = {
   heroBaby: heroBannerImg,
   ugcCollage: kategoriKremesanImg,
   editorialKitchen: paketBundlingImg,
-  // Section Dedicated Images
-  sectionBikinWaktuMakanSeru: sectionBikinWaktuMakanSeruImg,
-  momenKecil1: momenKecil1Img,
-  momenKecil2: momenKecil2Img,
-  momenKecil3: momenKecil3Img,
-  momenKecil4: momenKecil4Img,
+  // Section Dedicated Images (Safe with fallback if file isn't in git repository yet)
+  sectionBikinWaktuMakanSeru: getDedicatedImage('section-bikin-waktu-makan-seru.jpg', kategoriKremesanImg),
+  momenKecil1: getDedicatedImage('momen-kecil-1.jpg', heroBannerImg),
+  momenKecil2: getDedicatedImage('momen-kecil-2.jpg', kremesanAyamKampung1),
+  momenKecil3: getDedicatedImage('momen-kecil-3.jpg', paketBundlingImg),
+  momenKecil4: getDedicatedImage('momen-kecil-4.jpg', kategoriAbonImg),
   // Testimonial Baby Images
-  testimoniBayiArka: testimoniBayiArkaImg,
-  testimoniBayiKiana: testimoniBayiKianaImg,
-  testimoniBayiKenzo: testimoniBayiKenzoImg,
-  testimoniBayiSaka: testimoniBayiSakaImg,
+  testimoniBayiArka: getDedicatedImage('testimoni-bayi-arka.jpg', heroBannerImg),
+  testimoniBayiKiana: getDedicatedImage('testimoni-bayi-kiana.jpg', kremesanDagingSapi1),
+  testimoniBayiKenzo: getDedicatedImage('testimoni-bayi-kenzo.jpg', abonIkanLele1),
+  testimoniBayiSaka: getDedicatedImage('testimoni-bayi-saka.jpg', kremesanIkanKembung1),
   // Article Images
-  artikelSuasanaMakanTenang: artikelSuasanaMakanTenangImg,
-  artikelIdePaduPadan: artikelIdePaduPadanImg,
-  artikelPilihPilihMakanan: artikelPilihPilihMakananImg,
-  artikelCaraSimpanStok: artikelCaraSimpanStokImg,
+  artikelSuasanaMakanTenang: getDedicatedImage('artikel-suasana-makan-tenang.jpg', paketBundlingImg),
+  artikelIdePaduPadan: getDedicatedImage('artikel-ide-padu-padan.jpg', kremesanHatiAyam1),
+  artikelPilihPilihMakanan: getDedicatedImage('artikel-pilih-pilih-makanan.jpg', kategoriKremesanImg),
+  artikelCaraSimpanStok: getDedicatedImage('artikel-cara-simpan-stok.jpg', kategoriAbonImg),
 } as const;
 
 const assetPathLookup: Record<string, string> = {
@@ -143,19 +136,19 @@ const assetPathLookup: Record<string, string> = {
   '/src/assets/images/kremesan-ayam-kampung-1.jpg': kremesanAyamKampung1,
   '/src/assets/images/abon-ayam-1.jpg': abonAyam1,
   '/src/assets/images/abon-ikan-lele-1.jpg': abonIkanLele1,
-  '/src/assets/images/section-bikin-waktu-makan-seru.jpg': sectionBikinWaktuMakanSeruImg,
-  '/src/assets/images/momen-kecil-1.jpg': momenKecil1Img,
-  '/src/assets/images/momen-kecil-2.jpg': momenKecil2Img,
-  '/src/assets/images/momen-kecil-3.jpg': momenKecil3Img,
-  '/src/assets/images/momen-kecil-4.jpg': momenKecil4Img,
-  '/src/assets/images/testimoni-bayi-arka.jpg': testimoniBayiArkaImg,
-  '/src/assets/images/testimoni-bayi-kiana.jpg': testimoniBayiKianaImg,
-  '/src/assets/images/testimoni-bayi-kenzo.jpg': testimoniBayiKenzoImg,
-  '/src/assets/images/testimoni-bayi-saka.jpg': testimoniBayiSakaImg,
-  '/src/assets/images/artikel-suasana-makan-tenang.jpg': artikelSuasanaMakanTenangImg,
-  '/src/assets/images/artikel-ide-padu-padan.jpg': artikelIdePaduPadanImg,
-  '/src/assets/images/artikel-pilih-pilih-makanan.jpg': artikelPilihPilihMakananImg,
-  '/src/assets/images/artikel-cara-simpan-stok.jpg': artikelCaraSimpanStokImg,
+  '/src/assets/images/section-bikin-waktu-makan-seru.jpg': getDedicatedImage('section-bikin-waktu-makan-seru.jpg', kategoriKremesanImg),
+  '/src/assets/images/momen-kecil-1.jpg': getDedicatedImage('momen-kecil-1.jpg', heroBannerImg),
+  '/src/assets/images/momen-kecil-2.jpg': getDedicatedImage('momen-kecil-2.jpg', kremesanAyamKampung1),
+  '/src/assets/images/momen-kecil-3.jpg': getDedicatedImage('momen-kecil-3.jpg', paketBundlingImg),
+  '/src/assets/images/momen-kecil-4.jpg': getDedicatedImage('momen-kecil-4.jpg', kategoriAbonImg),
+  '/src/assets/images/testimoni-bayi-arka.jpg': getDedicatedImage('testimoni-bayi-arka.jpg', heroBannerImg),
+  '/src/assets/images/testimoni-bayi-kiana.jpg': getDedicatedImage('testimoni-bayi-kiana.jpg', kremesanDagingSapi1),
+  '/src/assets/images/testimoni-bayi-kenzo.jpg': getDedicatedImage('testimoni-bayi-kenzo.jpg', abonIkanLele1),
+  '/src/assets/images/testimoni-bayi-saka.jpg': getDedicatedImage('testimoni-bayi-saka.jpg', kremesanIkanKembung1),
+  '/src/assets/images/artikel-suasana-makan-tenang.jpg': getDedicatedImage('artikel-suasana-makan-tenang.jpg', paketBundlingImg),
+  '/src/assets/images/artikel-ide-padu-padan.jpg': getDedicatedImage('artikel-ide-padu-padan.jpg', kremesanHatiAyam1),
+  '/src/assets/images/artikel-pilih-pilih-makanan.jpg': getDedicatedImage('artikel-pilih-pilih-makanan.jpg', kategoriKremesanImg),
+  '/src/assets/images/artikel-cara-simpan-stok.jpg': getDedicatedImage('artikel-cara-simpan-stok.jpg', kategoriAbonImg),
   // Legacy path compatibility
   '/src/assets/images/kremesan_ikan_mpasi_1791440066800.jpg': kremesanIkanKembung1,
   '/src/assets/images/kremesan_hati_ayam_mpasi_1791440079263.jpg': kremesanHatiAyam1,
