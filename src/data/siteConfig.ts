@@ -83,7 +83,7 @@ export const siteConfig: SiteConfig = {
     instagram: '@sobatbunda.ofc',
     tiktok: '@sobatbunda.ofc',
     operationalHours: 'Senin – Sabtu, 08.00 – 16.00 WIB',
-    locationPlaceholder: 'Jakarta Selatan, DKI Jakarta (Pengiriman ke seluruh Indonesia)',
+    locationPlaceholder: 'Surakarta, Jawa Tengah (Pengiriman ke seluruh Indonesia)',
   },
   socialLinks: {
     instagram: 'https://www.tiktok.com/@sobatbunda.ofc',

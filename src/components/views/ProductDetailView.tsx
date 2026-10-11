@@ -97,22 +97,31 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const recommendedArticles = articles.slice(0, 3);
   const nf = product.nutritionFacts;
 
+  const sizeSmall = product.weightOptions[0]?.label || '80g';
+  const sizeLarge = product.weightOptions[1]?.label || '125g';
+  const servingsSmall =
+    product.weightOptions[0]?.servingsCount ??
+    (sizeSmall === '50g' ? nf.servingsPer50g : nf.servingsPer80g);
+  const servingsLarge =
+    product.weightOptions[1]?.servingsCount ??
+    (sizeLarge === '100g' ? nf.servingsPer100g : nf.servingsPer125g);
+
   const productFaqs = [
     {
-      q: `Apa keunggulan utama kandungan gizi ${product.name}?`,
+      q: `Apa manfaat utama ${product.name}?`,
       a: nf.benefitSummary,
     },
     {
-      q: 'Apa perbedaan kemasan 80 gram dan 125 gram?',
-      a: `Kemasan 80 gram (sekitar ${nf.servingsPer80g} porsi saji) sangat praktis untuk dibawa bepergian atau untuk Bunda yang baru pertama kali mencoba varian ${product.variantLabel}. Sedangkan kemasan 125 gram (sekitar ${nf.servingsPer125g} porsi saji) lebih hemat untuk stok harian di meja makan rumah.`,
+      q: `Apa bedanya kemasan ${sizeSmall} dan ${sizeLarge}?`,
+      a: `Kemasan ${sizeSmall} (±${servingsSmall} porsi) praktis dibawa bepergian atau untuk coba varian, sedangkan kemasan ${sizeLarge} (±${servingsLarge} porsi) lebih hemat untuk stok harian di rumah.`,
     },
     {
-      q: 'Bagaimana cara menyajikan produk ini untuk si kecil?',
-      a: product.servingSuggestion,
+      q: 'Bagaimana cara menyajikannya?',
+      a: 'Cukup taburkan 1–2 sendok makan (±10g) di atas bubur atau nasi tim hangat si kecil (usia 9 bulan+).',
     },
     {
-      q: 'Bagaimana cara menyimpan produk setelah kemasannya dibuka?',
-      a: product.storageInfo,
+      q: 'Bagaimana cara penyimpanannya?',
+      a: 'Ambil dengan sendok bersih & kering, tutup rapat kembali, dan simpan di tempat sejuk. Habiskan dalam 30 hari setelah dibuka.',
     },
   ];
 
@@ -667,7 +676,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   Komposisi Bahan Alami
                 </h2>
                 <p>
-                  Daftar komposisi untuk <strong>{product.name}</strong> (kemasan 80g &amp; 125g):
+                  Daftar komposisi untuk <strong>{product.name}</strong> (kemasan {product.weight}):
                 </p>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   {product.ingredients.map((ing) => (

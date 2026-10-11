@@ -1,11 +1,10 @@
 import React from 'react';
-import { ArrowLeft } from 'lucide-react';
-import type { Article } from '../../lib/notion';
+import { ArrowLeft, ShoppingBag, ArrowRight } from 'lucide-react';
+import { detectMentionedProductSlugs, type Article } from '../../lib/notion';
 import type { Product } from '../../data/products';
 import { resolveSectionImage } from '../../data/sectionImages';
-import { formatDateID } from '../../lib/utils';
+import { formatDateID, formatPrice } from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
-import { ProductCard } from '../ui/ProductCard';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
 
@@ -45,8 +44,12 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
     );
   }
 
-  const relatedProducts = allProducts.filter((p) =>
-    article.relatedProductSlugs.includes(p.slug)
+  // Automatically detect specific long-tail product keywords mentioned in the article text
+  const detectedSlugs = detectMentionedProductSlugs(
+    `${article.title} ${article.excerpt} ${article.contentHtml} ${article.highlightedTip || ''}`
+  );
+  const mentionedProducts = allProducts.filter((p) =>
+    detectedSlugs.includes(p.slug)
   );
   const relatedArticles = allArticles
     .filter((a) => a.slug !== article.slug)
@@ -130,26 +133,73 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
               {article.tags.join(' · ')}
             </div>
           )}
-        </article>
 
-        {/* Related SobatBunda Products */}
-        {relatedProducts.length > 0 && (
-          <section className="mt-12">
-            <h2 className="heading-section text-[#6B1F2B] mb-6">
-              teman makan yang disebutkan di artikel ini
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {relatedProducts.map((prod) => (
-                <ProductCard
-                  key={prod.id}
-                  product={prod}
-                  onNavigate={onNavigate}
-                  onAddToCart={onAddToCart}
-                />
-              ))}
+          {/* Compact Mentioned Products Strip (Only shown if specific long-tail variant keywords exist in article) */}
+          {mentionedProducts.length > 0 && (
+            <div className="max-w-2xl mx-auto mt-6 pt-5 border-t border-[#4A2525]/10">
+              <h2 className="font-display text-sm sm:text-base font-bold text-[#6B1F2B] mb-3">
+                teman makan yang disebutkan di artikel ini
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {mentionedProducts.map((prod) => {
+                  const defaultSize = prod.weightOptions[0]?.label || '80g';
+                  return (
+                    <div
+                      key={prod.id}
+                      className="p-2.5 rounded-2xl bg-[#FFF7E8] border border-[#4A2525]/10 flex items-center justify-between gap-2.5 hover:border-[#6B1F2B]/30 transition-colors"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(`/product/${prod.slug}`)}
+                        className="flex items-center gap-2.5 min-w-0 text-left flex-1 cursor-pointer group"
+                      >
+                        <img
+                          src={prod.image}
+                          alt={prod.name}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          className="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#FFFDF8] border border-[#4A2525]/8"
+                        />
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-bold text-[#D9008B] leading-tight">
+                            {prod.categoryDisplay} · {prod.weight}
+                          </span>
+                          <span className="font-display text-xs sm:text-sm font-bold text-[#6B1F2B] group-hover:text-[#D9008B] leading-snug block truncate">
+                            {prod.variantLabel}
+                          </span>
+                          <span className="block text-[11px] font-semibold text-[#052C65] tabular-nums mt-0.5">
+                            Mulai {formatPrice(prod.price)}
+                          </span>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onAddToCart(prod, 1, defaultSize)}
+                          aria-label={`Tambah ${prod.name} ke Tas`}
+                          title={`Tambah ${prod.name} (${defaultSize}) ke Tas`}
+                          className="btn-playful px-2.5 py-1.5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <ShoppingBag className="w-3 h-3" />
+                          <span>+ Tas</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate(`/product/${prod.slug}`)}
+                          aria-label={`Lihat ${prod.name}`}
+                          className="p-1.5 rounded-xl text-[#6B1F2B] hover:bg-[#FCC4C4]/40 cursor-pointer"
+                        >
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </section>
-        )}
+          )}
+        </article>
 
         {/* Related Articles */}
         {relatedArticles.length > 0 && (

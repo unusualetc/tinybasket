@@ -112,7 +112,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               alt="Momen hangat Bunda menyuapi si kecil MPASI bersama SobatBunda"
               referrerPolicy="no-referrer"
               fetchPriority="high"
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover object-[92%_center] sm:object-center"
             />
             {/* Measured Contrast Scrim so overlapping white hand-drawn typography has >4.5:1 contrast */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#4A2525]/70 via-[#4A2525]/35 to-transparent" />

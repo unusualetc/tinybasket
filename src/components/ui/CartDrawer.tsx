@@ -108,7 +108,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 Tas Bunda masih kosong
               </p>
               <p className="text-sm text-[#4A2525]/75 mb-6 leading-relaxed">
-                Yuk, pilih varian Kremesan Bayi atau Abon SobatBunda dalam kemasan 80g atau 125g untuk menemani waktu makan si kecil.
+                Yuk, pilih varian Kremesan Bayi atau Abon SobatBunda dengan ukuran kemasan yang pas untuk menemani waktu makan si kecil.
               </p>
               <button
                 type="button"

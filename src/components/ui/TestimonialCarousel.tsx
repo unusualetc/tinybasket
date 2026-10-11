@@ -13,7 +13,8 @@ interface TestimonialCarouselProps {
  */
 const BundaAvatarIllustration: React.FC<{
   variant: Testimonial['avatarVariant'];
-}> = ({ variant }) => {
+  size?: number;
+}> = ({ variant, size = 42 }) => {
   const bgByVariant = {
     'bunda-1': '#FCC4C4',
     'bunda-2': '#BCE4F4',
@@ -29,8 +30,8 @@ const BundaAvatarIllustration: React.FC<{
 
   return (
     <svg
-      width={54}
-      height={54}
+      width={size}
+      height={size}
       viewBox="0 0 64 64"
       fill="none"
       aria-hidden="true"
@@ -322,37 +323,40 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
 
                   <div>
                     {/* Visual Top Row: Mini Polaroid Mealtime Photo + Hand-Drawn Bunda Profile */}
-                    <div className="flex items-start sm:items-center gap-3 mb-4 pt-1">
-                      {/* Mini Tilted Polaroid Snapshot with Overlapping Bunda Avatar Badge */}
-                      <div className="relative shrink-0">
-                        <div className="w-18 sm:w-20 bg-white p-1.5 pb-2.5 rounded-xl shadow-xs border border-[#4A2525]/10 transform -rotate-3">
-                          <img
-                            src={item.momentImage}
-                            alt={item.momentCaption}
-                            referrerPolicy="no-referrer"
-                            loading="lazy"
-                            className="w-full h-13 sm:h-14 object-cover rounded-lg"
-                          />
-                          <p className="text-[8px] font-display text-center text-[#6B1F2B] leading-tight mt-1">
-                            {item.childName} ({item.childAge})
-                          </p>
-                        </div>
-                        <div className="absolute -bottom-1.5 -right-2 scale-75 origin-bottom-right drop-shadow-2xs">
-                          <BundaAvatarIllustration variant={item.avatarVariant} />
-                        </div>
+                    <div className="flex items-center gap-3.5 mb-4 pt-1">
+                      {/* Mini Tilted Polaroid Snapshot (Unobstructed) */}
+                      <div className="w-20 bg-white p-1.5 pb-2.5 rounded-xl shadow-xs border border-[#4A2525]/10 transform -rotate-3 shrink-0">
+                        <img
+                          src={item.momentImage}
+                          alt={item.momentCaption}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          className="w-full h-14 object-cover rounded-lg"
+                        />
+                        <p className="text-[8.5px] font-display text-center text-[#6B1F2B] leading-tight mt-1">
+                          {item.childName} ({item.childAge})
+                        </p>
                       </div>
 
-                      {/* Name & Child Info (Full visibility, no truncation on desktop or mobile) */}
-                      <div className="flex-1 min-w-0 pl-1">
-                        <div className="flex items-center gap-0.5 mb-1">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Doodle key={s} name="star" size={13} />
-                          ))}
+                      {/* Right Profile Block: Top Row (Avatar + Stars/Name), Bottom Row (Full-width Child & Location) */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2.5">
+                          <BundaAvatarIllustration
+                            variant={item.avatarVariant}
+                            size={40}
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-0.5 mb-0.5">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Doodle key={s} name="star" size={13} />
+                              ))}
+                            </div>
+                            <h3 className="font-display text-base sm:text-lg font-bold text-[#6B1F2B] leading-tight">
+                              {item.name}
+                            </h3>
+                          </div>
                         </div>
-                        <h3 className="font-display text-base sm:text-lg font-bold text-[#6B1F2B] leading-tight break-words">
-                          {item.name}
-                        </h3>
-                        <p className="text-xs sm:text-[13px] text-[#4A2525]/80 leading-snug mt-0.5 break-words">
+                        <p className="text-xs text-[#4A2525]/80 leading-snug mt-1.5">
                           Bunda dari <strong>{item.childName}</strong> ({item.childAge}) · {item.location}
                         </p>
                       </div>

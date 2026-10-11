@@ -46,6 +46,137 @@ const editorialCover2 = '/src/assets/images/artikel-pilih-pilih-makanan.jpg';
 const editorialCover3 = '/src/assets/images/artikel-ide-padu-padan.jpg';
 const editorialCover4 = '/src/assets/images/artikel-cara-simpan-stok.jpg';
 
+const PRODUCT_LONG_TAIL_KEYWORDS: Array<{ slug: string; keywords: string[] }> = [
+  {
+    slug: 'kremesan-ikan-kembung',
+    keywords: [
+      'kremesan ikan kembung',
+      'kremesan bayi ikan kembung',
+      'kremesan kembung',
+      'ikan kembung',
+    ],
+  },
+  {
+    slug: 'kremesan-hati-ayam',
+    keywords: [
+      'kremesan hati ayam',
+      'kremesan bayi hati ayam',
+      'hati ayam',
+    ],
+  },
+  {
+    slug: 'kremesan-daging-sapi',
+    keywords: [
+      'kremesan daging sapi',
+      'kremesan bayi daging sapi',
+      'kremesan sapi',
+      'daging sapi',
+    ],
+  },
+  {
+    slug: 'kremesan-otak-sapi',
+    keywords: [
+      'kremesan otak sapi',
+      'kremesan bayi otak sapi',
+      'otak sapi',
+    ],
+  },
+  {
+    slug: 'kremesan-bebek',
+    keywords: [
+      'kremesan bebek',
+      'kremesan bayi bebek',
+      'kremesan daging bebek',
+      'daging bebek',
+    ],
+  },
+  {
+    slug: 'kremesan-teri-nasi',
+    keywords: [
+      'kremesan teri nasi',
+      'kremesan bayi teri nasi',
+      'kremesan ikan teri',
+      'kremesan teri',
+      'teri nasi',
+      'ikan teri',
+    ],
+  },
+  {
+    slug: 'kremesan-ikan-tenggiri',
+    keywords: [
+      'kremesan ikan tenggiri',
+      'kremesan bayi ikan tenggiri',
+      'kremesan tenggiri',
+      'ikan tenggiri',
+    ],
+  },
+  {
+    slug: 'kremesan-ayam-kampung',
+    keywords: [
+      'kremesan ayam kampung',
+      'kremesan bayi ayam kampung',
+      'kremesan ayam',
+    ],
+  },
+  {
+    slug: 'kremesan-ikan-gabus',
+    keywords: [
+      'kremesan ikan gabus',
+      'kremesan bayi ikan gabus',
+      'kremesan gabus',
+      'ikan gabus',
+    ],
+  },
+  {
+    slug: 'kremesan-ikan-lele',
+    keywords: [
+      'kremesan ikan lele',
+      'kremesan bayi ikan lele',
+      'kremesan lele',
+    ],
+  },
+  {
+    slug: 'abon-ayam',
+    keywords: [
+      'abon ayam kampung',
+      'abon bayi ayam kampung',
+      'abon bayi ayam',
+      'abon ayam',
+    ],
+  },
+  {
+    slug: 'abon-ikan-lele',
+    keywords: [
+      'abon ikan lele',
+      'abon bayi ikan lele',
+      'abon lele',
+    ],
+  },
+];
+
+/**
+ * Automatically detects specific product slugs mentioned via long-tail keywords
+ * in the article text. Generic mentions like "Kremesan Bayi" or "Abon SobatBunda"
+ * do NOT trigger any product matches.
+ */
+export function detectMentionedProductSlugs(rawText: string): string[] {
+  if (!rawText) return [];
+  const plain = rawText
+    .replace(/<[^>]+>/g, ' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ');
+
+  const matchedSlugs: string[] = [];
+  for (const entry of PRODUCT_LONG_TAIL_KEYWORDS) {
+    const isMatched = entry.keywords.some((kw) => plain.includes(kw));
+    if (isMatched) {
+      matchedSlugs.push(entry.slug);
+    }
+  }
+  return matchedSlugs;
+}
+
 /**
  * Fallback Editorial Articles used when NOTION_API_KEY / NOTION_DATABASE_ID
  * are not configured yet or if the Notion API is temporarily unreachable.
@@ -71,7 +202,7 @@ export const fallbackArticlesData: Article[] = [
     tags: ['MPASI', 'Rutinitas Makan', 'Tips Bunda'],
     highlightedTip:
       'Tips Kecil SobatBunda: Tarik napas sejenak sebelum sesi makan dimulai—ketenangan Bunda sering kali menular pada suasana hati si kecil di kursi makannya.',
-    relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-hati-ayam', 'abon-ayam', 'abon-ikan-lele'],
+    relatedProductSlugs: [],
     source: 'fallback',
     contentHtml: `
       <p>Memasuki masa MPASI, wajar sekali bila Bunda memiliki banyak pertanyaan di kepala—mulai dari menu apa yang ingin dimasak hari ini, hingga bagaimana respons si kecil terhadap rasa dan tekstur baru di piringnya.</p>
@@ -103,14 +234,14 @@ export const fallbackArticlesData: Article[] = [
     tags: ['Resep', 'Kremesan Bayi', 'Abon'],
     highlightedTip:
       'Tips Penyajian: Taburkan Kremesan Bayi sesaat sebelum makanan disajikan agar tekstur renyahnya memberikan sensasi menarik bagi si kecil.',
-    relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-daging-sapi', 'kremesan-otak-sapi', 'abon-ikan-lele'],
+    relatedProductSlugs: ['abon-ayam', 'abon-ikan-lele', 'kremesan-ikan-kembung', 'kremesan-teri-nasi'],
     source: 'fallback',
     contentHtml: `
       <p>Terkadang perubahan kecil pada tampilan atau tekstur makanan di mangkuk sudah cukup untuk membuat si kecil kembali antusias menyambut sendok makannya.</p>
       <h2>1. Bubur Hangat dengan Taburan Abon Lembut</h2>
-      <p>Saat menyajikan bubur nasi hangat atau kentang tumbuk, tambahkan taburan <strong>Abon SobatBunda</strong> di bagian atas. Teksturnya yang halus mudah menyatu dengan suapan hangat si kecil.</p>
+      <p>Saat menyajikan bubur nasi hangat atau kentang tumbuk, tambahkan taburan <strong>Abon Ayam Kampung</strong> atau <strong>Abon Ikan Lele</strong> di bagian atas. Teksturnya yang sehalus kapas mudah menyatu dengan suapan hangat si kecil.</p>
       <h2>2. Nasi Tim & Sup Sayur dengan Kremesan Bayi</h2>
-      <p>Untuk menu makan siang, padukan nasi tim dan kuah sayur rumahan dengan taburan <strong>Kremesan Bayi SobatBunda</strong>. Dengan 10 pilihan varian yang disiapkan di katalog kami, Bunda dapat berganti-ganti varian sesuai selera si kecil.</p>
+      <p>Untuk menu makan siang, padukan nasi tim dan kuah sayur rumahan dengan taburan <strong>Kremesan Ikan Kembung</strong> atau <strong>Kremesan Teri Nasi</strong>. Aroma kaldu alaminya membuat makan siang lebih menggugah selera.</p>
       <h2>3. Bekal Praktis Saat Bepergian</h2>
       <p>Kemasan SobatBunda mudah dimasukkan ke dalam tas perlengkapan si kecil. Cukup bawa nasi hangat atau bubur dalam wadah termos, lalu taburkan saat waktu makan tiba.</p>
     `,
@@ -134,12 +265,12 @@ export const fallbackArticlesData: Article[] = [
     tags: ['Tips Bunda', 'Feeding', 'Parenting'],
     highlightedTip:
       'Tips Kecil: Sajikan porsi kecil terlebih dahulu agar piring tidak terlihat penuh dan mengintimidasi bagi si kecil.',
-    relatedProductSlugs: ['kremesan-hati-ayam', 'kremesan-ikan-gabus', 'kremesan-teri-nasi', 'abon-ayam'],
+    relatedProductSlugs: ['kremesan-hati-ayam', 'kremesan-otak-sapi'],
     source: 'fallback',
     contentHtml: `
       <p>Hampir setiap Bunda pernah mengalami momen ketika menu yang kemarin disukai si kecil, hari ini tiba-tiba ditolak. Hal ini adalah bagian alami dari proses tumbuh dan belajar mengenal preferensi rasa.</p>
       <h2>1. Variasikan Bentuk dan Penyajian</h2>
-      <p>Makanan yang sama bisa terlihat baru bagi si kecil bila disajikan di mangkuk berbeda, dibentuk menjadi bola-bola nasi kecil, atau diberi taburan pendamping yang menggugah selera.</p>
+      <p>Makanan yang sama bisa terlihat baru bagi si kecil bila disajikan di mangkuk berbeda, dibentuk menjadi bola-bola nasi kecil, atau diberi taburan gurih seperti <strong>Kremesan Hati Ayam</strong> dan <strong>Kremesan Otak Sapi</strong> yang menggugah selera.</p>
       <h2>2. Hindari Memaksa, Jaga Jadwal Makan Teratur</h2>
       <p>Menjaga jeda waktu antara jam makan utama dan waktu camilan membantu si kecil mengenali rasa lapar secara alami saat duduk di kursi makan.</p>
     `,
@@ -163,7 +294,7 @@ export const fallbackArticlesData: Article[] = [
     tags: ['Penyimpanan', 'Produk SobatBunda', 'Tips Dapur'],
     highlightedTip:
       'Selalu gunakan sendok yang bersih dan benar-benar kering setiap kali mengambil kremesan atau abon dari dalam kemasan.',
-    relatedProductSlugs: ['kremesan-ikan-tenggiri', 'kremesan-ayam-kampung', 'abon-ayam', 'abon-ikan-lele'],
+    relatedProductSlugs: [],
     source: 'fallback',
     contentHtml: `
       <p>Menyimpan stok taburan pendamping makan dengan tepat akan membantu menjaga kualitas produk dari suapan pertama hingga suapan terakhir.</p>
@@ -438,6 +569,11 @@ export class NotionContentProvider implements ContentProvider {
             console.error('[SobatBunda NotionCMS] Failed fetching page blocks:', blockErr);
           }
 
+          const finalContentHtml = contentHtml || `<p>${escapeHtml(excerpt)}</p>`;
+          const detectedSlugs = detectMentionedProductSlugs(
+            `${title} ${excerpt} ${finalContentHtml}`
+          );
+
           return {
             id: page.id,
             title,
@@ -453,8 +589,8 @@ export class NotionContentProvider implements ContentProvider {
             seoTitle,
             seoDescription,
             tags,
-            contentHtml: contentHtml || `<p>${escapeHtml(excerpt)}</p>`,
-            relatedProductSlugs: ['kremesan-ikan-kembung', 'kremesan-hati-ayam', 'abon-ayam', 'abon-ikan-lele'],
+            contentHtml: finalContentHtml,
+            relatedProductSlugs: detectedSlugs,
             source: 'notion',
           };
         })
