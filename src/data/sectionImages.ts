@@ -11,16 +11,43 @@
  * foto di satu section tidak memengaruhi katalog produk atau section lain.
  */
 
-// Core Brand Section Assets (selalu tersedia di repositori)
+// 1. Hero & Branding Assets (Foto lifestyle ibu menyuapi bayi MPASI, bukan foto katalog)
+import heroIbuSuapiBayiAsset from '../assets/images/hero-ibu-suapi-bayi.jpg';
 import heroBannerAsset from '../assets/images/hero-banner.jpg';
+import editorialKitchenAsset from '../assets/images/section-dapur-editorial.jpg';
+import ugcCollageAsset from '../assets/images/section-ugc-kolase.jpg';
+
+// 2. Section "bikin waktu makan lebih seru!" (Foto bayi ceria menikmati MPASI)
+import sectionBayiMakanSeruAsset from '../assets/images/section-bayi-makan-seru.jpg';
+
+// 3. Category & Discovery Assets
 import kategoriKremesanAsset from '../assets/images/kategori-kremesan.jpg';
 import kategoriAbonAsset from '../assets/images/kategori-abon.jpg';
 import paketBundlingAsset from '../assets/images/paket-bundling.jpg';
-import editorialKitchenAsset from '../assets/images/sobatbunda_editorial_kitchen_1791386555288.jpg';
-import ugcCollageAsset from '../assets/images/sobatbunda_ugc_collage_1791386542315.jpg';
-import heroBabyAsset from '../assets/images/sobatbunda_hero_baby_1791386487635.jpg';
+import paketBundlingKremesanAbonAsset from '../assets/images/paket-bundling-kremesan-abon.jpg';
+import sectionKremesanPackAsset from '../assets/images/section-kremesan-pack.jpg';
+import sectionAbonPackAsset from '../assets/images/section-abon-pack.jpg';
 
-// Dynamic Asset Discovery via Vite (aman dari build error jika file belum di-commit ke Git)
+// 4. UGC & Momen Makan Lifestyle Assets (Momen ibu & bayi makan bersama, bukan foto produk)
+import momenMakanBayi1Asset from '../assets/images/momen-makan-bayi-1.jpg';
+import momenMakanBayi2Asset from '../assets/images/momen-makan-bayi-2.jpg';
+import momenMakanBayi3Asset from '../assets/images/momen-makan-bayi-3.jpg';
+import momenMakanKeluargaAsset from '../assets/images/momen-makan-keluarga.jpg';
+
+// 5. Section Gizi & Manfaat MPASI Assets
+import giziOmega3Asset from '../assets/images/section-gizi-omega3.jpg';
+import giziZatBesiAsset from '../assets/images/momen-kremesan-hati-ayam.jpg';
+import giziBbBoosterAsset from '../assets/images/section-gizi-bb-booster.jpg';
+import giziKalsiumAsset from '../assets/images/section-gizi-kalsium.jpg';
+import giziAlbuminAsset from '../assets/images/section-gizi-albumin.jpg';
+import giziSeratHalusAsset from '../assets/images/section-gizi-serat-halus.jpg';
+
+// 6. Artikel & Blog Covers Assets
+import artikelIdePaduPadanAsset from '../assets/images/artikel-ide-padu-padan.jpg';
+import artikelPilihPilihMakananAsset from '../assets/images/artikel-pilih-pilih-makanan.jpg';
+import artikelCaraSimpanStokAsset from '../assets/images/artikel-cara-simpan-stok.jpg';
+
+// Dynamic Asset Discovery via Vite
 const sectionAssetFiles = import.meta.glob<string>(
   '../assets/images/*.{jpg,jpeg,png,webp,svg}',
   { eager: true, import: 'default' }
@@ -32,53 +59,57 @@ function getSectionImage(filename: string, fallback: string): string {
 }
 
 export const sectionImages = {
-  // 1. Hero & Branding
+  // 1. Hero & Branding (Khusus Hero: Foto Ibu menyuapi Bayi MPASI)
+  heroBaby: getSectionImage('hero-ibu-suapi-bayi.jpg', heroIbuSuapiBayiAsset),
   heroBanner: getSectionImage('hero-banner.jpg', heroBannerAsset),
-  heroBaby: getSectionImage('sobatbunda_hero_baby_1791386487635.jpg', heroBabyAsset),
   ogImage: getSectionImage('hero-banner.jpg', heroBannerAsset),
-  editorialKitchen: getSectionImage('sobatbunda_editorial_kitchen_1791386555288.jpg', editorialKitchenAsset),
+  editorialKitchen: getSectionImage('section-dapur-editorial.jpg', editorialKitchenAsset),
+  ugcCollage: getSectionImage('section-ugc-kolase.jpg', ugcCollageAsset),
 
   // 2. Category & Discovery Cards (Beranda / Shop)
   kategoriKremesan: getSectionImage('kategori-kremesan.jpg', kategoriKremesanAsset),
   kategoriAbon: getSectionImage('kategori-abon.jpg', kategoriAbonAsset),
   paketBundling: getSectionImage('paket-bundling.jpg', paketBundlingAsset),
-  semuaProduk: getSectionImage('section-semua-produk.jpg', ugcCollageAsset),
+  paketBundlingShowcase: getSectionImage('paket-bundling-kremesan-abon.jpg', paketBundlingKremesanAbonAsset),
+  semuaProduk: getSectionImage('paket-bundling-kremesan-abon.jpg', paketBundlingKremesanAbonAsset),
 
-  // 3. Section "bikin waktu makan lebih seru!"
-  bikinWaktuMakanSeru: getSectionImage('section-bikin-waktu-makan-seru.jpg', kategoriKremesanAsset),
+  // 3. Section "bikin waktu makan lebih seru!" (Foto Lifestyle Bayi Makan Ceria)
+  bikinWaktuMakanSeru: getSectionImage('section-bayi-makan-seru.jpg', sectionBayiMakanSeruAsset),
+  kremesanPack: getSectionImage('section-kremesan-pack.jpg', sectionKremesanPackAsset),
+  abonPack: getSectionImage('section-abon-pack.jpg', sectionAbonPackAsset),
 
-  // 4. Section "momen kecil, berarti besar setiap hrinya!" (4 Foto Kolase)
+  // 4. Section "momen kecil, berarti besar setiap harinya!" (4 Foto Lifestyle Suasana Makan Bayi & Keluarga)
   momenKecil: [
-    getSectionImage('momen-kecil-1.jpg', heroBabyAsset),
-    getSectionImage('momen-kecil-2.jpg', ugcCollageAsset),
-    getSectionImage('momen-kecil-3.jpg', editorialKitchenAsset),
-    getSectionImage('momen-kecil-4.jpg', kategoriAbonAsset),
+    getSectionImage('momen-makan-bayi-1.jpg', momenMakanBayi1Asset),
+    getSectionImage('momen-makan-bayi-2.jpg', momenMakanBayi2Asset),
+    getSectionImage('momen-makan-bayi-3.jpg', momenMakanBayi3Asset),
+    getSectionImage('momen-makan-keluarga.jpg', momenMakanKeluargaAsset),
   ],
 
   // 5. Section Gizi & Manfaat MPASI (6 Kartu Manfaat)
   gizi: {
-    omega3: getSectionImage('section-gizi-omega3.jpg', kategoriKremesanAsset),
-    zatBesi: getSectionImage('section-gizi-zat-besi.jpg', kategoriKremesanAsset),
-    bbBooster: getSectionImage('section-gizi-bb-booster.jpg', paketBundlingAsset),
-    kalsium: getSectionImage('section-gizi-kalsium.jpg', kategoriKremesanAsset),
-    albumin: getSectionImage('section-gizi-albumin.jpg', paketBundlingAsset),
-    seratHalus: getSectionImage('section-gizi-serat-halus.jpg', kategoriAbonAsset),
+    omega3: getSectionImage('section-gizi-omega3.jpg', giziOmega3Asset),
+    zatBesi: getSectionImage('momen-kremesan-hati-ayam.jpg', giziZatBesiAsset),
+    bbBooster: getSectionImage('section-gizi-bb-booster.jpg', giziBbBoosterAsset),
+    kalsium: getSectionImage('section-gizi-kalsium.jpg', giziKalsiumAsset),
+    albumin: getSectionImage('section-gizi-albumin.jpg', giziAlbuminAsset),
+    seratHalus: getSectionImage('section-gizi-serat-halus.jpg', giziSeratHalusAsset),
   },
 
   // 6. Section Testimoni Bayi (Foto Momen Spesifik Tiap Anak)
   testimoni: {
-    arka: getSectionImage('testimoni-bayi-arka.jpg', heroBannerAsset),
-    kiana: getSectionImage('testimoni-bayi-kiana.jpg', ugcCollageAsset),
-    kenzo: getSectionImage('testimoni-bayi-kenzo.jpg', editorialKitchenAsset),
-    saka: getSectionImage('testimoni-bayi-saka.jpg', kategoriKremesanAsset),
+    arka: getSectionImage('momen-makan-bayi-1.jpg', momenMakanBayi1Asset),
+    kiana: getSectionImage('momen-makan-bayi-2.jpg', momenMakanBayi2Asset),
+    kenzo: getSectionImage('momen-makan-bayi-3.jpg', momenMakanBayi3Asset),
+    saka: getSectionImage('momen-makan-keluarga.jpg', momenMakanKeluargaAsset),
   },
 
   // 7. Artikel & Blog Covers
   artikel: {
-    suasanaMakanTenang: getSectionImage('artikel-suasana-makan-tenang.jpg', paketBundlingAsset),
-    idePaduPadan: getSectionImage('artikel-ide-padu-padan.jpg', kategoriKremesanAsset),
-    pilihPilihMakanan: getSectionImage('artikel-pilih-pilih-makanan.jpg', kategoriKremesanAsset),
-    caraSimpanStok: getSectionImage('artikel-cara-simpan-stok.jpg', kategoriAbonAsset),
+    suasanaMakanTenang: getSectionImage('paket-bundling-kremesan-abon.jpg', paketBundlingKremesanAbonAsset),
+    idePaduPadan: getSectionImage('artikel-ide-padu-padan.jpg', artikelIdePaduPadanAsset),
+    pilihPilihMakanan: getSectionImage('artikel-pilih-pilih-makanan.jpg', artikelPilihPilihMakananAsset),
+    caraSimpanStok: getSectionImage('artikel-cara-simpan-stok.jpg', artikelCaraSimpanStokAsset),
   },
 };
 
@@ -86,30 +117,31 @@ export const sectionImages = {
  * Lookup aman untuk resolusi path statis URL artikel / CMS.
  */
 const sectionPathLookup: Record<string, string> = {
+  '/src/assets/images/hero-ibu-suapi-bayi.jpg': sectionImages.heroBaby,
+  '/src/assets/images/hero-bunda-bayi.jpg': sectionImages.heroBaby,
   '/src/assets/images/hero-banner.jpg': sectionImages.heroBanner,
+  '/src/assets/images/section-dapur-editorial.jpg': sectionImages.editorialKitchen,
+  '/src/assets/images/section-ugc-kolase.jpg': sectionImages.ugcCollage,
+  '/src/assets/images/section-bayi-makan-seru.jpg': sectionImages.bikinWaktuMakanSeru,
   '/src/assets/images/kategori-kremesan.jpg': sectionImages.kategoriKremesan,
   '/src/assets/images/kategori-abon.jpg': sectionImages.kategoriAbon,
   '/src/assets/images/paket-bundling.jpg': sectionImages.paketBundling,
-  '/src/assets/images/section-semua-produk.jpg': sectionImages.semuaProduk,
-  '/src/assets/images/section-bikin-waktu-makan-seru.jpg': sectionImages.bikinWaktuMakanSeru,
-  '/src/assets/images/momen-kecil-1.jpg': sectionImages.momenKecil[0],
-  '/src/assets/images/momen-kecil-2.jpg': sectionImages.momenKecil[1],
-  '/src/assets/images/momen-kecil-3.jpg': sectionImages.momenKecil[2],
-  '/src/assets/images/momen-kecil-4.jpg': sectionImages.momenKecil[3],
+  '/src/assets/images/paket-bundling-kremesan-abon.jpg': sectionImages.paketBundlingShowcase,
+  '/src/assets/images/section-kremesan-pack.jpg': sectionImages.kremesanPack,
+  '/src/assets/images/section-abon-pack.jpg': sectionImages.abonPack,
+  '/src/assets/images/momen-makan-bayi-1.jpg': sectionImages.momenKecil[0],
+  '/src/assets/images/momen-makan-bayi-2.jpg': sectionImages.momenKecil[1],
+  '/src/assets/images/momen-makan-bayi-3.jpg': sectionImages.momenKecil[2],
+  '/src/assets/images/momen-makan-keluarga.jpg': sectionImages.momenKecil[3],
   '/src/assets/images/section-gizi-omega3.jpg': sectionImages.gizi.omega3,
-  '/src/assets/images/section-gizi-zat-besi.jpg': sectionImages.gizi.zatBesi,
   '/src/assets/images/section-gizi-bb-booster.jpg': sectionImages.gizi.bbBooster,
   '/src/assets/images/section-gizi-kalsium.jpg': sectionImages.gizi.kalsium,
   '/src/assets/images/section-gizi-albumin.jpg': sectionImages.gizi.albumin,
   '/src/assets/images/section-gizi-serat-halus.jpg': sectionImages.gizi.seratHalus,
-  '/src/assets/images/testimoni-bayi-arka.jpg': sectionImages.testimoni.arka,
-  '/src/assets/images/testimoni-bayi-kiana.jpg': sectionImages.testimoni.kiana,
-  '/src/assets/images/testimoni-bayi-kenzo.jpg': sectionImages.testimoni.kenzo,
-  '/src/assets/images/testimoni-bayi-saka.jpg': sectionImages.testimoni.saka,
-  '/src/assets/images/artikel-suasana-makan-tenang.jpg': sectionImages.artikel.suasanaMakanTenang,
   '/src/assets/images/artikel-ide-padu-padan.jpg': sectionImages.artikel.idePaduPadan,
   '/src/assets/images/artikel-pilih-pilih-makanan.jpg': sectionImages.artikel.pilihPilihMakanan,
   '/src/assets/images/artikel-cara-simpan-stok.jpg': sectionImages.artikel.caraSimpanStok,
+  '/src/assets/images/artikel-suasana-makan-tenang.jpg': sectionImages.artikel.suasanaMakanTenang,
 };
 
 export function resolveSectionImage(src?: string): string {

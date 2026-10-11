@@ -56,9 +56,9 @@ export const siteConfig: SiteConfig = {
   logo: '/images/brand/logo.svg',
   favicon: '/images/brand/favicon.svg',
   ogImage: sectionImages.ogImage,
-  heroImage: sectionImages.heroBanner,
+  heroImage: sectionImages.heroBaby,
   editorialKitchenImage: sectionImages.editorialKitchen,
-  ugcMainImage: sectionImages.momenKecil[1],
+  ugcMainImage: sectionImages.ugcCollage,
   ugcGalleryImages: [
     sectionImages.momenKecil[0],
     sectionImages.momenKecil[1],

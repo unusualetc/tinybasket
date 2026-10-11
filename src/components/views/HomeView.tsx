@@ -108,7 +108,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="absolute inset-0">
             <img
               src={siteConfig.heroImage}
-              alt="Bayi Indonesia makan MPASI dengan gembira bersama SobatBunda"
+              alt="Momen hangat Bunda menyuapi si kecil MPASI bersama SobatBunda"
               referrerPolicy="no-referrer"
               fetchPriority="high"
               className="w-full h-full object-cover object-center"
@@ -256,7 +256,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="relative z-10 w-1/2">
                   <img
                     src={sectionImages.bikinWaktuMakanSeru}
-                    alt="Koleksi Kremesan dan Abon SobatBunda"
+                    alt="Bayi ceria menikmati waktu makan MPASI bersama SobatBunda"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="w-full h-44 object-cover rounded-2xl shadow-md transform -rotate-3"
@@ -382,8 +382,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
                 <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
                   <img
-                    src={siteConfig.ugcGalleryImages[0] || siteConfig.heroImage}
-                    alt="Momen makan MPASI si kecil bersama SobatBunda"
+                    src={siteConfig.ugcGalleryImages[0]}
+                    alt="Momen si kecil lahap menyantap suapan pertama MPASI"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="w-full h-full object-cover"
@@ -391,8 +391,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
                 <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
                   <img
-                    src={siteConfig.ugcGalleryImages[1] || siteConfig.kremesanCategoryImage}
-                    alt="Sajian kremesan bayi di mangkuk MPASI"
+                    src={siteConfig.ugcGalleryImages[1]}
+                    alt="Bunda dengan penuh kasih mendampingi si kecil di kursi makan"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="w-full h-full object-cover"
@@ -400,8 +400,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
                 <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
                   <img
-                    src={siteConfig.ugcGalleryImages[2] || siteConfig.ugcMainImage}
-                    alt="Kebersamaan Bunda dan si kecil di meja makan"
+                    src={siteConfig.ugcGalleryImages[2]}
+                    alt="Keceriaan si kecil makan sendiri dengan mangkuk makan"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="w-full h-full object-cover"
@@ -409,8 +409,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
                 <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs relative">
                   <img
-                    src={siteConfig.ugcGalleryImages[3] || siteConfig.abonCategoryImage}
-                    alt="Taburan abon MPASI di mangkuk si kecil"
+                    src={siteConfig.ugcGalleryImages[3]}
+                    alt="Suasana hangat keluarga berkumpul di meja makan saat jam MPASI"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="w-full h-full object-cover"
