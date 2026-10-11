@@ -1,4 +1,4 @@
-import { productImages } from './brandImages';
+import { productImages } from './productImages';
 
 export type ProductCategory = 'kremesan' | 'abon';
 

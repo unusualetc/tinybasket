@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
-import { brandImages } from '../../data/brandImages';
+import { sectionImages } from '../../data/sectionImages';
 import type { Product } from '../../data/products';
 import type { Article } from '../../lib/notion';
 import type { Testimonial } from '../../data/testimonials';
@@ -74,7 +74,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       description: 'Bundling hemat 3 produk sesuai kebutuhan gizi.',
       ctaLabel: 'Lihat 6 Paket +',
       href: '/shop/paket',
-      image: brandImages.bundlePack,
+      image: sectionImages.paketBundling,
       doodle: 'bowl',
     },
     {
@@ -88,7 +88,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       description: 'Lihat lengkap 12 varian Kremesan & Abon.',
       ctaLabel: 'Belanja Semua +',
       href: '/shop',
-      image: brandImages.kremesanIkan,
+      image: sectionImages.semuaProduk,
       doodle: 'broccoli',
     },
   ];
@@ -255,7 +255,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="lg:col-span-6 bg-[#55C9E8] rounded-3xl p-5 sm:p-7 relative overflow-hidden min-h-[260px] flex items-center justify-between gap-4">
                 <div className="relative z-10 w-1/2">
                   <img
-                    src={brandImages.sectionBikinWaktuMakanSeru}
+                    src={sectionImages.bikinWaktuMakanSeru}
                     alt="Koleksi Kremesan dan Abon SobatBunda"
                     referrerPolicy="no-referrer"
                     loading="lazy"
@@ -802,7 +802,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   badgeText: 'Omega-3',
                   badgeColor: '#052C65',
                   illustration: 'fish-omega' as NutritionIllustrationType,
-                  photo: brandImages.kremesanIkan,
+                  photo: sectionImages.gizi.omega3,
                   stats: [
                     { val: '52 kkal', label: 'Energi' },
                     { val: '2,8 g', label: 'Protein' },
@@ -819,7 +819,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   badgeText: 'Tinggi Fe',
                   badgeColor: '#D9008B',
                   illustration: 'iron-meat' as NutritionIllustrationType,
-                  photo: brandImages.kremesanHatiAyam,
+                  photo: sectionImages.gizi.zatBesi,
                   stats: [
                     { val: '54 kkal', label: 'Energi' },
                     { val: '3,1 g', label: 'Protein' },
@@ -836,7 +836,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   badgeText: 'BB Booster',
                   badgeColor: '#FF8A00',
                   illustration: 'bb-booster' as NutritionIllustrationType,
-                  photo: brandImages.kremesanSapi,
+                  photo: sectionImages.gizi.bbBooster,
                   stats: [
                     { val: '60 kkal', label: 'Energi' },
                     { val: '4,1 g', label: 'Lemak Baik' },
@@ -853,7 +853,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   badgeText: 'Tinggi Ca',
                   badgeColor: '#55A64B',
                   illustration: 'calcium-anchovy' as NutritionIllustrationType,
-                  photo: brandImages.kremesanTeriNasi,
+                  photo: sectionImages.gizi.kalsium,
                   stats: [
                     { val: '51 kkal', label: 'Energi' },
                     { val: '3,2 g', label: 'Protein' },
@@ -870,7 +870,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   badgeText: 'Albumin',
                   badgeColor: '#8E00C8',
                   illustration: 'albumin-broth' as NutritionIllustrationType,
-                  photo: brandImages.kremesanAyamKampung,
+                  photo: sectionImages.gizi.albumin,
                   stats: [
                     { val: '53 kkal', label: 'Energi' },
                     { val: '3,3 g', label: 'Protein' },
@@ -887,7 +887,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   badgeText: 'Ekstra Halus',
                   badgeColor: '#6B1F2B',
                   illustration: 'fluffy-abon' as NutritionIllustrationType,
-                  photo: brandImages.abonIkanLele,
+                  photo: sectionImages.gizi.seratHalus,
                   stats: [
                     { val: '48 kkal', label: 'Energi' },
                     { val: '4,6 g', label: 'Protein' },

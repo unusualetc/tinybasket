@@ -1,4 +1,5 @@
-import { brandImages } from './brandImages';
+import { sectionImages } from './sectionImages';
+import { productImages } from './productImages';
 
 export interface Testimonial {
   id: string;
@@ -24,13 +25,6 @@ export interface Testimonial {
   isPlaceholder: boolean;
 }
 
-const arkaBabyImg = brandImages.testimoniBayiArka;
-const kianaBabyImg = brandImages.testimoniBayiKiana;
-const kenzoBabyImg = brandImages.testimoniBayiKenzo;
-const sakaBabyImg = brandImages.testimoniBayiSaka;
-const kremesanImg = brandImages.kremesanHatiAyam;
-const abonImg = brandImages.abonAyam;
-
 export const testimonialsData: Testimonial[] = [
   {
     id: 'testimonial-01',
@@ -42,11 +36,11 @@ export const testimonialsData: Testimonial[] = [
     childName: 'Arka',
     childAge: '9 bulan',
     avatarVariant: 'bunda-1',
-    momentImage: arkaBabyImg,
+    momentImage: sectionImages.testimoni.arka,
     momentCaption: 'Momen sarapan Arka (9M+)',
     favoriteProductName: 'Kremesan Bayi — Hati Ayam (80g)',
     favoriteProductSlug: 'kremesan-hati-ayam',
-    favoriteProductImage: kremesanImg,
+    favoriteProductImage: productImages['kremesan-hati-ayam'][0],
     stampLabel: 'Piring Bersih!',
     stampColor: '#D9008B',
     cardTint: '#FFFDF8',
@@ -66,11 +60,11 @@ export const testimonialsData: Testimonial[] = [
     childName: 'Kiana',
     childAge: '11 bulan',
     avatarVariant: 'bunda-2',
-    momentImage: kianaBabyImg,
+    momentImage: sectionImages.testimoni.kiana,
     momentCaption: 'Bekal makan siang Kiana',
     favoriteProductName: 'Kremesan Bayi — Otak Sapi (125g)',
     favoriteProductSlug: 'kremesan-otak-sapi',
-    favoriteProductImage: kremesanImg,
+    favoriteProductImage: productImages['kremesan-otak-sapi'][0],
     stampLabel: 'BB Booster',
     stampColor: '#052C65',
     cardTint: '#F6FBFF',
@@ -90,11 +84,11 @@ export const testimonialsData: Testimonial[] = [
     childName: 'Kenzo',
     childAge: '14 bulan',
     avatarVariant: 'bunda-3',
-    momentImage: kenzoBabyImg,
+    momentImage: sectionImages.testimoni.kenzo,
     momentCaption: 'Taburan Abon Ikan Lele favorit Kenzo',
     favoriteProductName: 'Abon Bayi — Ikan Lele (100g)',
     favoriteProductSlug: 'abon-ikan-lele',
-    favoriteProductImage: abonImg,
+    favoriteProductImage: productImages['abon-ikan-lele'][0],
     stampLabel: 'Praktis Bunda',
     stampColor: '#55A64B',
     cardTint: '#FFFDF4',
@@ -114,11 +108,11 @@ export const testimonialsData: Testimonial[] = [
     childName: 'Saka',
     childAge: '10 bulan',
     avatarVariant: 'bunda-4',
-    momentImage: sakaBabyImg,
+    momentImage: sectionImages.testimoni.saka,
     momentCaption: 'Stok dapur Bunda Tari',
     favoriteProductName: 'Kremesan Bayi — Ikan Kembung (80g)',
     favoriteProductSlug: 'kremesan-ikan-kembung',
-    favoriteProductImage: kremesanImg,
+    favoriteProductImage: productImages['kremesan-ikan-kembung'][0],
     stampLabel: 'Bebas Amis',
     stampColor: '#FF8A00',
     cardTint: '#FFF7F8',

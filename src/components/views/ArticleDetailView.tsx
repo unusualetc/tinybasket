@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { Article } from '../../lib/notion';
 import type { Product } from '../../data/products';
-import { resolveAssetImage } from '../../data/brandImages';
+import { resolveSectionImage } from '../../data/sectionImages';
 import { formatDateID } from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ProductCard } from '../ui/ProductCard';
@@ -100,7 +100,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           {/* Hero Image */}
           <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-6 sm:mb-10 bg-[#FFF7E8] shadow-xs">
             <img
-              src={resolveAssetImage(article.coverImage)}
+              src={resolveSectionImage(article.coverImage)}
               alt={article.title}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"

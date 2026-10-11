@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
-import { resolveAssetImage } from '../../data/brandImages';
+import { resolveSectionImage } from '../../data/sectionImages';
 import { formatDateID } from '../../lib/utils';
 
 interface ArticleCardProps {
@@ -27,7 +27,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       >
         <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8]">
           <img
-            src={resolveAssetImage(article.coverImage)}
+            src={resolveSectionImage(article.coverImage)}
             alt={article.title}
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
@@ -68,7 +68,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       <div>
         <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
           <img
-            src={resolveAssetImage(article.coverImage)}
+            src={resolveSectionImage(article.coverImage)}
             alt={article.title}
             referrerPolicy="no-referrer"
             loading="lazy"

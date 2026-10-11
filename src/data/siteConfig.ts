@@ -1,4 +1,4 @@
-import { brandImages } from './brandImages';
+import { sectionImages } from './sectionImages';
 
 export type PurchaseMode = 'external' | 'whatsapp' | 'ecommerce' | 'disabled';
 
@@ -55,18 +55,18 @@ export const siteConfig: SiteConfig = {
   siteUrl: 'https://sobatbunda.id',
   logo: '/images/brand/logo.svg',
   favicon: '/images/brand/favicon.svg',
-  ogImage: brandImages.heroBaby,
-  heroImage: brandImages.heroBaby,
-  editorialKitchenImage: brandImages.bundlePack,
-  ugcMainImage: brandImages.kremesanAyamKampung,
+  ogImage: sectionImages.ogImage,
+  heroImage: sectionImages.heroBanner,
+  editorialKitchenImage: sectionImages.editorialKitchen,
+  ugcMainImage: sectionImages.momenKecil[1],
   ugcGalleryImages: [
-    brandImages.momenKecil1,
-    brandImages.momenKecil2,
-    brandImages.momenKecil3,
-    brandImages.momenKecil4,
+    sectionImages.momenKecil[0],
+    sectionImages.momenKecil[1],
+    sectionImages.momenKecil[2],
+    sectionImages.momenKecil[3],
   ],
-  kremesanCategoryImage: brandImages.kremesanPack,
-  abonCategoryImage: brandImages.abonPack,
+  kremesanCategoryImage: sectionImages.kategoriKremesan,
+  abonCategoryImage: sectionImages.kategoriAbon,
   announcementText:
     'Gratis ongkir ke seluruh Indonesia dengan minimal belanja Rp120.000!',
   purchaseSettings: {
