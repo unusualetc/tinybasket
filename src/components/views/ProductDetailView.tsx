@@ -513,18 +513,43 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             </div>
 
             {/* Compact Trust Highlights Strip */}
-            <div className="pt-3 border-t border-[#4A2525]/10 grid grid-cols-2 gap-2 text-[11px] sm:text-xs text-[#4A2525]/80">
-              <div className="p-2.5 rounded-xl bg-[#E3F5FC]/55">
-                <strong className="block text-[#052C65]">
+            <div className="pt-3 border-t border-[#4A2525]/10 grid grid-cols-2 gap-2 text-[11px] sm:text-xs text-[#4A2525]/85">
+              <div className="p-2.5 rounded-xl bg-[#E2F7E1]/60 border border-[#2E7D32]/10">
+                <strong className="block text-[#2E7D32] flex items-center gap-1 font-bold">
+                  <span>🍃</span>
+                  <span>Tanpa MSG &amp; Pengawet</span>
+                </strong>
+                <span className="text-[10.5px] text-[#4A2525]/80 leading-tight block mt-0.5">
+                  Diolah dari kaldu protein hewani asli yang segar
+                </span>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-[#111111]/5 border border-[#111111]/10">
+                <strong className="block text-[#111111] flex items-center gap-1 font-bold">
+                  <span>🚚</span>
+                  <span>Bisa COD &amp; Bebas Ongkir</span>
+                </strong>
+                <span className="text-[10.5px] text-[#4A2525]/80 leading-tight block mt-0.5">
+                  Voucher promo &amp; bayar di tempat via TikTok Shop
+                </span>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-[#E3F5FC]/60 border border-[#052C65]/10">
+                <strong className="block text-[#052C65] font-bold">
                   Tahan 30 Hari
                 </strong>
-                <span>Simpan sejuk &amp; tutup rapat</span>
+                <span className="text-[10.5px] text-[#4A2525]/80 leading-tight block mt-0.5">
+                  Tutup rapat &amp; simpan di suhu sejuk
+                </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FFE8D6]/55">
-                <strong className="block text-[#6B1F2B]">
-                  Tanpa Pengawet &amp; MSG
+
+              <div className="p-2.5 rounded-xl bg-[#FFE8D6]/60 border border-[#6B1F2B]/10">
+                <strong className="block text-[#6B1F2B] font-bold">
+                  Packing Kardus &amp; Bubble
                 </strong>
-                <span>Diolah segar dengan kaldu asli</span>
+                <span className="text-[10.5px] text-[#4A2525]/80 leading-tight block mt-0.5">
+                  Pelindung tebal gratis, tiba utuh &amp; renyah
+                </span>
               </div>
             </div>
           </div>

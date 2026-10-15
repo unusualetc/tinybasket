@@ -356,428 +356,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* =====================================================================
-          4. USER GENERATED CONTENT COLLAGE + SOCIALS ("momen kecil, berarti besar")
+          4. NUTRITIONAL GUIDE ("manfaat protein hewani untuk si kecil" — TKPI Kemenkes RI)
       ===================================================================== */}
-      <section className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
-        <div className="max-w-[1240px] mx-auto bg-[#FFFDF8] organic-panel p-4 sm:p-6 shadow-xs relative">
-          <div className="bg-[#FCC4C4] rounded-3xl p-5 sm:p-8 lg:p-10 relative overflow-hidden">
-            {/* 1. Heading */}
-            <div className="max-w-xl mx-auto text-center">
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#6B1F2B] leading-tight transform -rotate-1 inline-block">
-                <span>momen kecil,</span>
-                <span className="inline-flex items-center gap-1.5 ml-1.5">
-                  berarti
-                  <Doodle name="heart" size={32} />
-                </span>
-                <span className="block">besar setiap</span>
-                <span className="inline-flex items-center gap-1">
-                  h
-                  <Doodle name="star" size={30} />
-                  rinya!
-                </span>
-              </h2>
-            </div>
-
-            {/* 2. Gambar (Compact & Mobile-Friendly Photo Collage — No Excessive Scrolling) */}
-            <div className="my-5 sm:my-7 relative max-w-4xl mx-auto">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
-                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
-                  <img
-                    src={siteConfig.ugcGalleryImages[0]}
-                    alt="Momen si kecil lahap menyantap suapan pertama MPASI"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
-                  <img
-                    src={siteConfig.ugcGalleryImages[1]}
-                    alt="Bunda dengan penuh kasih mendampingi si kecil di kursi makan"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
-                  <img
-                    src={siteConfig.ugcGalleryImages[2]}
-                    alt="Keceriaan si kecil makan sendiri dengan mangkuk makan"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs relative">
-                  <img
-                    src={siteConfig.ugcGalleryImages[3]}
-                    alt="Suasana hangat keluarga berkumpul di meja makan saat jam MPASI"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-
-              <Doodle
-                name="carrot"
-                size={48}
-                className="block scale-75 sm:scale-100 absolute -top-3 -left-2 sm:-left-4 -rotate-12 z-10"
-              />
-              <Doodle
-                name="banana"
-                size={52}
-                className="block scale-75 sm:scale-100 absolute -bottom-3 -right-2 sm:-right-4 z-10"
-              />
-            </div>
-
-            {/* 3. Paragraph */}
-            <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-2xl mx-auto text-center">
-              Mulai usia 9 bulan saat si kecil belajar tekstur baru, temani mangkuk nasi tim hangatnya dengan taburan Kremesan &amp; Abon SobatBunda—setiap suapan lahapnya adalah kebahagiaan terbaik Bunda.
-            </p>
-
-            {/* 4. CTA Button */}
-            <div className="pt-5 relative z-10 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigate('/kontak')}
-                className="btn-playful px-6 py-3 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold cursor-pointer shadow-2xs"
-              >
-                Sapa Kami di Sosial Media
-              </button>
-              <Doodle name="arrow-curve" size={42} className="-mt-3 hidden sm:block" />
-            </div>
-
-            <Doodle
-              name="strawberry"
-              size={56}
-              className="block scale-75 sm:scale-100 absolute -bottom-2 -right-2 opacity-90"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          5. SOCIAL PROOF ("kata para Bunda" — Highchair Reviews Carousel)
-      ===================================================================== */}
-      <TestimonialCarousel
-        testimonials={testimonials}
-        onNavigate={onNavigate}
-      />
-
-      {/* =====================================================================
-          6. EDUCATIONAL CONTENT ("cerita dari dapur SobatBunda" — Notion CMS)
-      ===================================================================== */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
-        {/* Well-Spaced Falling Food Doodles in Blog Section */}
+      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
+        {/* Well-Spaced Falling Food Doodles */}
         <Doodle
-          name="egg"
-          size={52}
-          className="block scale-75 sm:scale-100 absolute top-3 right-4 lg:top-8 lg:right-1/3 rotate-12 opacity-85"
+          name="carrot"
+          size={56}
+          className="block scale-75 sm:scale-100 absolute top-3 right-3 lg:top-6 lg:right-64 -rotate-12 opacity-85"
         />
         <Doodle
-          name="tomato"
-          size={52}
-          className="block scale-75 sm:scale-100 absolute bottom-3 left-4 lg:bottom-6 lg:left-10 -rotate-12 opacity-85"
-        />
-
-        <div className="max-w-[1240px] mx-auto relative z-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="text-xs font-bold text-[#D9008B] mb-1">
-                blog &amp; cerita perjalanan MPASI
-              </p>
-              <h2 className="heading-section text-[#6B1F2B]">
-                cerita dari dapur SobatBunda
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2 max-w-xl">
-                Mulai dari ide menu, tips makan, sampai hal-hal kecil yang sering bikin Bunda bertanya-tanya.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/artikel')}
-              className="btn-playful self-start sm:self-auto px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              <span>Lihat Semua Blog</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          {leadArticle && (
-            <div className="space-y-6">
-              <ArticleCard
-                article={leadArticle}
-                featuredLayout={true}
-                onNavigate={onNavigate}
-              />
-              {supportingArticles.length > 0 && (
-                <div className="hidden md:grid md:grid-cols-3 gap-6">
-                  {supportingArticles.map((art) => (
-                    <ArticleCard
-                      key={art.id}
-                      article={art}
-                      onNavigate={onNavigate}
-                    />
-                  ))}
-                </div>
-              )}
-              {/* Mobile-only Button to View More Blog Articles */}
-              <div className="md:hidden pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/artikel')}
-                  className="btn-playful w-full py-3 px-6 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-                >
-                  <span>Lihat Artikel &amp; Cerita Lainnya</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* =====================================================================
-          7. BRAND PHILOSOPHY ("cara kami menemani Bunda" — Soft Butter Yellow Section
-             with Orange & Magenta Action Cards, Modeled on Reference's "our mission")
-      ===================================================================== */}
-      <WaveDivider fill="#FFF6CC" bg="#FFF7E8" variant="organic" />
-
-      <section
-        style={{ backgroundColor: 'var(--color-soft-butter)' }}
-        className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
-      >
-        {/* Well-Spaced Falling Food Doodles in Brand Philosophy Section */}
-        <Doodle
-          name="apple"
-          size={52}
-          className="block scale-75 sm:scale-100 absolute top-3 left-3 sm:top-6 sm:left-10 -rotate-12 opacity-85"
-        />
-        <Doodle
-          name="fish"
+          name="beef"
           size={54}
-          className="block scale-75 sm:scale-100 absolute bottom-3 right-3 sm:bottom-6 sm:right-10 rotate-12 opacity-85"
+          className="block scale-75 sm:scale-100 absolute bottom-2 left-3 md:bottom-3 md:left-10 rotate-12 opacity-80"
         />
 
-        <div className="max-w-[1100px] mx-auto text-center relative z-10">
-
-          <h2 className="heading-section text-[#6B1F2B] inline-block">
-            cara kami menemani Bunda
-            <span
-              aria-hidden="true"
-              className="block h-1.5 bg-[#55A64B] rounded-full mt-1.5 mx-auto w-4/5"
-            />
-          </h2>
-
-          <p className="text-sm sm:text-base text-[#4A2525]/85 max-w-xl mx-auto mt-4 leading-relaxed">
-            Kami hadir agar setiap waktu makan si kecil di rumah terasa lebih ringan untuk disiapkan, hangat untuk dinikmati bersama, dan penuh rasa ingin tahu.
-          </p>
-
-          {/* Hand-drawn "cari tahu lebih lanjut" annotation */}
-          <div className="flex items-center justify-end gap-2 mt-6 mb-2 pr-4">
-            <Doodle name="arrow-curve" size={34} className="rotate-180" />
-            <span className="font-display text-sm text-[#6B1F2B] -rotate-3">
-              kenali lebih dekat
-            </span>
-          </div>
-
-          {/* Two Bold Colorful Horizontal Cards (Orange + Magenta like Reference) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-            <button
-              type="button"
-              onClick={() => onNavigate('/tentang-kami#filosofi')}
-              style={{ backgroundColor: 'var(--color-orange)' }}
-              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-[#FFF7E8]/25 flex items-center justify-center shrink-0">
-                  <Doodle name="bowl" size={44} />
-                </div>
-                <div>
-                  <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
-                    filosofi
-                    <br />
-                    SobatBunda
-                  </h3>
-                </div>
-              </div>
-              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1 transition-transform" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('/tentang-kami#komitmen')}
-              style={{ backgroundColor: 'var(--color-magenta)' }}
-              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-[#BCE4F4]/30 flex items-center justify-center shrink-0">
-                  <Doodle name="carrot" size={44} />
-                </div>
-                <div>
-                  <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
-                    yang kami lakukan
-                    <br />
-                    dengan serius
-                  </h3>
-                </div>
-              </div>
-              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <WaveDivider fill="#FFF7E8" bg="#FFF6CC" variant="gentle" />
-
-      {/* =====================================================================
-          8. BRAND STORY & WHY SOBATBUNDA ("lebih dari sekadar makanan")
-      ===================================================================== */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
-        <div className="max-w-[1240px] mx-auto space-y-12">
-          {/* Split Brand Story */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
-              <p className="text-xs font-bold text-[#D9008B]">
-                cerita SobatBunda
-              </p>
-              <h2 className="heading-section text-[#6B1F2B]">
-                lebih dari sekadar makanan
-              </h2>
-
-              {/* Mobile-only Photo Placement: Directly below heading before paragraphs */}
-              <div className="block lg:hidden relative my-4">
-                <div className="organic-panel overflow-hidden bg-[#FFFDF8] p-2.5 shadow-sm">
-                  <img
-                    src={siteConfig.editorialKitchenImage}
-                    alt="Bahan-bahan segar di dapur SobatBunda"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="w-full h-56 sm:h-72 object-cover rounded-3xl"
-                  />
-                </div>
-                <Doodle
-                  name="tomato"
-                  size={56}
-                  className="block scale-75 sm:scale-100 absolute -bottom-3 -left-2 -rotate-6"
-                />
-                <Doodle
-                  name="fish"
-                  size={54}
-                  className="block scale-75 sm:scale-100 absolute -top-3 -right-2 rotate-12"
-                />
-              </div>
-
-              <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                Kami percaya perjalanan MPASI bukan perlombaan menuju piring yang selalu bersih sempurna. Setiap hari adalah momen baru bagi si kecil untuk mengenal rasa, dan bagi Bunda untuk menemukan ritme yang paling nyaman di rumah.
-              </p>
-              <p className="text-sm sm:text-base text-[#4A2525]/80 leading-relaxed">
-                Itulah mengapa SobatBunda menghadirkan pilihan Kremesan Bayi dan Abon sebagai teman praktis di meja makan—lengkap dengan panduan hangat yang menemani Bunda tanpa menghakimi.
-              </p>
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/tentang-kami')}
-                  className="btn-playful px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold cursor-pointer"
-                >
-                  Baca Cerita Lengkap Kami
-                </button>
-              </div>
-            </div>
-
-            {/* Desktop Photo Placement: Right Column */}
-            <div className="hidden lg:block lg:col-span-6 relative">
-              <div className="organic-panel overflow-hidden bg-[#FFFDF8] p-3 shadow-sm">
-                <img
-                  src={siteConfig.editorialKitchenImage}
-                  alt="Bahan-bahan segar di dapur SobatBunda"
-                  referrerPolicy="no-referrer"
-                  loading="lazy"
-                  className="w-full h-72 sm:h-80 object-cover rounded-3xl"
-                />
-              </div>
-              <Doodle
-                name="tomato"
-                size={60}
-                className="block scale-75 sm:scale-100 absolute -bottom-4 -left-2 sm:-left-4 -rotate-6"
-              />
-              <Doodle
-                name="fish"
-                size={58}
-                className="block scale-75 sm:scale-100 absolute -top-4 -right-2 sm:-top-5 sm:-right-4 rotate-12"
-              />
-            </div>
-          </div>
-
-          {/* 4 Positioning Feature Cards ("Why SobatBunda") */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              {
-                title: 'kaya protein hewani asli',
-                desc: '10 varian Kremesan & 2 varian Abon (Ayam Kampung & Ikan Lele) dari aneka ikan segar, unggas, hati, otak, serta daging sapi asli.',
-                bg: '#E3F5FC',
-                doodle: 'bowl' as const,
-              },
-              {
-                title: 'pilihan kemasan praktis',
-                desc: 'Tersedia ukuran ringkas untuk travelling & coba varian, serta ukuran lebih besar yang hemat untuk stok di meja makan.',
-                bg: '#FFE8D6',
-                doodle: 'spoon' as const,
-              },
-              {
-                title: 'tanpa pengawet & MSG',
-                desc: 'Diolah segar dengan kaldu asli, rempah aromatik alami, dan minyak kelapa sehingga gurih dan tidak amis.',
-                bg: '#F3E8FF',
-                doodle: 'carrot' as const,
-              },
-              {
-                title: 'mudah lumer & disajikan',
-                desc: 'Cukup taburkan 1–2 sendok makan di atas nasi tim hangat atau makanan bertekstur si kecil (mulai usia 9 bulan+).',
-                bg: '#E2F7E1',
-                doodle: 'star' as const,
-              },
-            ].map((feat) => (
-              <div
-                key={feat.title}
-                style={{ backgroundColor: feat.bg }}
-                className="organic-card p-6 flex flex-col justify-between gap-4"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs">
-                  <Doodle name={feat.doodle} size={32} />
-                </div>
-                <div>
-                  <h3 className="heading-card text-[#6B1F2B] mb-1.5">
-                    {feat.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
-                    {feat.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
+        <div className="max-w-[1240px] mx-auto">
           {/* Nutritional Guide for SobatBunda's 12 Variants — Rich Visual Cards with Illustrations, Photos & Nutrient Bars */}
           <div className="bg-[#FFFDF8] organic-panel p-6 sm:p-10 shadow-2xs space-y-8 relative overflow-hidden">
-            <Doodle
-              name="carrot"
-              size={56}
-              className="block scale-75 sm:scale-100 absolute top-3 right-3 lg:top-6 lg:right-64 -rotate-12 opacity-85"
-            />
-            <Doodle
-              name="beef"
-              size={54}
-              className="block scale-75 sm:scale-100 absolute bottom-2 left-3 md:bottom-3 md:left-10 rotate-12 opacity-80"
-            />
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 relative z-10">
               <div>
                 <p className="text-xs font-bold text-[#D9008B] mb-1">
                   nutrisi di setiap taburan
                 </p>
-                <h3 className="heading-section text-[#6B1F2B]">
+                <h2 className="heading-section text-[#6B1F2B]">
                   manfaat protein hewani untuk si kecil
-                </h3>
+                </h2>
                 <p className="text-sm text-[#4A2525]/80 mt-1.5 max-w-xl">
                   Setiap bahan protein hewani punya keunggulan zat gizi unik untuk mendampingi tahapan tumbuh kembang si kecil.
                 </p>
@@ -979,6 +583,382 @@ export const HomeView: React.FC<HomeViewProps> = ({
               *Estimasi gizi per 1 takaran saji (10g / ±1,5 sdm) berdasarkan acuan <strong>TKPI Kemenkes RI &amp; USDA</strong>.
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          5. SOCIAL PROOF ("kata para Bunda" — Highchair Reviews Carousel)
+      ===================================================================== */}
+      <TestimonialCarousel
+        testimonials={testimonials}
+        onNavigate={onNavigate}
+      />
+
+      {/* =====================================================================
+          6. USER GENERATED CONTENT COLLAGE + SOCIALS ("momen kecil, berarti besar")
+      ===================================================================== */}
+      <section className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
+        <div className="max-w-[1240px] mx-auto bg-[#FFFDF8] organic-panel p-4 sm:p-6 shadow-xs relative">
+          <div className="bg-[#FCC4C4] rounded-3xl p-5 sm:p-8 lg:p-10 relative overflow-hidden">
+            {/* 1. Heading */}
+            <div className="max-w-xl mx-auto text-center">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#6B1F2B] leading-tight transform -rotate-1 inline-block">
+                <span>momen kecil,</span>
+                <span className="inline-flex items-center gap-1.5 ml-1.5">
+                  berarti
+                  <Doodle name="heart" size={32} />
+                </span>
+                <span className="block">besar setiap</span>
+                <span className="inline-flex items-center gap-1">
+                  h
+                  <Doodle name="star" size={30} />
+                  rinya!
+                </span>
+              </h2>
+            </div>
+
+            {/* 2. Gambar (Compact & Mobile-Friendly Photo Collage — No Excessive Scrolling) */}
+            <div className="my-5 sm:my-7 relative max-w-4xl mx-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
+                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
+                  <img
+                    src={siteConfig.ugcGalleryImages[0]}
+                    alt="Momen si kecil lahap menyantap suapan pertama MPASI"
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
+                  <img
+                    src={siteConfig.ugcGalleryImages[1]}
+                    alt="Bunda dengan penuh kasih mendampingi si kecil di kursi makan"
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
+                  <img
+                    src={siteConfig.ugcGalleryImages[2]}
+                    alt="Keceriaan si kecil makan sendiri dengan mangkuk makan"
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs relative">
+                  <img
+                    src={siteConfig.ugcGalleryImages[3]}
+                    alt="Suasana hangat keluarga berkumpul di meja makan saat jam MPASI"
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+
+              <Doodle
+                name="carrot"
+                size={48}
+                className="block scale-75 sm:scale-100 absolute -top-3 -left-2 sm:-left-4 -rotate-12 z-10"
+              />
+              <Doodle
+                name="banana"
+                size={52}
+                className="block scale-75 sm:scale-100 absolute -bottom-3 -right-2 sm:-right-4 z-10"
+              />
+            </div>
+
+            {/* 3. Paragraph */}
+            <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-2xl mx-auto text-center">
+              Mulai usia 9 bulan saat si kecil belajar tekstur baru, temani mangkuk nasi tim hangatnya dengan taburan Kremesan &amp; Abon SobatBunda—setiap suapan lahapnya adalah kebahagiaan terbaik Bunda.
+            </p>
+
+            {/* 4. CTA Button */}
+            <div className="pt-5 relative z-10 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigate('/kontak')}
+                className="btn-playful px-6 py-3 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold cursor-pointer shadow-2xs"
+              >
+                Sapa Kami di Sosial Media
+              </button>
+              <Doodle name="arrow-curve" size={42} className="-mt-3 hidden sm:block" />
+            </div>
+
+            <Doodle
+              name="strawberry"
+              size={56}
+              className="block scale-75 sm:scale-100 absolute -bottom-2 -right-2 opacity-90"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          7. BRAND STORY & KOMITMEN KUALITAS ("cara kami menemani Bunda — lebih dari sekadar makanan")
+      ===================================================================== */}
+      <WaveDivider fill="#FFF6CC" bg="#FFF7E8" variant="organic" />
+
+      <section
+        style={{ backgroundColor: 'var(--color-soft-butter)' }}
+        className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
+      >
+        {/* Well-Spaced Falling Food Doodles */}
+        <Doodle
+          name="apple"
+          size={52}
+          className="block scale-75 sm:scale-100 absolute top-3 left-3 sm:top-6 sm:left-10 -rotate-12 opacity-85"
+        />
+        <Doodle
+          name="fish"
+          size={54}
+          className="block scale-75 sm:scale-100 absolute bottom-3 right-3 sm:bottom-6 sm:right-10 rotate-12 opacity-85"
+        />
+
+        <div className="max-w-[1240px] mx-auto space-y-12 relative z-10">
+          {/* Split Brand Story */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-4">
+              <p className="text-xs font-bold text-[#D9008B]">
+                cerita SobatBunda
+              </p>
+              <h2 className="heading-section text-[#6B1F2B]">
+                lebih dari sekadar makanan
+              </h2>
+
+              {/* Mobile-only Photo Placement */}
+              <div className="block lg:hidden relative my-4">
+                <div className="organic-panel overflow-hidden bg-[#FFFDF8] p-2.5 shadow-sm">
+                  <img
+                    src={siteConfig.editorialKitchenImage}
+                    alt="Bahan-bahan segar di dapur SobatBunda"
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    className="w-full h-56 sm:h-72 object-cover rounded-3xl"
+                  />
+                </div>
+                <Doodle
+                  name="tomato"
+                  size={56}
+                  className="block scale-75 sm:scale-100 absolute -bottom-3 -left-2 -rotate-6"
+                />
+                <Doodle
+                  name="fish"
+                  size={54}
+                  className="block scale-75 sm:scale-100 absolute -top-3 -right-2 rotate-12"
+                />
+              </div>
+
+              <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
+                Kami percaya perjalanan MPASI bukan perlombaan menuju piring yang selalu bersih sempurna. Setiap hari adalah momen baru bagi si kecil untuk mengenal rasa, dan bagi Bunda untuk menemukan ritme yang paling nyaman di rumah.
+              </p>
+              <p className="text-sm sm:text-base text-[#4A2525]/80 leading-relaxed">
+                Itulah mengapa SobatBunda menghadirkan pilihan Kremesan Bayi dan Abon sebagai teman praktis di meja makan—lengkap dengan panduan hangat yang menemani Bunda tanpa menghakimi.
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/tentang-kami')}
+                  className="btn-playful px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold cursor-pointer"
+                >
+                  Baca Cerita Lengkap Kami
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop Photo Placement */}
+            <div className="hidden lg:block lg:col-span-6 relative">
+              <div className="organic-panel overflow-hidden bg-[#FFFDF8] p-3 shadow-sm">
+                <img
+                  src={siteConfig.editorialKitchenImage}
+                  alt="Bahan-bahan segar di dapur SobatBunda"
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="w-full h-72 sm:h-80 object-cover rounded-3xl"
+                />
+              </div>
+              <Doodle
+                name="tomato"
+                size={60}
+                className="block scale-75 sm:scale-100 absolute -bottom-4 -left-2 sm:-left-4 -rotate-6"
+              />
+              <Doodle
+                name="fish"
+                size={58}
+                className="block scale-75 sm:scale-100 absolute -top-4 -right-2 sm:-top-5 sm:-right-4 rotate-12"
+              />
+            </div>
+          </div>
+
+          {/* 4 Positioning Feature Cards ("Why SobatBunda") */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              {
+                title: 'kaya protein hewani asli',
+                desc: '10 varian Kremesan & 2 varian Abon (Ayam Kampung & Ikan Lele) dari aneka ikan segar, unggas, hati, otak, serta daging sapi asli.',
+                bg: '#E3F5FC',
+                doodle: 'bowl' as const,
+              },
+              {
+                title: 'pilihan kemasan praktis',
+                desc: 'Tersedia ukuran ringkas untuk travelling & coba varian, serta ukuran lebih besar yang hemat untuk stok di meja makan.',
+                bg: '#FFE8D6',
+                doodle: 'spoon' as const,
+              },
+              {
+                title: 'tanpa pengawet & MSG',
+                desc: 'Diolah segar dengan kaldu asli, rempah aromatik alami, dan minyak kelapa sehingga gurih dan tidak amis.',
+                bg: '#F3E8FF',
+                doodle: 'carrot' as const,
+              },
+              {
+                title: 'mudah lumer & disajikan',
+                desc: 'Cukup taburkan 1–2 sendok makan di atas nasi tim hangat atau makanan bertekstur si kecil (mulai usia 9 bulan+).',
+                bg: '#E2F7E1',
+                doodle: 'star' as const,
+              },
+            ].map((feat) => (
+              <div
+                key={feat.title}
+                style={{ backgroundColor: feat.bg }}
+                className="organic-card p-6 flex flex-col justify-between gap-4 bg-white/80"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs">
+                  <Doodle name={feat.doodle} size={32} />
+                </div>
+                <div>
+                  <h3 className="heading-card text-[#6B1F2B] mb-1.5">
+                    {feat.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
+                    {feat.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Two Bold Action Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left pt-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('/tentang-kami#filosofi')}
+              style={{ backgroundColor: 'var(--color-orange)' }}
+              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-full bg-[#FFF7E8]/25 flex items-center justify-center shrink-0">
+                  <Doodle name="bowl" size={44} />
+                </div>
+                <div>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
+                    filosofi
+                    <br />
+                    SobatBunda
+                  </h3>
+                </div>
+              </div>
+              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1 transition-transform" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('/tentang-kami#komitmen')}
+              style={{ backgroundColor: 'var(--color-magenta)' }}
+              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-full bg-[#BCE4F4]/30 flex items-center justify-center shrink-0">
+                  <Doodle name="carrot" size={44} />
+                </div>
+                <div>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
+                    yang kami lakukan
+                    <br />
+                    dengan serius
+                  </h3>
+                </div>
+              </div>
+              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <WaveDivider fill="#FFF7E8" bg="#FFF6CC" variant="gentle" />
+
+      {/* =====================================================================
+          8. EDUCATIONAL CONTENT ("cerita dari dapur SobatBunda" — Notion CMS)
+      ===================================================================== */}
+      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
+        {/* Well-Spaced Falling Food Doodles in Blog Section */}
+        <Doodle
+          name="egg"
+          size={52}
+          className="block scale-75 sm:scale-100 absolute top-3 right-4 lg:top-8 lg:right-1/3 rotate-12 opacity-85"
+        />
+        <Doodle
+          name="tomato"
+          size={52}
+          className="block scale-75 sm:scale-100 absolute bottom-3 left-4 lg:bottom-6 lg:left-10 -rotate-12 opacity-85"
+        />
+
+        <div className="max-w-[1240px] mx-auto relative z-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-xs font-bold text-[#D9008B] mb-1">
+                blog &amp; cerita perjalanan MPASI
+              </p>
+              <h2 className="heading-section text-[#6B1F2B]">
+                cerita dari dapur SobatBunda
+              </h2>
+              <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2 max-w-xl">
+                Mulai dari ide menu, tips makan, sampai hal-hal kecil yang sering bikin Bunda bertanya-tanya.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('/artikel')}
+              className="btn-playful self-start sm:self-auto px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+            >
+              <span>Lihat Semua Blog</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {leadArticle && (
+            <div className="space-y-6">
+              <ArticleCard
+                article={leadArticle}
+                featuredLayout={true}
+                onNavigate={onNavigate}
+              />
+              {supportingArticles.length > 0 && (
+                <div className="hidden md:grid md:grid-cols-3 gap-6">
+                  {supportingArticles.map((art) => (
+                    <ArticleCard
+                      key={art.id}
+                      article={art}
+                      onNavigate={onNavigate}
+                    />
+                  ))}
+                </div>
+              )}
+              {/* Mobile-only Button to View More Blog Articles */}
+              <div className="md:hidden pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/artikel')}
+                  className="btn-playful w-full py-3 px-6 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                >
+                  <span>Lihat Artikel &amp; Cerita Lainnya</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

@@ -20,6 +20,7 @@ import { Header } from './components/ui/Header';
 import { Footer } from './components/ui/Footer';
 import { SearchOverlay } from './components/ui/SearchOverlay';
 import { CartDrawer, type CartItem } from './components/ui/CartDrawer';
+import { FloatingWhatsAppConsultation } from './components/ui/FloatingWhatsAppConsultation';
 import { HomeView } from './components/views/HomeView';
 import { ShopView } from './components/views/ShopView';
 import { ProductDetailView } from './components/views/ProductDetailView';
@@ -438,19 +439,22 @@ export default function App() {
         onNavigate={navigate}
       />
 
-      {/* Floating Back to Top Button (Automatically hides at top, appears immediately when scrolled down) */}
+      {/* Floating WhatsApp Consultation Widget */}
+      <FloatingWhatsAppConsultation />
+
+      {/* Floating Back to Top Button (Positioned comfortably above the WhatsApp consultation button) */}
       <button
         type="button"
         onClick={handleBackToTop}
         aria-label="Kembali ke atas halaman"
         title="Kembali ke atas"
-        className={`fixed bottom-5 right-4 sm:bottom-7 sm:right-7 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FFD84D] hover:bg-[#6B1F2B] text-[#6B1F2B] hover:text-white border-2 border-[#6B1F2B] flex items-center justify-center shadow-lg transition-all duration-200 cursor-pointer ${
+        className={`fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FFD84D] hover:bg-[#6B1F2B] text-[#6B1F2B] hover:text-white border-2 border-[#6B1F2B] flex items-center justify-center shadow-lg transition-all duration-200 cursor-pointer ${
           showBackToTop
             ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
             : 'opacity-0 translate-y-4 scale-90 pointer-events-none'
         }`}
       >
-        <ArrowUp className="w-5 h-5 stroke-[2.8]" />
+        <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.8]" />
       </button>
     </div>
   );

@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Search, SlidersHorizontal, Sparkles, ArrowRight } from 'lucide-react';
+import { Search, SlidersHorizontal, Sparkles, Filter, X, ArrowRight } from 'lucide-react';
 import type { Product } from '../../data/products';
 import { bundlesData } from '../../data/bundles';
 import {
   filterProducts,
+  babyNeedSolutions,
+  unifiedFilterOptions,
+  type UnifiedShopFilter,
+  type ShopSortOption,
   type ShopFilterCategory,
 } from '../../lib/products';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
@@ -22,17 +26,21 @@ export const ShopView: React.FC<ShopViewProps> = ({
   onNavigate,
   onAddToCart,
 }) => {
-  const [activeFilter, setActiveFilter] = useState<ShopFilterCategory>(initialCategory);
+  const [activeFilter, setActiveFilter] = useState<UnifiedShopFilter>(
+    (initialCategory as UnifiedShopFilter) || 'semua'
+  );
   const [selectedNeed, setSelectedNeed] = useState<string>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'urutan' | 'nama-az' | 'kategori'>('urutan');
+  const [sortBy, setSortBy] = useState<ShopSortOption>('urutan');
 
   useEffect(() => {
-    setActiveFilter(initialCategory);
+    if (initialCategory) {
+      setActiveFilter(initialCategory as UnifiedShopFilter);
+    }
   }, [initialCategory]);
 
   const filteredProducts = filterProducts({
-    filter: activeFilter,
+    unifiedFilter: activeFilter,
     searchQuery,
     sortBy,
   });
@@ -56,19 +64,14 @@ export const ShopView: React.FC<ShopViewProps> = ({
     return matchesNeed && matchesText;
   });
 
-  const filterButtons: { id: ShopFilterCategory; label: string; countLabel: string }[] = [
-    { id: 'semua', label: 'Semua', countLabel: '12' },
-    { id: 'kremesan', label: 'Kremesan', countLabel: '10' },
-    { id: 'abon', label: 'Abon', countLabel: '2' },
-    { id: 'best-seller', label: 'Best Seller', countLabel: '4' },
-    { id: 'paket', label: 'Paket Pilihan', countLabel: String(bundlesData.length) },
-  ];
+  const activeFilterInfo = unifiedFilterOptions.find((f) => f.value === activeFilter);
+  const activeSolutionDetail = babyNeedSolutions.find((s) => s.id === activeFilter);
 
-  const handleFilterChange = (filterId: ShopFilterCategory) => {
+  const handleFilterChange = (filterId: UnifiedShopFilter) => {
     setActiveFilter(filterId);
     if (filterId === 'semua') {
       onNavigate('/shop');
-    } else {
+    } else if (['kremesan', 'abon', 'best-seller', 'paket'].includes(filterId)) {
       onNavigate(`/shop/${filterId}`);
     }
   };
@@ -83,9 +86,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
             ...(activeFilter !== 'semua'
               ? [
                   {
-                    name:
-                      filterButtons.find((f) => f.id === activeFilter)?.label ||
-                      'Kategori',
+                    name: activeFilterInfo?.label || 'Kategori',
                     href: `/shop/${activeFilter}`,
                   },
                 ]
@@ -143,75 +144,146 @@ export const ShopView: React.FC<ShopViewProps> = ({
           </div>
         )}
 
-        {/* Interactive Filter Tabs, Search Input & Sort Selector */}
-        <div className="bg-[#FFFDF8] organic-card p-4 sm:p-5 my-6 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Interactive Segmented Category Filters */}
-          <div
-            role="tablist"
-            aria-label="Filter Kategori Produk"
-            className="flex flex-wrap items-center gap-2"
-          >
-            {filterButtons.map((btn) => {
-              const isSelected = activeFilter === btn.id;
-              return (
-                <button
-                  key={btn.id}
-                  role="tab"
-                  aria-selected={isSelected}
-                  type="button"
-                  onClick={() => handleFilterChange(btn.id)}
-                  className={`btn-playful px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#6B1F2B] text-white shadow-2xs'
-                      : 'bg-[#FFF7E8] text-[#4A2525] hover:bg-[#FCC4C4]/50'
-                  }`}
+        {/* Unified Control Toolbar: Filter (Katalog + Kebutuhan) + Urutkan (A-Z, Harga, etc) + Cari */}
+        <div className="bg-[#FFFDF8] organic-card p-4 sm:p-5 my-6 shadow-2xs space-y-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            {/* 1. Combined Filter Dropdown: Katalog Produk + Solusi & Kebutuhan Si Kecil */}
+            <div className="md:col-span-5 relative">
+              <label
+                htmlFor="shop-unified-filter"
+                className="text-[11px] font-bold text-[#6B1F2B] uppercase tracking-wider mb-1 flex items-center gap-1.5"
+              >
+                <Filter className="w-3.5 h-3.5 text-[#D9008B]" />
+                <span>Pilih Kategori / Kebutuhan:</span>
+              </label>
+              <div className="relative">
+                <select
+                  id="shop-unified-filter"
+                  value={activeFilter}
+                  onChange={(e) =>
+                    handleFilterChange(e.target.value as UnifiedShopFilter)
+                  }
+                  className="w-full pl-3.5 pr-8 py-2.5 rounded-xl bg-[#FFF7E8] border border-[#4A2525]/15 text-xs sm:text-sm font-semibold text-[#6B1F2B] focus:outline-none focus:ring-2 focus:ring-[#D9008B]/40 cursor-pointer appearance-none shadow-2xs"
                 >
-                  <span>{btn.label}</span>
-                  <span className="ml-1.5 opacity-80 tabular-nums">({btn.countLabel})</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Search & Sort Controls */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="w-4 h-4 text-[#4A2525]/55 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={
-                  activeFilter === 'paket'
-                    ? 'Cari kebutuhan gizi / paket...'
-                    : 'Cari varian produk...'
-                }
-                aria-label="Cari produk atau paket"
-                className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[#FFF7E8] border border-[#4A2525]/15 text-xs sm:text-sm text-[#4A2525]"
-              />
+                  <optgroup label="── Katalog Produk ──">
+                    {unifiedFilterOptions
+                      .filter((opt) => opt.categoryGroup === 'Katalog Produk')
+                      .map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                  <optgroup label="── Solusi & Kebutuhan Si Kecil ──">
+                    {unifiedFilterOptions
+                      .filter((opt) => opt.categoryGroup === 'Solusi & Kebutuhan MPASI')
+                      .map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.badge ? `${opt.badge} ` : ''}
+                          {opt.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B1F2B]">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
             </div>
 
-            {activeFilter !== 'paket' && (
-              <div className="inline-flex items-center gap-2 bg-[#FFF7E8] px-3 py-2 rounded-xl border border-[#4A2525]/15">
-                <SlidersHorizontal className="w-4 h-4 text-[#6B1F2B] shrink-0" />
-                <label htmlFor="shop-sort" className="text-xs text-[#4A2525]/75 whitespace-nowrap">
-                  Urutkan:
-                </label>
+            {/* 2. Sort Dropdown (A-Z, Z-A, Harga, etc) */}
+            <div className="md:col-span-4 relative">
+              <label
+                htmlFor="shop-sort"
+                className="text-[11px] font-bold text-[#6B1F2B] uppercase tracking-wider mb-1 flex items-center gap-1.5"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#D9008B]" />
+                <span>Urutkan Berdasarkan:</span>
+              </label>
+              <div className="relative">
                 <select
                   id="shop-sort"
                   value={sortBy}
                   onChange={(e) =>
-                    setSortBy(e.target.value as 'urutan' | 'nama-az' | 'kategori')
+                    setSortBy(e.target.value as ShopSortOption)
                   }
-                  className="bg-transparent text-xs sm:text-sm font-semibold text-[#6B1F2B] focus:outline-none cursor-pointer"
+                  className="w-full pl-3.5 pr-8 py-2.5 rounded-xl bg-[#FFF7E8] border border-[#4A2525]/15 text-xs sm:text-sm font-semibold text-[#6B1F2B] focus:outline-none focus:ring-2 focus:ring-[#D9008B]/40 cursor-pointer appearance-none shadow-2xs"
                 >
-                  <option value="urutan">Urutan Katalog</option>
-                  <option value="nama-az">Nama (A–Z)</option>
-                  <option value="kategori">Kategori</option>
+                  <option value="urutan">Urutan Rekomendasi Katalog</option>
+                  <option value="nama-az">Nama Produk: A – Z</option>
+                  <option value="nama-za">Nama Produk: Z – A</option>
+                  <option value="harga-rendah">Harga: Termurah ke Termahal</option>
+                  <option value="harga-tinggi">Harga: Termahal ke Termurah</option>
                 </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B1F2B]">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
               </div>
-            )}
+            </div>
+
+            {/* 3. Search Box */}
+            <div className="md:col-span-3 relative">
+              <label
+                htmlFor="shop-search"
+                className="text-[11px] font-bold text-[#6B1F2B] uppercase tracking-wider mb-1 flex items-center gap-1.5"
+              >
+                <Search className="w-3.5 h-3.5 text-[#D9008B]" />
+                <span>Cari Produk:</span>
+              </label>
+              <div className="relative">
+                <input
+                  id="shop-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari rasa / varian..."
+                  className="w-full pl-3.5 pr-8 py-2.5 rounded-xl bg-[#FFF7E8] border border-[#4A2525]/15 text-xs sm:text-sm text-[#4A2525] focus:outline-none focus:ring-2 focus:ring-[#D9008B]/40 shadow-2xs"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#4A2525]/50 hover:text-[#6B1F2B] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
+
+          {/* Active Filter Helper Strip (if activeFilter !== 'semua' or searchQuery) */}
+          {(activeFilter !== 'semua' || searchQuery) && (
+            <div className="pt-2 border-t border-[#4A2525]/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-[#4A2525]/75">Menampilkan:</span>
+                <span className="px-2.5 py-1 rounded-lg bg-[#6B1F2B] text-white font-bold text-[11px] inline-flex items-center gap-1 shadow-2xs">
+                  <span>{activeFilterInfo?.label || activeFilter}</span>
+                </span>
+                {activeSolutionDetail && (
+                  <span className="text-[#4A2525]/80 text-[11px]">
+                    — {activeSolutionDetail.description}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  handleFilterChange('semua');
+                  setSearchQuery('');
+                }}
+                className="text-[#D9008B] font-bold hover:underline cursor-pointer inline-flex items-center gap-1 ml-auto"
+              >
+                <X className="w-3 h-3" />
+                <span>Reset ke Semua Produk</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Dedicated Bundling View when activeFilter === 'paket' */}
@@ -301,18 +373,25 @@ export const ShopView: React.FC<ShopViewProps> = ({
           </div>
         ) : (
           <>
-            {/* Product Count */}
+            {/* Product Count Header */}
             <div className="flex items-center justify-between text-xs sm:text-sm text-[#4A2525]/75 mb-5 px-1">
               <span>
-                Menampilkan <strong className="text-[#6B1F2B] tabular-nums">{filteredProducts.length}</strong> dari 12 produk SobatBunda
+                Menampilkan{' '}
+                <strong className="text-[#6B1F2B] tabular-nums">
+                  {filteredProducts.length}
+                </strong>{' '}
+                varian produk SobatBunda
               </span>
-              {searchQuery && (
+              {(searchQuery || activeFilter !== 'semua') && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => {
+                    handleFilterChange('semua');
+                    setSearchQuery('');
+                  }}
                   className="text-[#D9008B] font-semibold hover:underline cursor-pointer"
                 >
-                  Reset pencarian
+                  Reset semua filter
                 </button>
               )}
             </div>

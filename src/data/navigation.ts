@@ -59,6 +59,12 @@ export const navigationConfig: NavigationItem[] = [
         description: 'Varian paling favorit Bunda',
         doodle: 'heart',
       },
+      {
+        label: 'Bandingkan Varian',
+        href: '/bandingkan',
+        description: 'Tabel perbandingan gizi 12 varian',
+        doodle: 'star',
+      },
     ],
   },
   {
