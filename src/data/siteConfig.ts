@@ -1,6 +1,6 @@
 import { sectionImages } from './sectionImages';
 
-export type PurchaseMode = 'external' | 'whatsapp' | 'ecommerce' | 'disabled';
+export type PurchaseMode = 'external' | 'whatsapp' | 'ecommerce' | 'dual' | 'disabled';
 
 export interface SiteConfig {
   brandName: string;
@@ -23,6 +23,8 @@ export interface SiteConfig {
     defaultPurchaseUrl: string;
     whatsappNumber: string;
     whatsappMessageTemplate: string;
+    tiktokShopUrl: string;
+    tiktokShopUsername: string;
     fallbackCtaLabel: string;
   };
   contact: {
@@ -70,11 +72,13 @@ export const siteConfig: SiteConfig = {
   announcementText:
     'Gratis ongkir ke seluruh Indonesia dengan minimal belanja Rp120.000!',
   purchaseSettings: {
-    mode: 'whatsapp',
+    mode: 'dual',
     defaultPurchaseUrl: '',
     whatsappNumber: '6287868099797',
     whatsappMessageTemplate:
       'Halo SobatBunda, saya ingin memesan produk: ',
+    tiktokShopUrl: 'https://www.tiktok.com/@sobatbunda.ofc',
+    tiktokShopUsername: '@sobatbunda.ofc',
     fallbackCtaLabel: 'Pesan via WhatsApp Bunda Care',
   },
   contact: {
@@ -86,7 +90,7 @@ export const siteConfig: SiteConfig = {
     locationPlaceholder: 'Surakarta, Jawa Tengah (Pengiriman ke seluruh Indonesia)',
   },
   socialLinks: {
-    instagram: 'https://www.tiktok.com/@sobatbunda.ofc',
+    instagram: 'https://www.instagram.com/sobatbunda.ofc',
     tiktok: 'https://www.tiktok.com/@sobatbunda.ofc',
     whatsapp: 'https://wa.me/6287868099797',
   },

@@ -11,11 +11,16 @@ import {
 import type { Product } from '../../data/products';
 import type { Article } from '../../lib/notion';
 import { getRelatedProducts } from '../../lib/products';
-import { formatPrice, resolveProductPurchaseAction } from '../../lib/utils';
+import {
+  formatPrice,
+  getTikTokShopUrl,
+  getWhatsAppSingleProductUrl,
+} from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ProductCard } from '../ui/ProductCard';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
+import { TikTokIcon, WhatsAppIcon } from '../ui/Icons';
 
 interface ProductDetailViewProps {
   product?: Product;
@@ -82,17 +87,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       compareAtPrice: product.compareAtPrice,
     };
 
-  const productWithSelectedSize: Product = {
-    ...product,
-    name: `${product.name} (${activeWeightOption.label})`,
-    weight: activeWeightOption.label,
-    price: activeWeightOption.price,
-  };
-
-  const purchaseAction = resolveProductPurchaseAction(
-    productWithSelectedSize,
-    quantity
-  );
   const relatedProducts = getRelatedProducts(product, 4);
   const recommendedArticles = articles.slice(0, 3);
   const nf = product.nutritionFacts;
@@ -451,32 +445,61 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={() => onAddToCart(product, quantity, selectedSize)}
-                  className="btn-playful flex-1 py-3.5 px-5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-                  <span>
-                    Tambah ke Tas · {formatPrice(activeWeightOption.price * quantity)}
-                  </span>
-                </button>
+              {/* Primary Cart Button */}
+              <button
+                type="button"
+                onClick={() => onAddToCart(product, quantity, selectedSize)}
+                className="btn-playful w-full py-3.5 px-5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              >
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                <span>
+                  Tambah ke Tas · {formatPrice(activeWeightOption.price * quantity)}
+                </span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (purchaseAction.isExternal) {
-                      window.location.href = purchaseAction.href;
-                    } else {
-                      onNavigate(purchaseAction.href);
-                    }
-                  }}
-                  className="btn-playful py-3.5 px-5 bg-[#6B1F2B] hover:bg-[#D9008B] text-white font-display text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>{purchaseAction.label}</span>
-                  {purchaseAction.isExternal && <ExternalLink className="w-4 h-4" />}
-                </button>
+              {/* Dual Direct Checkout Options: TikTok Shop & WhatsApp */}
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-[#6B1F2B] uppercase tracking-wider text-[11px]">
+                    Atau Langsung Checkout:
+                  </span>
+                  <span className="text-[11px] text-[#2E7D32] font-semibold bg-[#E2F7E1] px-2 py-0.5 rounded-full">
+                    Gratis Ongkir min. 120rb
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <a
+                    href={getTikTokShopUrl(product)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-playful w-full py-3 px-3 bg-[#111111] hover:bg-[#262626] text-white font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer group text-center"
+                  >
+                    <TikTokIcon className="w-4 h-4 shrink-0 text-[#25F4EE]" />
+                    <span>Beli di TikTok Shop</span>
+                    <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+                  </a>
+
+                  <a
+                    href={getWhatsAppSingleProductUrl(
+                      product.name,
+                      quantity,
+                      activeWeightOption.label,
+                      activeWeightOption.price
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-playful w-full py-3 px-3 bg-[#25D366] hover:bg-[#1ebd5b] text-white font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer group text-center"
+                  >
+                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                    <span>Pesan via WhatsApp</span>
+                    <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+                  </a>
+                </div>
+
+                <p className="text-[10.5px] text-center text-[#4A2525]/70 leading-tight">
+                  Pilih <strong>TikTok Shop</strong> untuk voucher diskon &amp; promo ongkir, atau <strong>WhatsApp</strong> untuk chat langsung dengan Bunda Care.
+                </p>
               </div>
 
               <button

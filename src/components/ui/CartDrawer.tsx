@@ -1,9 +1,15 @@
 import React from 'react';
-import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
+import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, ExternalLink } from 'lucide-react';
 import type { Product } from '../../data/products';
-import { formatPrice, resolveProductPurchaseAction } from '../../lib/utils';
+import {
+  formatPrice,
+  getTikTokShopUrl,
+  getWhatsAppCheckoutUrl,
+  buildWhatsAppCartMessage,
+} from '../../lib/utils';
 import { siteConfig } from '../../data/siteConfig';
 import { Doodle } from './Doodle';
+import { TikTokIcon, WhatsAppIcon } from './Icons';
 
 export interface CartItem {
   cartItemId: string;
@@ -37,37 +43,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     (acc, item) => acc + item.unitPrice * item.quantity,
     0
   );
-
-  const handleCheckout = () => {
-    if (items.length === 0) return;
-    if (items.length === 1) {
-      const single = items[0];
-      const sizedProduct: Product = {
-        ...single.product,
-        name: `${single.product.name} (Kemasan ${single.size})`,
-        price: single.unitPrice,
-      };
-      const action = resolveProductPurchaseAction(sizedProduct, single.quantity);
-      if (action.isExternal) {
-        window.location.href = action.href;
-        return;
-      }
-      onClose();
-      onNavigate(action.href);
-      return;
-    }
-
-    const summary = items
-      .map(
-        (i) =>
-          `${i.product.name} [${i.size} @ ${formatPrice(i.unitPrice)}] x${
-            i.quantity
-          }`
-      )
-      .join(', ');
-    onClose();
-    onNavigate(`/kontak?produk=${encodeURIComponent(summary)}`);
-  };
 
   return (
     <div
@@ -110,16 +85,27 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <p className="text-sm text-[#4A2525]/75 mb-6 leading-relaxed">
                 Yuk, pilih varian Kremesan Bayi atau Abon SobatBunda dengan ukuran kemasan yang pas untuk menemani waktu makan si kecil.
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onNavigate('/shop');
-                }}
-                className="btn-playful px-6 py-3 bg-[#FFD84D] text-[#4A2525] text-sm cursor-pointer"
-              >
-                Jelajahi 12 Produk
-              </button>
+              <div className="flex flex-col items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onNavigate('/shop');
+                  }}
+                  className="btn-playful px-6 py-3 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-sm font-bold cursor-pointer"
+                >
+                  Jelajahi 12 Produk
+                </button>
+                <a
+                  href={getTikTokShopUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111111] hover:text-[#D9008B] hover:underline"
+                >
+                  <TikTokIcon className="w-3.5 h-3.5" />
+                  <span>Kunjungi Toko TikTok SobatBunda ↗</span>
+                </a>
+              </div>
             </div>
           ) : (
             <div className="py-4 space-y-3">
@@ -232,17 +218,54 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </span>
             </div>
 
-            <p className="text-[11px] text-[#4A2525]/70 leading-relaxed">
-              Gratis ongkir untuk pesanan minimal Rp120.000. Lanjutkan pemesanan via <strong>{siteConfig.purchaseSettings.mode.toUpperCase()}</strong>.
-            </p>
-            <button
-              type="button"
-              onClick={handleCheckout}
-              className="btn-playful w-full py-3.5 px-6 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-base flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Lanjutkan Pemesanan</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="pt-2 space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-[#6B1F2B] uppercase tracking-wider text-[11px]">
+                  Pilih Tempat Checkout:
+                </span>
+                <span className="text-[11px] text-[#2E7D32] font-semibold bg-[#E2F7E1] px-2 py-0.5 rounded-full">
+                  Gratis Ongkir min. 120rb
+                </span>
+              </div>
+
+              {/* Dual Checkout Buttons: TikTok & WhatsApp */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <a
+                  href={getTikTokShopUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-playful w-full py-3 px-3 bg-[#111111] hover:bg-[#262626] text-white font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer group text-center"
+                >
+                  <TikTokIcon className="w-4 h-4 shrink-0 text-[#25F4EE]" />
+                  <span>Beli di TikTok Shop</span>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+                </a>
+
+                <a
+                  href={getWhatsAppCheckoutUrl(
+                    buildWhatsAppCartMessage(
+                      items.map((i) => ({
+                        name: i.product.name,
+                        size: i.size,
+                        quantity: i.quantity,
+                        unitPrice: i.unitPrice,
+                      }))
+                    )
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-playful w-full py-3 px-3 bg-[#25D366] hover:bg-[#1ebd5b] text-white font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer group text-center"
+                >
+                  <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                  <span>Pesan via WhatsApp</span>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+                </a>
+              </div>
+
+              <p className="text-[10.5px] text-center text-[#4A2525]/70 leading-tight">
+                Pilih <strong>TikTok Shop</strong> untuk promo &amp; voucher gratis ongkir, atau <strong>WhatsApp</strong> untuk langsung terhubung dengan Bunda Care.
+              </p>
+            </div>
           </div>
         )}
       </div>
