@@ -133,11 +133,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="/artikel?kategori=Resep"
-                  onClick={(e) => linkClick(e, '/artikel?kategori=Resep')}
+                  href="/artikel?kategori=Resep+MPASI"
+                  onClick={(e) => linkClick(e, '/artikel?kategori=Resep+MPASI')}
                   className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
                 >
-                  Ide Resep & Sajian
+                  Ide Resep MPASI
                 </a>
               </li>
               <li>
@@ -151,11 +151,20 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="/tentang-kami"
-                  onClick={(e) => linkClick(e, '/tentang-kami')}
+                  href="/filosofi"
+                  onClick={(e) => linkClick(e, '/filosofi')}
                   className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
                 >
-                  Tentang Dapur SobatBunda
+                  Filosofi SobatBunda
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/yang-kami-lakukan"
+                  onClick={(e) => linkClick(e, '/yang-kami-lakukan')}
+                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
+                >
+                  Yang Kami Lakukan Dengan Serius
                 </a>
               </li>
             </ul>

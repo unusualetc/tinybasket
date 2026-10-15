@@ -56,7 +56,7 @@ export const babyNeedSolutions: NeedSolutionOption[] = [
     id: 'zat-besi',
     label: 'Tinggi Zat Besi (Cegah Anemia)',
     badge: '🩸 Cegah Anemia',
-    description: 'Mendukung pembentukan hemoglobin & kecukupan zat besi harian si kecil mulai 9+ bulan.',
+    description: 'Mendukung pembentukan hemoglobin & kecukupan zat besi harian si kecil mulai 8+ bulan.',
     slugs: ['kremesan-hati-ayam', 'kremesan-daging-sapi'],
   },
   {

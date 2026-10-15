@@ -111,7 +111,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     },
     {
       q: 'Bagaimana cara menyajikannya?',
-      a: 'Cukup taburkan 1–2 sendok makan (±10g) di atas bubur atau nasi tim hangat si kecil (usia 9 bulan+).',
+      a:
+        product.category === 'abon'
+          ? 'Cukup taburkan 1–2 sendok makan (±10g) di atas bubur halus atau nasi tim hangat si kecil (mulai usia 6 bulan+).'
+          : 'Cukup taburkan 1–2 sendok makan (±10g) di atas bubur atau nasi tim hangat si kecil (mulai usia 8 bulan+).',
     },
     {
       q: 'Bagaimana cara penyimpanannya?',

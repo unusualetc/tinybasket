@@ -244,7 +244,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
                   Teman setia MPASI di meja makan rumah
                 </p>
                 <p className="text-[11px] text-[#4A2525]/70">
-                  12 Pilihan Taburan Protein Hewani Asli (9M+)
+                  12 Pilihan Taburan Protein Hewani Asli (Mulai 6M+ &amp; 8M+)
                 </p>
               </div>
             </div>

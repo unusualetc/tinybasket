@@ -128,7 +128,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 teman makan kaya protein hewani dari dapur SobatBunda
               </h1>
               <p className="text-sm sm:text-base text-[#4A2525]/85 mt-2.5 leading-relaxed">
-                Kremesan &amp; Abon gurih bernutrisi tinggi dari protein hewani asli untuk menemani makan lahap si kecil (mulai usia 9 bulan+).
+                Kremesan (mulai usia 8 bulan+) &amp; Abon (mulai usia 6 bulan+) gurih bernutrisi tinggi dari protein hewani asli untuk menemani makan lahap si kecil.
               </p>
             </div>
             <Doodle

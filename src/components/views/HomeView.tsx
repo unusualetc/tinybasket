@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight, ArrowDown } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { sectionImages } from '../../data/sectionImages';
 import { getProductMainImage } from '../../data/productImages';
@@ -672,19 +672,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             {/* 3. Paragraph */}
             <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-2xl mx-auto text-center">
-              Mulai usia 9 bulan saat si kecil belajar tekstur baru, temani mangkuk nasi tim hangatnya dengan taburan Kremesan &amp; Abon SobatBunda—setiap suapan lahapnya adalah kebahagiaan terbaik Bunda.
+              Mulai usia 6 bulan untuk Abon bertekstur serat halus dan usia 8 bulan saat si kecil belajar tekstur renyah lembut Kremesan, temani mangkuk nasi tim hangatnya dengan taburan SobatBunda—setiap suapan lahapnya adalah kebahagiaan terbaik Bunda.
             </p>
 
-            {/* 4. CTA Button */}
-            <div className="pt-5 relative z-10 flex items-center justify-center gap-3">
+            {/* 4. CTA Button with natural relevant downward arrow */}
+            <div className="pt-5 relative z-10 flex flex-col items-center justify-center">
+              <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#6B1F2B] mb-2.5 font-display bg-white/70 px-3.5 py-1.5 rounded-full shadow-2xs">
+                <span>Yuk ngobrol bareng kami di sosial media</span>
+                <ArrowDown className="w-4 h-4 text-[#FF8A00] animate-bounce shrink-0" />
+              </div>
               <button
                 type="button"
                 onClick={() => onNavigate('/kontak')}
-                className="btn-playful px-6 py-3 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold cursor-pointer shadow-2xs"
+                className="btn-playful inline-flex items-center gap-2.5 px-6 sm:px-8 py-3.5 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold cursor-pointer shadow-md group transition-all"
               >
-                Sapa Kami di Sosial Media
+                <span>Sapa Kami di Sosial Media</span>
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
               </button>
-              <Doodle name="arrow-curve" size={42} className="-mt-3 hidden sm:block" />
             </div>
 
             <Doodle
@@ -815,7 +819,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               },
               {
                 title: 'mudah lumer & disajikan',
-                desc: 'Cukup taburkan 1–2 sendok makan di atas nasi tim hangat atau makanan bertekstur si kecil (mulai usia 9 bulan+).',
+                desc: 'Cukup taburkan 1–2 sendok makan di atas nasi tim hangat atau bubur bertekstur si kecil (Abon mulai usia 6 bulan+, Kremesan mulai 8 bulan+).',
                 bg: '#E2F7E1',
                 doodle: 'star' as const,
               },
@@ -844,13 +848,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left pt-2">
             <button
               type="button"
-              onClick={() => onNavigate('/tentang-kami#filosofi')}
+              onClick={() => onNavigate('/filosofi')}
               style={{ backgroundColor: 'var(--color-orange)' }}
-              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group"
+              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group hover:scale-[1.01] transition-all"
             >
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full bg-[#FFF7E8]/25 flex items-center justify-center shrink-0">
-                  <Doodle name="bowl" size={44} />
+                  <Doodle name="heart" size={40} />
                 </div>
                 <div>
                   <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
@@ -858,20 +862,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <br />
                     SobatBunda
                   </h3>
+                  <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
+                    Nilai hangat &amp; cerita di balik meja makan
+                  </p>
                 </div>
               </div>
-              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1 transition-transform" />
+              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
             </button>
 
             <button
               type="button"
-              onClick={() => onNavigate('/tentang-kami#komitmen')}
+              onClick={() => onNavigate('/yang-kami-lakukan')}
               style={{ backgroundColor: 'var(--color-magenta)' }}
-              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group"
+              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group hover:scale-[1.01] transition-all"
             >
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full bg-[#BCE4F4]/30 flex items-center justify-center shrink-0">
-                  <Doodle name="carrot" size={44} />
+                  <Doodle name="bowl" size={40} />
                 </div>
                 <div>
                   <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
@@ -879,9 +886,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <br />
                     dengan serius
                   </h3>
+                  <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
+                    Standar dapur, higienitas &amp; formulasi usia
+                  </p>
                 </div>
               </div>
-              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1 transition-transform" />
+              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
             </button>
           </div>
         </div>

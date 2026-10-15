@@ -77,6 +77,8 @@ async function startServer() {
       '/bandingkan',
       '/artikel',
       '/tentang-kami',
+      '/filosofi',
+      '/standar-kualitas',
       '/faq',
       '/kontak',
       '/kebijakan-privasi',

@@ -1,18 +1,28 @@
-import React, { useState } from 'react';
-import { ChevronDown, Send, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ChevronDown, Send, CheckCircle2, ShieldCheck, Heart, Sparkles, ChefHat } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
+import { sectionImages } from '../../data/sectionImages';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { Doodle } from '../ui/Doodle';
 
 interface StaticPageProps {
-  page: 'tentang-kami' | 'faq' | 'kontak' | 'kebijakan-privasi' | 'syarat-ketentuan';
+  page:
+    | 'tentang-kami'
+    | 'filosofi'
+    | 'yang-kami-lakukan'
+    | 'faq'
+    | 'kontak'
+    | 'kebijakan-privasi'
+    | 'syarat-ketentuan';
   queryProduct?: string;
+  currentRoute?: string;
   onNavigate: (href: string) => void;
 }
 
 export const StaticPagesView: React.FC<StaticPageProps> = ({
   page,
   queryProduct = '',
+  currentRoute = '',
   onNavigate,
 }) => {
   const [selectedFaqCat, setSelectedFaqCat] = useState<string>('Semua');
@@ -25,123 +35,385 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
   );
   const [contactSubmitted, setContactSubmitted] = useState(false);
 
-  if (page === 'tentang-kami') {
+  // Tab state for 'tentang-kami': 'filosofi' or 'proses'
+  const getInitialTab = (): 'filosofi' | 'proses' => {
+    if (page === 'filosofi') return 'filosofi';
+    if (page === 'yang-kami-lakukan') return 'proses';
+    if (typeof window !== 'undefined') {
+      const href = currentRoute || window.location.href;
+      if (
+        href.includes('/yang-kami-lakukan') ||
+        href.includes('/standar-kualitas') ||
+        href.includes('tab=proses') ||
+        href.includes('#komitmen') ||
+        href.includes('#bahan-proses') ||
+        href.includes('#standar')
+      ) {
+        return 'proses';
+      }
+    }
+    return 'filosofi';
+  };
+
+  const [activeAboutTab, setActiveAboutTab] = useState<'filosofi' | 'proses'>(getInitialTab);
+
+  useEffect(() => {
+    setActiveAboutTab(getInitialTab());
+  }, [page, currentRoute]);
+
+  const handleTabSwitch = (tab: 'filosofi' | 'proses') => {
+    setActiveAboutTab(tab);
+    if (tab === 'filosofi') {
+      onNavigate('/filosofi');
+    } else {
+      onNavigate('/yang-kami-lakukan');
+    }
+  };
+
+  if (page === 'tentang-kami' || page === 'filosofi' || page === 'yang-kami-lakukan') {
     return (
       <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
-        <div className="max-w-[1140px] mx-auto space-y-12 pb-12">
+        <div className="max-w-[1140px] mx-auto space-y-8 sm:space-y-10 pb-12">
           <Breadcrumbs
             items={[
               { name: 'Beranda', href: '/' },
               { name: 'Tentang SobatBunda', href: '/tentang-kami' },
+              {
+                name:
+                  activeAboutTab === 'filosofi'
+                    ? 'Filosofi SobatBunda'
+                    : 'Yang Kami Lakukan Dengan Serius',
+                href: activeAboutTab === 'filosofi' ? '/tentang-kami?tab=filosofi' : '/tentang-kami?tab=proses',
+              },
             ]}
             onNavigate={onNavigate}
           />
 
-          {/* Hero */}
-          <section className="bg-[#FCC4C4]/50 organic-panel p-6 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <p className="text-xs font-bold text-[#6B1F2B]">
-                kenali SobatBunda
-              </p>
-              <h1 className="heading-section text-[#6B1F2B]">
-                Menemani Bunda di setiap perjalanan MPASI si kecil.
-              </h1>
-              <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                SobatBunda lahir dari keinginan sederhana: menjadi teman yang hangat, praktis, dan menenangkan bagi para Bunda saat menyiapkan waktu makan si kecil di rumah.
-              </p>
+          {/* Interactive Distinct Tab Switcher */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-2.5 bg-[#FFF0D4] rounded-3xl border border-[#FFD84D]/50 shadow-2xs">
+            <div className="flex items-center gap-2 pl-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#6B1F2B]/70">
+                Pilih Halaman:
+              </span>
             </div>
-            <div className="lg:col-span-5">
-              <img
-                src={siteConfig.ugcMainImage}
-                alt="Kebersamaan Bunda dan si kecil bersama SobatBunda"
-                referrerPolicy="no-referrer"
-                className="w-full h-64 sm:h-72 object-cover rounded-3xl shadow-sm"
-              />
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('filosofi')}
+                className={`flex-1 sm:flex-initial flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl font-display text-sm sm:text-base font-bold transition-all cursor-pointer ${
+                  activeAboutTab === 'filosofi'
+                    ? 'bg-[#FF8A00] text-white shadow-sm scale-102 ring-2 ring-white/50'
+                    : 'text-[#4A2525]/80 hover:text-[#4A2525] hover:bg-white/60'
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${activeAboutTab === 'filosofi' ? 'fill-white' : ''}`} />
+                <span>filosofi SobatBunda</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('proses')}
+                className={`flex-1 sm:flex-initial flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl font-display text-sm sm:text-base font-bold transition-all cursor-pointer ${
+                  activeAboutTab === 'proses'
+                    ? 'bg-[#D9008B] text-white shadow-sm scale-102 ring-2 ring-white/50'
+                    : 'text-[#4A2525]/80 hover:text-[#4A2525] hover:bg-white/60'
+                }`}
+              >
+                <ChefHat className="w-4 h-4" />
+                <span>yang kami lakukan dengan serius</span>
+              </button>
             </div>
-          </section>
+          </div>
 
-          {/* Brand Story & Mission */}
-          <section id="cerita-kami" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-[#FFFDF8] organic-card p-6 sm:p-8 space-y-3">
-              <Doodle name="heart" size={36} />
-              <h2 className="font-display text-2xl text-[#6B1F2B]">
-                Cerita Kami
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                Kami memahami bahwa menyiapkan MPASI setiap hari bukan hal yang selalu mudah. Ada kalanya Bunda merasa bingung mencari variasi menu, atau membutuhkan pendamping praktis yang tetap dibuat dengan penuh perhatian.
-              </p>
+          {/* TAB 1: FILOSOFI SOBATBUNDA */}
+          {activeAboutTab === 'filosofi' && (
+            <div className="space-y-8 animate-fadeIn">
+              {/* Hero Filosofi */}
+              <section id="filosofi" className="bg-[#FCC4C4]/50 organic-panel p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 space-y-3.5">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 text-xs font-bold text-[#6B1F2B]">
+                    <Sparkles className="w-3.5 h-3.5 text-[#FF8A00]" />
+                    <span>nilai hangat &amp; cerita di balik meja makan</span>
+                  </div>
+                  <h1 className="heading-section text-[#6B1F2B]">
+                    filosofi SobatBunda: Setiap Suapan Si Kecil Adalah Bahasa Kasih Sayang.
+                  </h1>
+                  <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
+                    Bagi kami di SobatBunda, waktu makan si kecil bukan tentang siapa yang paling sempurna. Ini tentang kebersamaan hangat antara Bunda dan buah hati tercinta. Kami hadir untuk memeluk setiap dinamika makan si kecil tanpa kata menghakimi—menyediakan lauk taburan kaya gizi saat Bunda butuh kepraktisan yang menenangkan hati.
+                  </p>
+                </div>
+                <div className="lg:col-span-5">
+                  <img
+                    src={siteConfig.ugcMainImage}
+                    alt="Kebersamaan hangat Bunda dan si kecil bersama SobatBunda"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-56 sm:h-64 object-cover rounded-3xl shadow-sm"
+                  />
+                </div>
+              </section>
+
+              {/* Cerita Kami: Ringkas & Hangat */}
+              <section id="cerita" className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-[#FFFDF8] organic-card p-6 sm:p-7 space-y-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#FFF7E8] flex items-center justify-center">
+                    <Doodle name="heart" size={28} />
+                  </div>
+                  <h2 className="font-display text-xl text-[#6B1F2B]">
+                    Awal Mula Perjalanan Kami
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#4A2525]/85 leading-relaxed">
+                    SobatBunda berawal dari obrolan jujur para ibu yang sering kelelahan di dapur rumah: cemas saat anak memasuki fase GTM (Gerakan Tutup Mulut), bingung memvariasikan menu protein hewani setiap hari, dan merasa bersalah ketika tenaga tak lagi cukup untuk memasak menu rumit dari nol. Kami menyadari Bunda tidak butuh tuntutan, tapi butuh teman yang mengerti.
+                  </p>
+                </div>
+
+                <div className="bg-[#E3F5FC] organic-card p-6 sm:p-7 space-y-3">
+                  <div className="w-10 h-10 rounded-2xl bg-white/80 flex items-center justify-center">
+                    <Doodle name="star" size={28} />
+                  </div>
+                  <h2 className="font-display text-xl text-[#052C65]">
+                    Mengapa Kami Bernama &lsquo;SobatBunda&rsquo;
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#4A2525]/85 leading-relaxed">
+                    Karena kami memposisikan diri sebagai Sobat—sahabat yang selalu siap sedia mendengarkan, hadir di samping meja makan Bunda, dan menyediakan opsi taburan bernutrisi tinggi tanpa ribet. Kami ingin menjadi pelipur lara di dapur Bunda setiap kali waktu makan tiba.
+                  </p>
+                </div>
+              </section>
+
+              {/* Prinsip Meja Makan Kami: 3 Nilai Pokok */}
+              <section className="bg-[#FFFDF8] organic-panel p-6 sm:p-8 space-y-6">
+                <div className="max-w-xl">
+                  <p className="text-xs font-bold text-[#FF8A00] uppercase tracking-wider mb-1">
+                    Prinsip Meja Makan Kami
+                  </p>
+                  <h2 className="heading-section text-[#6B1F2B]">
+                    3 nilai yang selalu kami jaga untuk Bunda
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  <div className="p-5 rounded-3xl bg-[#FFF7E8] space-y-2.5 border border-[#FFD84D]/30">
+                    <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-2xs">
+                      <Heart className="w-4 h-4 text-[#FF8A00] fill-[#FF8A00]" />
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#6B1F2B]">
+                      1. Menemani Tanpa Menghakimi
+                    </h3>
+                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
+                      Baik Bunda yang memasak 100% menu segar di dapur maupun Bunda yang menambahkan lauk tabur praktis SobatBunda—semua adalah Bunda luar biasa yang mencintai anaknya sepenuh hati. Tidak ada rasa bersalah di meja makan.
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-3xl bg-[#E2F7E1] space-y-2.5 border border-[#55A64B]/20">
+                    <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-2xs">
+                      <Doodle name="spoon" size={20} />
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#14532D]">
+                      2. Menghargai Tahap Usia Si Kecil
+                    </h3>
+                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
+                      Kami membedakan tekstur secara sadar: <strong>Abon Bayi</strong> bertekstur selembut kapas yang aman mulai usia 6 bulan+, dan <strong>Kremesan Bayi</strong> bertekstur renyah lembut yang mudah lumer mulai usia 8 bulan+ untuk stimulasi oromotor.
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-3xl bg-[#F3E8FF] space-y-2.5 border border-[#8E00C8]/20">
+                    <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-2xs">
+                      <ShieldCheck className="w-4 h-4 text-[#8E00C8]" />
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#581C87]">
+                      3. Kejujuran Dapur Rumah
+                    </h3>
+                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
+                      Apa yang kami kemas adalah apa yang berani kami suapkan kepada anak-anak kami sendiri di rumah. Dibuat murni dari protein hewani asli, rempah alami Nusantara, tanpa MSG sintetis, dan tanpa bahan pengawet.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Switch CTA to Standard Dapur */}
+                <div className="p-5 rounded-2xl bg-[#FFF6CC] flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="space-y-0.5 text-center sm:text-left">
+                    <h4 className="font-display text-sm font-bold text-[#6B1F2B]">
+                      Ingin tahu standar dapur dan higienitas kami?
+                    </h4>
+                    <p className="text-xs text-[#4A2525]/80">
+                      Lihat proses seleksi bahan 100% segar &amp; 0% pengawet di dapur SobatBunda.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleTabSwitch('proses')}
+                    className="btn-playful px-4 py-2 bg-[#D9008B] text-white font-display text-xs font-bold shrink-0 cursor-pointer hover:bg-[#8E00C8] transition-colors"
+                  >
+                    Lihat Standar Dapur Kami &rarr;
+                  </button>
+                </div>
+              </section>
             </div>
+          )}
 
-            <div id="filosofi" className="bg-[#E3F5FC] organic-card p-6 sm:p-8 space-y-3">
-              <Doodle name="star" size={36} />
-              <h2 className="font-display text-2xl text-[#052C65]">
-                Misi &amp; Filosofi Kami
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                Bagi SobatBunda, waktu makan adalah momen kebersamaan dan eksplorasi rasa. Kami ingin setiap Bunda merasa ditemani—baik lewat pilihan produk Kremesan Bayi &amp; Abon, maupun lewat artikel panduan yang ramah dan membumi.
-              </p>
+          {/* TAB 2: YANG KAMI LAKUKAN DENGAN SERIUS */}
+          {activeAboutTab === 'proses' && (
+            <div className="space-y-10 animate-fadeIn">
+              {/* Hero Standar Dapur */}
+              <section id="komitmen" className="bg-[#BCE4F4]/40 organic-panel p-6 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 text-xs font-bold text-[#052C65]">
+                    <ChefHat className="w-3.5 h-3.5 text-[#D9008B]" />
+                    <span>standar dapur &amp; komitmen mutu tanpa kompromi</span>
+                  </div>
+                  <h1 className="heading-section text-[#6B1F2B]">
+                    yang kami lakukan dengan serius: Dari Bahan Segar Hingga Meja Makan Si Kecil.
+                  </h1>
+                  <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
+                    Menyiapkan makanan pendamping ASI untuk bayi adalah tanggung jawab besar. Inilah dapur kami yang bekerja dengan protokol higienitas ketat, seleksi protein hewani murni, dan riset formulasi tekstur yang presisi sesuai usia tumbuh kembang si kecil.
+                  </p>
+                </div>
+                <div className="lg:col-span-5">
+                  <img
+                    src={sectionImages.editorialKitchen}
+                    alt="Suasana dapur editorial SobatBunda yang higienis dan terstandar"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-64 sm:h-72 object-cover rounded-3xl shadow-sm"
+                  />
+                </div>
+              </section>
+
+              {/* 4 Standar Dapur Utama */}
+              <section id="standar" className="bg-[#FFFDF8] organic-panel p-6 sm:p-10 space-y-8">
+                <div className="max-w-2xl">
+                  <p className="text-xs font-bold text-[#D9008B] uppercase tracking-wider mb-1">
+                    4 Standar Mutu Dapur Kami
+                  </p>
+                  <h2 className="heading-section text-[#6B1F2B]">
+                    komitmen kualitas yang kami jalankan setiap hari
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {/* Standar 1 */}
+                  <div className="p-5 rounded-3xl bg-[#FFF7E8] space-y-3 border border-[#FFD84D]/30">
+                    <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-2xs">
+                      <Doodle name="fish" size={32} />
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#6B1F2B]">
+                      1. 100% Protein Asli Segar
+                    </h3>
+                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
+                      Dada ayam kampung asli, daging sapi murni tanpa lemak berlebih, hati ayam segar higienis, serta ikan segar lokal (kembung, gabus, tenggiri, lele, teri nasi) tanpa campuran filler tepung berlebih.
+                    </p>
+                  </div>
+
+                  {/* Standar 2 */}
+                  <div className="p-5 rounded-3xl bg-[#E2F7E1] space-y-3 border border-[#55A64B]/20">
+                    <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-2xs">
+                      <Doodle name="carrot" size={32} />
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#14532D]">
+                      2. 0% Pengawet &amp; MSG Sintetis
+                    </h3>
+                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
+                      Rasa gurih alami tercipta murni dari perebusan kaldu asli hewani dipadukan bawang putih, serai, jahe, kunyit, daun salam, serta minyak kelapa (coconut oil). Bebas MSG dan bebas bahan kimia pengawet.
+                    </p>
+                  </div>
+
+                  {/* Standar 3 */}
+                  <div className="p-5 rounded-3xl bg-[#F3E8FF] space-y-3 border border-[#8E00C8]/20">
+                    <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-2xs">
+                      <Doodle name="bowl" size={32} />
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#581C87]">
+                      3. Formulasi Usia 6M+ &amp; 8M+
+                    </h3>
+                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
+                      <strong>Abon (Mulai 6 Bulan+)</strong>: serat ekstra halus selembut kapas, mudah lumer di lidah bayi awal MPASI.<br />
+                      <strong>Kremesan (Mulai 8 Bulan+)</strong>: renyah lembut, tidak menusuk gusi, dan lumer saat kena makanan hangat.
+                    </p>
+                  </div>
+
+                  {/* Standar 4 */}
+                  <div className="p-5 rounded-3xl bg-[#E3F5FC] space-y-3 border border-[#052C65]/20">
+                    <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-2xs">
+                      <ShieldCheck className="w-6 h-6 text-[#052C65]" />
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#052C65]">
+                      4. Higienitas &amp; Food-Grade
+                    </h3>
+                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
+                      Peralatan stainless steel higienis, penirisan minyak kelapa maksimal sehingga tidak berminyak di mangkuk si kecil, dan kemasan kedap udara ziplock ganda untuk menjaga kesegaran hingga 30 hari.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 4 Langkah Dapur Terkontrol */}
+                <div className="pt-6 border-t border-[#FFD84D]/30 space-y-6">
+                  <div className="max-w-xl">
+                    <h3 className="font-display text-xl text-[#6B1F2B]">
+                      Alur Dapur SobatBunda dari Pagi Hari
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#4A2525]/80 mt-1">
+                      Bagaimana setiap toples disiapkan dengan penuh tanggung jawab:
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
+                      <span className="text-xs font-bold text-[#D9008B]">Langkah 01</span>
+                      <h4 className="font-display text-sm font-bold text-[#4A2525]">Seleksi Bahan Segar</h4>
+                      <p className="text-xs text-[#4A2525]/75">Pengecekan kualitas daging &amp; ikan segar lokal dari mitra terpercaya.</p>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
+                      <span className="text-xs font-bold text-[#D9008B]">Langkah 02</span>
+                      <h4 className="font-display text-sm font-bold text-[#4A2525]">Perebusan Kaldu</h4>
+                      <p className="text-xs text-[#4A2525]/75">Mengekstrak rasa gurih alami dan sari protein bersama rempah aromatik.</p>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
+                      <span className="text-xs font-bold text-[#D9008B]">Langkah 03</span>
+                      <h4 className="font-display text-sm font-bold text-[#4A2525]">Pengaturan Tekstur</h4>
+                      <p className="text-xs text-[#4A2525]/75">Penggilingan halus abon (6M+) dan penirisan renyah lembut kremesan (8M+).</p>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
+                      <span className="text-xs font-bold text-[#D9008B]">Langkah 04</span>
+                      <h4 className="font-display text-sm font-bold text-[#4A2525]">Pengemasan Kedap Udara</h4>
+                      <p className="text-xs text-[#4A2525]/75">Segel ziplock kedap udara &amp; inspeksi keamanan sebelum dikirim ke Bunda.</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Switch CTA to Filosofi */}
+                <div className="p-6 rounded-3xl bg-[#FFE8D6] flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="space-y-1 text-center sm:text-left">
+                    <h4 className="font-display text-base font-bold text-[#6B1F2B]">
+                      Ingin tahu cerita dan nilai hangat di balik SobatBunda?
+                    </h4>
+                    <p className="text-xs sm:text-sm text-[#4A2525]/80">
+                      Baca perjalanan kami dalam mendampingi para Bunda di seluruh Indonesia.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleTabSwitch('filosofi')}
+                    className="btn-playful px-5 py-2.5 bg-[#FF8A00] text-white font-display text-xs sm:text-sm font-bold shrink-0 cursor-pointer"
+                  >
+                    Baca Filosofi SobatBunda &rarr;
+                  </button>
+                </div>
+              </section>
             </div>
-          </section>
+          )}
 
-          {/* Ingredients Philosophy, Process & Quality */}
-          <section
-            id="bahan-proses"
-            className="bg-[#FFFDF8] organic-panel p-6 sm:p-10 space-y-6"
-          >
-            <div className="max-w-2xl">
-              <h2 className="heading-section text-[#6B1F2B]">
-                bahan, proses dapur, dan komitmen kualitas
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2">
-                Prinsip kerja kami dalam menghadirkan 10 varian Kremesan Bayi dan 2 varian Abon SobatBunda:
-              </p>
-            </div>
-
-            <div id="komitmen" className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-5 rounded-2xl bg-[#FFF7E8] space-y-2">
-                <Doodle name="carrot" size={36} />
-                <h3 className="font-display text-lg font-bold text-[#6B1F2B]">
-                  1. Pemilihan Bahan dengan Perhatian
-                </h3>
-                <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
-                  Setiap varian disiapkan menggunakan bahan-bahan yang dicantumkan secara transparan pada masing-masing halaman produk.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-[#FFF7E8] space-y-2">
-                <Doodle name="bowl" size={36} />
-                <h3 className="font-display text-lg font-bold text-[#6B1F2B]">
-                  2. Proses Pengolahan Terjaga
-                </h3>
-                <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
-                  Diolah dengan menjaga kebersihan peralatan dapur serta memperhatikan tekstur taburan agar mudah disajikan bersama makanan hangat.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-[#FFF7E8] space-y-2">
-                <Doodle name="spoon" size={36} />
-                <h3 className="font-display text-lg font-bold text-[#6B1F2B]">
-                  3. Kemasan Praktis untuk Bunda
-                </h3>
-                <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
-                  Dikemas secara rapi agar mudah disimpan di dapur rumah maupun dibawa saat bepergian bersama si kecil.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* CTA */}
+          {/* Common Footer CTA for Tentang SobatBunda */}
           <section className="bg-[#052C65] text-white organic-panel p-8 sm:p-10 text-center space-y-4">
             <h2 className="heading-section text-white">
               Kenali 12 Varian Produk SobatBunda
             </h2>
             <p className="text-sm sm:text-base text-white/85 max-w-xl mx-auto">
-              Temukan varian Kremesan Bayi dan Abon yang paling pas untuk menemani meja makan si kecil hari ini.
+              Temukan varian Abon Bayi (Mulai 6 Bulan+) dan Kremesan Bayi (Mulai 8 Bulan+) yang paling pas untuk menemani meja makan si kecil hari ini.
             </p>
             <button
               type="button"
               onClick={() => onNavigate('/shop')}
-              className="btn-playful px-7 py-3 bg-[#FFB81C] text-[#4A2525] font-display text-base font-bold cursor-pointer"
+              className="btn-playful px-7 py-3 bg-[#FFB81C] text-[#4A2525] font-display text-base font-bold cursor-pointer hover:bg-[#FF8A00] hover:text-white transition-colors"
             >
               Lihat Semua Produk
             </button>
@@ -197,7 +469,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
         id: 'faq-6',
         category: 'MPASI',
         q: 'Untuk usia berapa produk SobatBunda bisa dikonsumsi?',
-        a: 'Direkomendasikan untuk si kecil mulai usia 9 bulan ke atas (9M+). Seluruh varian kaya protein hewani asli serta dibuat tanpa MSG dan tanpa pengawet.',
+        a: 'Abon Bayi SobatBunda dengan tekstur serat ekstra halus (fluffy) selembut kapas cocok dikonsumsi si kecil mulai usia 6 bulan ke atas (6M+). Sedangkan Kremesan Bayi dengan tekstur renyah lembut yang mudah lumer dianjurkan untuk si kecil mulai usia 8 bulan ke atas (8M+). Seluruh varian kaya protein hewani murni serta dibuat tanpa MSG sintetis dan tanpa bahan pengawet.',
       },
     ];
 

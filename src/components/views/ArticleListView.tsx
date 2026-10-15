@@ -21,24 +21,31 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
     setSelectedCategory(initialCategory || 'Semua');
   }, [initialCategory]);
 
-  const baseCategories = [
+  const categories = [
     'Semua',
     'Nutrisi Bayi',
     'Resep MPASI',
     'Tips Bunda',
     'Parenting',
+    'Produk SobatBunda',
   ];
-  const dynamicCategories = Array.from(
-    new Set(articles.map((a) => a.category).filter(Boolean))
-  );
-  const categories = Array.from(new Set([...baseCategories, ...dynamicCategories]));
+
+  const normalizedCategory =
+    selectedCategory.toLowerCase() === 'resep' || selectedCategory.toLowerCase() === 'mpasi'
+      ? 'Resep MPASI'
+      : selectedCategory;
 
   const filteredArticles =
-    selectedCategory === 'Semua'
+    normalizedCategory === 'Semua'
       ? articles
-      : articles.filter(
-          (a) => a.category.toLowerCase() === selectedCategory.toLowerCase()
-        );
+      : articles.filter((a) => {
+          const cat = (a.category || '').toLowerCase();
+          const target = normalizedCategory.toLowerCase();
+          if (target === 'resep mpasi') {
+            return cat === 'resep mpasi' || cat === 'resep' || cat === 'mpasi';
+          }
+          return cat === target;
+        });
 
   const featuredArticle = filteredArticles[0];
   const gridArticles = filteredArticles.slice(1);
@@ -93,7 +100,14 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
                 role="tab"
                 aria-selected={active}
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  if (typeof window !== 'undefined') {
+                    const nextUrl =
+                      cat === 'Semua' ? '/artikel' : `/artikel?kategori=${encodeURIComponent(cat)}`;
+                    window.history.replaceState({}, '', nextUrl);
+                  }
+                }}
                 className={`btn-playful px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-[#6B1F2B] text-white'

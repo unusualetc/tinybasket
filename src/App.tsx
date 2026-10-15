@@ -241,8 +241,10 @@ export default function App() {
       pageTitle = `Bandingkan Semua Varian Produk & Gizi${siteConfig.seoDefaults.titleSuffix}`;
     } else if (cleanPathname === '/artikel') {
       pageTitle = `Blog, Cerita & Resep MPASI${siteConfig.seoDefaults.titleSuffix}`;
-    } else if (cleanPathname === '/tentang-kami') {
-      pageTitle = `Tentang Kami${siteConfig.seoDefaults.titleSuffix}`;
+    } else if (cleanPathname === '/tentang-kami' || cleanPathname === '/filosofi') {
+      pageTitle = `Filosofi & Tentang Kami${siteConfig.seoDefaults.titleSuffix}`;
+    } else if (cleanPathname === '/standar-kualitas' || cleanPathname === '/yang-kami-lakukan') {
+      pageTitle = `Yang Kami Lakukan Dengan Serius — Standar Dapur${siteConfig.seoDefaults.titleSuffix}`;
     } else if (cleanPathname === '/faq') {
       pageTitle = `Tanya Jawab (FAQ)${siteConfig.seoDefaults.titleSuffix}`;
     } else if (cleanPathname === '/kontak') {
@@ -366,21 +368,39 @@ export default function App() {
 
     if (
       cleanPathname === '/tentang-kami' ||
+      cleanPathname === '/filosofi' ||
+      cleanPathname === '/standar-kualitas' ||
+      cleanPathname === '/yang-kami-lakukan' ||
       cleanPathname === '/faq' ||
       cleanPathname === '/kontak' ||
       cleanPathname === '/kebijakan-privasi' ||
       cleanPathname === '/syarat-ketentuan'
     ) {
-      const pageKey = cleanPathname.slice(1) as
+      let pageKey:
         | 'tentang-kami'
+        | 'filosofi'
+        | 'yang-kami-lakukan'
         | 'faq'
         | 'kontak'
         | 'kebijakan-privasi'
-        | 'syarat-ketentuan';
+        | 'syarat-ketentuan' = 'tentang-kami';
+
+      if (cleanPathname === '/filosofi') {
+        pageKey = 'filosofi';
+      } else if (
+        cleanPathname === '/standar-kualitas' ||
+        cleanPathname === '/yang-kami-lakukan'
+      ) {
+        pageKey = 'yang-kami-lakukan';
+      } else {
+        pageKey = cleanPathname.slice(1) as any;
+      }
+
       return (
         <StaticPagesView
           page={pageKey}
           queryProduct={searchParams.get('produk') || ''}
+          currentRoute={currentRoute}
           onNavigate={navigate}
         />
       );

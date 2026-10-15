@@ -633,16 +633,17 @@ export const Doodle: React.FC<DoodleProps> = ({ name, className = '', size = 48 
           aria-hidden="true"
           className={`select-none pointer-events-none ${className}`}
         >
+          {/* Hand-drawn arrow swooping down from top-right towards the button on the left */}
           <path
-            d="M16 54C30 52 44 42 46 24C47 16 37 15 36 22C35 29 46 31 53 16"
+            d="M54 14C46 22 36 34 20 46"
             stroke="#4A2525"
-            strokeWidth="2.4"
+            strokeWidth="2.6"
             strokeLinecap="round"
           />
           <path
-            d="M46 17L54 14L56 23"
+            d="M28 36L18 46L27 56"
             stroke="#4A2525"
-            strokeWidth="2.4"
+            strokeWidth="2.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />

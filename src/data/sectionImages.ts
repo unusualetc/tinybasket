@@ -146,5 +146,12 @@ const sectionPathLookup: Record<string, string> = {
 
 export function resolveSectionImage(src?: string): string {
   if (!src) return sectionImages.paketBundling;
-  return sectionPathLookup[src] || src;
+  if (sectionPathLookup[src]) return sectionPathLookup[src];
+  if (src.startsWith('/src/assets/images/')) {
+    const relativePath = src.replace('/src/assets/images/', '../assets/images/');
+    if (sectionAssetFiles[relativePath]) {
+      return sectionAssetFiles[relativePath];
+    }
+  }
+  return src;
 }
