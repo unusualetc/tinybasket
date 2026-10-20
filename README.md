@@ -1,8 +1,8 @@
-# SobatBunda — Website Resmi MPASI & Teman Makan Si Kecil
+# Teman Mama — Website Resmi MPASI & Teman Makan Si Kecil
 
-> *"Menemani Bunda di setiap perjalanan MPASI si kecil."*
+> *"Menemani Mama di setiap perjalanan MPASI si kecil."*
 
-Website e-commerce editorial dan panduan MPASI untuk **SobatBunda** (`So-bat Bun-da`), dirancang dengan bahasa visual hangat, playful, organik, dan terstruktur dengan **TypeScript**, **CSS Design Tokens**, **Katalog 12 Produk Terpusat**, serta integrasi **Notion CMS** untuk halaman `/artikel/`.
+Website e-commerce editorial dan panduan MPASI untuk **Teman Mama** (`So-bat Bun-da`), dirancang dengan bahasa visual hangat, playful, organik, dan terstruktur dengan **TypeScript**, **CSS Design Tokens**, **Katalog 12 Produk Terpusat**, serta integrasi **Notion CMS** untuk halaman `/artikel/`.
 
 ---
 
@@ -41,9 +41,9 @@ src/
     seo.ts          # Generator Canonical URL & Schema.org JSON-LD
     utils.ts        # Formatter harga, tanggal Indonesia, dan resolver tombol pembelian
   data/
-    products.ts     # 12 produk SobatBunda (10 Kremesan Bayi + 2 Abon)
+    products.ts     # 12 produk Teman Mama (10 Kremesan Bayi + 2 Abon)
     navigation.ts   # Struktur menu navigasi & mega-menu dropdown
-    testimonials.ts # Placeholder testimoni Bunda
+    testimonials.ts # Placeholder testimoni Mama
     siteConfig.ts   # Konfigurasi utama brand, kontak, dan mode pembelian
   styles/
     tokens.css      # Variabel CSS warna, tipografi, radius, dan spasi
@@ -82,9 +82,9 @@ Daftar variabel yang didukung:
 | `NOTION_DATABASE_ID` | **PRIVATE** (Server-only) | ID database Artikel di Notion (32 karakter). |
 | `PUBLIC_SITE_URL` | **PUBLIC** | URL utama situs produksi (contoh: `https://sobatbunda.id`). |
 | `PUBLIC_SHOP_URL` | **PUBLIC** (Opsional) | URL toko eksternal default bila menggunakan mode pembelian eksternal. |
-| `PUBLIC_WHATSAPP_NUMBER` | **PUBLIC** (Opsional) | Nomor WhatsApp Bunda Care dalam format internasional (contoh: `6281234567890`). |
-| `PUBLIC_INSTAGRAM_URL` | **PUBLIC** (Opsional) | Tautan profil Instagram resmi SobatBunda. |
-| `PUBLIC_TIKTOK_URL` | **PUBLIC** (Opsional) | Tautan profil TikTok resmi SobatBunda. |
+| `PUBLIC_WHATSAPP_NUMBER` | **PUBLIC** (Opsional) | Nomor WhatsApp Mama Care dalam format internasional (contoh: `6281234567890`). |
+| `PUBLIC_INSTAGRAM_URL` | **PUBLIC** (Opsional) | Tautan profil Instagram resmi Teman Mama. |
+| `PUBLIC_TIKTOK_URL` | **PUBLIC** (Opsional) | Tautan profil TikTok resmi Teman Mama. |
 
 ---
 
@@ -133,13 +133,13 @@ Ketika `price` masih bernilai `0`, situs menampilkan `[Harga — Editable]` seca
 
 ## 6. Persiapan Notion CMS (Notion Setup)
 
-Ikuti langkah ramah pemula berikut untuk menghubungkan Notion sebagai CMS artikel SobatBunda:
+Ikuti langkah ramah pemula berikut untuk menghubungkan Notion sebagai CMS artikel Teman Mama:
 
 1. Buka [https://www.notion.so/my-integrations](https://www.notion.so/my-integrations) dan klik **"New integration"**.
-2. Beri nama integrasi **`SobatBunda Website CMS`**, pilih workspace Notion Anda, lalu simpan.
+2. Beri nama integrasi **`Teman Mama Website CMS`**, pilih workspace Notion Anda, lalu simpan.
 3. Salin **Internal Integration Secret** (`secret_...` atau `ntn_...`) dan tempelkan ke variabel `NOTION_API_KEY` di `.env`.
-4. Buat sebuah halaman baru di Notion berisi **Database — Full page** bernama **`Artikel SobatBunda`**.
-5. Klik menu **`•••`** di pojok kanan atas database Notion tersebut $\rightarrow$ pilih **"Connections"** (atau **"Add connections"**) $\rightarrow$ cari dan pilih **`SobatBunda Website CMS`**.
+4. Buat sebuah halaman baru di Notion berisi **Database — Full page** bernama **`Artikel Teman Mama`**.
+5. Klik menu **`•••`** di pojok kanan atas database Notion tersebut $\rightarrow$ pilih **"Connections"** (atau **"Add connections"**) $\rightarrow$ cari dan pilih **`Teman Mama Website CMS`**.
 6. Salin **Database ID** dari URL database Notion Anda:
    `https://www.notion.so/workspace-anda/<DATABASE_ID_32_KARAKTER>?v=...`
 7. Tempelkan ID tersebut ke `NOTION_DATABASE_ID` di `.env`.
@@ -155,7 +155,7 @@ Buat properti (kolom) berikut pada database Notion Anda (nama kolom peka huruf b
 | `Title` | **Title** | Judul utama artikel |
 | `Slug` | **Text (Rich text)** | URL ramah SEO, contoh: `tips-mpasi-hari-pertama` |
 | `Excerpt` | **Text (Rich text)** | Ringkasan singkat artikel (1–2 kalimat) |
-| `Category` | **Select** | Pilihan: `MPASI`, `Nutrisi Anak`, `Resep`, `Tips Bunda`, `Feeding`, `Parenting`, `Produk SobatBunda` |
+| `Category` | **Select** | Pilihan: `MPASI`, `Nutrisi Anak`, `Resep`, `Tips Mama`, `Feeding`, `Parenting`, `Produk Teman Mama` |
 | `Tags` | **Multi-select** | Tag topik artikel |
 | `Author` | **Text (Rich text)** | Nama penulis / tim redaksi |
 | `Cover` | **URL** | URL gambar sampul artikel |
@@ -170,7 +170,7 @@ Buat properti (kolom) berikut pada database Notion Anda (nama kolom peka huruf b
 
 ## 8. Cara Mempublikasikan Artikel dari Notion
 
-1. Tambahkan baris baru di database Notion **`Artikel SobatBunda`**.
+1. Tambahkan baris baru di database Notion **`Artikel Teman Mama`**.
 2. Isi `Title`, `Slug`, `Excerpt`, `Category`, dan tulis isi artikel di bagian body halaman Notion (mendukung Heading, Paragraf, Bullet List, Numbered List, Quote, Callout, dan Gambar).
 3. Ubah properti `Status` menjadi **`Published`**.
 4. Website akan otomatis mengambil artikel tersebut melalui `NotionContentProvider` (`src/lib/notion.ts`) dan membuat halaman `/artikel/[slug]` lengkap dengan metadata SEO serta JSON-LD.
@@ -200,7 +200,7 @@ Buka `src/data/navigation.ts` untuk mengubah label menu, tautan (`href`), deskri
 
 1. Push repositori proyek ini ke **GitHub / GitLab / Bitbucket**.
 2. Buka dashboard [Vercel](https://vercel.com) dan klik **"Add New... -> Project"**.
-3. Impor repositori **SobatBunda**.
+3. Impor repositori **Teman Mama**.
 4. Pada bagian **Environment Variables**, tambahkan:
    - `NOTION_API_KEY` (Private)
    - `NOTION_DATABASE_ID` (Private)

@@ -49,9 +49,9 @@ export interface SiteConfig {
 }
 
 export const siteConfig: SiteConfig = {
-  brandName: 'SobatBunda',
-  pronunciation: 'So-bat Bun-da',
-  tagline: 'Menemani Bunda di setiap perjalanan MPASI si kecil.',
+  brandName: 'Teman Mama',
+  pronunciation: 'Te-man Ma-ma',
+  tagline: 'Menemani Mama di setiap perjalanan MPASI si kecil.',
   description:
     'Pilihan Kremesan Bayi (80g & 125g) kaya protein hewani dan Abon halus (50g & 100g) untuk menemani perjalanan makan si kecil setiap harinya.',
   siteUrl: 'https://sobatbunda.id',
@@ -76,10 +76,10 @@ export const siteConfig: SiteConfig = {
     defaultPurchaseUrl: '',
     whatsappNumber: '6287868099797',
     whatsappMessageTemplate:
-      'Halo SobatBunda, saya ingin memesan produk: ',
+      'Halo Teman Mama, saya ingin memesan produk: ',
     tiktokShopUrl: 'https://www.tiktok.com/@sobatbunda.ofc',
     tiktokShopUsername: '@sobatbunda.ofc',
-    fallbackCtaLabel: 'Pesan via WhatsApp Bunda Care',
+    fallbackCtaLabel: 'Pesan via WhatsApp Mama Care',
   },
   contact: {
     whatsapp: '+62 878-6809-9797',
@@ -95,8 +95,8 @@ export const siteConfig: SiteConfig = {
     whatsapp: 'https://wa.me/6287868099797',
   },
   seoDefaults: {
-    titleSuffix: ' — SobatBunda',
-    defaultTitle: 'SobatBunda — Kremesan Bayi & Abon MPASI Protein Hewani',
+    titleSuffix: ' — Teman Mama',
+    defaultTitle: 'Teman Mama — Kremesan Bayi & Abon MPASI Protein Hewani',
     defaultDescription:
       'Pilihan 10 varian Kremesan Bayi (80g & 125g) dan 2 varian Abon Bayi Ayam & Ikan Lele (50g & 100g) kaya nutrisi alami.',
     locale: 'id_ID',

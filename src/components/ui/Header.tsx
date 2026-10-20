@@ -79,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
-            aria-label="SobatBunda Beranda"
+            aria-label="Teman Mama Beranda"
             className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#6B1F2B] shrink-0 flex items-center gap-2 group"
           >
             <Doodle
@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
               size={38}
               className="shrink-0 group-hover:scale-105 transition-transform duration-150"
             />
-            <span>SobatBunda</span>
+            <span>Teman Mama</span>
           </a>
 
           {/* Zone 2: Center Navigation Links (5 links, clean typography with subtle hover underline) */}
@@ -147,11 +147,11 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenCart}
-              aria-label={`Tas Belanja SobatBunda (${cartCount} item)`}
+              aria-label={`Tas Belanja Teman Mama (${cartCount} item)`}
               className="btn-playful px-3.5 sm:px-4 py-2 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">Tas Bunda</span>
+              <span className="hidden sm:inline">Tas Mama</span>
               <span className="tabular-nums font-bold">({cartCount})</span>
             </button>
 
@@ -324,7 +324,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 className="btn-playful w-full py-3 px-6 bg-[#BCE4F4] text-[#052C65] font-display text-base text-center cursor-pointer"
               >
-                Baca Blog SobatBunda
+                Baca Blog Teman Mama
               </button>
             </div>
           </div>

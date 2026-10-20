@@ -11,7 +11,7 @@ interface TestimonialCarouselProps {
 /**
  * Hand-drawn illustrated Mother & Baby Avatar for the testimonial scrapbook cards.
  */
-const BundaAvatarIllustration: React.FC<{
+const MamaAvatarIllustration: React.FC<{
   variant: Testimonial['avatarVariant'];
   size?: number;
 }> = ({ variant, size = 42 }) => {
@@ -219,7 +219,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
               kata para
               <br />
               <span className="relative inline-block">
-                Bunda
+                Mama
                 <span
                   aria-hidden="true"
                   className="block h-1.5 bg-[#FFB81C] rounded-full mt-1"
@@ -228,7 +228,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
             </h2>
 
             <p className="text-sm text-[#4A2525]/85 leading-relaxed max-w-xs">
-              Cerita hangat tentang mangkuk tandas, si kecil lahap makan, dan tenangnya hati Bunda di setiap jam makan.
+              Cerita hangat tentang mangkuk tandas, si kecil lahap makan, dan tenangnya hati Mama di setiap jam makan.
             </p>
 
             {/* Illustrated Highchair Visual Card */}
@@ -254,7 +254,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
               <button
                 type="button"
                 onClick={handlePrev}
-                aria-label="Cerita Bunda sebelumnya"
+                aria-label="Cerita Mama sebelumnya"
                 className="w-11 h-11 rounded-2xl bg-[#FFB81C] hover:bg-[#FF8A00] text-[#4A2525] hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -262,7 +262,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                aria-label="Cerita Bunda selanjutnya"
+                aria-label="Cerita Mama selanjutnya"
                 className="w-11 h-11 rounded-2xl bg-[#FFB81C] hover:bg-[#FF8A00] text-[#4A2525] hover:text-white flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
               >
                 <ChevronRight className="w-5 h-5" />
@@ -322,7 +322,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
                   </div>
 
                   <div>
-                    {/* Visual Top Row: Mini Polaroid Mealtime Photo + Hand-Drawn Bunda Profile */}
+                    {/* Visual Top Row: Mini Polaroid Mealtime Photo + Hand-Drawn Mama Profile */}
                     <div className="flex items-center gap-3.5 mb-4 pt-1">
                       {/* Mini Tilted Polaroid Snapshot (Unobstructed) */}
                       <div className="w-20 bg-white p-1.5 pb-2.5 rounded-xl shadow-xs border border-[#4A2525]/10 transform -rotate-3 shrink-0">
@@ -341,7 +341,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
                       {/* Right Profile Block: Top Row (Avatar + Stars/Name), Bottom Row (Full-width Child & Location) */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2.5">
-                          <BundaAvatarIllustration
+                          <MamaAvatarIllustration
                             variant={item.avatarVariant}
                             size={40}
                           />
@@ -357,7 +357,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
                           </div>
                         </div>
                         <p className="text-xs text-[#4A2525]/80 leading-snug mt-1.5">
-                          Bunda dari <strong>{item.childName}</strong> ({item.childAge}) · {item.location}
+                          Mama dari <strong>{item.childName}</strong> ({item.childAge}) · {item.location}
                         </p>
                       </div>
                     </div>

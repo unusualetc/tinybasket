@@ -70,7 +70,7 @@ import abonIkanLele2 from '../assets/images/abon-ikan-lele-2.jpg';
 import abonIkanLele3 from '../assets/images/abon-ikan-lele-3.jpg';
 
 /**
- * Peta gambar katalog produk untuk 12 varian SobatBunda.
+ * Peta gambar katalog produk untuk 12 varian Teman Mama.
  * Setiap produk memiliki 3 foto: foto utama, foto tekstur/kemasan, dan foto sajian.
  */
 export const productImages: Record<string, string[]> = {

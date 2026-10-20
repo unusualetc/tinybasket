@@ -7,7 +7,7 @@ export const FloatingWhatsAppConsultation: React.FC = () => {
   const [bubbleDismissed, setBubbleDismissed] = useState(false);
 
   const consultationMessage = encodeURIComponent(
-    'Halo Bunda Care SobatBunda, saya mau konsultasi rekomendasi varian MPASI yang cocok untuk si kecil saya (usia: ... bulan).'
+    'Halo Mama Care Teman Mama, saya mau konsultasi rekomendasi varian MPASI yang cocok untuk si kecil saya (usia: ... bulan).'
   );
   const whatsappUrl = getWhatsAppCheckoutUrl(consultationMessage);
 
@@ -39,7 +39,7 @@ export const FloatingWhatsAppConsultation: React.FC = () => {
           >
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#D9008B] mb-1">
               <Sparkles className="w-3 h-3" />
-              <span>Bunda Care Surakarta</span>
+              <span>Mama Care Surakarta</span>
             </div>
             <p className="text-xs text-[#4A2525] font-medium leading-snug group-hover:text-[#6B1F2B]">
               Bingung pilih varian untuk si kecil? Yuk, <strong>konsultasi gratis</strong> seputar MPASI di sini!
@@ -56,7 +56,7 @@ export const FloatingWhatsAppConsultation: React.FC = () => {
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Chat WhatsApp Bunda Care SobatBunda"
+        aria-label="Chat WhatsApp Mama Care Teman Mama"
         className="group inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-[#25D366] hover:bg-[#1ebd5b] text-white shadow-xl hover:shadow-2xl border-2 border-white transition-all duration-200 hover:scale-105 cursor-pointer"
       >
         <span className="relative flex items-center justify-center">

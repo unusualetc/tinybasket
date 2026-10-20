@@ -42,7 +42,7 @@ export const babyNeedSolutions: NeedSolutionOption[] = [
     id: 'semua',
     label: 'Semua Kebutuhan',
     badge: '🌟 Lengkap',
-    description: 'Menampilkan seluruh varian protein hewani MPASI SobatBunda.',
+    description: 'Menampilkan seluruh varian protein hewani MPASI Teman Mama.',
     slugs: [],
   },
   {
@@ -143,7 +143,7 @@ export const unifiedFilterOptions: UnifiedFilterOption[] = [
   },
   {
     value: 'best-seller',
-    label: 'Favorit & Best Seller Bunda',
+    label: 'Favorit & Best Seller Mama',
     categoryGroup: 'Katalog Produk',
   },
   {

@@ -25,9 +25,9 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
     'Semua',
     'Nutrisi Bayi',
     'Resep MPASI',
-    'Tips Bunda',
+    'Tips Mama',
     'Parenting',
-    'Produk SobatBunda',
+    'Produk Teman Mama',
   ];
 
   const normalizedCategory =
@@ -65,13 +65,13 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
         <div className="bg-[#FCC4C4]/55 organic-panel p-6 sm:p-10 my-4 relative overflow-hidden">
           <div className="max-w-2xl relative z-10">
             <p className="text-xs font-bold text-[#6B1F2B] mb-1">
-              blog dapur SobatBunda • terhubung dengan Notion CMS
+              blog dapur Teman Mama • terhubung dengan Notion CMS
             </p>
             <h1 className="heading-section text-[#6B1F2B]">
               cerita, tips, dan teman perjalanan MPASI
             </h1>
             <p className="text-sm sm:text-base text-[#4A2525]/85 mt-2.5 leading-relaxed">
-              Mulai dari ide menu rumahan, cara menyajikan taburan kremesan dan abon, hingga catatan hangat untuk menemani Bunda di setiap fase makan si kecil.
+              Mulai dari ide menu rumahan, cara menyajikan taburan kremesan dan abon, hingga catatan hangat untuk menemani Mama di setiap fase makan si kecil.
             </p>
           </div>
           <Doodle
@@ -128,7 +128,7 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
               Belum ada artikel di kategori &ldquo;{selectedCategory}&rdquo;
             </h2>
             <p className="text-sm text-[#4A2525]/75 max-w-md mx-auto mb-5">
-              Bunda dapat menambahkan artikel baru melalui database Notion dengan mengatur status <strong>Published</strong> dan memilih kategori <strong>{selectedCategory}</strong>.
+              Mama dapat menambahkan artikel baru melalui database Notion dengan mengatur status <strong>Published</strong> dan memilih kategori <strong>{selectedCategory}</strong>.
             </p>
             <button
               type="button"

@@ -264,10 +264,10 @@ export default function App() {
     }
     canonicalLink.setAttribute('href', buildCanonicalUrl(cleanPathname));
 
-    let ldScript = document.getElementById('sobatbunda-jsonld');
+    let ldScript = document.getElementById('temanmama-jsonld');
     if (!ldScript) {
       ldScript = document.createElement('script');
-      ldScript.id = 'sobatbunda-jsonld';
+      ldScript.id = 'temanmama-jsonld';
       ldScript.setAttribute('type', 'application/ld+json');
       document.head.appendChild(ldScript);
     }

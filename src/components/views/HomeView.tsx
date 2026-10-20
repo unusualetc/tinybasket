@@ -109,7 +109,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="absolute inset-0">
             <img
               src={siteConfig.heroImage}
-              alt="Momen hangat Bunda menyuapi si kecil MPASI bersama SobatBunda"
+              alt="Momen hangat Mama menyuapi si kecil MPASI bersama Teman Mama"
               referrerPolicy="no-referrer"
               fetchPriority="high"
               className="w-full h-full object-cover object-[92%_center] sm:object-center"
@@ -182,7 +182,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onNavigate('/tentang-kami')}
               className="btn-playful px-6 py-3.5 bg-[#FFFDF8] hover:bg-[#FCC4C4]/40 text-[#6B1F2B] border border-[#6B1F2B]/15 font-display text-base font-semibold cursor-pointer"
             >
-              Kenali SobatBunda
+              Kenali Teman Mama
             </button>
           </div>
         </div>
@@ -257,7 +257,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="relative z-10 w-1/2">
                   <img
                     src={sectionImages.bikinWaktuMakanSeru}
-                    alt="Bayi ceria menikmati waktu makan MPASI bersama SobatBunda"
+                    alt="Bayi ceria menikmati waktu makan MPASI bersama Teman Mama"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="w-full h-44 object-cover rounded-2xl shadow-md transform -rotate-3"
@@ -289,7 +289,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </h3>
                 </div>
                 <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed max-w-lg">
-                  Karena waktu makan nggak harus selalu bikin bingung. Dari taburan kremesan yang renyah hingga abon lembut pendamping bubur hangat, SobatBunda hadir menemani Bunda menyiapkan piring makan si kecil dengan praktis.
+                  Karena waktu makan nggak harus selalu bikin bingung. Dari taburan kremesan yang renyah hingga abon lembut pendamping bubur hangat, Teman Mama hadir menemani Mama menyiapkan piring makan si kecil dengan praktis.
                 </p>
                 <div className="pt-1">
                   <button
@@ -329,7 +329,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 favorit untuk si kecil
               </h2>
               <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2">
-                Temukan pilihan kremesan dan abon SobatBunda untuk menemani waktu makan di rumah.
+                Temukan pilihan kremesan dan abon Teman Mama untuk menemani waktu makan di rumah.
               </p>
             </div>
             <button
@@ -372,7 +372,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         />
 
         <div className="max-w-[1240px] mx-auto">
-          {/* Nutritional Guide for SobatBunda's 12 Variants — Rich Visual Cards with Illustrations, Photos & Nutrient Bars */}
+          {/* Nutritional Guide for Teman Mama's 12 Variants — Rich Visual Cards with Illustrations, Photos & Nutrient Bars */}
           <div className="bg-[#FFFDF8] organic-panel p-6 sm:p-10 shadow-2xs space-y-8 relative overflow-hidden">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 relative z-10">
               <div>
@@ -587,7 +587,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* =====================================================================
-          5. SOCIAL PROOF ("kata para Bunda" — Highchair Reviews Carousel)
+          5. SOCIAL PROOF ("kata para Mama" — Highchair Reviews Carousel)
       ===================================================================== */}
       <TestimonialCarousel
         testimonials={testimonials}
@@ -632,7 +632,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
                   <img
                     src={siteConfig.ugcGalleryImages[1]}
-                    alt="Bunda dengan penuh kasih mendampingi si kecil di kursi makan"
+                    alt="Mama dengan penuh kasih mendampingi si kecil di kursi makan"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="w-full h-full object-cover"
@@ -672,7 +672,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             {/* 3. Paragraph */}
             <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-2xl mx-auto text-center">
-              Mulai usia 6 bulan untuk Abon bertekstur serat halus dan usia 8 bulan saat si kecil belajar tekstur renyah lembut Kremesan, temani mangkuk nasi tim hangatnya dengan taburan SobatBunda—setiap suapan lahapnya adalah kebahagiaan terbaik Bunda.
+              Mulai usia 6 bulan untuk Abon bertekstur serat halus dan usia 8 bulan saat si kecil belajar tekstur renyah lembut Kremesan, temani mangkuk nasi tim hangatnya dengan taburan Teman Mama—setiap suapan lahapnya adalah kebahagiaan terbaik Mama.
             </p>
 
             {/* 4. CTA Button with natural relevant downward arrow */}
@@ -701,7 +701,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* =====================================================================
-          7. BRAND STORY & KOMITMEN KUALITAS ("cara kami menemani Bunda — lebih dari sekadar makanan")
+          7. BRAND STORY & KOMITMEN KUALITAS ("cara kami menemani Mama — lebih dari sekadar makanan")
       ===================================================================== */}
       <WaveDivider fill="#FFF6CC" bg="#FFF7E8" variant="organic" />
 
@@ -726,7 +726,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-4">
               <p className="text-xs font-bold text-[#D9008B]">
-                cerita SobatBunda
+                cerita Teman Mama
               </p>
               <h2 className="heading-section text-[#6B1F2B]">
                 lebih dari sekadar makanan
@@ -737,7 +737,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="organic-panel overflow-hidden bg-[#FFFDF8] p-2.5 shadow-sm">
                   <img
                     src={siteConfig.editorialKitchenImage}
-                    alt="Bahan-bahan segar di dapur SobatBunda"
+                    alt="Bahan-bahan segar di dapur Teman Mama"
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     className="w-full h-56 sm:h-72 object-cover rounded-3xl"
@@ -756,10 +756,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
 
               <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                Kami percaya perjalanan MPASI bukan perlombaan menuju piring yang selalu bersih sempurna. Setiap hari adalah momen baru bagi si kecil untuk mengenal rasa, dan bagi Bunda untuk menemukan ritme yang paling nyaman di rumah.
+                Kami percaya perjalanan MPASI bukan perlombaan menuju piring yang selalu bersih sempurna. Setiap hari adalah momen baru bagi si kecil untuk mengenal rasa, dan bagi Mama untuk menemukan ritme yang paling nyaman di rumah.
               </p>
               <p className="text-sm sm:text-base text-[#4A2525]/80 leading-relaxed">
-                Itulah mengapa SobatBunda menghadirkan pilihan Kremesan Bayi dan Abon sebagai teman praktis di meja makan—lengkap dengan panduan hangat yang menemani Bunda tanpa menghakimi.
+                Itulah mengapa Teman Mama menghadirkan pilihan Kremesan Bayi dan Abon sebagai teman praktis di meja makan—lengkap dengan panduan hangat yang menemani Mama tanpa menghakimi.
               </p>
               <div className="pt-2">
                 <button
@@ -777,7 +777,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="organic-panel overflow-hidden bg-[#FFFDF8] p-3 shadow-sm">
                 <img
                   src={siteConfig.editorialKitchenImage}
-                  alt="Bahan-bahan segar di dapur SobatBunda"
+                  alt="Bahan-bahan segar di dapur Teman Mama"
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="w-full h-72 sm:h-80 object-cover rounded-3xl"
@@ -796,7 +796,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           </div>
 
-          {/* 4 Positioning Feature Cards ("Why SobatBunda") */}
+          {/* 4 Positioning Feature Cards ("Why Teman Mama") */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
               {
@@ -860,7 +860,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
                     filosofi
                     <br />
-                    SobatBunda
+                    Teman Mama
                   </h3>
                   <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
                     Nilai hangat &amp; cerita di balik meja makan
@@ -900,7 +900,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <WaveDivider fill="#FFF7E8" bg="#FFF6CC" variant="gentle" />
 
       {/* =====================================================================
-          8. EDUCATIONAL CONTENT ("cerita dari dapur SobatBunda" — Notion CMS)
+          8. EDUCATIONAL CONTENT ("cerita dari dapur Teman Mama" — Notion CMS)
       ===================================================================== */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
         {/* Well-Spaced Falling Food Doodles in Blog Section */}
@@ -922,10 +922,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 blog &amp; cerita perjalanan MPASI
               </p>
               <h2 className="heading-section text-[#6B1F2B]">
-                cerita dari dapur SobatBunda
+                cerita dari dapur Teman Mama
               </h2>
               <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2 max-w-xl">
-                Mulai dari ide menu, tips makan, sampai hal-hal kecil yang sering bikin Bunda bertanya-tanya.
+                Mulai dari ide menu, tips makan, sampai hal-hal kecil yang sering bikin Mama bertanya-tanya.
               </p>
             </div>
             <button
@@ -1000,14 +1000,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="grid grid-cols-2 gap-3 max-w-sm">
                 <img
                   src={siteConfig.kremesanCategoryImage}
-                  alt="Kremesan Bayi SobatBunda"
+                  alt="Kremesan Bayi Teman Mama"
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="rounded-2xl object-cover aspect-square shadow-lg transform -rotate-3 border-4 border-[#FFFDF8]"
                 />
                 <img
                   src={siteConfig.abonCategoryImage}
-                  alt="Abon SobatBunda"
+                  alt="Abon Teman Mama"
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="rounded-2xl object-cover aspect-square shadow-lg transform rotate-3 mt-4 border-4 border-[#FFFDF8]"
@@ -1031,7 +1031,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Siap menemani momen makan si kecil?
               </h2>
               <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
-                Jelajahi 10 varian Kremesan Bayi dan 2 varian Abon dari dapur SobatBunda, atau temukan inspirasi menu dan tips harian di halaman Blog kami.
+                Jelajahi 10 varian Kremesan Bayi dan 2 varian Abon dari dapur Teman Mama, atau temukan inspirasi menu dan tips harian di halaman Blog kami.
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <button

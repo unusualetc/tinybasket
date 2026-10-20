@@ -126,7 +126,7 @@ const PRODUCT_LONG_TAIL_KEYWORDS: Array<{ slug: string; keywords: string[] }> = 
 
 /**
  * Automatically detects specific product slugs mentioned via long-tail keywords
- * in the article text. Generic mentions like "Kremesan Bayi" or "Abon SobatBunda"
+ * in the article text. Generic mentions like "Kremesan Bayi" or "Abon Teman Mama"
  * do NOT trigger any product matches.
  */
 export function detectMentionedProductSlugs(rawText: string): string[] {
@@ -237,7 +237,7 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
         if (imgUrl) {
           htmlParts.push(
             `<figure><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(
-              caption || 'Ilustrasi Artikel SobatBunda'
+              caption || 'Ilustrasi Artikel Teman Mama'
             )}" loading="lazy" referrerpolicy="no-referrer" />${
               caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''
             }</figure>`
@@ -304,7 +304,7 @@ export class NotionContentProvider implements ContentProvider {
       );
 
       if (!response.ok) {
-        console.error(`[SobatBunda NotionCMS] Notion query returned status ${response.status}`);
+        console.error(`[Teman Mama NotionCMS] Notion query returned status ${response.status}`);
         return fallbackArticlesData.filter((a) => a.status === 'Published');
       }
 
@@ -350,7 +350,7 @@ export class NotionContentProvider implements ContentProvider {
           const title =
             richTextToPlain(props['Title']?.title) ||
             richTextToPlain(props['Name']?.title) ||
-            'Artikel SobatBunda';
+            'Artikel Teman Mama';
           const slug =
             richTextToPlain(props['Slug']?.rich_text) ||
             title
@@ -361,12 +361,12 @@ export class NotionContentProvider implements ContentProvider {
           const excerpt =
             richTextToPlain(props['Excerpt']?.rich_text) ||
             metaDesc ||
-            'Catatan dan tips hangat dari dapur SobatBunda untuk menemani perjalanan MPASI si kecil.';
-          const category = (props['Category']?.select?.name || 'Tips Bunda') as ArticleCategory;
+            'Catatan dan tips hangat dari dapur Teman Mama untuk menemani perjalanan MPASI si kecil.';
+          const category = (props['Category']?.select?.name || 'Tips Mama') as ArticleCategory;
           const tags = Array.isArray(props['Tags']?.multi_select)
             ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
             : [category];
-          const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur SobatBunda';
+          const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur Teman Mama';
           const coverImage =
             props['Cover Image']?.url ||
             props['Cover']?.url ||
@@ -387,7 +387,7 @@ export class NotionContentProvider implements ContentProvider {
             props['Featured']?.checkbox !== undefined
               ? Boolean(props['Featured']?.checkbox)
               : idx < 2;
-          const seoTitle = richTextToPlain(props['SEO Title']?.rich_text) || `${title} — SobatBunda`;
+          const seoTitle = richTextToPlain(props['SEO Title']?.rich_text) || `${title} — Teman Mama`;
           const seoDescription =
             richTextToPlain(props['SEO Description']?.rich_text) || metaDesc || excerpt;
 
@@ -409,7 +409,7 @@ export class NotionContentProvider implements ContentProvider {
               contentHtml = convertNotionBlocksToHtml(blocksData.results || []);
             }
           } catch (blockErr) {
-            console.error('[SobatBunda NotionCMS] Failed fetching page blocks:', blockErr);
+            console.error('[Teman Mama NotionCMS] Failed fetching page blocks:', blockErr);
           }
 
           const finalContentHtml = contentHtml || `<p>${escapeHtml(excerpt)}</p>`;
@@ -446,7 +446,7 @@ export class NotionContentProvider implements ContentProvider {
 
       return mappedArticles;
     } catch (error) {
-      console.error('[SobatBunda NotionCMS] Fallback activated due to error:', error);
+      console.error('[Teman Mama NotionCMS] Fallback activated due to error:', error);
       return fallbackArticlesData.filter((a) => a.status === 'Published');
     }
   }

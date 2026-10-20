@@ -21,7 +21,7 @@ export const navigationConfig: NavigationItem[] = [
   {
     label: 'Beranda',
     href: '/',
-    description: 'Halaman utama SobatBunda.',
+    description: 'Halaman utama Teman Mama.',
   },
   {
     label: 'Belanja',
@@ -56,7 +56,7 @@ export const navigationConfig: NavigationItem[] = [
       {
         label: 'Best Seller',
         href: '/shop/best-seller',
-        description: 'Varian paling favorit Bunda',
+        description: 'Varian paling favorit Mama',
         doodle: 'heart',
       },
       {
@@ -70,7 +70,7 @@ export const navigationConfig: NavigationItem[] = [
   {
     label: 'Blog',
     href: '/artikel',
-    description: 'Panduan gizi dan ide menu harian Bunda.',
+    description: 'Panduan gizi dan ide menu harian Mama.',
     children: [
       {
         label: 'Semua Artikel Blog',
@@ -92,8 +92,8 @@ export const navigationConfig: NavigationItem[] = [
         doodle: 'bowl',
       },
       {
-        label: 'Tips Bunda',
-        href: '/artikel?kategori=Tips+Bunda',
+        label: 'Tips Mama',
+        href: '/artikel?kategori=Tips+Mama',
         description: 'Solusi hadapi GTM & naik tekstur',
         doodle: 'star',
       },
@@ -104,20 +104,20 @@ export const navigationConfig: NavigationItem[] = [
         doodle: 'heart',
       },
       {
-        label: 'Produk SobatBunda',
-        href: '/artikel?kategori=Produk+SobatBunda',
+        label: 'Produk Teman Mama',
+        href: '/artikel?kategori=Produk+Teman+Mama',
         description: 'Formulasi usia 6M+ & 8M+ dan dapur',
         doodle: 'carrot',
       },
     ],
   },
   {
-    label: 'Tentang SobatBunda',
+    label: 'Tentang Teman Mama',
     href: '/tentang-kami',
     description: 'Cerita, filosofi, dan standar kualitas dapur kami.',
     children: [
       {
-        label: 'Filosofi SobatBunda',
+        label: 'Filosofi Teman Mama',
         href: '/filosofi',
         description: 'Nilai hangat & cerita di balik meja makan',
         doodle: 'heart',
@@ -129,9 +129,9 @@ export const navigationConfig: NavigationItem[] = [
         doodle: 'bowl',
       },
       {
-        label: 'Cerita Bunda',
+        label: 'Cerita Mama',
         href: '/filosofi#cerita',
-        description: 'Awal mula perjalanan mendampingi Bunda',
+        description: 'Awal mula perjalanan mendampingi Mama',
         doodle: 'star',
       },
       {
