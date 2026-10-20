@@ -64,6 +64,102 @@ async function startServer() {
     }
   });
 
+  // Server-side Gemini AI MPASI Consultation Endpoint
+  app.post('/api/consultation', async (req, res) => {
+    const { message, childAge, concern } = req.body || {};
+    if (!message || typeof message !== 'string') {
+      res.status(400).json({ error: 'Pesan konsultasi tidak boleh kosong' });
+      return;
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (apiKey) {
+      try {
+        const { GoogleGenAI } = await import('@google/genai');
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: {
+            headers: {
+              'User-Agent': 'aistudio-build',
+            },
+          },
+        });
+
+        const promptText = `Pesan dari Mama: "${message}"\n${
+          childAge ? `Usia si kecil: ${childAge}\n` : ''
+        }${concern ? `Fokus/Tantangan: ${concern}\n` : ''}`;
+
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: promptText,
+          config: {
+            systemInstruction: `Kamu adalah Konselor Gizi & MPASI Teman Mama yang hangat, penuh empati, dan bersahabat. Sapa pengguna dengan panggilan "Mama" atau "Bunda".
+Produk Teman Mama:
+1. Kremesan Bayi (10 varian): Ikan Kembung (kaya Omega-3 & DHA), Hati Ayam (Zat Besi tinggi cegah anemia & booster nafsu makan), Daging Sapi (Booster BB & protein padat), Otak Sapi (lemak sehat untuk perkembangan saraf otak), Daging Bebek (gurih alami bebas amis), Teri Nasi (kalsium tinggi untuk gigi & tulang), Ikan Tenggiri (protein laut gurih), Ayam Kampung (lembut & gurih alami), Ikan Gabus (tinggi albumin mempercepat pemulihan & daya tahan), Ikan Lele (omega-3 & asam lemak esensial). Kemasan 80g & 125g.
+2. Abon Bayi (2 varian): Abon Ayam Kampung & Abon Ikan Lele. Serat sehalus kapas, mudah lumer, tidak membuat seret, aman mulai 6M+.
+Keunggulan: 0% MSG kimia sintetis, 0% Pengawet kimia, rendah natrium, lumer kena kuah/nasi hangat.
+Aturan jawaban:
+- Berikan saran edukatif gizi anak berbasis IDAI (misal: responsive feeding, variasi protein hewani ganda, tips santai saat anak GTM).
+- Rekomendasikan 1 atau 2 varian produk Teman Mama yang paling cocok.
+- Buat jawaban ringkas, terstruktur rapi (2-3 paragraf pendek atau poin praktis), dan menenangkan hati Mama.`,
+            temperature: 0.7,
+          },
+        });
+
+        const reply = response.text || '';
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.json({ reply });
+        return;
+      } catch (err) {
+        console.error('[Server] Gemini consultation error, serving curated response:', err);
+      }
+    }
+
+    // High-quality contextual fallback when GEMINI_API_KEY is not set or network fails
+    const lower = message.toLowerCase();
+    let reply = '';
+
+    if (lower.includes('gtm') || lower.includes('tutup mulut') || lower.includes('susah makan')) {
+      reply = `Halo Mama! Fase GTM memang sering bikin cemas, tapi Mama tidak sendirian ya. Bayi biasanya menolak makan karena bosan dengan aroma yang itu-itu saja atau butuh tekstur baru yang memicu rasa penasarannya.
+
+Coba trik ini:
+1. Taburkan 1 sdt **Kremesan Hati Ayam** atau **Kremesan Ayam Kampung** di atas bubur hangat sesaat sebelum disuapkan. Wangi kaldu alami dan sensasi 'kriuk lumer'-nya sering jadi pemantik si kecil mau buka mulut lagi!
+2. Jika si kecil baru belajar makan, Mama bisa gunakan **Abon Ayam Kampung** atau **Abon Ikan Lele** yang teksturnya sehalus kapas.
+3. Tetap terapkan *responsive feeding* tanpa memaksa ya Mama. Semangat terus!`;
+    } else if (lower.includes('bb') || lower.includes('berat badan') || lower.includes('booster') || lower.includes('gemuk')) {
+      reply = `Halo Mama! Untuk mengejar kenaikan berat badan (BB Booster), kunci utamanya adalah memperbanyak asupan protein hewani dan lemak sehat berkualitas tinggi.
+
+Dua varian Teman Mama yang paling direkomendasikan untuk booster BB:
+- **Kremesan Daging Sapi & Otak Sapi**: Mengandung kalori padat dari kaldu sumsum dan asam lemak esensial yang sangat mendukung pertumbuhan dan perkembangan sel saraf si kecil.
+- **Kremesan Hati Ayam**: Sangat tinggi zat besi (Fe) heme yang cepat diserap tubuh, efektif mengembalikan nafsu makan dan mencegah anemia.
+
+Cukup campurkan 1 sendok makan ke dalam menu karbohidrat si kecil setiap jadwal makan utama.`;
+    } else if (lower.includes('simpan') || lower.includes('tahan') || lower.includes('kadaluarsa') || lower.includes('awet')) {
+      reply = `Halo Mama! Produk Teman Mama diproses dengan pengeringan alami higienis dan penirisan minyak maksimal tanpa pengawet buatan.
+
+Panduan penyimpanan:
+1. **Setelah dibuka**: Tutup rapat kembali ziplock / toplesnya. Simpan di tempat sejuk, kering, dan terhindar dari sinar matahari langsung. Habiskan dalam 3–4 minggu untuk kenikmatan kriuk optimal.
+2. Jika ingin lebih tahan lama dan tetap renyah, Mama juga bisa menyimpannya di dalam kulkas (chiller) dalam wadah kedap udara.
+3. Jangan gunakan sendok basah saat mengambil taburan ya Mama.`;
+    } else if (lower.includes('6 bulan') || lower.includes('awal') || lower.includes('tekstur') || lower.includes('baru mulai')) {
+      reply = `Selamat memulai perjalanan MPASI si kecil ya Mama! Untuk usia 6 bulan yang baru mulai mengenal makanan padat:
+
+- **Rekomendasi Utama**: **Abon Bayi Ayam Kampung** atau **Abon Ikan Lele**. Seratnya sehalus kapas dan langsung lumer di lidah tanpa risiko tersedak.
+- **Jika ingin Kremesan**: Hancurkan sedikit kremesan dengan sendok atau aduk langsung ke bubur saring hangat agar melunak sempurna menjadi kuah kaldu kaya nutrisi. Varian **Kremesan Ikan Kembung** atau **Teri Nasi** sangat baik untuk pondasi awal Omega-3 dan Kalsium si kecil.`;
+    } else {
+      reply = `Halo Mama! Terima kasih sudah berkonsultasi dengan Teman Mama.
+
+Setiap mangkuk makan si kecil adalah investasi berharga untuk tumbuh kembangnya. Untuk mencukupi kebutuhan gizi harian, kami sarankan merotasi varian protein darat (seperti **Kremesan Hati Ayam** & **Daging Sapi**) dengan protein air (seperti **Kremesan Ikan Kembung** & **Teri Nasi**). 
+
+Semua varian Teman Mama diformulasikan rendah natrium alami, 0% MSG sintetis, dan tanpa pengawet. Ada kebutuhan khusus si kecil (seperti alergi atau target gizi) yang ingin Mama diskusikan lebih lanjut?`;
+    }
+
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.json({ reply });
+  });
+
+
   // Dynamic SEO Sitemap including all 12 products and Notion CMS articles
   app.get('/sitemap.xml', async (_req, res) => {
     const baseUrl = (process.env.PUBLIC_SITE_URL || 'https://sobatbunda.id').replace(/\/$/, '');

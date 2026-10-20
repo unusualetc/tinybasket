@@ -26,6 +26,10 @@ interface HomeViewProps {
   testimonials: Testimonial[];
   onNavigate: (href: string) => void;
   onAddToCart: (product: Product, quantity?: number, size?: string) => void;
+  onOpenQuiz?: () => void;
+  onOpenCalculator?: () => void;
+  favorites?: string[];
+  onToggleFavorite?: (slug: string) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -34,6 +38,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   testimonials,
   onNavigate,
   onAddToCart,
+  onOpenQuiz,
+  onOpenCalculator,
+  favorites = [],
+  onToggleFavorite,
 }) => {
   const discoveryCategories: DiscoveryCategoryItem[] = [
     {
@@ -177,6 +185,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
             >
               Belanja Produk
             </button>
+            {onOpenQuiz && (
+              <button
+                type="button"
+                onClick={onOpenQuiz}
+                className="btn-playful px-6 py-3.5 bg-[#FFFDF8] hover:bg-[#FFD84D] text-[#D9008B] border-2 border-[#D9008B] font-display text-base font-bold shadow-sm cursor-pointer inline-flex items-center gap-2"
+              >
+                <span>✦</span>
+                <span>Kuis Cari Varian Pas (30d)</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('/tentang-kami')}
@@ -307,6 +325,80 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* =====================================================================
+          2.5 INTERACTIVE MPASI TOOLS BANNER (Kuis Pas & Kalkulator Gizi)
+      ===================================================================== */}
+      <section className="py-6 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
+        <div className="max-w-[1240px] mx-auto bg-gradient-to-br from-[#FFFDF8] via-[#FFF7E8] to-[#FCEFEB] rounded-3xl p-6 sm:p-8 lg:p-9 border-2 border-[#6B1F2B]/12 shadow-sm">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            <div className="lg:col-span-5 space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFD84D]/70 text-[#6B1F2B] text-xs font-bold">
+                <span>✦</span>
+                <span>Pusat Solusi Meja Makan</span>
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl text-[#6B1F2B] leading-tight">
+                Bingung Pilih Varian atau Si Kecil Sedang GTM?
+              </h2>
+              <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
+                Gunakan dua alat interaktif kami untuk menemukan varian paling tepat atau hitung tambahan nutrisi harian si kecil.
+              </p>
+            </div>
+
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Tool 1: Quiz Card */}
+              <div className="bg-white p-5 rounded-2xl border border-[#4A2525]/10 flex flex-col justify-between shadow-2xs hover:shadow-xs transition-shadow">
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-[#FCC4C4] text-[#D9008B] flex items-center justify-center mb-3">
+                    <Doodle name="star" size={24} />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#6B1F2B] mb-1">
+                    Kuis Cari Varian Pas
+                  </h3>
+                  <p className="text-xs text-[#4A2525]/75 leading-relaxed">
+                    3 pertanyaan singkat (usia, tantangan makan, preferensi lauk) untuk temukan 3 varian paling pas.
+                  </p>
+                </div>
+                <div className="pt-4">
+                  <button
+                    type="button"
+                    onClick={onOpenQuiz}
+                    className="btn-playful w-full py-2.5 px-4 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Mulai Kuis 30 Detik</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Tool 2: Nutrition Calculator Card */}
+              <div className="bg-white p-5 rounded-2xl border border-[#4A2525]/10 flex flex-col justify-between shadow-2xs hover:shadow-xs transition-shadow">
+                <div>
+                  <div className="w-10 h-10 rounded-xl bg-[#BCE4F4] text-[#052C65] flex items-center justify-center mb-3">
+                    <Doodle name="bowl" size={24} />
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#6B1F2B] mb-1">
+                    Kalkulator Nutrisi Mangkuk
+                  </h3>
+                  <p className="text-xs text-[#4A2525]/75 leading-relaxed">
+                    Hitung tambahan asupan Protein, Zat Besi, Kalsium &amp; Omega-3 dari 1 sdm taburan pilihan Bunda.
+                  </p>
+                </div>
+                <div className="pt-4">
+                  <button
+                    type="button"
+                    onClick={onOpenCalculator}
+                    className="btn-playful w-full py-2.5 px-4 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Hitung Gizi Mangkuk</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
           3. FEATURED PRODUCTS ("favorit untuk si kecil")
       ===================================================================== */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
@@ -349,6 +441,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 product={product}
                 onNavigate={onNavigate}
                 onAddToCart={onAddToCart}
+                isFavorite={favorites.includes(product.slug)}
+                onToggleFavorite={onToggleFavorite}
               />
             ))}
           </div>

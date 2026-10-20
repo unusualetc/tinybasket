@@ -1,11 +1,10 @@
-import React from 'react';
-import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, ExternalLink } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, ExternalLink, Sparkles, MapPin, CheckCircle2 } from 'lucide-react';
 import type { Product } from '../../data/products';
 import {
   formatPrice,
   getTikTokShopUrl,
   getWhatsAppCheckoutUrl,
-  buildWhatsAppCartMessage,
 } from '../../lib/utils';
 import { siteConfig } from '../../data/siteConfig';
 import { Doodle } from './Doodle';
@@ -28,6 +27,8 @@ interface CartDrawerProps {
   onNavigate: (href: string) => void;
 }
 
+const FREE_SHIPPING_THRESHOLD = 120000;
+
 export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   onClose,
@@ -36,6 +37,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveItem,
   onNavigate,
 }) => {
+  const [showOrderForm, setShowOrderForm] = useState(false);
+  const [mamaName, setMamaName] = useState('');
+  const [destinationCity, setDestinationCity] = useState('');
+  const [specialNote, setSpecialNote] = useState('');
+
   if (!isOpen) return null;
 
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
@@ -43,6 +49,39 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     (acc, item) => acc + item.unitPrice * item.quantity,
     0
   );
+
+  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - totalPrice);
+  const freeShippingProgress = Math.min(100, (totalPrice / FREE_SHIPPING_THRESHOLD) * 100);
+
+  const buildStructuredWhatsAppMessage = () => {
+    const itemsList = items
+      .map(
+        (item, idx) =>
+          `${idx + 1}. ${item.product.name} (${item.size}) x${item.quantity} = ${formatPrice(
+            item.unitPrice * item.quantity
+          )}`
+      )
+      .join('\n');
+
+    let text = `Halo Mama Care Teman Mama, saya ingin memesan dari website:\n\n*Rincian Pesanan:*\n${itemsList}\n\n*Total Belanja:* ${formatPrice(
+      totalPrice
+    )}`;
+
+    if (totalPrice >= FREE_SHIPPING_THRESHOLD) {
+      text += `\n*(Memenuhi syarat Promo Gratis Ongkir)*`;
+    }
+
+    if (mamaName.trim() || destinationCity.trim()) {
+      text += `\n\n*Data Pemesan:*\n- Nama: ${mamaName.trim() || '-'}\n- Kota/Kecamatan Tujuan: ${destinationCity.trim() || '-'}`;
+    }
+
+    if (specialNote.trim()) {
+      text += `\n- Catatan Khusus: ${specialNote.trim()}`;
+    }
+
+    text += `\n\nMohon info ketersediaan stok & proses pengirimannya ya Mama. Terima kasih!`;
+    return encodeURIComponent(text);
+  };
 
   return (
     <div
@@ -53,15 +92,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-[#FFF7E8] h-full flex flex-col justify-between shadow-2xl p-6 overflow-y-auto"
+        className="w-full max-w-md bg-[#FFF7E8] h-full flex flex-col justify-between shadow-2xl p-5 sm:p-6 overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Drawer Header */}
         <div>
-          <div className="flex items-center justify-between pb-4 border-b border-[#4A2525]/12">
+          <div className="flex items-center justify-between pb-3.5 border-b border-[#4A2525]/12">
             <div className="flex items-center gap-2.5">
               <ShoppingBag className="w-5 h-5 text-[#D9008B]" />
-              <h2 className="font-display text-2xl text-[#6B1F2B]">
+              <h2 className="font-display text-xl sm:text-2xl text-[#6B1F2B]">
                 Tas Pilihan Mama ({totalItems})
               </h2>
             </div>
@@ -69,11 +108,38 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup tas belanja"
-              className="w-9 h-9 rounded-full bg-[#FFFDF8] flex items-center justify-center text-[#4A2525] hover:bg-[#FCC4C4] cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#FFFDF8] flex items-center justify-center text-[#4A2525] hover:bg-[#FCC4C4] cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
+
+          {/* Free Shipping Progress Meter */}
+          {items.length > 0 && (
+            <div className="mt-3 p-3 rounded-2xl bg-white border border-[#4A2525]/10 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                {remainingForFreeShipping > 0 ? (
+                  <span className="text-[#4A2525] font-medium">
+                    Tambah <strong className="text-[#D9008B]">{formatPrice(remainingForFreeShipping)}</strong> lagi untuk <strong>Gratis Ongkir!</strong>
+                  </span>
+                ) : (
+                  <span className="text-[#2E7D32] font-bold flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Hore! Belanjaan Mama dapat Gratis Ongkir!</span>
+                  </span>
+                )}
+                <span className="text-[11px] font-bold text-[#6B1F2B] tabular-nums">
+                  {Math.round(freeShippingProgress)}%
+                </span>
+              </div>
+              <div className="w-full bg-[#FFF7E8] h-2 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-[#FFD84D] to-[#25D366]"
+                  style={{ width: `${freeShippingProgress}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Empty State */}
           {items.length === 0 ? (
@@ -108,19 +174,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
             </div>
           ) : (
-            <div className="py-4 space-y-3">
+            <div className="py-3.5 space-y-2.5">
               {items.map(({ cartItemId, product, size, unitPrice, quantity }) => {
                 const lineSubtotal = unitPrice * quantity;
                 return (
                   <div
                     key={cartItemId}
-                    className="p-3.5 rounded-2xl bg-[#FFFDF8] border border-[#4A2525]/10 flex items-start gap-3.5"
+                    className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#4A2525]/10 flex items-start gap-3"
                   >
                     <img
                       src={product.image}
                       alt={`${product.name} ${size}`}
                       referrerPolicy="no-referrer"
-                      className="w-16 h-16 rounded-xl object-cover shrink-0 bg-[#FFF7E8]"
+                      className="w-14 h-14 rounded-xl object-cover shrink-0 bg-[#FFF7E8]"
                     />
                     <div className="flex-1 min-w-0">
                       <button
@@ -133,13 +199,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             onNavigate(`/product/${product.slug}`);
                           }
                         }}
-                        className="font-display text-sm font-semibold text-[#6B1F2B] hover:underline text-left truncate block w-full cursor-pointer"
+                        className="font-display text-xs sm:text-sm font-semibold text-[#6B1F2B] hover:underline text-left truncate block w-full cursor-pointer"
                       >
                         {product.name}
                       </button>
 
                       {/* Explicit Size & Unit Price Metadata */}
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#4A2525]/80 mt-0.5 tabular-nums">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#4A2525]/80 mt-0.5 tabular-nums">
                         <span className="font-bold text-[#052C65]">
                           Kemasan {size}
                         </span>
@@ -147,15 +213,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <span>{formatPrice(unitPrice)} / pcs</span>
                       </div>
 
-                      <div className="flex items-center justify-between mt-2.5 gap-2">
-                        <div className="inline-flex items-center gap-2 bg-[#FFF7E8] rounded-xl px-2 py-1">
+                      <div className="flex items-center justify-between mt-2 gap-2">
+                        <div className="inline-flex items-center gap-2 bg-[#FFF7E8] rounded-xl px-2 py-0.5">
                           <button
                             type="button"
                             onClick={() => onUpdateQty(cartItemId, -1)}
                             aria-label="Kurangi jumlah"
-                            className="w-6 h-6 rounded-lg bg-[#FFFDF8] flex items-center justify-center text-[#4A2525] hover:bg-[#FCC4C4] cursor-pointer"
+                            className="w-5 h-5 rounded-lg bg-[#FFFDF8] flex items-center justify-center text-[#4A2525] hover:bg-[#FCC4C4] cursor-pointer"
                           >
-                            <Minus className="w-3.5 h-3.5" />
+                            <Minus className="w-3 h-3" />
                           </button>
                           <span className="text-xs font-bold tabular-nums px-1">
                             {quantity}
@@ -164,9 +230,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             type="button"
                             onClick={() => onUpdateQty(cartItemId, 1)}
                             aria-label="Tambah jumlah"
-                            className="w-6 h-6 rounded-lg bg-[#FFFDF8] flex items-center justify-center text-[#4A2525] hover:bg-[#BCE4F4] cursor-pointer"
+                            className="w-5 h-5 rounded-lg bg-[#FFFDF8] flex items-center justify-center text-[#4A2525] hover:bg-[#BCE4F4] cursor-pointer"
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="w-3 h-3" />
                           </button>
                         </div>
 
@@ -180,7 +246,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             aria-label={`Hapus ${product.name} (${size})`}
                             className="text-[#4A2525]/50 hover:text-[#E94B35] p-1 cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
@@ -192,78 +258,86 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
         </div>
 
-        {/* Bottom Drawer Summary & Configurable Purchase CTA */}
+        {/* Bottom Drawer Summary & Checkout CTAs */}
         {items.length > 0 && (
-          <div className="pt-4 border-t border-[#4A2525]/12 space-y-3">
-            <div className="space-y-1 text-xs text-[#4A2525]/75">
-              {items.map((item) => (
-                <div
-                  key={`summary-${item.cartItemId}`}
-                  className="flex items-center justify-between tabular-nums"
-                >
-                  <span className="truncate pr-2">
-                    {item.product.variantLabel} ({item.size}) &times; {item.quantity}
-                  </span>
-                  <span className="font-semibold text-[#4A2525]">
-                    {formatPrice(item.unitPrice * item.quantity)}
-                  </span>
+          <div className="pt-3 border-t border-[#4A2525]/12 space-y-3">
+            {/* Quick Order Accordion */}
+            <div className="bg-white rounded-2xl p-3 border border-[#4A2525]/10 space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowOrderForm(!showOrderForm)}
+                className="w-full flex items-center justify-between text-xs font-bold text-[#6B1F2B] cursor-pointer"
+              >
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#D9008B]" />
+                  <span>{showOrderForm ? 'Sembunyikan Form Alamat' : '+ Isi Alamat untuk Format WA Otomatis'}</span>
+                </span>
+                <span className="text-[10px] text-[#D9008B] underline">
+                  {showOrderForm ? 'Tutup' : 'Buka'}
+                </span>
+              </button>
+
+              {showOrderForm && (
+                <div className="space-y-2 pt-1 animate-in fade-in duration-200">
+                  <input
+                    type="text"
+                    value={mamaName}
+                    onChange={(e) => setMamaName(e.target.value)}
+                    placeholder="Nama Bunda (misal: Bunda Clarissa)"
+                    className="w-full py-1.5 px-3 bg-[#FFF7E8] border border-[#4A2525]/12 rounded-xl text-xs text-[#4A2525]"
+                  />
+                  <input
+                    type="text"
+                    value={destinationCity}
+                    onChange={(e) => setDestinationCity(e.target.value)}
+                    placeholder="Kota / Kecamatan Tujuan (misal: Coblong, Bandung)"
+                    className="w-full py-1.5 px-3 bg-[#FFF7E8] border border-[#4A2525]/12 rounded-xl text-xs text-[#4A2525]"
+                  />
+                  <input
+                    type="text"
+                    value={specialNote}
+                    onChange={(e) => setSpecialNote(e.target.value)}
+                    placeholder="Catatan tambahan (opsional)"
+                    className="w-full py-1.5 px-3 bg-[#FFF7E8] border border-[#4A2525]/12 rounded-xl text-xs text-[#4A2525]"
+                  />
                 </div>
-              ))}
+              )}
             </div>
 
-            <div className="flex items-center justify-between text-sm pt-2 border-t border-[#4A2525]/10">
+            <div className="flex items-center justify-between text-sm pt-1 border-t border-[#4A2525]/10">
               <span className="font-semibold text-[#4A2525]">Total Belanja</span>
               <span className="font-display text-lg font-bold text-[#6B1F2B] tabular-nums">
                 {formatPrice(totalPrice)}
               </span>
             </div>
 
-            <div className="pt-2 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#6B1F2B] uppercase tracking-wider text-[11px]">
-                  Pilih Tempat Checkout:
-                </span>
-                <span className="text-[11px] text-[#2E7D32] font-semibold bg-[#E2F7E1] px-2 py-0.5 rounded-full">
-                  Gratis Ongkir min. 120rb
-                </span>
-              </div>
-
-              {/* Dual Checkout Buttons: TikTok & WhatsApp */}
+            <div className="space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <a
                   href={getTikTokShopUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-playful w-full py-3 px-3 bg-[#111111] hover:bg-[#262626] text-white font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer group text-center"
+                  className="btn-playful w-full py-2.5 px-3 bg-[#111111] hover:bg-[#262626] text-white font-display text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer group text-center"
                 >
-                  <TikTokIcon className="w-4 h-4 shrink-0 text-[#25F4EE]" />
+                  <TikTokIcon className="w-3.5 h-3.5 shrink-0 text-[#25F4EE]" />
                   <span>Beli di TikTok Shop</span>
-                  <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+                  <ExternalLink className="w-3 h-3 opacity-60 group-hover:opacity-100" />
                 </a>
 
                 <a
-                  href={getWhatsAppCheckoutUrl(
-                    buildWhatsAppCartMessage(
-                      items.map((i) => ({
-                        name: i.product.name,
-                        size: i.size,
-                        quantity: i.quantity,
-                        unitPrice: i.unitPrice,
-                      }))
-                    )
-                  )}
+                  href={getWhatsAppCheckoutUrl(buildStructuredWhatsAppMessage())}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-playful w-full py-3 px-3 bg-[#25D366] hover:bg-[#1ebd5b] text-white font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer group text-center"
+                  className="btn-playful w-full py-2.5 px-3 bg-[#25D366] hover:bg-[#1ebd5b] text-white font-display text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer group text-center"
                 >
-                  <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                  <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>Pesan via WhatsApp</span>
-                  <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+                  <ExternalLink className="w-3 h-3 opacity-60 group-hover:opacity-100" />
                 </a>
               </div>
 
-              <p className="text-[10.5px] text-center text-[#4A2525]/70 leading-tight">
-                Pilih <strong>TikTok Shop</strong> untuk promo &amp; voucher gratis ongkir, atau <strong>WhatsApp</strong> untuk langsung terhubung dengan Mama Care.
+              <p className="text-[10px] text-center text-[#4A2525]/70 leading-tight">
+                Pilih <strong>TikTok Shop</strong> untuk voucher belanja gratis ongkir, atau <strong>WhatsApp</strong> untuk langsung dilayani Mama Care.
               </p>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, ShoppingBag, Menu, X, ChevronDown, ArrowRight } from 'lucide-react';
+import { Search, ShoppingBag, Menu, X, ChevronDown, ArrowRight, Sparkles, Calculator, Heart } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { navigationConfig } from '../../data/navigation';
 import { Doodle } from './Doodle';
@@ -10,6 +10,10 @@ interface HeaderProps {
   onOpenSearch: () => void;
   onOpenCart: () => void;
   cartCount: number;
+  favoritesCount?: number;
+  onOpenQuiz?: () => void;
+  onOpenCalculator?: () => void;
+  onOpenAiConsultation?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -18,6 +22,10 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSearch,
   onOpenCart,
   cartCount,
+  favoritesCount = 0,
+  onOpenQuiz,
+  onOpenCalculator,
+  onOpenAiConsultation,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [openDesktopMenu, setOpenDesktopMenu] = useState<string | null>(null);
@@ -133,22 +141,63 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Primary Actions (Search + Cart/Shop CTA + Mobile Hamburger) */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          {/* Zone 3: Primary Actions (Tools + Search + Cart/Shop CTA + Mobile Hamburger) */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {onOpenQuiz && (
+              <button
+                type="button"
+                onClick={onOpenQuiz}
+                aria-label="Kuis Cari Varian MPASI Pas"
+                title="Kuis Cari Varian MPASI Pas"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFDF8] hover:bg-[#FFD84D] border border-[#4A2525]/12 text-[#6B1F2B] text-xs font-bold transition-all shadow-2xs cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#D9008B]" />
+                <span>Kuis Varian</span>
+              </button>
+            )}
+
+            {onOpenCalculator && (
+              <button
+                type="button"
+                onClick={onOpenCalculator}
+                aria-label="Kalkulator Nutrisi Mangkuk MPASI"
+                title="Kalkulator Nutrisi Mangkuk MPASI"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFDF8] hover:bg-[#BCE4F4] border border-[#4A2525]/12 text-[#052C65] text-xs font-bold transition-all shadow-2xs cursor-pointer"
+              >
+                <Calculator className="w-3.5 h-3.5 text-[#052C65]" />
+                <span>Kalkulator Gizi</span>
+              </button>
+            )}
+
+            {favoritesCount > 0 && (
+              <button
+                type="button"
+                onClick={() => onNavigate('/shop?favorit=true')}
+                aria-label={`Produk Favorit (${favoritesCount})`}
+                title="Lihat Produk Favorit yang Disimpan"
+                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#E94B35] hover:bg-[#FCC4C4]/50 transition-colors cursor-pointer"
+              >
+                <Heart className="w-4 h-4 sm:w-5 sm:h-5 fill-[#E94B35]" />
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#6B1F2B] text-white rounded-full text-[10px] font-bold flex items-center justify-center">
+                  {favoritesCount}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenSearch}
               aria-label="Cari produk atau artikel MPASI"
-              className="w-10 h-10 rounded-full flex items-center justify-center text-[#4A2525] hover:bg-[#4A2525]/8 transition-colors cursor-pointer"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#4A2525] hover:bg-[#4A2525]/8 transition-colors cursor-pointer"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             <button
               type="button"
               onClick={onOpenCart}
               aria-label={`Tas Belanja Teman Mama (${cartCount} item)`}
-              className="btn-playful px-3.5 sm:px-4 py-2 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
+              className="btn-playful px-3 sm:px-4 py-2 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Tas Mama</span>
@@ -160,9 +209,9 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden w-10 h-10 rounded-full flex items-center justify-center text-[#4A2525] hover:bg-[#4A2525]/8 transition-colors cursor-pointer"
+              className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#4A2525] hover:bg-[#4A2525]/8 transition-colors cursor-pointer"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
             </button>
           </div>
         </div>
@@ -305,14 +354,42 @@ export const Header: React.FC<HeaderProps> = ({
               );
             })}
 
-            <div className="pt-4 flex flex-col gap-3">
+            <div className="pt-3 flex flex-col gap-2.5">
+              {onOpenQuiz && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenQuiz();
+                  }}
+                  className="btn-playful w-full py-3 px-4 bg-[#FFFDF8] border-2 border-[#D9008B] text-[#6B1F2B] font-display text-sm font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <Sparkles className="w-4 h-4 text-[#D9008B]" />
+                  <span>Kuis Cari Varian MPASI Pas (30 Detik)</span>
+                </button>
+              )}
+
+              {onOpenCalculator && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenCalculator();
+                  }}
+                  className="btn-playful w-full py-3 px-4 bg-[#FFFDF8] border-2 border-[#052C65] text-[#052C65] font-display text-sm font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <Calculator className="w-4 h-4 text-[#052C65]" />
+                  <span>Kalkulator Nutrisi Mangkuk MPASI</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onNavigate('/shop');
                 }}
-                className="btn-playful w-full py-3.5 px-6 bg-[#FFD84D] text-[#4A2525] font-display text-base text-center cursor-pointer"
+                className="btn-playful w-full py-3 px-6 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold text-center cursor-pointer"
               >
                 Belanja Semua Produk (12 Varian)
               </button>
@@ -322,7 +399,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileMenuOpen(false);
                   onNavigate('/artikel');
                 }}
-                className="btn-playful w-full py-3 px-6 bg-[#BCE4F4] text-[#052C65] font-display text-base text-center cursor-pointer"
+                className="btn-playful w-full py-2.5 px-6 bg-[#BCE4F4] text-[#052C65] font-display text-sm font-bold text-center cursor-pointer"
               >
                 Baca Blog Teman Mama
               </button>

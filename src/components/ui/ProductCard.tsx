@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingBag, ArrowRight, Scale } from 'lucide-react';
+import { ShoppingBag, ArrowRight, Scale, Heart } from 'lucide-react';
 import type { Product } from '../../data/products';
 import { formatPrice } from '../../lib/utils';
 import { Doodle } from './Doodle';
@@ -8,12 +8,16 @@ interface ProductCardProps {
   product: Product;
   onNavigate: (href: string) => void;
   onAddToCart: (product: Product, quantity?: number, size?: string) => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: (slug: string) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onNavigate,
   onAddToCart,
+  isFavorite = false,
+  onToggleFavorite,
 }) => {
   const [imgError, setImgError] = useState(false);
   const [selectedSize, setSelectedSize] = useState<string>(
@@ -49,6 +53,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {product.ageRange}
         </span>
       </div>
+
+      {/* Top-right Favorite Heart Toggle */}
+      {onToggleFavorite && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite(product.slug);
+          }}
+          aria-label={isFavorite ? `Hapus ${product.name} dari favorit` : `Simpan ${product.name} ke favorit`}
+          className="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center shadow-xs cursor-pointer transition-transform active:scale-90"
+        >
+          <Heart
+            className={`w-4 h-4 transition-colors ${
+              isFavorite ? 'fill-[#E94B35] text-[#E94B35]' : 'text-[#4A2525]/60 hover:text-[#E94B35]'
+            }`}
+          />
+        </button>
+      )}
 
       <div>
         {/* Colorful Packaging Backdrop Container */}

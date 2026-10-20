@@ -21,6 +21,9 @@ import { Footer } from './components/ui/Footer';
 import { SearchOverlay } from './components/ui/SearchOverlay';
 import { CartDrawer, type CartItem } from './components/ui/CartDrawer';
 import { FloatingWhatsAppConsultation } from './components/ui/FloatingWhatsAppConsultation';
+import { MpasiQuizModal } from './components/ui/MpasiQuizModal';
+import { NutritionCalculatorModal } from './components/ui/NutritionCalculatorModal';
+import { AiConsultationModal } from './components/ui/AiConsultationModal';
 import { HomeView } from './components/views/HomeView';
 import { ShopView } from './components/views/ShopView';
 import { ProductDetailView } from './components/views/ProductDetailView';
@@ -40,7 +43,60 @@ export default function App() {
   const [articles, setArticles] = useState<Article[]>(fallbackArticlesData);
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('temanmama_cart_items_v1');
+        if (saved) return JSON.parse(saved);
+      } catch {
+        // ignore
+      }
+    }
+    return [];
+  });
+
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('temanmama_favorites_v1');
+        if (saved) return JSON.parse(saved);
+      } catch {
+        // ignore
+      }
+    }
+    return ['kremesan-hati-ayam', 'kremesan-ikan-kembung'];
+  });
+
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [aiConsultationOpen, setAiConsultationOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('temanmama_cart_items_v1', JSON.stringify(cartItems));
+      } catch {
+        // ignore
+      }
+    }
+  }, [cartItems]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('temanmama_favorites_v1', JSON.stringify(favorites));
+      } catch {
+        // ignore
+      }
+    }
+  }, [favorites]);
+
+  const handleToggleFavorite = (slug: string) => {
+    setFavorites((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
+    );
+  };
+
   const [showBackToTop, setShowBackToTop] = useState(false);
   const topSentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -286,6 +342,10 @@ export default function App() {
           testimonials={testimonials}
           onNavigate={navigate}
           onAddToCart={handleAddToCart}
+          onOpenQuiz={() => setQuizOpen(true)}
+          onOpenCalculator={() => setCalculatorOpen(true)}
+          favorites={favorites}
+          onToggleFavorite={handleToggleFavorite}
         />
       );
     }
@@ -310,6 +370,9 @@ export default function App() {
           initialCategory={initialCat}
           onNavigate={navigate}
           onAddToCart={handleAddToCart}
+          favorites={favorites}
+          onToggleFavorite={handleToggleFavorite}
+          initialFavoritesOnly={searchParams.get('favorit') === 'true'}
         />
       );
     }
@@ -337,6 +400,9 @@ export default function App() {
           articles={articles}
           onNavigate={navigate}
           onAddToCart={handleAddToCart}
+          isFavorite={product ? favorites.includes(product.slug) : false}
+          onToggleFavorite={handleToggleFavorite}
+          onOpenCalculator={() => setCalculatorOpen(true)}
         />
       );
     }
@@ -406,76 +472,111 @@ export default function App() {
       );
     }
 
-    // Fallback to Home
+      {/* Fallback to Home */}
+      return (
+        <HomeView
+          products={products}
+          articles={articles}
+          testimonials={testimonials}
+          onNavigate={navigate}
+          onAddToCart={handleAddToCart}
+          onOpenQuiz={() => setQuizOpen(true)}
+          onOpenCalculator={() => setCalculatorOpen(true)}
+          favorites={favorites}
+          onToggleFavorite={handleToggleFavorite}
+        />
+      );
+    }
+
     return (
-      <HomeView
-        products={products}
-        articles={articles}
-        testimonials={testimonials}
-        onNavigate={navigate}
-        onAddToCart={handleAddToCart}
-      />
+      <div className="min-h-screen flex flex-col bg-[#FFF7E8] text-[#4A2525] relative">
+        {/* Top Scroll Sentinel */}
+        <div
+          ref={topSentinelRef}
+          aria-hidden="true"
+          className="absolute top-0 inset-x-0 h-[220px] pointer-events-none z-0"
+        />
+
+        <Header
+          currentPath={cleanPathname}
+          onNavigate={navigate}
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenCart={() => setCartOpen(true)}
+          cartCount={totalCartCount}
+          favoritesCount={favorites.length}
+          onOpenQuiz={() => setQuizOpen(true)}
+          onOpenCalculator={() => setCalculatorOpen(true)}
+          onOpenAiConsultation={() => setAiConsultationOpen(true)}
+        />
+
+        <main id="main-content" className="flex-1">
+          {renderMainView()}
+        </main>
+
+        <Footer onNavigate={navigate} />
+
+        {/* Global Search Overlay */}
+        <SearchOverlay
+          isOpen={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          onNavigate={navigate}
+          articles={articles}
+        />
+
+        {/* Global Shopping Bag Drawer */}
+        <CartDrawer
+          isOpen={cartOpen}
+          onClose={() => setCartOpen(false)}
+          items={cartItems}
+          onUpdateQty={handleUpdateCartQty}
+          onRemoveItem={handleRemoveCartItem}
+          onNavigate={navigate}
+        />
+
+        {/* Interactive MPASI Quiz Modal */}
+        <MpasiQuizModal
+          isOpen={quizOpen}
+          onClose={() => setQuizOpen(false)}
+          onAddToCart={handleAddToCart}
+          onNavigate={navigate}
+        />
+
+        {/* Interactive Nutrition Calculator Modal */}
+        <NutritionCalculatorModal
+          isOpen={calculatorOpen}
+          onClose={() => setCalculatorOpen(false)}
+          onAddToCart={handleAddToCart}
+          onNavigate={navigate}
+        />
+
+        {/* Interactive AI Consultation Modal */}
+        <AiConsultationModal
+          isOpen={aiConsultationOpen}
+          onClose={() => setAiConsultationOpen(false)}
+          onNavigate={navigate}
+        />
+
+        {/* Floating Consultation Widget */}
+        <FloatingWhatsAppConsultation
+          onOpenAiConsultation={() => setAiConsultationOpen(true)}
+          onOpenQuiz={() => setQuizOpen(true)}
+          onOpenCalculator={() => setCalculatorOpen(true)}
+        />
+
+        {/* Floating Back to Top Button */}
+        <button
+          type="button"
+          onClick={handleBackToTop}
+          aria-label="Kembali ke atas halaman"
+          title="Kembali ke atas"
+          className={`fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FFD84D] hover:bg-[#6B1F2B] text-[#6B1F2B] hover:text-white border-2 border-[#6B1F2B] flex items-center justify-center shadow-lg transition-all duration-200 cursor-pointer ${
+            showBackToTop
+              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+              : 'opacity-0 translate-y-4 scale-90 pointer-events-none'
+          }`}
+        >
+          <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.8]" />
+        </button>
+      </div>
     );
-  };
-
-  return (
-    <div className="min-h-screen flex flex-col bg-[#FFF7E8] text-[#4A2525] relative">
-      {/* Top Scroll Sentinel (220px height from top of page to trigger Back to Top when scrolled past) */}
-      <div
-        ref={topSentinelRef}
-        aria-hidden="true"
-        className="absolute top-0 inset-x-0 h-[220px] pointer-events-none z-0"
-      />
-
-      <Header
-        currentPath={cleanPathname}
-        onNavigate={navigate}
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenCart={() => setCartOpen(true)}
-        cartCount={totalCartCount}
-      />
-
-      <main id="main-content" className="flex-1">
-        {renderMainView()}
-      </main>
-
-      <Footer onNavigate={navigate} />
-
-      {/* Global Search Overlay */}
-      <SearchOverlay
-        isOpen={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onNavigate={navigate}
-        articles={articles}
-      />
-
-      {/* Global Shopping Bag Drawer */}
-      <CartDrawer
-        isOpen={cartOpen}
-        onClose={() => setCartOpen(false)}
-        items={cartItems}
-        onUpdateQty={handleUpdateCartQty}
-        onRemoveItem={handleRemoveCartItem}
-        onNavigate={navigate}
-      />
-
-      {/* Floating WhatsApp Consultation Widget */}
-      <FloatingWhatsAppConsultation />
-
-      {/* Floating Back to Top Button (Positioned comfortably above the WhatsApp consultation button) */}
-      <button
-        type="button"
-        onClick={handleBackToTop}
-        aria-label="Kembali ke atas halaman"
-        title="Kembali ke atas"
-        className={`fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FFD84D] hover:bg-[#6B1F2B] text-[#6B1F2B] hover:text-white border-2 border-[#6B1F2B] flex items-center justify-center shadow-lg transition-all duration-200 cursor-pointer ${
-          showBackToTop
-            ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
-            : 'opacity-0 translate-y-4 scale-90 pointer-events-none'
-        }`}
-      >
-        <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.8]" />
-      </button>
-    </div>
-  );
 }

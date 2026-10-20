@@ -19,12 +19,18 @@ interface ShopViewProps {
   initialCategory?: ShopFilterCategory;
   onNavigate: (href: string) => void;
   onAddToCart: (product: Product, quantity?: number, size?: string) => void;
+  favorites?: string[];
+  onToggleFavorite?: (slug: string) => void;
+  initialFavoritesOnly?: boolean;
 }
 
 export const ShopView: React.FC<ShopViewProps> = ({
   initialCategory = 'semua',
   onNavigate,
   onAddToCart,
+  favorites = [],
+  onToggleFavorite,
+  initialFavoritesOnly = false,
 }) => {
   const [activeFilter, setActiveFilter] = useState<UnifiedShopFilter>(
     (initialCategory as UnifiedShopFilter) || 'semua'
@@ -32,6 +38,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
   const [selectedNeed, setSelectedNeed] = useState<string>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<ShopSortOption>('urutan');
+  const [onlyFavorites, setOnlyFavorites] = useState(initialFavoritesOnly);
 
   useEffect(() => {
     if (initialCategory) {
@@ -39,11 +46,21 @@ export const ShopView: React.FC<ShopViewProps> = ({
     }
   }, [initialCategory]);
 
-  const filteredProducts = filterProducts({
+  useEffect(() => {
+    if (initialFavoritesOnly) {
+      setOnlyFavorites(true);
+    }
+  }, [initialFavoritesOnly]);
+
+  const rawFilteredProducts = filterProducts({
     unifiedFilter: activeFilter,
     searchQuery,
     sortBy,
   });
+
+  const filteredProducts = onlyFavorites
+    ? rawFilteredProducts.filter((p) => favorites.includes(p.slug))
+    : rawFilteredProducts;
 
   const needCategories = [
     'Semua',
@@ -425,6 +442,8 @@ export const ShopView: React.FC<ShopViewProps> = ({
                     product={product}
                     onNavigate={onNavigate}
                     onAddToCart={onAddToCart}
+                    isFavorite={favorites.includes(product.slug)}
+                    onToggleFavorite={onToggleFavorite}
                   />
                 ))}
               </div>
