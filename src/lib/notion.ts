@@ -586,12 +586,16 @@ export class NotionContentProvider implements ContentProvider {
 
       const hasSlug = Boolean(schemaProps['Slug']);
       const hasExcerpt = Boolean(schemaProps['Excerpt']);
+      const hasMetaDesc = Boolean(schemaProps['Meta Description']);
+      const descPropName = hasExcerpt ? 'Excerpt' : hasMetaDesc ? 'Meta Description' : null;
       const hasCategory = Boolean(schemaProps['Category']);
       const hasTags = Boolean(schemaProps['Tags']);
       const hasAuthor = Boolean(schemaProps['Author']);
       const hasPublishedDate = Boolean(schemaProps['Published Date']);
       const hasStatus = Boolean(schemaProps['Status']);
       const hasFeatured = Boolean(schemaProps['Featured']);
+      const hasCover = Boolean(schemaProps['Cover Image'] || schemaProps['Cover']);
+      const coverPropName = schemaProps['Cover Image'] ? 'Cover Image' : schemaProps['Cover'] ? 'Cover' : null;
 
       // 2. Fetch existing pages to prevent duplicates
       const queryRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
@@ -644,15 +648,36 @@ export class NotionContentProvider implements ContentProvider {
           };
         }
 
-        if (hasExcerpt) {
-          properties['Excerpt'] = {
+        if (descPropName) {
+          properties[descPropName] = {
             rich_text: [{ type: 'text', text: { content: article.excerpt } }],
           };
         }
 
         if (hasCategory && schemaProps['Category']?.type === 'select') {
+          const validOptions: string[] =
+            schemaProps['Category']?.select?.options?.map((o: any) => o.name) || [];
+          let targetCat: string = article.category;
+          if (validOptions.length > 0 && !validOptions.includes(targetCat)) {
+            if (targetCat === 'Tips Mama' && validOptions.includes('Tips Bunda')) {
+              targetCat = 'Tips Bunda';
+            } else {
+              const matched = validOptions.find(
+                (v) => v.toLowerCase() === targetCat.toLowerCase()
+              );
+              if (matched) targetCat = matched;
+            }
+          }
           properties['Category'] = {
-            select: { name: article.category },
+            select: { name: targetCat },
+          };
+        }
+
+        if (coverPropName && schemaProps[coverPropName]?.type === 'url') {
+          properties[coverPropName] = {
+            url: article.coverImage.startsWith('http')
+              ? article.coverImage
+              : `https://sobatbunda.id${article.coverImage}`,
           };
         }
 
