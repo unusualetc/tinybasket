@@ -32,7 +32,7 @@ export interface ContentProvider {
   syncArticlesToNotion(): Promise<NotionSyncResult>;
 }
 
-const editorialCover1 = '/src/assets/images/artikel-suasana-makan-tenang.jpg';
+const editorialCover1 = '/src/assets/images/paket-bundling-kremesan-abon.jpg';
 const editorialCover2 = '/src/assets/images/artikel-pilih-pilih-makanan.jpg';
 const editorialCover3 = '/src/assets/images/artikel-ide-padu-padan.jpg';
 const editorialCover4 = '/src/assets/images/artikel-cara-simpan-stok.jpg';

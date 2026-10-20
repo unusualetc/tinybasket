@@ -19,9 +19,10 @@ interface ChatMessage {
 
 const QUICK_PROMPTS = [
   'Varian apa yang paling bagus buat booster BB?',
-  'Anak 7 bulan lagi GTM parah, solusinya apa?',
-  'Kremesan bisa tahan berapa lama setelah dibuka?',
-  'Bagaimana cara mengenalkan tekstur kremesan ke bayi 6 bulan?',
+  'Anak 8 bulan lagi GTM parah & melepeh, solusinya apa?',
+  'Mulai MPASI 6 bulan pertama kali pilih varian apa?',
+  'Kremesan apa yang paling tinggi zat besi & DHA otak?',
+  'Bagaimana takaran saji & cara simpan kremesan?',
   'Apa bedanya Kremesan Bayi dan Abon Bayi Teman Mama?',
 ];
 
@@ -376,7 +377,7 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
     setLoading(true);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 28000);
+    const timeoutId = setTimeout(() => controller.abort(), 14000);
 
     try {
       const res = await fetch('/api/consultation', {
@@ -384,7 +385,13 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({
+          message: text,
+          history: messages.slice(-6).map((m) => ({
+            sender: m.sender,
+            text: m.text,
+          })),
+        }),
         signal: controller.signal,
       });
 
@@ -412,7 +419,7 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
       setMessages((prev) => [
         ...prev,
         {
-          id: `err-${Date.now()}`,
+          id: `reply-${Date.now()}`,
           sender: 'konselor',
           text: fallbackText,
           time: 'Baru saja',
@@ -498,6 +505,31 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
                 }`}
               >
                 {renderFormattedMessage(m.text, m.sender === 'mama')}
+                {m.sender === 'konselor' && m.id !== 'welcome-1' && (
+                  <div className="mt-2.5 pt-2 border-t border-[#4A2525]/10 flex flex-wrap items-center gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onNavigate('/shop');
+                      }}
+                      className="inline-flex items-center gap-1 font-bold text-[#6B1F2B] bg-white px-2.5 py-1 rounded-full border border-[#4A2525]/15 hover:bg-[#FFD84D]/30 transition-colors cursor-pointer"
+                    >
+                      <span>Lihat Katalog Produk</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onNavigate('/bandingkan');
+                      }}
+                      className="inline-flex items-center gap-1 font-semibold text-[#4A2525] hover:text-[#6B1F2B] px-2 py-1 transition-colors cursor-pointer"
+                    >
+                      <span>Bandingkan Gizi</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))}
