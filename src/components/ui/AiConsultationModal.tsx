@@ -25,6 +25,90 @@ const QUICK_PROMPTS = [
   'Apa bedanya Kremesan Bayi dan Abon Bayi Teman Mama?',
 ];
 
+const renderFormattedMessage = (rawText: string, isUser: boolean) => {
+  if (isUser) {
+    return <span className="whitespace-pre-line text-white">{rawText}</span>;
+  }
+
+  // Split into paragraphs / lines
+  const lines = rawText.split('\n');
+
+  return (
+    <div className="space-y-2 text-xs sm:text-sm leading-relaxed text-[#4A2525]">
+      {lines.map((line, lineIdx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={lineIdx} className="h-1.5" />;
+        }
+
+        // Check if line is a numbered item e.g. "1. " or "2. "
+        const numMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
+        // Check if line is a bullet item e.g. "- " or "* " or "• "
+        const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+
+        const content = numMatch ? numMatch[2] : bulletMatch ? bulletMatch[1] : trimmed;
+
+        // Parse inline **bold** and *italic*
+        const parts: React.ReactNode[] = [];
+        const regex = /(\*\*([^*]+)\*\*|\*([^*]+)\*)/g;
+        let lastIndex = 0;
+        let match: RegExpExecArray | null;
+
+        while ((match = regex.exec(content)) !== null) {
+          if (match.index > lastIndex) {
+            parts.push(content.substring(lastIndex, match.index));
+          }
+          if (match[2]) {
+            // **bold**
+            parts.push(
+              <strong key={match.index} className="font-bold text-[#6B1F2B]">
+                {match[2]}
+              </strong>
+            );
+          } else if (match[3]) {
+            // *italic*
+            parts.push(
+              <em key={match.index} className="italic text-[#4A2525]">
+                {match[3]}
+              </em>
+            );
+          }
+          lastIndex = regex.lastIndex;
+        }
+        if (lastIndex < content.length) {
+          parts.push(content.substring(lastIndex));
+        }
+
+        if (numMatch) {
+          return (
+            <div key={lineIdx} className="flex items-start gap-2 pl-0.5">
+              <span className="shrink-0 w-4.5 h-4.5 rounded-full bg-[#FCC4C4]/70 text-[#6B1F2B] text-[10px] font-bold flex items-center justify-center mt-0.5">
+                {numMatch[1]}
+              </span>
+              <div className="flex-1">{parts}</div>
+            </div>
+          );
+        }
+
+        if (bulletMatch) {
+          return (
+            <div key={lineIdx} className="flex items-start gap-2 pl-0.5">
+              <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-[#D9008B] mt-2" />
+              <div className="flex-1">{parts}</div>
+            </div>
+          );
+        }
+
+        return (
+          <p key={lineIdx} className="leading-relaxed">
+            {parts}
+          </p>
+        );
+      })}
+    </div>
+  );
+};
+
 export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
   isOpen,
   onClose,
@@ -184,13 +268,13 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
                 {m.sender === 'mama' ? <User className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
               </div>
               <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
+                className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
                   m.sender === 'mama'
                     ? 'bg-[#6B1F2B] text-white rounded-tr-xs'
-                    : 'bg-[#FFF7E8] text-[#4A2525] border border-[#4A2525]/10 rounded-tl-xs'
+                    : 'bg-[#FFF7E8] text-[#4A2525] border border-[#4A2525]/10 rounded-tl-xs shadow-xs'
                 }`}
               >
-                {m.text}
+                {renderFormattedMessage(m.text, m.sender === 'mama')}
               </div>
             </div>
           ))}

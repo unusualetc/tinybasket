@@ -413,6 +413,7 @@ export default function App() {
           articles={articles}
           initialCategory={kategoriParam}
           onNavigate={navigate}
+          onArticlesUpdated={(newArticles) => setArticles(newArticles)}
         />
       );
     }

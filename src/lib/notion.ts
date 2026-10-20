@@ -1,7 +1,25 @@
-import { fallbackArticlesData } from './articlesData';
-import type { Article, ArticleCategory, ArticleStatus } from './articlesData';
+import { fallbackArticlesData } from './articlesData.ts';
+import type { Article, ArticleCategory, ArticleStatus } from './articlesData.ts';
 export { fallbackArticlesData };
 export type { Article, ArticleCategory, ArticleStatus };
+
+export interface NotionStatus {
+  connected: boolean;
+  hasApiKey: boolean;
+  hasDatabaseId: boolean;
+  databaseTitle?: string;
+  articlesCount: number;
+  source: 'notion' | 'fallback';
+  message: string;
+}
+
+export interface NotionSyncResult {
+  success: boolean;
+  created: number;
+  skipped: number;
+  message: string;
+  errors: string[];
+}
 
 export interface ContentProvider {
   getArticles(): Promise<Article[]>;
@@ -9,6 +27,9 @@ export interface ContentProvider {
   getFeaturedArticles(limit?: number): Promise<Article[]>;
   getArticlesByCategory(category: string): Promise<Article[]>;
   getRelatedArticles(article: Article, limit?: number): Promise<Article[]>;
+  clearCache(): void;
+  getStatus(): Promise<NotionStatus>;
+  syncArticlesToNotion(): Promise<NotionSyncResult>;
 }
 
 const editorialCover1 = '/src/assets/images/artikel-suasana-makan-tenang.jpg';
@@ -448,6 +469,291 @@ export class NotionContentProvider implements ContentProvider {
     } catch (error) {
       console.error('[Teman Mama NotionCMS] Fallback activated due to error:', error);
       return fallbackArticlesData.filter((a) => a.status === 'Published');
+    }
+  }
+
+  clearCache(): void {
+    this.cache = null;
+  }
+
+  async getStatus(): Promise<NotionStatus> {
+    const { apiKey, databaseId } = this.getServerCredentials();
+    const hasApiKey = Boolean(apiKey);
+    const hasDatabaseId = Boolean(databaseId);
+
+    if (!hasApiKey || !hasDatabaseId) {
+      return {
+        connected: false,
+        hasApiKey,
+        hasDatabaseId,
+        articlesCount: fallbackArticlesData.filter((a) => a.status === 'Published').length,
+        source: 'fallback',
+        message:
+          'Kredensial Notion (NOTION_API_KEY & NOTION_DATABASE_ID) belum dikonfigurasi di file .env. Sistem otomatis menampilkan 13 artikel editorial bawaan.',
+      };
+    }
+
+    try {
+      const dbRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}`, {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Notion-Version': '2022-06-28',
+        },
+      });
+
+      if (!dbRes.ok) {
+        return {
+          connected: false,
+          hasApiKey,
+          hasDatabaseId,
+          articlesCount: fallbackArticlesData.filter((a) => a.status === 'Published').length,
+          source: 'fallback',
+          message: `Koneksi ke database Notion gagal (HTTP ${dbRes.status}). Pastikan Notion Integration sudah dihubungkan ke database melalui menu Connection Notion.`,
+        };
+      }
+
+      const dbData = (await dbRes.json()) as any;
+      const title = richTextToPlain(dbData.title) || 'Notion Database';
+      const articles = await this.getArticles();
+      const isNotionSource = articles.some((a) => a.source === 'notion');
+
+      return {
+        connected: true,
+        hasApiKey,
+        hasDatabaseId,
+        databaseTitle: title,
+        articlesCount: articles.length,
+        source: isNotionSource ? 'notion' : 'fallback',
+        message: isNotionSource
+          ? `Terhubung aktif dengan database Notion "${title}". ${articles.length} artikel terdeteksi langsung.`
+          : `Terhubung dengan database Notion "${title}", namun database masih kosong sehingga menggunakan artikel bawaan. Mama bisa klik "Sinkronkan Artikel ke Notion" untuk mengisinya secara otomatis.`,
+      };
+    } catch (err: any) {
+      return {
+        connected: false,
+        hasApiKey,
+        hasDatabaseId,
+        articlesCount: fallbackArticlesData.filter((a) => a.status === 'Published').length,
+        source: 'fallback',
+        message: `Gagal memverifikasi database Notion: ${err?.message || err}`,
+      };
+    }
+  }
+
+  async syncArticlesToNotion(): Promise<NotionSyncResult> {
+    const { apiKey, databaseId } = this.getServerCredentials();
+    if (!apiKey || !databaseId) {
+      return {
+        success: false,
+        created: 0,
+        skipped: 0,
+        message: 'NOTION_API_KEY atau NOTION_DATABASE_ID belum diatur di .env',
+        errors: ['NOTION_API_KEY atau NOTION_DATABASE_ID kosong di .env'],
+      };
+    }
+
+    try {
+      // 1. Fetch database schema to detect supported properties
+      const dbRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}`, {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Notion-Version': '2022-06-28',
+        },
+      });
+
+      if (!dbRes.ok) {
+        const errorText = await dbRes.text();
+        return {
+          success: false,
+          created: 0,
+          skipped: 0,
+          message: `Gagal mengakses database Notion (${dbRes.status}): ${errorText}`,
+          errors: [errorText],
+        };
+      }
+
+      const dbData = (await dbRes.json()) as { properties: Record<string, any> };
+      const schemaProps = dbData.properties || {};
+
+      // Identify title property key
+      let titleKey = 'Title';
+      for (const [key, prop] of Object.entries(schemaProps)) {
+        if (prop.type === 'title') {
+          titleKey = key;
+          break;
+        }
+      }
+
+      const hasSlug = Boolean(schemaProps['Slug']);
+      const hasExcerpt = Boolean(schemaProps['Excerpt']);
+      const hasCategory = Boolean(schemaProps['Category']);
+      const hasTags = Boolean(schemaProps['Tags']);
+      const hasAuthor = Boolean(schemaProps['Author']);
+      const hasPublishedDate = Boolean(schemaProps['Published Date']);
+      const hasStatus = Boolean(schemaProps['Status']);
+      const hasFeatured = Boolean(schemaProps['Featured']);
+
+      // 2. Fetch existing pages to prevent duplicates
+      const queryRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Notion-Version': '2022-06-28',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ page_size: 100 }),
+      });
+
+      const existingPages = queryRes.ok
+        ? ((await queryRes.json()) as { results?: any[] }).results || []
+        : [];
+
+      const existingSlugs = new Set<string>();
+      const existingTitles = new Set<string>();
+
+      for (const page of existingPages) {
+        const props = page.properties || {};
+        const titleVal = richTextToPlain(props[titleKey]?.title);
+        const slugVal = richTextToPlain(props['Slug']?.rich_text);
+        if (titleVal) existingTitles.add(titleVal.trim().toLowerCase());
+        if (slugVal) existingSlugs.add(slugVal.trim().toLowerCase());
+      }
+
+      let created = 0;
+      let skipped = 0;
+      const errors: string[] = [];
+
+      for (const article of fallbackArticlesData) {
+        if (
+          existingSlugs.has(article.slug.toLowerCase()) ||
+          existingTitles.has(article.title.toLowerCase())
+        ) {
+          skipped++;
+          continue;
+        }
+
+        const properties: Record<string, any> = {
+          [titleKey]: {
+            title: [{ type: 'text', text: { content: article.title } }],
+          },
+        };
+
+        if (hasSlug) {
+          properties['Slug'] = {
+            rich_text: [{ type: 'text', text: { content: article.slug } }],
+          };
+        }
+
+        if (hasExcerpt) {
+          properties['Excerpt'] = {
+            rich_text: [{ type: 'text', text: { content: article.excerpt } }],
+          };
+        }
+
+        if (hasCategory && schemaProps['Category']?.type === 'select') {
+          properties['Category'] = {
+            select: { name: article.category },
+          };
+        }
+
+        if (hasTags && schemaProps['Tags']?.type === 'multi_select') {
+          properties['Tags'] = {
+            multi_select: article.tags.map((t) => ({ name: t })),
+          };
+        }
+
+        if (hasAuthor && schemaProps['Author']?.type === 'rich_text') {
+          properties['Author'] = {
+            rich_text: [{ type: 'text', text: { content: article.author } }],
+          };
+        }
+
+        if (hasPublishedDate && schemaProps['Published Date']?.type === 'date') {
+          properties['Published Date'] = {
+            date: { start: article.publishedDate },
+          };
+        }
+
+        if (hasStatus) {
+          if (schemaProps['Status']?.type === 'select') {
+            properties['Status'] = { select: { name: 'Published' } };
+          } else if (schemaProps['Status']?.type === 'status') {
+            properties['Status'] = { status: { name: 'Done' } };
+          }
+        }
+
+        if (hasFeatured && schemaProps['Featured']?.type === 'checkbox') {
+          properties['Featured'] = {
+            checkbox: Boolean(article.featured),
+          };
+        }
+
+        const children = [
+          {
+            object: 'block',
+            type: 'paragraph',
+            paragraph: {
+              rich_text: [
+                {
+                  type: 'text',
+                  text: { content: article.excerpt },
+                },
+              ],
+            },
+          },
+        ];
+
+        try {
+          const createRes = await fetch('https://api.notion.com/v1/pages', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Notion-Version': '2022-06-28',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              parent: { database_id: databaseId },
+              properties,
+              children,
+            }),
+          });
+
+          if (createRes.ok) {
+            created++;
+            existingSlugs.add(article.slug.toLowerCase());
+            existingTitles.add(article.title.toLowerCase());
+          } else {
+            const errBody = await createRes.text();
+            console.warn(`[Teman Mama NotionCMS] Failed creating page "${article.title}":`, errBody);
+            errors.push(`"${article.title}": ${errBody}`);
+          }
+        } catch (itemErr: any) {
+          errors.push(`"${article.title}": ${itemErr?.message || itemErr}`);
+        }
+      }
+
+      this.clearCache();
+
+      return {
+        success: errors.length === 0 || created > 0,
+        created,
+        skipped,
+        message:
+          created > 0
+            ? `Sukses! Berhasil menambahkan ${created} artikel baru ke Notion database Anda. (${skipped} artikel sebelumnya sudah ada).`
+            : skipped > 0
+            ? `Semua ${skipped} artikel sudah terdeteksi lengkap di database Notion Anda.`
+            : `Tidak ada artikel baru yang disinkronkan.`,
+        errors,
+      };
+    } catch (err: any) {
+      return {
+        success: false,
+        created: 0,
+        skipped: 0,
+        message: `Terjadi kendala sinkronisasi ke Notion: ${err?.message || err}`,
+        errors: [err?.message || String(err)],
+      };
     }
   }
 
