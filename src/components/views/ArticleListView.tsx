@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
@@ -11,15 +12,20 @@ interface ArticleListViewProps {
   onArticlesUpdated?: (articles: Article[]) => void;
 }
 
+const ARTICLES_PER_PAGE = 6;
+
 export const ArticleListView: React.FC<ArticleListViewProps> = ({
   articles,
   initialCategory = 'Semua',
   onNavigate,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [currentPage, setCurrentPage] = useState(1);
+  const articleListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSelectedCategory(initialCategory || 'Semua');
+    setCurrentPage(1);
   }, [initialCategory]);
 
   const categories = [
@@ -48,8 +54,23 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
           return cat === target;
         });
 
-  const featuredArticle = filteredArticles[0];
-  const gridArticles = filteredArticles.slice(1);
+  const totalPages = Math.ceil(filteredArticles.length / ARTICLES_PER_PAGE) || 1;
+  const activePage = Math.min(Math.max(1, currentPage), totalPages);
+
+  const startIndex = (activePage - 1) * ARTICLES_PER_PAGE;
+  const currentArticles = filteredArticles.slice(startIndex, startIndex + ARTICLES_PER_PAGE);
+
+  const isFirstPage = activePage === 1;
+  const featuredArticle = isFirstPage ? currentArticles[0] : null;
+  const gridArticles = isFirstPage ? currentArticles.slice(1) : currentArticles;
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage < 1 || newPage > totalPages) return;
+    setCurrentPage(newPage);
+    if (typeof window !== 'undefined') {
+      articleListRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] min-h-screen">
@@ -103,6 +124,7 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
                 type="button"
                 onClick={() => {
                   setSelectedCategory(cat);
+                  setCurrentPage(1);
                   if (typeof window !== 'undefined') {
                     const nextUrl =
                       cat === 'Semua' ? '/artikel' : `/artikel?kategori=${encodeURIComponent(cat)}`;
@@ -133,14 +155,17 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
             </p>
             <button
               type="button"
-              onClick={() => setSelectedCategory('Semua')}
+              onClick={() => {
+                setSelectedCategory('Semua');
+                setCurrentPage(1);
+              }}
               className="btn-playful px-6 py-2.5 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold cursor-pointer"
             >
               Lihat Semua Artikel
             </button>
           </div>
         ) : (
-          <div className="space-y-8 pb-14">
+          <div ref={articleListRef} className="space-y-8 pb-14 scroll-mt-24">
             {featuredArticle && (
               <ArticleCard
                 article={featuredArticle}
@@ -159,6 +184,66 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
                   />
                 ))}
               </div>
+            )}
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <nav
+                role="navigation"
+                aria-label="Navigasi Halaman Artikel"
+                className="pt-8 pb-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#4A2525]/12"
+              >
+                <p className="text-xs sm:text-sm text-[#4A2525]/75 font-medium">
+                  Menampilkan halaman <strong className="text-[#6B1F2B] font-bold">{activePage}</strong> dari{' '}
+                  <strong className="text-[#6B1F2B] font-bold">{totalPages}</strong> ({filteredArticles.length} artikel)
+                </p>
+
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  {/* Tombol Sebelumnya */}
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(activePage - 1)}
+                    disabled={activePage <= 1}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#FFFDF8] hover:bg-[#FFD84D]/40 text-[#4A2525] border border-[#4A2525]/15 transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shadow-2xs"
+                    aria-label="Halaman sebelumnya"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span className="hidden sm:inline">Sebelumnya</span>
+                  </button>
+
+                  {/* Angka Halaman */}
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
+                    const isActive = pageNum === activePage;
+                    return (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => handlePageChange(pageNum)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-display text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center ${
+                          isActive
+                            ? 'bg-[#6B1F2B] text-white shadow-xs scale-105'
+                            : 'bg-[#FFFDF8] hover:bg-[#FCC4C4]/50 text-[#4A2525] border border-[#4A2525]/15'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+
+                  {/* Tombol Selanjutnya */}
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(activePage + 1)}
+                    disabled={activePage >= totalPages}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#FFFDF8] hover:bg-[#FFD84D]/40 text-[#4A2525] border border-[#4A2525]/15 transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shadow-2xs"
+                    aria-label="Halaman selanjutnya"
+                  >
+                    <span className="hidden sm:inline">Selanjutnya</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </nav>
             )}
           </div>
         )}

@@ -141,29 +141,11 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
   testimonials,
   onNavigate,
 }) => {
-  const [activeFilter, setActiveFilter] = useState<'semua' | '6-8m' | '9-11m' | '12m+' | 'gtm'>('semua');
   const [startIndex, setStartIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
-  const filteredTestimonials = React.useMemo(() => {
-    if (activeFilter === 'semua') return testimonials;
-    if (activeFilter === '9-11m') {
-      return testimonials.filter((t) => t.childAge.includes('9') || t.childAge.includes('10') || t.childAge.includes('11'));
-    }
-    if (activeFilter === '12m+') {
-      return testimonials.filter((t) => t.childAge.includes('12') || t.childAge.includes('14') || t.childAge.includes('tahun'));
-    }
-    if (activeFilter === 'gtm') {
-      return testimonials.filter((t) => t.stampLabel === 'Piring Bersih!' || t.quote.toLowerCase().includes('tutup mulut') || t.quote.toLowerCase().includes('gtm'));
-    }
-    if (activeFilter === '6-8m') {
-      return testimonials.filter((t) => t.childAge.includes('6') || t.childAge.includes('7') || t.childAge.includes('8') || t.favoriteProductName.includes('Abon'));
-    }
-    return testimonials;
-  }, [testimonials, activeFilter]);
-
-  const list = filteredTestimonials.length > 0 ? filteredTestimonials : testimonials;
+  const list = testimonials;
 
   const handlePrev = () => {
     setStartIndex((prev) => (prev === 0 ? list.length - 1 : prev - 1));
@@ -270,37 +252,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
               </div>
             </div>
 
-            {/* Filter Testimoni Berdasarkan Usia & Kondisi */}
-            <div className="space-y-1.5 pt-1">
-              <span className="text-[11px] font-bold text-[#6B1F2B] uppercase tracking-wider block">
-                Filter Cerita Berdasarkan:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: 'semua', label: 'Semua' },
-                  { id: '6-8m', label: '6–8 Bulan' },
-                  { id: '9-11m', label: '9–11 Bulan' },
-                  { id: '12m+', label: '12+ Bulan' },
-                  { id: 'gtm', label: 'Lolos GTM' },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveFilter(f.id as any);
-                      setStartIndex(0);
-                    }}
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                      activeFilter === f.id
-                        ? 'bg-[#D9008B] text-white shadow-xs'
-                        : 'bg-white hover:bg-[#FFD84D]/50 text-[#4A2525] border border-[#4A2525]/10'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+
 
             {/* Desktop Interactive Controls: Prev/Next + Clickable Indicators */}
             <div className="hidden lg:flex items-center gap-3 pt-1">

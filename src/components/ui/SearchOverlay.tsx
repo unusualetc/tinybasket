@@ -49,8 +49,14 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
     ? allProducts.filter(
         (p) =>
           p.name.toLowerCase().includes(trimmed) ||
+          p.variantLabel.toLowerCase().includes(trimmed) ||
           p.categoryDisplay.toLowerCase().includes(trimmed) ||
-          p.shortDescription.toLowerCase().includes(trimmed)
+          p.shortDescription.toLowerCase().includes(trimmed) ||
+          p.badge.toLowerCase().includes(trimmed) ||
+          p.ageRange.toLowerCase().includes(trimmed) ||
+          p.nutritionFacts.benefitSummary.toLowerCase().includes(trimmed) ||
+          p.nutritionFacts.keyNutrients.some((n) => n.toLowerCase().includes(trimmed)) ||
+          p.ingredients.some((ing) => ing.toLowerCase().includes(trimmed))
       )
     : allProducts.slice(0, 4);
 
@@ -59,7 +65,9 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
         (a) =>
           a.title.toLowerCase().includes(trimmed) ||
           a.category.toLowerCase().includes(trimmed) ||
-          a.excerpt.toLowerCase().includes(trimmed)
+          a.excerpt.toLowerCase().includes(trimmed) ||
+          a.tags.some((t) => t.toLowerCase().includes(trimmed)) ||
+          (a.highlightedTip && a.highlightedTip.toLowerCase().includes(trimmed))
       )
     : articles.slice(0, 3);
 
@@ -93,16 +101,33 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
         </div>
 
         {/* Search Input */}
-        <div className="relative mb-6">
+        <div className="relative mb-3">
           <Search className="w-5 h-5 text-[#4A2525]/60 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             ref={inputRef}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ketik 'kremesan', 'abon', 'resep', atau 'MPASI'..."
+            placeholder="Cari varian, nutrisi, resep, atau kendala MPASI..."
             className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#4A2525]/15 text-[#4A2525] placeholder:text-[#4A2525]/50 text-base focus:border-[#D9008B]"
           />
+        </div>
+
+        {/* Popular Search Keywords */}
+        <div className="flex flex-wrap items-center gap-1.5 mb-6 text-xs text-[#4A2525]/75">
+          <span className="font-semibold text-[#6B1F2B]">Populer:</span>
+          {['Booster BB', 'GTM', 'Zat Besi', 'Omega-3', 'Abon Bayi', 'Kalsium', '6 Bulan'].map(
+            (tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setQuery(tag)}
+                className="bg-white hover:bg-[#FFD84D]/40 text-[#4A2525] px-2.5 py-1 rounded-full border border-[#4A2525]/12 transition-colors cursor-pointer text-[11px] font-medium"
+              >
+                {tag}
+              </button>
+            )
+          )}
         </div>
 
         {/* Empty State when no results match */}
