@@ -64,7 +64,7 @@ export default function App() {
         // ignore
       }
     }
-    return ['kremesan-hati-ayam', 'kremesan-ikan-kembung'];
+    return [];
   });
 
   const [quizOpen, setQuizOpen] = useState(false);

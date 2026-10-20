@@ -25,6 +25,226 @@ const QUICK_PROMPTS = [
   'Apa bedanya Kremesan Bayi dan Abon Bayi Teman Mama?',
 ];
 
+const getOfflineCounselorResponse = (query: string): string => {
+  const lower = query.toLowerCase();
+
+  if (
+    lower.includes('gtm') ||
+    lower.includes('tutup mulut') ||
+    lower.includes('susah makan') ||
+    lower.includes('diemut') ||
+    lower.includes('lepeh')
+  ) {
+    return `Halo Mama! Fase GTM dan melepeh makanan memang sering bikin hati cemas, tapi Mama tidak sendirian ya. Bayi biasanya menolak makan karena bosan dengan aroma yang monoton atau butuh sensasi tekstur baru yang memicu rasa penasarannya.
+
+Coba trik praktis ini ya Mama:
+1. Taburkan 1 sendok teh Kremesan Hati Ayam atau Kremesan Ayam Kampung di atas bubur hangat sesaat sebelum disuapkan. Aroma kaldu alami yang mengepul dan sensasi kriuk lumernya sering jadi pemantik si kecil mau membuka mulut kembali.
+2. Jika si kecil baru belajar makan atau sedang tumbuh gigi, gunakan Abon Ayam Kampung atau Abon Ikan Lele yang teksturnya sehalus kapas dan tidak membuat seret di tenggorokan.
+3. Terapkan responsive feeding: jaga suasana makan menyenangkan, hindari distraksi layar (gadget/TV), dan batasi durasi makan maksimal 30 menit ya Mama. Semangat terus!`;
+  }
+
+  if (
+    lower.includes('bb') ||
+    lower.includes('berat badan') ||
+    lower.includes('booster') ||
+    lower.includes('gemuk') ||
+    lower.includes('kurus') ||
+    lower.includes('timbangan')
+  ) {
+    return `Halo Mama! Untuk mengejar kenaikan berat badan (BB Booster), kunci utamanya adalah memperbanyak asupan protein hewani berkualitas dan asam lemak esensial padat kalori di setiap jadwal makan si kecil.
+
+Dua varian Teman Mama yang paling kami rekomendasikan untuk booster BB:
+1. Kremesan Daging Sapi & Kremesan Otak Sapi: Kaya akan kalori padat dari kaldu sumsum sapi asli serta asam lemak esensial yang sangat mendukung kenaikan berat badan sehat dan sel saraf si kecil.
+2. Kremesan Hati Ayam: Sangat kaya zat besi heme alami tercepat serap, yang terbukti secara ilmiah membantu memulihkan nafsu makan anak yang sempat turun.
+
+Saran penyajian: Cukup campurkan 1–2 sendok teh langsung ke mangkuk bubur atau nasi tim hangat si kecil setiap waktu makan utama ya Mama.`;
+  }
+
+  if (
+    lower.includes('6 bulan') ||
+    lower.includes('awal') ||
+    lower.includes('pemula') ||
+    lower.includes('baru mulai')
+  ) {
+    return `Selamat memulai perjalanan MPASI si kecil ya Mama! Ini adalah momen istimewa untuk mengenalkan rasa dan tekstur baru.
+
+Untuk usia 6 bulan awal:
+1. Rekomendasi Utama: Abon Bayi Ayam Kampung atau Abon Bayi Ikan Lele. Seratnya diproses khusus sehalus kapas, bebas serat kasar, dan langsung lumer begitu terkena air liur sehingga tidak ada risiko tersedak.
+2. Jika ingin mengenalkan Kremesan: Mama bisa meremukkan sedikit kremesan (misal Kremesan Ikan Kembung atau Ayam Kampung) lalu aduk rata ke dalam bubur saring hangat hingga melunak menjadi kuah kaldu kaya nutrisi.
+
+Mulai dengan porsi kecil (1/2 hingga 1 sendok teh) per porsi makan untuk melihat respon dan penerimaan si kecil ya Mama.`;
+  }
+
+  if (
+    lower.includes('7 bulan') ||
+    lower.includes('8 bulan') ||
+    lower.includes('9 bulan') ||
+    lower.includes('10 bulan') ||
+    lower.includes('11 bulan') ||
+    lower.includes('naik tekstur')
+  ) {
+    return `Halo Mama! Di rentang usia 7–11 bulan, si kecil sedang giat melatih kemampuan oromotor (mengunyah dan memindahkan makanan di mulut) serta stimulasi sensorik rasa.
+
+Saran varian dan penyajian tepat untuk Mama:
+1. Kremesan Ikan Kembung & Ikan Tenggiri: Sumber asam lemak Omega-3 & DHA tinggi untuk dukung kecerdasan otak si kecil yang sedang aktif mengeksplorasi sekitarnya.
+2. Kremesan Teri Nasi: Kaya kalsium alami yang mudah dicerna untuk dukung pertumbuhan gigi pertama dan tulang kokoh.
+3. Cara saji: Taburkan langsung 1 sendok teh kremesan di atas bubur kasar atau nasi tim hangat agar si kecil bisa merasakan tekstur kriuk renyah lembut yang lumer saat dikunyah.`;
+  }
+
+  if (
+    lower.includes('1 tahun') ||
+    lower.includes('batita') ||
+    lower.includes('balita') ||
+    lower.includes('menu keluarga')
+  ) {
+    return `Halo Mama! Memasuki usia 1 tahun ke atas, si kecil biasanya mulai beralih ke menu keluarga dan sudah bisa menentukan preferensi makanannya sendiri.
+
+Untuk usia 1 tahun ke atas:
+1. Mama bisa mengombinasikan Kremesan Daging Sapi, Bebek, atau Hati Ayam sebagai taburan lauk praktis di atas nasi hangat, mie sehat, telur dadar, maupun sup sayur si kecil.
+2. Abon Ayam Kampung dan Abon Ikan Lele juga sangat praktis dijadikan isian bola-bola nasi (onigiri mini) atau roti bekal jalan-jalan.
+3. Semua varian Teman Mama dibuat tanpa MSG sintetis dan rendah natrium, sehingga jauh lebih aman dibanding taburan makanan komersial biasa ya Mama.`;
+  }
+
+  if (
+    lower.includes('zat besi') ||
+    lower.includes('anemia') ||
+    lower.includes('hb') ||
+    lower.includes('pucat') ||
+    lower.includes('lemas')
+  ) {
+    return `Halo Mama! Asupan zat besi sangat krusial bagi bayi sejak usia 6 bulan karena cadangan besi bawaan lahir mulai menipis drastis, sementara kebutuhan otaknya meningkat pesat.
+
+Rekomendasi terbaik kami:
+- Kremesan Hati Ayam: Hati ayam adalah juara sumber zat besi heme hewani yang daya serapnya jauh lebih tinggi dibanding sumber zat besi nabati. Zat besi yang cukup menjaga nafsu makan si kecil tetap tinggi dan mencegah anemia defisiensi besi.
+- Kombinasikan dengan sayur atau buah kaya vitamin C saat makan untuk memaksimalkan penyerapan zat besinya ya Mama.`;
+  }
+
+  if (
+    lower.includes('dha') ||
+    lower.includes('otak') ||
+    lower.includes('pintar') ||
+    lower.includes('cerdas') ||
+    lower.includes('omega')
+  ) {
+    return `Halo Mama! Periode 1000 hari pertama kehidupan adalah periode emas perkembangan sel otak dan saraf si kecil.
+
+Pilihan terbaik untuk asupan otak & DHA:
+1. Kremesan Ikan Kembung: Ikan kembung lokal Indonesia terbukti memiliki kandungan Omega-3 (DHA & EPA) yang setara atau bahkan melampaui salmon impor!
+2. Kremesan Ikan Tenggiri: Daging ikannya gurih alami, kaya asam lemak tak jenuh ganda dan protein esensial.
+3. Kremesan Otak Sapi: Mengandung lipid kompleks yang mendukung pembentukan mielin (selubung saraf) di otak si kecil.`;
+  }
+
+  if (
+    lower.includes('tulang') ||
+    lower.includes('gigi') ||
+    lower.includes('kalsium') ||
+    lower.includes('tinggi badan')
+  ) {
+    return `Halo Mama! Untuk menunjang tinggi badan optimal dan kepadatan tulang serta pertumbuhan gigi yang kuat:
+
+Rekomendasi nomor satu adalah Kremesan Teri Nasi Teman Mama:
+- Ikan teri nasi dikeringkan dan dimasak utuh dengan tulangnya yang lembut, menghasilkan kalsium dan fosfor alami berkadar tinggi yang mudah diserap tubuh anak.
+- Cukup taburkan 1–2 sendok teh setiap hari pada mangkuk nasi atau bubur si kecil untuk melengkapi kebutuhan kalsium hariannya ya Mama.`;
+  }
+
+  if (
+    lower.includes('sakit') ||
+    lower.includes('sembuh') ||
+    lower.includes('daya tahan') ||
+    lower.includes('imun') ||
+    lower.includes('albumin') ||
+    lower.includes('luka')
+  ) {
+    return `Halo Mama! Saat si kecil sedang dalam masa pemulihan pasca sakit, tubuhnya memerlukan protein spesifik untuk mempercepat regenerasi sel dan mengembalikan stamina.
+
+Varian paling direkomendasikan:
+- Kremesan Ikan Gabus: Ikan gabus terkenal sebagai sumber Albumin alami tertinggi di antara jenis ikan tawar. Albumin berfungsi mempercepat perbaikan jaringan sel yang rusak dan menjaga keseimbangan cairan tubuh.
+- Taburkan 1 sendok teh pada bubur hangat atau sup kaldu si kecil agar selera makannya segera bangkit kembali ya Mama.`;
+  }
+
+  if (
+    lower.includes('alergi') ||
+    lower.includes('sensitif') ||
+    lower.includes('seafood') ||
+    lower.includes('udang') ||
+    lower.includes('ikan')
+  ) {
+    return `Halo Mama! Jika si kecil memiliki riwayat alergi seafood atau ikan air laut:
+
+Mama tidak perlu khawatir, karena Teman Mama menyediakan banyak pilihan protein darat yang lezat dan aman:
+1. Kremesan Ayam Kampung & Abon Ayam Kampung: Dibuat dari daging ayam kampung asli bebas hormon, sangat lembut dan minim risiko pemicu alergi.
+2. Kremesan Daging Sapi & Kremesan Daging Bebek: Pilihan protein hewani alternatif yang gurih alami dan kaya kalori.
+
+Jika ingin mencoba varian baru, terapkan aturan eliminasi 3 hari (beri satu varian baru berturut-turut selama 3 hari tanpa campuran lain untuk memantau respon tubuh si kecil) ya Mama.`;
+  }
+
+  if (
+    lower.includes('simpan') ||
+    lower.includes('tahan') ||
+    lower.includes('kadaluarsa') ||
+    lower.includes('awet') ||
+    lower.includes('kulkas')
+  ) {
+    return `Halo Mama! Produk Teman Mama diproses dengan teknik pengeringan higienis dan penirisan minyak optimal (oil-spinner) tanpa pengawet sintetis.
+
+Panduan penyimpanan praktis untuk Mama:
+1. Suhu Ruang: Setelah kemasan dibuka, pastikan ziplock atau toples tertutup rapat dan kedap udara. Simpan di tempat sejuk dan terhindar dari sinar matahari langsung. Habiskan dalam 3–4 minggu untuk kenikmatan kriuk terbaik.
+2. Kulkas (Chiller): Mama juga bisa menyimpannya di dalam kulkas tertutup rapat agar teksturnya tetap ekstra renyah hingga 2–3 bulan.
+3. Selalu gunakan sendok bersih dan kering saat mengambil produk ya Mama.`;
+  }
+
+  if (
+    lower.includes('takaran') ||
+    lower.includes('porsi') ||
+    lower.includes('berapa sendok') ||
+    lower.includes('cara saji') ||
+    lower.includes('cara pakai')
+  ) {
+    return `Halo Mama! Panduan takaran dan cara saji Teman Mama sangat mudah dan fleksibel:
+
+Takaran anjuran per kali makan:
+- Usia 6–8 bulan: 1/2 hingga 1 sendok teh (bisa diaduk ke bubur hangat agar melunak).
+- Usia 9–11 bulan: 1 sendok teh tabur langsung di atas bubur kasar atau nasi tim.
+- Usia 1 tahun ke atas: 1–2 sendok teh (atau sesuai selera makan anak).
+
+Tips nikmat: Taburkan tepat sesaat sebelum mangkuk disuapkan ke si kecil. Hawa hangat dari nasi/bubur akan langsung memicu aroma wangi kaldu alami yang menggoda selera makan si kecil ya Mama!`;
+  }
+
+  if (
+    lower.includes('bedanya') ||
+    lower.includes('perbedaan') ||
+    lower.includes('kremesan dan abon') ||
+    lower.includes('abon atau kremesan')
+  ) {
+    return `Halo Mama! Pertanyaan bagus sekali. Perbedaan utama antara Kremesan Bayi dan Abon Bayi Teman Mama terletak pada tekstur dan peruntukan tahap makannya:
+
+1. Abon Bayi (Ayam Kampung & Ikan Lele): Seratnya diproses ekstra halus seperti kapas, lembut, dan langsung lumer di mulut. Sangat ideal untuk pemula MPASI usia 6 bulan awal atau anak yang sensitif terhadap tekstur kasar.
+2. Kremesan Bayi: Bertekstur kriuk renyah lembut yang lumer saat terkena kuah atau air liur. Sangat ampuh menstimulasi oromotor anak 7 bulan ke atas dan menjadi pemantik nafsu makan anak yang sedang GTM karena aroma kaldunya yang harum.
+
+Keduanya saling melengkapi dan bisa dirotasi agar si kecil tidak mudah bosan ya Mama!`;
+  }
+
+  if (
+    lower.includes('paket') ||
+    lower.includes('hemat') ||
+    lower.includes('bundling') ||
+    lower.includes('promo')
+  ) {
+    return `Halo Mama! Untuk variasi menu yang lebih hemat dan lengkap, Teman Mama punya pilihan paket bundling favorit:
+
+1. Paket 3 Varian Favorit (Kremesan Hati Ayam + Kremesan Ikan Kembung + Kremesan Sapi): Paling disukai Bunda karena mencakup solusi zat besi, booster BB, dan Omega-3 sekaligus.
+2. Bundling Duo Juara (Kremesan + Abon): Kombinasi tekstur kriuk lumer dan serat abon selembut kapas untuk antisipasi anak yang cepat bosan.
+
+Mama bisa langsung cek menu "Paket Bundling" di katalog toko atau klik tombol WhatsApp di bawah untuk konsultasi pesanan hemat ya Mama!`;
+  }
+
+  return `Halo Mama! Senang sekali bisa menyapa Mama hari ini. Setiap mangkuk makan si kecil adalah investasi berharga untuk tumbuh kembang dan daya tahan tubuhnya.
+
+Untuk mencukupi kebutuhan gizi harian si kecil, kami sangat menyarankan rotasi protein darat (seperti Kremesan Hati Ayam & Daging Sapi) dan protein air (seperti Kremesan Ikan Kembung & Teri Nasi).
+
+Semua produk Teman Mama diformulasikan rendah natrium alami, 0% MSG sintetis, dan tanpa pengawet buatan. Mama juga bisa berdiskusi langsung dengan tim Mama Care via tombol WhatsApp di bawah ya!`;
+};
+
 const renderFormattedMessage = (rawText: string, isUser: boolean) => {
   if (isUser) {
     return <span className="whitespace-pre-line text-white">{rawText}</span>;
@@ -155,6 +375,9 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
     }
     setLoading(true);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 28000);
+
     try {
       const res = await fetch('/api/consultation', {
         method: 'POST',
@@ -162,14 +385,17 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ message: text }),
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       if (!res.ok) {
         throw new Error('Gagal menghubungi konselor');
       }
 
       const data = await res.json();
-      const replyText = data.reply || 'Mohon maaf Mama, terjadi gangguan sesaat. Mama bisa konsultasi langsung via WhatsApp ya!';
+      const replyText = data.reply || getOfflineCounselorResponse(text);
 
       setMessages((prev) => [
         ...prev,
@@ -181,11 +407,8 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
         },
       ]);
     } catch {
-      const lower = text.toLowerCase();
-      let fallbackText = 'Halo Mama! Jika si kecil sedang mengalami fase sulit makan (GTM) atau butuh tambahan asupan gizi, taburkan 1 sdt Kremesan Hati Ayam atau Abon Ayam Kampung di atas bubur hangat untuk menggugah selera. Mama juga bisa langsung klik tombol WhatsApp di bawah untuk berdiskusi dengan tim Mama Care!';
-      if (lower.includes('bb') || lower.includes('berat')) {
-        fallbackText = 'Halo Mama! Untuk booster berat badan si kecil, kami sangat menyarankan varian Kremesan Daging Sapi & Otak Sapi yang kaya kalori sehat dari kaldu sumsum serta lemak esensial untuk tumbuh kembang optimal. Tim Mama Care juga siap mendampingi via WhatsApp di bawah ya!';
-      }
+      clearTimeout(timeoutId);
+      const fallbackText = getOfflineCounselorResponse(text);
       setMessages((prev) => [
         ...prev,
         {
