@@ -97,12 +97,17 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
         },
       ]);
     } catch {
+      const lower = text.toLowerCase();
+      let fallbackText = 'Halo Mama! Jika si kecil sedang mengalami fase sulit makan (GTM) atau butuh tambahan asupan gizi, taburkan 1 sdt Kremesan Hati Ayam atau Abon Ayam Kampung di atas bubur hangat untuk menggugah selera. Mama juga bisa langsung klik tombol WhatsApp di bawah untuk berdiskusi dengan tim Mama Care!';
+      if (lower.includes('bb') || lower.includes('berat')) {
+        fallbackText = 'Halo Mama! Untuk booster berat badan si kecil, kami sangat menyarankan varian Kremesan Daging Sapi & Otak Sapi yang kaya kalori sehat dari kaldu sumsum serta lemak esensial untuk tumbuh kembang optimal. Tim Mama Care juga siap mendampingi via WhatsApp di bawah ya!';
+      }
       setMessages((prev) => [
         ...prev,
         {
           id: `err-${Date.now()}`,
           sender: 'konselor',
-          text: 'Halo Mama, koneksi konselor sedang padat. Namun jangan cemas ya, Mama bisa langsung klik tombol WhatsApp di bawah untuk berkonsultasi langsung dengan tim Mama Care kami!',
+          text: fallbackText,
           time: 'Baru saja',
         },
       ]);

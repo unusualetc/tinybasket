@@ -64,6 +64,18 @@ async function startServer() {
     }
   });
 
+  // Server-side Notion Connection Status Endpoint
+  app.get('/api/notion/status', (_req, res) => {
+    const hasKey = Boolean(process.env.NOTION_API_KEY && process.env.NOTION_API_KEY.trim());
+    const hasDb = Boolean(process.env.NOTION_DATABASE_ID && process.env.NOTION_DATABASE_ID.trim());
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.json({
+      connected: hasKey && hasDb,
+      hasApiKey: hasKey,
+      hasDatabaseId: hasDb,
+    });
+  });
+
   // Server-side Gemini AI MPASI Consultation Endpoint
   app.post('/api/consultation', async (req, res) => {
     const { message, childAge, concern } = req.body || {};
@@ -90,27 +102,50 @@ async function startServer() {
           childAge ? `Usia si kecil: ${childAge}\n` : ''
         }${concern ? `Fokus/Tantangan: ${concern}\n` : ''}`;
 
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: promptText,
-          config: {
-            systemInstruction: `Kamu adalah Konselor Gizi & MPASI Teman Mama yang hangat, penuh empati, dan bersahabat. Sapa pengguna dengan panggilan "Mama" atau "Bunda".
+        const systemInstruction = `Kamu adalah Konselor Gizi & MPASI Teman Mama yang hangat, penuh empati, dan bersahabat. Sapa pengguna dengan panggilan "Mama" atau "Bunda".
 Produk Teman Mama:
 1. Kremesan Bayi (10 varian): Ikan Kembung (kaya Omega-3 & DHA), Hati Ayam (Zat Besi tinggi cegah anemia & booster nafsu makan), Daging Sapi (Booster BB & protein padat), Otak Sapi (lemak sehat untuk perkembangan saraf otak), Daging Bebek (gurih alami bebas amis), Teri Nasi (kalsium tinggi untuk gigi & tulang), Ikan Tenggiri (protein laut gurih), Ayam Kampung (lembut & gurih alami), Ikan Gabus (tinggi albumin mempercepat pemulihan & daya tahan), Ikan Lele (omega-3 & asam lemak esensial). Kemasan 80g & 125g.
 2. Abon Bayi (2 varian): Abon Ayam Kampung & Abon Ikan Lele. Serat sehalus kapas, mudah lumer, tidak membuat seret, aman mulai 6M+.
 Keunggulan: 0% MSG kimia sintetis, 0% Pengawet kimia, rendah natrium, lumer kena kuah/nasi hangat.
 Aturan jawaban:
 - Berikan saran edukatif gizi anak berbasis IDAI (misal: responsive feeding, variasi protein hewani ganda, tips santai saat anak GTM).
-- Rekomendasikan 1 atau 2 varian produk Teman Mama yang paling cocok.
-- Buat jawaban ringkas, terstruktur rapi (2-3 paragraf pendek atau poin praktis), dan menenangkan hati Mama.`,
-            temperature: 0.7,
-          },
-        });
+- Rekomendasikan 1 atau 2 varian produk Teman Mama yang paling cocok beserta saran praktis.
+- Buat jawaban ringkas, terstruktur rapi (2-3 paragraf pendek atau poin praktis), dan menenangkan hati Mama.`;
 
-        const reply = response.text || '';
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-        res.json({ reply });
-        return;
+        // Resilient model cascade: try fast & available models first
+        const candidateModels = ['gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'];
+        let geminiReply = '';
+
+        for (const candidateModel of candidateModels) {
+          try {
+            const response = await Promise.race([
+              ai.models.generateContent({
+                model: candidateModel,
+                contents: promptText,
+                config: {
+                  systemInstruction,
+                  temperature: 0.7,
+                },
+              }),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('AI response timeout')), 7000)
+              ),
+            ]);
+
+            if (response && response.text) {
+              geminiReply = response.text.trim();
+              break;
+            }
+          } catch (modelErr: any) {
+            console.warn(`[Server] Model ${candidateModel} unavailable or timed out:`, modelErr?.message || modelErr);
+          }
+        }
+
+        if (geminiReply) {
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          res.json({ reply: geminiReply });
+          return;
+        }
       } catch (err) {
         console.error('[Server] Gemini consultation error, serving curated response:', err);
       }

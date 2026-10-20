@@ -402,7 +402,6 @@ export default function App() {
           onAddToCart={handleAddToCart}
           isFavorite={product ? favorites.includes(product.slug) : false}
           onToggleFavorite={handleToggleFavorite}
-          onOpenCalculator={() => setCalculatorOpen(true)}
         />
       );
     }
@@ -504,8 +503,6 @@ export default function App() {
           onOpenCart={() => setCartOpen(true)}
           cartCount={totalCartCount}
           favoritesCount={favorites.length}
-          onOpenQuiz={() => setQuizOpen(true)}
-          onOpenCalculator={() => setCalculatorOpen(true)}
           onOpenAiConsultation={() => setAiConsultationOpen(true)}
         />
 
@@ -559,8 +556,6 @@ export default function App() {
         {/* Floating Consultation Widget */}
         <FloatingWhatsAppConsultation
           onOpenAiConsultation={() => setAiConsultationOpen(true)}
-          onOpenQuiz={() => setQuizOpen(true)}
-          onOpenCalculator={() => setCalculatorOpen(true)}
         />
 
         {/* Floating Back to Top Button */}

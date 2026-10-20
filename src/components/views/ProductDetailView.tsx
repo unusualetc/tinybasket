@@ -22,7 +22,7 @@ import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
 import { TikTokIcon, WhatsAppIcon } from '../ui/Icons';
 
-import { Heart, Calculator } from 'lucide-react';
+import { Heart } from 'lucide-react';
 
 interface ProductDetailViewProps {
   product?: Product;
@@ -31,7 +31,6 @@ interface ProductDetailViewProps {
   onAddToCart: (product: Product, quantity?: number, size?: string) => void;
   isFavorite?: boolean;
   onToggleFavorite?: (slug: string) => void;
-  onOpenCalculator?: () => void;
 }
 
 export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
@@ -41,7 +40,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   onAddToCart,
   isFavorite = false,
   onToggleFavorite,
-  onOpenCalculator,
 }) => {
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string>(
@@ -485,17 +483,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   </button>
                 )}
               </div>
-
-              {onOpenCalculator && (
-                <button
-                  type="button"
-                  onClick={onOpenCalculator}
-                  className="w-full py-2 px-3 rounded-xl bg-[#BCE4F4]/40 hover:bg-[#BCE4F4] text-[#052C65] border border-[#052C65]/15 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Calculator className="w-3.5 h-3.5" />
-                  <span>Hitung Asupan Gizi Varian Ini di Kalkulator Nutrisi MPASI</span>
-                </button>
-              )}
 
               {/* Dual Direct Checkout Options: TikTok Shop & WhatsApp */}
               <div className="space-y-2 pt-1">

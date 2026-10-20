@@ -11,8 +11,6 @@ interface HeaderProps {
   onOpenCart: () => void;
   cartCount: number;
   favoritesCount?: number;
-  onOpenQuiz?: () => void;
-  onOpenCalculator?: () => void;
   onOpenAiConsultation?: () => void;
 }
 
@@ -23,8 +21,6 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenCart,
   cartCount,
   favoritesCount = 0,
-  onOpenQuiz,
-  onOpenCalculator,
   onOpenAiConsultation,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -141,33 +137,8 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Primary Actions (Tools + Search + Cart/Shop CTA + Mobile Hamburger) */}
+          {/* Zone 3: Primary Actions (Search + Wishlist + Cart + Mobile Hamburger) */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {onOpenQuiz && (
-              <button
-                type="button"
-                onClick={onOpenQuiz}
-                aria-label="Kuis Cari Varian MPASI Pas"
-                title="Kuis Cari Varian MPASI Pas"
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFDF8] hover:bg-[#FFD84D] border border-[#4A2525]/12 text-[#6B1F2B] text-xs font-bold transition-all shadow-2xs cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#D9008B]" />
-                <span>Kuis Varian</span>
-              </button>
-            )}
-
-            {onOpenCalculator && (
-              <button
-                type="button"
-                onClick={onOpenCalculator}
-                aria-label="Kalkulator Nutrisi Mangkuk MPASI"
-                title="Kalkulator Nutrisi Mangkuk MPASI"
-                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFDF8] hover:bg-[#BCE4F4] border border-[#4A2525]/12 text-[#052C65] text-xs font-bold transition-all shadow-2xs cursor-pointer"
-              >
-                <Calculator className="w-3.5 h-3.5 text-[#052C65]" />
-                <span>Kalkulator Gizi</span>
-              </button>
-            )}
 
             {favoritesCount > 0 && (
               <button
@@ -355,34 +326,6 @@ export const Header: React.FC<HeaderProps> = ({
             })}
 
             <div className="pt-3 flex flex-col gap-2.5">
-              {onOpenQuiz && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenQuiz();
-                  }}
-                  className="btn-playful w-full py-3 px-4 bg-[#FFFDF8] border-2 border-[#D9008B] text-[#6B1F2B] font-display text-sm font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-                >
-                  <Sparkles className="w-4 h-4 text-[#D9008B]" />
-                  <span>Kuis Cari Varian MPASI Pas (30 Detik)</span>
-                </button>
-              )}
-
-              {onOpenCalculator && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenCalculator();
-                  }}
-                  className="btn-playful w-full py-3 px-4 bg-[#FFFDF8] border-2 border-[#052C65] text-[#052C65] font-display text-sm font-bold flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-                >
-                  <Calculator className="w-4 h-4 text-[#052C65]" />
-                  <span>Kalkulator Nutrisi Mangkuk MPASI</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={() => {

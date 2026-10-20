@@ -185,16 +185,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             >
               Belanja Produk
             </button>
-            {onOpenQuiz && (
-              <button
-                type="button"
-                onClick={onOpenQuiz}
-                className="btn-playful px-6 py-3.5 bg-[#FFFDF8] hover:bg-[#FFD84D] text-[#D9008B] border-2 border-[#D9008B] font-display text-base font-bold shadow-sm cursor-pointer inline-flex items-center gap-2"
-              >
-                <span>✦</span>
-                <span>Kuis Cari Varian Pas (30d)</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => onNavigate('/tentang-kami')}
