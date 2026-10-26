@@ -140,6 +140,19 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Zone 3: Primary Actions (Search + Wishlist + Cart + Mobile Hamburger) */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
 
+            {onOpenAiConsultation && (
+              <button
+                type="button"
+                onClick={onOpenAiConsultation}
+                aria-label="Konsultasi MPASI dengan AI"
+                title="Tanya Konselor AI Teman Mama"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FCC4C4]/60 hover:bg-[#FCC4C4] text-[#6B1F2B] border border-[#D9008B]/30 text-xs font-bold transition-all cursor-pointer hover:scale-105"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#D9008B]" />
+                <span>Konselor AI</span>
+              </button>
+            )}
+
             {favoritesCount > 0 && (
               <button
                 type="button"
@@ -326,6 +339,19 @@ export const Header: React.FC<HeaderProps> = ({
             })}
 
             <div className="pt-3 flex flex-col gap-2.5">
+              {onOpenAiConsultation && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAiConsultation();
+                  }}
+                  className="btn-playful w-full py-2.5 px-6 bg-[#FCC4C4] text-[#6B1F2B] font-display text-sm font-bold text-center inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <Sparkles className="w-4 h-4 text-[#D9008B]" />
+                  <span>Tanya Konselor AI MPASI</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
