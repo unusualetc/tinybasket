@@ -283,17 +283,33 @@ const renderFormattedMessage = (rawText: string, isUser: boolean) => {
   return (
     <div className="space-y-2 text-xs sm:text-sm leading-relaxed text-[#4A2525]">
       {lines.map((line, lineIdx) => {
-        const trimmed = line.trim();
-        if (!trimmed) {
-          return <div key={lineIdx} className="h-1.5" />;
+        let trimmed = line.trim();
+        if (!trimmed || trimmed === '**' || trimmed === '*' || trimmed === '***') {
+          return null;
         }
 
-        // Check if line is a numbered item e.g. "1. " or "2. "
-        const numMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
-        // Check if line is a bullet item e.g. "- " or "* " or "• "
-        const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+        // Auto-close any unclosed bold tag in a line
+        const boldCount = (trimmed.match(/\*\*/g) || []).length;
+        if (boldCount % 2 !== 0) {
+          trimmed += '**';
+        }
 
-        const content = numMatch ? numMatch[2] : bulletMatch ? bulletMatch[1] : trimmed;
+        // Check if line is a markdown header e.g. "### Judul" or "## Judul"
+        const headerMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+
+        // Check if line is a numbered item e.g. "1. " or "2) "
+        const numMatch = !headerMatch ? trimmed.match(/^(\d+)[.)]\s*(.*)$/) : null;
+
+        // Check if line is a bullet item e.g. "- " or "* " or "• "
+        const bulletMatch = !headerMatch && !numMatch ? trimmed.match(/^[-*•]\s+(.*)$/) : null;
+
+        const content = headerMatch
+          ? headerMatch[1]
+          : numMatch
+          ? numMatch[2]
+          : bulletMatch
+          ? bulletMatch[1]
+          : trimmed;
 
         // Parse inline **bold** and *italic*
         const parts: React.ReactNode[] = [];
@@ -326,7 +342,15 @@ const renderFormattedMessage = (rawText: string, isUser: boolean) => {
           parts.push(content.substring(lastIndex));
         }
 
-        if (numMatch) {
+        if (headerMatch) {
+          return (
+            <h4 key={lineIdx} className="font-display font-bold text-[#6B1F2B] text-xs sm:text-sm mt-2 mb-0.5">
+              {parts}
+            </h4>
+          );
+        }
+
+        if (numMatch && numMatch[2].trim()) {
           return (
             <div key={lineIdx} className="flex items-start gap-2 pl-0.5">
               <span className="shrink-0 w-4.5 h-4.5 rounded-full bg-[#FCC4C4]/70 text-[#6B1F2B] text-[10px] font-bold flex items-center justify-center mt-0.5">

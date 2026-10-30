@@ -90,7 +90,12 @@ Jika pertanyaan pengguna SAMA SEKALI TIDAK RELEVAN dengan MPASI, anak, nutrisi, 
 
 6. FORMAT & GAYA BAHASA:
 - Gunakan bahasa Indonesia yang luwes, empatik, responsif terhadap konteks emosi pengguna, dan solutif.
-- Hindari jawaban robotik yang kaku atau template berulang.`;
+- Hindari jawaban robotik yang kaku atau template berulang.
+
+7. INTEGRITAS JAWABAN (DILARANG MENGGANTUNG / TERPOTONG):
+- Pastikan setiap kalimat, poin (1, 2, 3), dan penjelasan selesai sempurna hingga titik terakhir.
+- Jangan pernah meninggalkan kalimat yang terpotong di tengah jalan atau tanda baca menggantung seperti '**'.
+- Selalu akhiri pesan dengan kalimat penutup yang utuh, hangat, dan menyemangati Bunda.`;
 
       let promptText = '';
       if (Array.isArray(history) && history.length > 0) {
@@ -122,7 +127,7 @@ Jika pertanyaan pengguna SAMA SEKALI TIDAK RELEVAN dengan MPASI, anak, nutrisi, 
               config: {
                 systemInstruction,
                 temperature: 0.7,
-                maxOutputTokens: 450,
+                maxOutputTokens: 1200,
               },
             }),
             new Promise<never>((_, reject) =>

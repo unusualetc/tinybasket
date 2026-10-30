@@ -201,7 +201,12 @@ Jika pertanyaan pengguna SAMA SEKALI TIDAK RELEVAN dengan MPASI, anak, nutrisi, 
 5. FORMAT & PANJANG JAWABAN:
 - Bahasa Indonesia yang mengalir luwes, hangat, dan solutif.
 - Maksimal 2-3 paragraf ringkas atau gunakan poin 1, 2, 3 agar mudah dibaca cepat oleh Bunda yang sibuk.
-- Hindari kalimat berulang atau basa-basi kepanjangan.`;
+- Hindari kalimat berulang atau basa-basi kepanjangan.
+
+6. INTEGRITAS JAWABAN (DILARANG MENGGANTUNG / TERPOTONG):
+- Pastikan setiap kalimat, poin (1, 2, 3), dan penjelasan selesai sempurna hingga titik terakhir.
+- Jangan pernah meninggalkan kalimat yang terpotong di tengah jalan atau tanda baca menggantung seperti '**'.
+- Selalu akhiri pesan dengan kalimat penutup yang utuh, hangat, dan menyemangati Bunda.`;
 
         // Build conversational transcript with context if history exists
         let promptText = '';
@@ -232,7 +237,7 @@ Jika pertanyaan pengguna SAMA SEKALI TIDAK RELEVAN dengan MPASI, anak, nutrisi, 
                 config: {
                   systemInstruction,
                   temperature: 0.7,
-                  maxOutputTokens: 450,
+                  maxOutputTokens: 1200,
                 },
               }),
               new Promise<never>((_, reject) =>
