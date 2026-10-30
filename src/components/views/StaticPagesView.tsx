@@ -30,7 +30,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
   const [contactName, setContactName] = useState('');
   const [contactMessage, setContactMessage] = useState(
     queryProduct
-      ? `Halo Teman Mama, saya ingin menanyakan ketersediaan dan cara pemesanan untuk: ${queryProduct}`
+      ? `Halo SobatBunda, saya ingin menanyakan ketersediaan dan cara pemesanan untuk: ${queryProduct}`
       : ''
   );
   const [contactSubmitted, setContactSubmitted] = useState(false);
@@ -77,11 +77,11 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
           <Breadcrumbs
             items={[
               { name: 'Beranda', href: '/' },
-              { name: 'Tentang Teman Mama', href: '/tentang-kami' },
+              { name: 'Tentang SobatBunda', href: '/tentang-kami' },
               {
                 name:
                   activeAboutTab === 'filosofi'
-                    ? 'Filosofi Teman Mama'
+                    ? 'Filosofi SobatBunda'
                     : 'Yang Kami Lakukan Dengan Serius',
                 href: activeAboutTab === 'filosofi' ? '/tentang-kami?tab=filosofi' : '/tentang-kami?tab=proses',
               },
@@ -107,7 +107,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 }`}
               >
                 <Heart className={`w-4 h-4 ${activeAboutTab === 'filosofi' ? 'fill-white' : ''}`} />
-                <span>filosofi Teman Mama</span>
+                <span>filosofi SobatBunda</span>
               </button>
               <button
                 type="button"
@@ -135,16 +135,16 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                     <span>nilai hangat &amp; cerita di balik meja makan</span>
                   </div>
                   <h1 className="heading-section text-[#6B1F2B]">
-                    filosofi Teman Mama: Setiap Suapan Si Kecil Adalah Bahasa Kasih Sayang.
+                    filosofi SobatBunda: Setiap Suapan Si Kecil Adalah Bahasa Kasih Sayang.
                   </h1>
                   <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                    Bagi kami di Teman Mama, waktu makan si kecil bukan tentang siapa yang paling sempurna. Ini tentang kebersamaan hangat antara Mama dan buah hati tercinta. Kami hadir untuk memeluk setiap dinamika makan si kecil tanpa kata menghakimi—menyediakan lauk taburan kaya gizi saat Mama butuh kepraktisan yang menenangkan hati.
+                    Bagi kami di SobatBunda, waktu makan si kecil bukan tentang siapa yang paling sempurna. Ini tentang kebersamaan hangat antara Bunda dan buah hati tercinta. Kami hadir untuk memeluk setiap dinamika makan si kecil tanpa kata menghakimi—menyediakan lauk taburan kaya gizi saat Bunda butuh kepraktisan yang menenangkan hati.
                   </p>
                 </div>
                 <div className="lg:col-span-5">
                   <img
                     src={siteConfig.ugcMainImage}
-                    alt="Kebersamaan hangat Mama dan si kecil bersama Teman Mama"
+                    alt="Kebersamaan hangat Bunda dan si kecil bersama SobatBunda"
                     referrerPolicy="no-referrer"
                     className="w-full h-56 sm:h-64 object-cover rounded-3xl shadow-sm"
                   />
@@ -161,7 +161,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                     Awal Mula Perjalanan Kami
                   </h2>
                   <p className="text-xs sm:text-sm text-[#4A2525]/85 leading-relaxed">
-                    Teman Mama berawal dari obrolan jujur para ibu yang sering kelelahan di dapur rumah: cemas saat anak memasuki fase GTM (Gerakan Tutup Mulut), bingung memvariasikan menu protein hewani setiap hari, dan merasa bersalah ketika tenaga tak lagi cukup untuk memasak menu rumit dari nol. Kami menyadari Mama tidak butuh tuntutan, tapi butuh teman yang mengerti.
+                    SobatBunda berawal dari obrolan jujur para ibu yang sering kelelahan di dapur rumah: cemas saat anak memasuki fase GTM (Gerakan Tutup Mulut), bingung memvariasikan menu protein hewani setiap hari, dan merasa bersalah ketika tenaga tak lagi cukup untuk memasak menu rumit dari nol. Kami menyadari Bunda tidak butuh tuntutan, tapi butuh teman yang mengerti.
                   </p>
                 </div>
 
@@ -170,10 +170,10 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                     <Doodle name="star" size={28} />
                   </div>
                   <h2 className="font-display text-xl text-[#052C65]">
-                    Mengapa Kami Bernama &lsquo;Teman Mama&rsquo;
+                    Mengapa Kami Bernama &lsquo;SobatBunda&rsquo;
                   </h2>
                   <p className="text-xs sm:text-sm text-[#4A2525]/85 leading-relaxed">
-                    Karena kami memposisikan diri sebagai Teman—sahabat yang selalu siap sedia mendengarkan, hadir di samping meja makan Mama, dan menyediakan opsi taburan bernutrisi tinggi tanpa ribet. Kami ingin menjadi pelipur lara di dapur Mama setiap kali waktu makan tiba.
+                    Karena kami memposisikan diri sebagai Teman—sahabat yang selalu siap sedia mendengarkan, hadir di samping meja makan Bunda, dan menyediakan opsi taburan bernutrisi tinggi tanpa ribet. Kami ingin menjadi pelipur lara di dapur Bunda setiap kali waktu makan tiba.
                   </p>
                 </div>
               </section>
@@ -185,7 +185,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                     Prinsip Meja Makan Kami
                   </p>
                   <h2 className="heading-section text-[#6B1F2B]">
-                    3 nilai yang selalu kami jaga untuk Mama
+                    3 nilai yang selalu kami jaga untuk Bunda
                   </h2>
                 </div>
 
@@ -198,7 +198,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                       1. Menemani Tanpa Menghakimi
                     </h3>
                     <p className="text-xs text-[#4A2525]/80 leading-relaxed">
-                      Baik Mama yang memasak 100% menu segar di dapur maupun Mama yang menambahkan lauk tabur praktis Teman Mama—semua adalah Mama luar biasa yang mencintai anaknya sepenuh hati. Tidak ada rasa bersalah di meja makan.
+                      Baik Bunda yang memasak 100% menu segar di dapur maupun Bunda yang menambahkan lauk tabur praktis SobatBunda—semua adalah Bunda luar biasa yang mencintai anaknya sepenuh hati. Tidak ada rasa bersalah di meja makan.
                     </p>
                   </div>
 
@@ -234,7 +234,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                       Ingin tahu standar dapur dan higienitas kami?
                     </h4>
                     <p className="text-xs text-[#4A2525]/80">
-                      Lihat proses seleksi bahan 100% segar &amp; 0% pengawet di dapur Teman Mama.
+                      Lihat proses seleksi bahan 100% segar &amp; 0% pengawet di dapur SobatBunda.
                     </p>
                   </div>
                   <button
@@ -269,7 +269,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 <div className="lg:col-span-5">
                   <img
                     src={sectionImages.editorialKitchen}
-                    alt="Suasana dapur editorial Teman Mama yang higienis dan terstandar"
+                    alt="Suasana dapur editorial SobatBunda yang higienis dan terstandar"
                     referrerPolicy="no-referrer"
                     className="w-full h-64 sm:h-72 object-cover rounded-3xl shadow-sm"
                   />
@@ -346,7 +346,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 <div className="pt-6 border-t border-[#FFD84D]/30 space-y-6">
                   <div className="max-w-xl">
                     <h3 className="font-display text-xl text-[#6B1F2B]">
-                      Alur Dapur Teman Mama dari Pagi Hari
+                      Alur Dapur SobatBunda dari Pagi Hari
                     </h3>
                     <p className="text-xs sm:text-sm text-[#4A2525]/80 mt-1">
                       Bagaimana setiap toples disiapkan dengan penuh tanggung jawab:
@@ -375,7 +375,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                     <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
                       <span className="text-xs font-bold text-[#D9008B]">Langkah 04</span>
                       <h4 className="font-display text-sm font-bold text-[#4A2525]">Pengemasan Kedap Udara</h4>
-                      <p className="text-xs text-[#4A2525]/75">Segel ziplock kedap udara &amp; inspeksi keamanan sebelum dikirim ke Mama.</p>
+                      <p className="text-xs text-[#4A2525]/75">Segel ziplock kedap udara &amp; inspeksi keamanan sebelum dikirim ke Bunda.</p>
                     </div>
                   </div>
                 </div>
@@ -384,10 +384,10 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 <div className="p-6 rounded-3xl bg-[#FFE8D6] flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-center sm:text-left">
                     <h4 className="font-display text-base font-bold text-[#6B1F2B]">
-                      Ingin tahu cerita dan nilai hangat di balik Teman Mama?
+                      Ingin tahu cerita dan nilai hangat di balik SobatBunda?
                     </h4>
                     <p className="text-xs sm:text-sm text-[#4A2525]/80">
-                      Baca perjalanan kami dalam mendampingi para Mama di seluruh Indonesia.
+                      Baca perjalanan kami dalam mendampingi para Bunda di seluruh Indonesia.
                     </p>
                   </div>
                   <button
@@ -395,17 +395,17 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                     onClick={() => handleTabSwitch('filosofi')}
                     className="btn-playful px-5 py-2.5 bg-[#FF8A00] text-white font-display text-xs sm:text-sm font-bold shrink-0 cursor-pointer"
                   >
-                    Baca Filosofi Teman Mama &rarr;
+                    Baca Filosofi SobatBunda &rarr;
                   </button>
                 </div>
               </section>
             </div>
           )}
 
-          {/* Common Footer CTA for Tentang Teman Mama */}
+          {/* Common Footer CTA for Tentang SobatBunda */}
           <section className="bg-[#052C65] text-white organic-panel p-8 sm:p-10 text-center space-y-4">
             <h2 className="heading-section text-white">
-              Kenali 12 Varian Produk Teman Mama
+              Kenali 12 Varian Produk SobatBunda
             </h2>
             <p className="text-sm sm:text-base text-white/85 max-w-xl mx-auto">
               Temukan varian Abon Bayi (Mulai 6 Bulan+) dan Kremesan Bayi (Mulai 8 Bulan+) yang paling pas untuk menemani meja makan si kecil hari ini.
@@ -438,13 +438,13 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
       {
         id: 'faq-1',
         category: 'Produk',
-        q: 'Apa saja pilihan produk dan ukuran kemasan Teman Mama?',
+        q: 'Apa saja pilihan produk dan ukuran kemasan SobatBunda?',
         a: 'Tersedia 10 varian Kremesan Bayi (kemasan 80g & 125g) serta 2 varian Abon Bayi Ayam Kampung & Ikan Lele (kemasan 50g & 100g) dari protein hewani asli.',
       },
       {
         id: 'faq-2',
         category: 'Cara Penyajian',
-        q: 'Bagaimana cara menyajikan Kremesan dan Abon Teman Mama?',
+        q: 'Bagaimana cara menyajikan Kremesan dan Abon SobatBunda?',
         a: 'Cukup taburkan 1–2 sendok makan (±10g) langsung di atas bubur, nasi tim hangat, atau lauk makan si kecil. Praktis tanpa perlu dimasak ulang.',
       },
       {
@@ -468,8 +468,8 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
       {
         id: 'faq-6',
         category: 'MPASI',
-        q: 'Untuk usia berapa produk Teman Mama bisa dikonsumsi?',
-        a: 'Abon Bayi Teman Mama dengan tekstur serat ekstra halus (fluffy) selembut kapas cocok dikonsumsi si kecil mulai usia 6 bulan ke atas (6M+). Sedangkan Kremesan Bayi dengan tekstur renyah lembut yang mudah lumer dianjurkan untuk si kecil mulai usia 8 bulan ke atas (8M+). Seluruh varian kaya protein hewani murni serta dibuat tanpa MSG sintetis dan tanpa bahan pengawet.',
+        q: 'Untuk usia berapa produk SobatBunda bisa dikonsumsi?',
+        a: 'Abon Bayi SobatBunda dengan tekstur serat ekstra halus (fluffy) selembut kapas cocok dikonsumsi si kecil mulai usia 6 bulan ke atas (6M+). Sedangkan Kremesan Bayi dengan tekstur renyah lembut yang mudah lumer dianjurkan untuk si kecil mulai usia 8 bulan ke atas (8M+). Seluruh varian kaya protein hewani murni serta dibuat tanpa MSG sintetis dan tanpa bahan pengawet.',
       },
     ];
 
@@ -491,10 +491,10 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
 
           <div className="bg-[#FFF6CC] organic-panel p-6 sm:p-10 my-4">
             <h1 className="heading-section text-[#6B1F2B]">
-              pertanyaan yang sering ditanyakan Mama
+              pertanyaan yang sering ditanyakan Bunda
             </h1>
             <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2">
-              Temukan informasi seputar produk, penyimpanan, cara penyajian, dan pemesanan Teman Mama.
+              Temukan informasi seputar produk, penyimpanan, cara penyajian, dan pemesanan SobatBunda.
             </p>
           </div>
 
@@ -580,10 +580,10 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
               <div className="bg-[#BCE4F4]/60 organic-panel p-6 sm:p-8 space-y-4">
                 <Doodle name="heart" size={40} />
                 <h1 className="heading-section text-[#6B1F2B]">
-                  sapa tim Teman Mama
+                  sapa tim SobatBunda
                 </h1>
                 <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                  Ada pertanyaan tentang varian Kremesan Bayi, Abon, atau ingin berkonsultasi mengenai pemesanan? Kami siap menemani Mama.
+                  Ada pertanyaan tentang varian Kremesan Bayi, Abon, atau ingin berkonsultasi mengenai pemesanan? Kami siap menemani Bunda.
                 </p>
 
                 <div className="space-y-3 pt-2 text-sm">
@@ -594,7 +594,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                     className="block p-4 rounded-2xl bg-[#FFFDF8] hover:bg-[#E2F7E1] transition-colors group cursor-pointer"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#D9008B]">WhatsApp Mama Care</span>
+                      <span className="text-xs font-bold text-[#D9008B]">WhatsApp Bunda Care</span>
                       <span className="text-[11px] font-bold text-[#2E7D32] bg-[#E2F7E1] px-2 py-0.5 rounded-full group-hover:bg-[#2E7D32] group-hover:text-white transition-colors">
                         Chat Sekarang ↗
                       </span>
@@ -611,7 +611,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                     className="block p-4 rounded-2xl bg-[#FFFDF8] hover:bg-[#E3F5FC] transition-colors group cursor-pointer"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#D9008B]">TikTok Teman Mama</span>
+                      <span className="text-xs font-bold text-[#D9008B]">TikTok SobatBunda</span>
                       <span className="text-[11px] font-bold text-[#052C65] bg-[#E3F5FC] px-2 py-0.5 rounded-full group-hover:bg-[#052C65] group-hover:text-white transition-colors">
                         Kunjungi ↗
                       </span>
@@ -640,7 +640,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
             {/* Right Interactive Message Form */}
             <div className="lg:col-span-7 bg-[#FFFDF8] organic-panel p-6 sm:p-10 shadow-2xs">
               <h2 className="font-display text-2xl text-[#6B1F2B] mb-2">
-                Kirim Pesan untuk Teman Mama
+                Kirim Pesan untuk SobatBunda
               </h2>
               <p className="text-xs sm:text-sm text-[#4A2525]/75 mb-6">
                 Seluruh informasi kontak di samping dapat dikonfigurasi melalui <code>src/data/siteConfig.ts</code>.
@@ -650,10 +650,10 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 <div className="p-6 rounded-3xl bg-[#E2F7E1] text-[#4A2525] space-y-3">
                   <CheckCircle2 className="w-8 h-8 text-[#55A64B]" />
                   <h3 className="font-display text-xl text-[#6B1F2B]">
-                    Terima kasih, Mama {contactName || 'Teman Mama'}!
+                    Terima kasih, Bunda {contactName || 'SobatBunda'}!
                   </h3>
                   <p className="text-sm leading-relaxed">
-                    Pesan Mama telah dicatat. Bila nomor WhatsApp resmi telah diisi pada <code>PUBLIC_WHATSAPP_NUMBER</code> atau <code>siteConfig.ts</code>, formulir ini dapat langsung meneruskan pesan ke WhatsApp Mama Care.
+                    Pesan Bunda telah dicatat. Bila nomor WhatsApp resmi telah diisi pada <code>PUBLIC_WHATSAPP_NUMBER</code> atau <code>siteConfig.ts</code>, formulir ini dapat langsung meneruskan pesan ke WhatsApp Bunda Care.
                   </p>
                   <button
                     type="button"
@@ -667,36 +667,36 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 <form onSubmit={handleContactSubmit} className="space-y-4">
                   <div>
                     <label
-                      htmlFor="mama-name"
+                      htmlFor="bunda-name"
                       className="block text-xs font-bold text-[#6B1F2B] mb-1.5"
                     >
-                      Nama Mama
+                      Nama Bunda
                     </label>
                     <input
-                      id="mama-name"
+                      id="bunda-name"
                       type="text"
                       required
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      placeholder="Contoh: Mama Nadia"
+                      placeholder="Contoh: Bunda Nadia"
                       className="w-full px-4 py-3 rounded-2xl bg-[#FFF7E8] border border-[#4A2525]/15 text-sm text-[#4A2525]"
                     />
                   </div>
 
                   <div>
                     <label
-                      htmlFor="mama-msg"
+                      htmlFor="bunda-msg"
                       className="block text-xs font-bold text-[#6B1F2B] mb-1.5"
                     >
                       Pesan / Produk yang Ingin Ditanyakan
                     </label>
                     <textarea
-                      id="mama-msg"
+                      id="bunda-msg"
                       rows={4}
                       required
                       value={contactMessage}
                       onChange={(e) => setContactMessage(e.target.value)}
-                      placeholder="Tulis pertanyaan Mama mengenai varian Kremesan Bayi, Abon, atau pemesanan..."
+                      placeholder="Tulis pertanyaan Bunda mengenai varian Kremesan Bayi, Abon, atau pemesanan..."
                       className="w-full px-4 py-3 rounded-2xl bg-[#FFF7E8] border border-[#4A2525]/15 text-sm text-[#4A2525]"
                     />
                   </div>
@@ -735,10 +735,10 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
 
         <article className="bg-[#FFFDF8] organic-panel p-6 sm:p-10 shadow-2xs space-y-5 mt-4">
           <h1 className="heading-section text-[#6B1F2B]">
-            {isPrivacy ? 'Kebijakan Privasi Teman Mama' : 'Syarat & Ketentuan Teman Mama'}
+            {isPrivacy ? 'Kebijakan Privasi SobatBunda' : 'Syarat & Ketentuan SobatBunda'}
           </h1>
           <p className="text-xs text-[#4A2525]/70">
-            Dokumen Placeholder Resmi • Dapat disesuaikan dengan kebijakan hukum perusahaan Teman Mama.
+            Dokumen Placeholder Resmi • Dapat disesuaikan dengan kebijakan hukum perusahaan SobatBunda.
           </p>
 
           {isPrivacy ? (
@@ -747,7 +747,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 1. Informasi yang Kami Kumpulkan
               </h2>
               <p>
-                Teman Mama menghormati privasi setiap Mama yang mengunjungi situs ini. Informasi yang Mama berikan secara sukarela saat menghubungi kami (seperti nama, nomor kontak, dan alamat pengiriman) hanya digunakan untuk memproses pesanan dan layanan pelanggan.
+                SobatBunda menghormati privasi setiap Bunda yang mengunjungi situs ini. Informasi yang Bunda berikan secara sukarela saat menghubungi kami (seperti nama, nomor kontak, dan alamat pengiriman) hanya digunakan untuk memproses pesanan dan layanan pelanggan.
               </p>
               <h2 className="font-display text-xl text-[#6B1F2B]">
                 2. Penggunaan &amp; Keamanan Data
@@ -762,13 +762,13 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 1. Ketentuan Umum Penggunaan Situs
               </h2>
               <p>
-                Seluruh konten informasi produk dan artikel panduan MPASI di situs Teman Mama disediakan sebagai informasi umum dan pendamping perjalanan makan si kecil di rumah.
+                Seluruh konten informasi produk dan artikel panduan MPASI di situs SobatBunda disediakan sebagai informasi umum dan pendamping perjalanan makan si kecil di rumah.
               </p>
               <h2 className="font-display text-xl text-[#6B1F2B]">
                 2. Informasi Produk &amp; Pemesanan
               </h2>
               <p>
-                Rincian varian, komposisi bahan, berat bersih, dan harga mengacu pada informasi resmi yang tertera pada kemasan produk Teman Mama saat transaksi dilakukan.
+                Rincian varian, komposisi bahan, berat bersih, dan harga mengacu pada informasi resmi yang tertera pada kemasan produk SobatBunda saat transaksi dilakukan.
               </p>
             </div>
           )}

@@ -75,7 +75,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Pencarian Produk dan Artikel Teman Mama"
+      aria-label="Pencarian Produk dan Artikel SobatBunda"
       className="fixed inset-0 z-50 bg-[#4A2525]/60 backdrop-blur-xs flex items-start justify-center p-4 sm:p-8 overflow-y-auto"
       onClick={onClose}
     >
@@ -87,7 +87,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
           <div className="flex items-center gap-2.5">
             <Doodle name="spoon" size={32} />
             <h2 className="font-display text-2xl text-[#6B1F2B]">
-              Cari di Dapur Teman Mama
+              Cari di Dapur SobatBunda
             </h2>
           </div>
           <button
@@ -135,7 +135,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
           <div className="text-center py-10 px-4 bg-[#FFFDF8] rounded-3xl">
             <Doodle name="bowl" size={52} className="mx-auto mb-3" />
             <p className="font-display text-xl text-[#6B1F2B] mb-1">
-              Belum ketemu yang Mama cari
+              Belum ketemu yang Bunda cari
             </p>
             <p className="text-sm text-[#4A2525]/75 mb-5">
               Coba kata kunci lain seperti <strong>Kremesan</strong>, <strong>Abon</strong>, atau <strong>MPASI</strong>.

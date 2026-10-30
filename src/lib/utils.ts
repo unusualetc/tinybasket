@@ -79,9 +79,9 @@ export function buildWhatsAppCartMessage(
     )
     .join('\n');
 
-  const text = `Halo Mama Care Teman Mama, saya ingin memesan dari website:\n\nRincian Pesanan:\n${itemsList}\n\nTotal Belanja: ${formatPrice(
+  const text = `Halo Bunda Care SobatBunda, saya ingin memesan dari website:\n\nRincian Pesanan:\n${itemsList}\n\nTotal Belanja: ${formatPrice(
     totalPrice
-  )}\n\nMohon info ketersediaan stok & ongkir ke alamat saya ya Mama. Terima kasih!`;
+  )}\n\nMohon info ketersediaan stok & ongkir ke alamat saya ya Bunda. Terima kasih!`;
 
   return encodeURIComponent(text);
 }
@@ -99,7 +99,7 @@ export function buildWhatsAppSingleProductMessage(
   const priceText = unitPrice ? ` @ ${formatPrice(unitPrice)}` : '';
   const totalText = unitPrice ? ` = ${formatPrice(unitPrice * quantity)}` : '';
 
-  const text = `Halo Mama Care Teman Mama, saya ingin memesan produk:\n- ${productName}${sizeText}${priceText} x${quantity}${totalText}\n\nMohon info ketersediaan stok & ongkir ke alamat saya ya Mama. Terima kasih!`;
+  const text = `Halo Bunda Care SobatBunda, saya ingin memesan produk:\n- ${productName}${sizeText}${priceText} x${quantity}${totalText}\n\nMohon info ketersediaan stok & ongkir ke alamat saya ya Bunda. Terima kasih!`;
 
   return encodeURIComponent(text);
 }

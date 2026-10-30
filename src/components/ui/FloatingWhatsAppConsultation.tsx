@@ -14,7 +14,7 @@ export const FloatingWhatsAppConsultation: React.FC<FloatingWhatsAppConsultation
   const [bubbleDismissed, setBubbleDismissed] = useState(false);
 
   const consultationMessage = encodeURIComponent(
-    'Halo Mama Care Teman Mama, saya mau konsultasi rekomendasi varian MPASI yang cocok untuk si kecil saya (usia: ... bulan).'
+    'Halo Bunda Care SobatBunda, saya mau konsultasi rekomendasi varian MPASI yang cocok untuk si kecil saya (usia: ... bulan).'
   );
   const whatsappUrl = getWhatsAppCheckoutUrl(consultationMessage);
 
@@ -37,7 +37,6 @@ export const FloatingWhatsAppConsultation: React.FC<FloatingWhatsAppConsultation
           >
             <X className="w-3 h-3" />
           </button>
-
           <button
             type="button"
             onClick={() => {
@@ -48,13 +47,12 @@ export const FloatingWhatsAppConsultation: React.FC<FloatingWhatsAppConsultation
           >
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#D9008B] mb-0.5">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Mama Care &amp; Konselor Gizi</span>
+              <span>Bunda Care &amp; Konselor Gizi</span>
             </div>
             <p className="text-xs text-[#4A2525] font-medium leading-snug group-hover:text-[#6B1F2B]">
               Bingung pilih varian atau si kecil lagi GTM? Klik untuk <strong>konsultasi gratis</strong> seputar MPASI!
             </p>
           </button>
-
           {/* Tiny Speech Bubble Tail */}
           <div className="absolute -bottom-1.5 right-6 w-3 h-3 bg-[#FFFDF8] border-r-2 border-b-2 border-[#6B1F2B] transform rotate-45" />
         </div>
@@ -107,7 +105,7 @@ export const FloatingWhatsAppConsultation: React.FC<FloatingWhatsAppConsultation
             <WhatsAppIcon className="w-5 h-5 shrink-0" />
             <div>
               <p className="font-display text-xs font-bold leading-tight">
-                Chat WhatsApp Mama Care
+                Chat WhatsApp Bunda Care
               </p>
               <p className="text-[10px] text-white/90">
                 Konsultasi langsung dengan tim kami

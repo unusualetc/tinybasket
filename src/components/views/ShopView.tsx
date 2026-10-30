@@ -142,7 +142,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
           <div className="bg-[#BCE4F4]/55 organic-panel p-6 sm:p-10 my-4 relative overflow-hidden">
             <div className="max-w-2xl relative z-10">
               <h1 className="heading-section text-[#6B1F2B]">
-                teman makan kaya protein hewani dari dapur Teman Mama
+                teman makan kaya protein hewani dari dapur SobatBunda
               </h1>
               <p className="text-sm sm:text-base text-[#4A2525]/85 mt-2.5 leading-relaxed">
                 Kremesan (mulai usia 8 bulan+) &amp; Abon (mulai usia 6 bulan+) gurih bernutrisi tinggi dari protein hewani asli untuk menemani makan lahap si kecil.
@@ -339,7 +339,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 <strong className="text-[#6B1F2B] tabular-nums">
                   {filteredBundles.length}
                 </strong>{' '}
-                paket bundling nutrisi Teman Mama
+                paket bundling nutrisi SobatBunda
               </span>
               {(searchQuery || selectedNeed !== 'Semua') && (
                 <button
@@ -362,7 +362,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                   Paket belum ditemukan
                 </h2>
                 <p className="text-sm text-[#4A2525]/75 max-w-md mx-auto mb-6">
-                  Tidak ada paket bundling yang cocok dengan pencarian Mama saat ini.
+                  Tidak ada paket bundling yang cocok dengan pencarian Bunda saat ini.
                 </p>
                 <button
                   type="button"
@@ -397,7 +397,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 <strong className="text-[#6B1F2B] tabular-nums">
                   {filteredProducts.length}
                 </strong>{' '}
-                varian produk Teman Mama
+                varian produk SobatBunda
               </span>
               {(searchQuery || activeFilter !== 'semua') && (
                 <button
@@ -421,7 +421,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                   Varian belum ditemukan
                 </h2>
                 <p className="text-sm text-[#4A2525]/75 max-w-md mx-auto mb-6">
-                  Tidak ada produk yang cocok dengan filter atau kata kunci pencarian Mama saat ini.
+                  Tidak ada produk yang cocok dengan filter atau kata kunci pencarian Bunda saat ini.
                 </p>
                 <button
                   type="button"
@@ -460,7 +460,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                   Bingung mengombinasikan varian untuk kebutuhan si kecil?
                 </h2>
                 <p className="text-xs sm:text-sm text-[#4A2525]/85 leading-relaxed">
-                  Lihat <strong>6 Paket Pilihan Teman Mama</strong> yang sudah dipasangkan berdasarkan sinergi gizi: <em>Omega-3 &amp; Kognitif</em>, <em>Zat Besi &amp; Cegah Anemia</em>, <em>BB Booster</em>, <em>Tulang &amp; Gigi</em>, <em>Imunitas</em>, hingga <em>Awal MPASI</em>.
+                  Lihat <strong>6 Paket Pilihan SobatBunda</strong> yang sudah dipasangkan berdasarkan sinergi gizi: <em>Omega-3 &amp; Kognitif</em>, <em>Zat Besi &amp; Cegah Anemia</em>, <em>BB Booster</em>, <em>Tulang &amp; Gigi</em>, <em>Imunitas</em>, hingga <em>Awal MPASI</em>.
                 </p>
               </div>
               <button

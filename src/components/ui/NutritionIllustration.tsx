@@ -15,7 +15,7 @@ interface NutritionIllustrationProps {
 
 /**
  * Hand-drawn playful storybook & packaging illustrations with paper-sticker cutout borders
- * for the 6 Animal Protein & Nutrition groups of Teman Mama.
+ * for the 6 Animal Protein & Nutrition groups of SobatBunda.
  */
 export const NutritionIllustration: React.FC<NutritionIllustrationProps> = ({
   type,

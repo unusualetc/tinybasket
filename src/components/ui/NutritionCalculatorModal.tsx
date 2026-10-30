@@ -53,7 +53,7 @@ export const NutritionCalculatorModal: React.FC<NutritionCalculatorModalProps> =
   };
   const targetAkg = akgMap[selectedAge];
 
-  // Nutritional values per 100g of the specific Teman Mama product
+  // Nutritional values per 100g of the specific SobatBunda product
   const getProductNutrition = (slug: string) => {
     switch (slug) {
       case 'kremesan-hati-ayam':
@@ -80,7 +80,7 @@ export const NutritionCalculatorModal: React.FC<NutritionCalculatorModalProps> =
   const currentNutr = getProductNutrition(selectedProduct.slug);
   const factor = portion / 100;
 
-  // Added by Teman Mama
+  // Added by SobatBunda
   const addedProtein = currentNutr.proteinPer100g * factor;
   const addedIron = currentNutr.ironPer100g * factor;
   const addedCalcium = currentNutr.calciumPer100g * factor;
@@ -99,7 +99,7 @@ export const NutritionCalculatorModal: React.FC<NutritionCalculatorModalProps> =
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Kalkulator Nutrisi MPASI Teman Mama"
+      aria-label="Kalkulator Nutrisi MPASI SobatBunda"
       className="fixed inset-0 z-50 bg-[#4A2525]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       onClick={onClose}
     >
@@ -118,7 +118,7 @@ export const NutritionCalculatorModal: React.FC<NutritionCalculatorModalProps> =
                 Kalkulator Nutrisi Mangkuk MPASI
               </h2>
               <p className="text-xs text-[#4A2525]/75">
-                Hitung tambahan gizi harian si kecil dari taburan Teman Mama
+                Hitung tambahan gizi harian si kecil dari taburan SobatBunda
               </p>
             </div>
           </div>
@@ -212,7 +212,7 @@ export const NutritionCalculatorModal: React.FC<NutritionCalculatorModalProps> =
           {/* Product Variant Selector */}
           <div>
             <label className="block text-xs font-bold text-[#6B1F2B] mb-2 uppercase tracking-wider">
-              Pilih Varian Taburan Teman Mama:
+              Pilih Varian Taburan SobatBunda:
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {allProducts.slice(0, 8).map((prod) => (

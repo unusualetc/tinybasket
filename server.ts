@@ -7,18 +7,33 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { contentProvider } from './src/lib/notion.ts';
 
 let aiClient: GoogleGenAI | null = null;
-function getGenAI(): GoogleGenAI | null {
-  if (!aiClient && process.env.GEMINI_API_KEY) {
+let cachedKey = '';
+
+function getGenAI(): { client: GoogleGenAI | null; keyStatus: 'missing' | 'invalid_prefix' | 'ready'; error?: string } {
+  const apiKey = (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    return { client: null, keyStatus: 'missing', error: 'GEMINI_API_KEY tidak ditemukan di environment variables' };
+  }
+  if (apiKey.length < 15) {
+    const preview = apiKey.length > 4 ? `${apiKey.slice(0, 4)}...` : apiKey;
+    return {
+      client: null,
+      keyStatus: 'invalid_prefix',
+      error: `Format API Key terlalu pendek (${preview}). Pastikan Anda menyalin seluruh API Key dari Google AI Studio.`
+    };
+  }
+  if (!aiClient || cachedKey !== apiKey) {
     aiClient = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
+      apiKey,
       httpOptions: {
         headers: {
           'User-Agent': 'aistudio-build',
         },
       },
     });
+    cachedKey = apiKey;
   }
-  return aiClient;
+  return { client: aiClient, keyStatus: 'ready' };
 }
 
 const SITEMAP_PRODUCT_SLUGS = [
@@ -141,14 +156,24 @@ async function startServer() {
       return;
     }
 
-    const ai = getGenAI();
+    const { client: ai, keyStatus, error: keyError } = getGenAI();
+    let aiFailureReason = keyError;
 
     if (ai) {
       try {
-        const systemInstruction = `Kamu adalah Konselor Nutrisi & MPASI Teman Mama (juga dikenal sebagai SobatBunda) yang hangat, ramah, penuh empati, dan berwawasan sains nutrisi anak (berbasis pedoman IDAI dan WHO).
+        const systemInstruction = `Kamu adalah Konselor Nutrisi & MPASI SobatBunda yang hangat, ramah, penuh empati, ber-EQ tinggi, dan berwawasan sains nutrisi anak (berbasis pedoman IDAI dan WHO).
 
 PEDOMAN UTAMA KONSULTASI:
-1. PANGGILAN WAJIB: Selalu sapa dan panggil pengguna HANYA dengan sebutan "Mama" (contoh: "Halo Mama!", "Semangat terus ya Mama", "Mama bisa coba tips ini..."). DILARANG KERAS memanggil "Bunda", "Ibu", "Kakak", atau "Sista".
+1. PANGGILAN WAJIB: Selalu sapa dan panggil pengguna HANYA dengan sebutan "Bunda" (contoh: "Halo Bunda!", "Semangat terus ya Bunda", "Bunda bisa coba tips ini..."). DILARANG KERAS memanggil "Mama", "Ibu", "Kakak", atau "Sista".
+
+2. KETANGGAPAN & EMPATI TINGGI (MERESPON KELUHAN / MARAH / KATA KASAR / STRES):
+- Jika pengguna sedang marah, kesal, melontarkan kata-kata kasar / umpatan (seperti kata kotor/makian), atau meluapkan stres yang berat:
+  * DILARANG KERAS menjawab dengan template basa-basi ceria (seperti "Halo Bunda! Senang sekali bisa menyapa Bunda hari ini"). Itu akan membuat pengguna semakin tersinggung atau emosi!
+  * DILARANG bersikap defensif, menggurui, atau membalas kasar.
+  * Lakukan DE-ESKALASI dengan empati tulus: Akui dan validasi rasa lelah, kesal, atau frustrasinya. Menjadi orang tua dan mengurus anak susah makan (GTM) atau masalah pesanan/harian itu luar biasa menguras mental dan emosi.
+  * Nada bicara harus menenangkan, manusiawi, dan tulus.
+    Contoh: "Bunda, tarik napas dulu pelan-pelan ya... Maaf banget kalau ada hal yang bikin Bunda kesal atau jengkel hari ini. Saya mengerti sekali mengurus si kecil dan rutinitas harian itu capeknya bukan main, dan wajar banget kalau emosi bisa meledak. Saya di sini ada buat dengerin dan cari jalan keluar bareng Bunda tanpa menghakimi. Coba ceritakan ke saya, apa yang paling bikin Bunda pusing atau jengkel saat ini? Apakah si kecil benar-benar nolak makan, ada kendala dengan pesanan produk, atau Bunda lagi capek banget?"
+  * Jika terkait kendala pesanan atau kekecewaan produk: Sampaikan permintaan maaf tulus, berikan bantuan konkret, dan arahkan ke WhatsApp admin kami untuk penyelesaian cepat.
 
 2. LOGIKA GIZI & SOLUSI RELEVAN:
 - Berikan saran yang praktis, ilmiah, dan menenangkan hati orang tua.
@@ -160,7 +185,7 @@ PEDOMAN UTAMA KONSULTASI:
   * 12 bulan ke atas: Menu keluarga, lauk berkuah, nasi hangat dengan taburan kremesan/abon.
 
 3. REKOMENDASI PRODUK TEMAN MAMA SESUAI KEBUTUHAN GIZI:
-Kaitkan anjuran dengan varian produk Teman Mama secara alami dan tepat:
+Kaitkan anjuran dengan varian produk SobatBunda secara alami dan tepat:
 - BB Booster & Berat Badan Seret: Kremesan Daging Sapi & Kremesan Otak Sapi (kaya kalori padat dari kaldu sumsum sapi asli dan asam lemak esensial).
 - GTM (Gerakan Tutup Mulut) & Nafsu Makan Turun: Kremesan Hati Ayam (kaya zat besi heme alami tercepat serap untuk pulihkan nafsu makan) dan Kremesan Ayam Kampung / Kremesan Bebek (aroma gurih kaldu alami memikat indra penciuman bayi).
 - Kecerdasan Otak & Daya Ingat (Omega-3 DHA): Kremesan Ikan Kembung (omega-3 tinggi setara salmon) dan Kremesan Ikan Tenggiri.
@@ -170,12 +195,12 @@ Kaitkan anjuran dengan varian produk Teman Mama secara alami dan tepat:
 Semua produk: 0% MSG sintetis, tanpa pengawet buatan, rendah natrium (ramah ginjal bayi), dan berizin edar resmi.
 
 4. PENANGANAN PERTANYAAN DI LUAR TOPIK (OOT):
-Jika pertanyaan pengguna SAMA SEKALI TIDAK RELEVAN dengan MPASI, anak, nutrisi, resep makan, atau produk Teman Mama (misalnya menanyakan kripto, saham, politik, koding software, teknologi umum, ramalan cuaca, dll), tolaklah dengan SANGAT SOPAN dan RAMAH:
-"Halo Mama! Maaf ya, saya bertugas khusus sebagai Konselor Nutrisi & MPASI Si Kecil di Teman Mama. Saya belum bisa menjawab pertanyaan di luar topik tumbuh kembang dan makanan anak. Jika Mama punya pertanyaan seputar resep MPASI, cara mengatasi anak susah makan (GTM), booster berat badan, tekstur makanan, atau rekomendasi taburan bernutrisi untuk si kecil, silakan tanyakan ya Mama. Saya dengan senang hati siap membantu!"
+Jika pertanyaan pengguna SAMA SEKALI TIDAK RELEVAN dengan MPASI, anak, nutrisi, resep makan, atau produk SobatBunda (misalnya menanyakan kripto, saham, politik, koding software, teknologi umum, ramalan cuaca, dll), tolaklah dengan SANGAT SOPAN dan RAMAH:
+"Halo Bunda! Maaf ya, saya bertugas khusus sebagai Konselor Nutrisi & MPASI Si Kecil di SobatBunda. Saya belum bisa menjawab pertanyaan di luar topik tumbuh kembang dan makanan anak. Jika Bunda punya pertanyaan seputar resep MPASI, cara mengatasi anak susah makan (GTM), booster berat badan, tekstur makanan, atau rekomendasi taburan bernutrisi untuk si kecil, silakan tanyakan ya Bunda. Saya dengan senang hati siap membantu!"
 
 5. FORMAT & PANJANG JAWABAN:
 - Bahasa Indonesia yang mengalir luwes, hangat, dan solutif.
-- Maksimal 2-3 paragraf ringkas atau gunakan poin 1, 2, 3 agar mudah dibaca cepat oleh Mama yang sibuk.
+- Maksimal 2-3 paragraf ringkas atau gunakan poin 1, 2, 3 agar mudah dibaca cepat oleh Bunda yang sibuk.
 - Hindari kalimat berulang atau basa-basi kepanjangan.`;
 
         // Build conversational transcript with context if history exists
@@ -183,46 +208,81 @@ Jika pertanyaan pengguna SAMA SEKALI TIDAK RELEVAN dengan MPASI, anak, nutrisi, 
         if (Array.isArray(history) && history.length > 0) {
           promptText += 'Riwayat Percakapan Sebelumnya:\n';
           for (const item of history.slice(-4)) {
-            const speaker = (item.sender === 'mama' || item.role === 'user') ? 'Mama' : 'Konselor';
+            const speaker = ((item.sender === 'bunda' || item.sender === 'mama') || item.role === 'user') ? 'Bunda' : 'Konselor';
             promptText += `${speaker}: "${String(item.text).replace(/\n+/g, ' ')}"\n`;
           }
           promptText += '\nPertanyaan Baru Sekarang:\n';
         }
-        promptText += `Pesan dari Mama: "${message}"\n${
+        promptText += `Pesan dari Bunda: "${message}"\n${
           childAge ? `Usia si kecil: ${childAge}\n` : ''
         }${concern ? `Fokus/Tantangan: ${concern}\n` : ''}`;
 
-        const response = await Promise.race([
-          ai.models.generateContent({
-            model: 'gemini-3.8-flash',
-            contents: promptText,
-            config: {
-              systemInstruction,
-              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-              temperature: 0.7,
-              maxOutputTokens: 600,
-            },
-          }),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('AI response timeout')), 10000)
-          ),
-        ]);
+        const candidateModels = [
+          'gemini-flash-lite-latest',
+          'gemini-3.8-flash',
+          'gemini-3.5-flash',
+        ];
 
-        const geminiReply = response?.text?.trim();
+        for (const modelName of candidateModels) {
+          try {
+            const response = await Promise.race([
+              ai.models.generateContent({
+                model: modelName,
+                contents: promptText,
+                config: {
+                  systemInstruction,
+                  temperature: 0.7,
+                  maxOutputTokens: 450,
+                },
+              }),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error(`Timeout on ${modelName}`)), 25000)
+              ),
+            ]);
 
-        if (geminiReply) {
-          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-          res.json({ reply: geminiReply });
-          return;
+            const geminiReply = response?.text?.trim();
+            if (geminiReply) {
+              res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+              res.setHeader('x-consultation-source', 'gemini');
+              res.setHeader('x-consultation-model', modelName);
+              res.json({ reply: geminiReply, source: 'gemini', model: modelName });
+              return;
+            }
+          } catch (mErr: any) {
+            const errMsg = mErr?.message || String(mErr);
+            aiFailureReason = `[${modelName}] ${errMsg}`;
+            console.warn(`[Server] Model ${modelName} error:`, errMsg);
+          }
         }
       } catch (err: any) {
-        console.warn('[Server] Gemini consultation error, using contextual fallback:', err?.message || err);
+        aiFailureReason = err?.message || String(err);
+        console.warn('[Server] Gemini consultation error, using contextual fallback:', aiFailureReason);
       }
     }
 
     // High-quality contextual fallback when GEMINI_API_KEY is not set or network fails
     const lower = message.toLowerCase();
     let reply = '';
+
+    const isAngryOrSwear =
+      lower.includes('kontol') ||
+      lower.includes('anjing') ||
+      lower.includes('bangsat') ||
+      lower.includes('bego') ||
+      lower.includes('goblok') ||
+      lower.includes('tai') ||
+      lower.includes('kampret') ||
+      lower.includes('pantek') ||
+      lower.includes('marah') ||
+      lower.includes('kesal') ||
+      lower.includes('kecewa') ||
+      lower.includes('stres') ||
+      lower.includes('stress') ||
+      lower.includes('frustasi') ||
+      lower.includes('frustrasi') ||
+      lower.includes('capek') ||
+      lower.includes('lelah') ||
+      lower.includes('komplain');
 
     // Check OOT keywords in fallback mode
     const isOot =
@@ -238,100 +298,104 @@ Jika pertanyaan pengguna SAMA SEKALI TIDAK RELEVAN dengan MPASI, anak, nutrisi, 
       lower.includes('motor') ||
       lower.includes('gadget');
 
-    if (isOot) {
-      reply = `Halo Mama! Maaf ya, saya bertugas khusus sebagai Konselor Nutrisi & MPASI Si Kecil di Teman Mama.
+    if (isAngryOrSwear) {
+      reply = `Bunda, tarik napas dulu pelan-pelan ya... Maaf sekali kalau ada yang bikin Bunda kesal, jengkel, atau kecewa hari ini. Mengurus si kecil dan segala rutinitas harian memang luar biasa melelahkan dan wajar banget jika emosi bisa terkuras habis.
 
-Saya belum bisa menjawab pertanyaan di luar topik tumbuh kembang dan makanan anak. Jika Mama punya pertanyaan seputar resep MPASI, cara mengatasi anak susah makan (GTM), booster berat badan, tekstur makanan, atau rekomendasi taburan bernutrisi untuk si kecil, silakan tanyakan ya Mama. Saya dengan senang hati siap membantu!`;
+Saya di sini siap mendengarkan dan mencari solusi bersama Bunda, bukan untuk berdebat. Jika ada keluhan terkait kendala pesanan produk atau si kecil sedang benar-benar sulit makan (GTM parah), silakan ceritakan langsung ya Bunda. Bunda juga bisa langsung terhubung dengan tim admin kami via WhatsApp jika membutuhkan respon cepat. Semangat ya Bunda, peluk hangat untuk Bunda.`;
+    } else if (isOot) {
+      reply = `Halo Bunda! Maaf ya, saya bertugas khusus sebagai Konselor Nutrisi & MPASI Si Kecil di SobatBunda.
+
+Saya belum bisa menjawab pertanyaan di luar topik tumbuh kembang dan makanan anak. Jika Bunda punya pertanyaan seputar resep MPASI, cara mengatasi anak susah makan (GTM), booster berat badan, tekstur makanan, atau rekomendasi taburan bernutrisi untuk si kecil, silakan tanyakan ya Bunda. Saya dengan senang hati siap membantu!`;
     } else if (lower.includes('gtm') || lower.includes('tutup mulut') || lower.includes('susah makan') || lower.includes('diemut') || lower.includes('lepeh')) {
-      reply = `Halo Mama! Fase GTM dan melepeh makanan memang sering bikin hati cemas, tapi Mama tidak sendirian ya. Bayi biasanya menolak makan karena bosan dengan aroma yang monoton atau butuh sensasi tekstur baru yang memicu rasa penasarannya.
+      reply = `Halo Bunda! Fase GTM dan melepeh makanan memang sering bikin hati cemas, tapi Bunda tidak sendirian ya. Bayi biasanya menolak makan karena bosan dengan aroma yang monoton atau butuh sensasi tekstur baru yang memicu rasa penasarannya.
 
-Coba trik praktis ini ya Mama:
+Coba trik praktis ini ya Bunda:
 1. Taburkan 1 sendok teh Kremesan Hati Ayam atau Kremesan Ayam Kampung di atas bubur hangat sesaat sebelum disuapkan. Aroma kaldu alami yang mengepul dan sensasi kriuk lumernya sering jadi pemantik si kecil mau membuka mulut kembali.
 2. Jika si kecil baru belajar makan atau sedang tumbuh gigi, gunakan Abon Ayam Kampung atau Abon Ikan Lele yang teksturnya sehalus kapas dan tidak membuat seret di tenggorokan.
-3. Terapkan responsive feeding: jaga suasana makan menyenangkan, hindari distraksi layar (gadget/TV), dan batasi durasi makan maksimal 30 menit ya Mama. Semangat terus!`;
+3. Terapkan responsive feeding: jaga suasana makan menyenangkan, hindari distraksi layar (gadget/TV), dan batasi durasi makan maksimal 30 menit ya Bunda. Semangat terus!`;
     } else if (lower.includes('bb') || lower.includes('berat badan') || lower.includes('booster') || lower.includes('gemuk') || lower.includes('kurus') || lower.includes('timbangan')) {
-      reply = `Halo Mama! Untuk mengejar kenaikan berat badan (BB Booster), kunci utamanya adalah memperbanyak asupan protein hewani berkualitas dan asam lemak esensial padat kalori di setiap jadwal makan si kecil.
+      reply = `Halo Bunda! Untuk mengejar kenaikan berat badan (BB Booster), kunci utamanya adalah memperbanyak asupan protein hewani berkualitas dan asam lemak esensial padat kalori di setiap jadwal makan si kecil.
 
-Dua varian Teman Mama yang paling kami rekomendasikan untuk booster BB:
+Dua varian SobatBunda yang paling kami rekomendasikan untuk booster BB:
 1. Kremesan Daging Sapi & Kremesan Otak Sapi: Kaya akan kalori padat dari kaldu sumsum sapi asli serta asam lemak esensial yang sangat mendukung kenaikan berat badan sehat dan sel saraf si kecil.
 2. Kremesan Hati Ayam: Sangat kaya zat besi heme alami tercepat serap, yang terbukti secara ilmiah membantu memulihkan nafsu makan anak yang sempat turun.
 
-Saran penyajian: Cukup campurkan 1–2 sendok teh langsung ke mangkuk bubur atau nasi tim hangat si kecil setiap waktu makan utama ya Mama.`;
+Saran penyajian: Cukup campurkan 1–2 sendok teh langsung ke mangkuk bubur atau nasi tim hangat si kecil setiap waktu makan utama ya Bunda.`;
     } else if (lower.includes('6 bulan') || lower.includes('awal') || lower.includes('pemula') || lower.includes('baru mulai')) {
-      reply = `Selamat memulai perjalanan MPASI si kecil ya Mama! Ini adalah momen istimewa untuk mengenalkan rasa dan tekstur baru.
+      reply = `Selamat memulai perjalanan MPASI si kecil ya Bunda! Ini adalah momen istimewa untuk mengenalkan rasa dan tekstur baru.
 
 Untuk usia 6 bulan awal:
 1. Rekomendasi Utama: Abon Bayi Ayam Kampung atau Abon Bayi Ikan Lele. Seratnya diproses khusus sehalus kapas, bebas serat kasar, dan langsung lumer begitu terkena air liur sehingga tidak ada risiko tersedak.
-2. Jika ingin mengenalkan Kremesan: Mama bisa meremukkan sedikit kremesan (misal Kremesan Ikan Kembung atau Ayam Kampung) lalu aduk rata ke dalam bubur saring hangat hingga melunak menjadi kuah kaldu kaya nutrisi.
+2. Jika ingin mengenalkan Kremesan: Bunda bisa meremukkan sedikit kremesan (misal Kremesan Ikan Kembung atau Ayam Kampung) lalu aduk rata ke dalam bubur saring hangat hingga melunak menjadi kuah kaldu kaya nutrisi.
 
-Mulai dengan porsi kecil (1/2 hingga 1 sendok teh) per porsi makan untuk melihat respon dan penerimaan si kecil ya Mama.`;
+Mulai dengan porsi kecil (1/2 hingga 1 sendok teh) per porsi makan untuk melihat respon dan penerimaan si kecil ya Bunda.`;
     } else if (lower.includes('7 bulan') || lower.includes('8 bulan') || lower.includes('9 bulan') || lower.includes('10 bulan') || lower.includes('11 bulan') || lower.includes('naik tekstur')) {
-      reply = `Halo Mama! Di rentang usia 7–11 bulan, si kecil sedang giat melatih kemampuan oromotor (mengunyah dan memindahkan makanan di mulut) serta stimulasi sensorik rasa.
+      reply = `Halo Bunda! Di rentang usia 7–11 bulan, si kecil sedang giat melatih kemampuan oromotor (mengunyah dan memindahkan makanan di mulut) serta stimulasi sensorik rasa.
 
-Saran varian dan penyajian tepat untuk Mama:
+Saran varian dan penyajian tepat untuk Bunda:
 1. Kremesan Ikan Kembung & Ikan Tenggiri: Sumber asam lemak Omega-3 & DHA tinggi untuk dukung kecerdasan otak si kecil yang sedang aktif mengeksplorasi sekitarnya.
 2. Kremesan Teri Nasi: Kaya kalsium alami yang mudah dicerna untuk dukung pertumbuhan gigi pertama dan tulang kokoh.
 3. Cara saji: Taburkan langsung 1 sendok teh kremesan di atas bubur kasar atau nasi tim hangat agar si kecil bisa merasakan tekstur kriuk renyah lembut yang lumer saat dikunyah.`;
     } else if (lower.includes('1 tahun') || lower.includes('batita') || lower.includes('balita') || lower.includes('menu keluarga')) {
-      reply = `Halo Mama! Memasuki usia 1 tahun ke atas, si kecil biasanya mulai beralih ke menu keluarga dan sudah bisa menentukan preferensi makanannya sendiri.
+      reply = `Halo Bunda! Memasuki usia 1 tahun ke atas, si kecil biasanya mulai beralih ke menu keluarga dan sudah bisa menentukan preferensi makanannya sendiri.
 
 Untuk usia 1 tahun ke atas:
-1. Mama bisa mengombinasikan Kremesan Daging Sapi, Bebek, atau Hati Ayam sebagai taburan lauk praktis di atas nasi hangat, mie sehat, telur dadar, maupun sup sayur si kecil.
+1. Bunda bisa mengombinasikan Kremesan Daging Sapi, Bebek, atau Hati Ayam sebagai taburan lauk praktis di atas nasi hangat, mie sehat, telur dadar, maupun sup sayur si kecil.
 2. Abon Ayam Kampung dan Abon Ikan Lele juga sangat praktis dijadikan isian bola-bola nasi (onigiri mini) atau roti bekal jalan-jalan.
-3. Semua varian Teman Mama dibuat tanpa MSG sintetis dan rendah natrium, sehingga jauh lebih aman dibanding taburan makanan instan komersial biasa ya Mama.`;
+3. Semua varian SobatBunda dibuat tanpa MSG sintetis dan rendah natrium, sehingga jauh lebih aman dibanding taburan makanan instan komersial biasa ya Bunda.`;
     } else if (lower.includes('zat besi') || lower.includes('anemia') || lower.includes('hb') || lower.includes('pucat') || lower.includes('lemas')) {
-      reply = `Halo Mama! Asupan zat besi sangat krusial bagi bayi sejak usia 6 bulan karena cadangan besi bawaan lahir mulai menipis drastis, sementara kebutuhan otaknya meningkat pesat.
+      reply = `Halo Bunda! Asupan zat besi sangat krusial bagi bayi sejak usia 6 bulan karena cadangan besi bawaan lahir mulai menipis drastis, sementara kebutuhan otaknya meningkat pesat.
 
 Rekomendasi terbaik kami:
 - Kremesan Hati Ayam: Hati ayam adalah juara sumber zat besi heme hewani yang daya serapnya jauh lebih tinggi dibanding sumber zat besi nabati. Zat besi yang cukup menjaga nafsu makan si kecil tetap tinggi dan mencegah anemia defisiensi besi.
-- Kombinasikan dengan sayur atau buah kaya vitamin C saat makan untuk memaksimalkan penyerapan zat besinya ya Mama.`;
+- Kombinasikan dengan sayur atau buah kaya vitamin C saat makan untuk memaksimalkan penyerapan zat besinya ya Bunda.`;
     } else if (lower.includes('dha') || lower.includes('otak') || lower.includes('pintar') || lower.includes('cerdas') || lower.includes('omega')) {
-      reply = `Halo Mama! Periode 1000 hari pertama kehidupan adalah periode emas perkembangan sel otak dan saraf si kecil.
+      reply = `Halo Bunda! Periode 1000 hari pertama kehidupan adalah periode emas perkembangan sel otak dan saraf si kecil.
 
 Pilihan terbaik untuk asupan otak & DHA:
 1. Kremesan Ikan Kembung: Ikan kembung lokal Indonesia terbukti memiliki kandungan Omega-3 (DHA & EPA) yang setara atau bahkan melampaui salmon impor!
 2. Kremesan Ikan Tenggiri: Daging ikannya gurih alami, kaya asam lemak tak jenuh ganda dan protein esensial.
 3. Kremesan Otak Sapi: Mengandung lipid kompleks yang mendukung pembentukan mielin (selubung saraf) di otak si kecil.`;
     } else if (lower.includes('tulang') || lower.includes('gigi') || lower.includes('kalsium') || lower.includes('tinggi badan')) {
-      reply = `Halo Mama! Untuk menunjang tinggi badan optimal dan kepadatan tulang serta pertumbuhan gigi yang kuat:
+      reply = `Halo Bunda! Untuk menunjang tinggi badan optimal dan kepadatan tulang serta pertumbuhan gigi yang kuat:
 
-Rekomendasi nomor satu adalah Kremesan Teri Nasi Teman Mama:
+Rekomendasi nomor satu adalah Kremesan Teri Nasi SobatBunda:
 - Ikan teri nasi dikeringkan dan dimasak utuh dengan tulangnya yang lembut, menghasilkan kalsium dan fosfor alami berkadar tinggi yang mudah diserap tubuh anak.
-- Cukup taburkan 1–2 sendok teh setiap hari pada mangkuk nasi atau bubur si kecil untuk melengkapi kebutuhan kalsium hariannya ya Mama.`;
+- Cukup taburkan 1–2 sendok teh setiap hari pada mangkuk nasi atau bubur si kecil untuk melengkapi kebutuhan kalsium hariannya ya Bunda.`;
     } else if (lower.includes('sakit') || lower.includes('sembuh') || lower.includes('daya tahan') || lower.includes('imun') || lower.includes('albumin') || lower.includes('luka')) {
-      reply = `Halo Mama! Saat si kecil sedang dalam masa pemulihan pasca sakit, tubuhnya memerlukan protein spesifik untuk mempercepat regenerasi sel dan mengembalikan stamina.
+      reply = `Halo Bunda! Saat si kecil sedang dalam masa pemulihan pasca sakit, tubuhnya memerlukan protein spesifik untuk mempercepat regenerasi sel dan mengembalikan stamina.
 
 Varian paling direkomendasikan:
 - Kremesan Ikan Gabus: Ikan gabus terkenal sebagai sumber Albumin alami tertinggi di antara jenis ikan tawar. Albumin berfungsi mempercepat perbaikan jaringan sel yang rusak dan menjaga keseimbangan cairan tubuh.
-- Taburkan 1 sendok teh pada bubur hangat atau sup kaldu si kecil agar selera makannya segera bangkit kembali ya Mama.`;
+- Taburkan 1 sendok teh pada bubur hangat atau sup kaldu si kecil agar selera makannya segera bangkit kembali ya Bunda.`;
     } else if (lower.includes('alergi') || lower.includes('sensitif') || lower.includes('seafood') || lower.includes('udang') || lower.includes('ikan')) {
-      reply = `Halo Mama! Jika si kecil memiliki riwayat alergi seafood atau ikan air laut:
+      reply = `Halo Bunda! Jika si kecil memiliki riwayat alergi seafood atau ikan air laut:
 
-Mama tidak perlu khawatir, karena Teman Mama menyediakan banyak pilihan protein darat yang lezat dan aman:
+Bunda tidak perlu khawatir, karena SobatBunda menyediakan banyak pilihan protein darat yang lezat dan aman:
 1. Kremesan Ayam Kampung & Abon Ayam Kampung: Dibuat dari daging ayam kampung asli bebas hormon, sangat lembut dan minim risiko pemicu alergi.
 2. Kremesan Daging Sapi & Kremesan Daging Bebek: Pilihan protein hewani alternatif yang gurih alami dan kaya kalori.
 
-Jika ingin mencoba varian baru, terapkan aturan eliminasi 3 hari (beri satu varian baru berturut-turut selama 3 hari tanpa campuran lain untuk memantau respon tubuh si kecil) ya Mama.`;
+Jika ingin mencoba varian baru, terapkan aturan eliminasi 3 hari (beri satu varian baru berturut-turut selama 3 hari tanpa campuran lain untuk memantau respon tubuh si kecil) ya Bunda.`;
     } else if (lower.includes('beda') && (lower.includes('kremesan') || lower.includes('abon'))) {
-      reply = `Halo Mama! Perbedaan utama Kremesan Bayi dan Abon Bayi Teman Mama terletak pada tekstur dan fungsinya:
+      reply = `Halo Bunda! Perbedaan utama Kremesan Bayi dan Abon Bayi SobatBunda terletak pada tekstur dan fungsinya:
 
-1. Abon Bayi Teman Mama (Ayam Kampung & Ikan Lele):
+1. Abon Bayi SobatBunda (Ayam Kampung & Ikan Lele):
 - Tekstur: Selembut kapas, bebas serat kasar, langsung lumer begitu terkena air liur.
 - Paling Pas Untuk: Pemula MPASI 6 bulan yang baru belajar menelan, bayi yang sedang tumbuh gigi, atau anak yang mudah tersedak makanan berserat.
 
-2. Kremesan Bayi Teman Mama (10 Varian Pilihan):
+2. Kremesan Bayi SobatBunda (10 Varian Pilihan):
 - Tekstur: Renyah lembut (kriuk lumer) yang hancur saat dikunyah.
 - Paling Pas Untuk: Usia 7 bulan ke atas untuk stimulasi oromotor (melatih mengunyah), pemantik nafsu makan anak yang sedang GTM karena aroma kaldu gurih alaminya yang kuat, serta variasi nutrisi spesifik (Zat Besi dari Hati Ayam, Booster BB dari Daging & Otak Sapi, Omega-3 dari Ikan Kembung, Kalsium dari Teri Nasi).
 
-Keduanya dibuat 0% MSG sintetis, tanpa pengawet, dan rendah natrium ya Mama!`;
+Keduanya dibuat 0% MSG sintetis, tanpa pengawet, dan rendah natrium ya Bunda!`;
     } else if (lower.includes('abon') && (lower.includes('cara') || lower.includes('makan') || lower.includes('saji') || lower.includes('konsumsi'))) {
-      reply = `Halo Mama! Cara menyajikan Abon Bayi Teman Mama sangat mudah dan praktis:
+      reply = `Halo Bunda! Cara menyajikan Abon Bayi SobatBunda sangat mudah dan praktis:
 
-1. Untuk Bayi 6–8 Bulan: Ambil 1/2 hingga 1 sendok teh, taburkan langsung di atas bubur saring hangat. Serat abon Teman Mama diproses sehalus kapas dan langsung lumer ketika terkena air liur atau uap hangat bubur, sehingga aman dari risiko tersedak atau seret.
+1. Untuk Bayi 6–8 Bulan: Ambil 1/2 hingga 1 sendok teh, taburkan langsung di atas bubur saring hangat. Serat abon SobatBunda diproses sehalus kapas dan langsung lumer ketika terkena air liur atau uap hangat bubur, sehingga aman dari risiko tersedak atau seret.
 2. Untuk Bayi 9–11 Bulan: Taburkan 1 sendok teh di atas nasi tim lembek si kecil sebagai lauk protein pendamping.
 3. Untuk 1 Tahun ke Atas: Sangat nikmat dijadikan isian bola-bola nasi (onigiri mini), taburan sup, atau isian roti gandum lembut.
 
-Abon Bayi Teman Mama tersedia dalam 2 varian unggulan: Ayam Kampung & Ikan Lele ya Mama!`;
+Abon Bayi SobatBunda tersedia dalam 2 varian unggulan: Ayam Kampung & Ikan Lele ya Bunda!`;
     } else if (
       lower.includes('takaran') ||
       lower.includes('porsi') ||
@@ -343,44 +407,50 @@ Abon Bayi Teman Mama tersedia dalam 2 varian unggulan: Ayam Kampung & Ikan Lele 
       lower.includes('cara konsumsi') ||
       lower.includes('cara memberi')
     ) {
-      reply = `Halo Mama! Panduan takaran dan cara saji Teman Mama sangat mudah dan fleksibel:
+      reply = `Halo Bunda! Panduan takaran dan cara saji SobatBunda sangat mudah dan fleksibel:
 
 Takaran anjuran per kali makan:
 - Usia 6–8 bulan: 1/2 hingga 1 sendok teh (bisa diaduk ke bubur hangat agar melunak).
 - Usia 9–11 bulan: 1 sendok teh tabur langsung di atas bubur kasar atau nasi tim.
 - Usia 1 tahun ke atas: 1–2 sendok teh (atau sesuai selera makan anak).
 
-Tips nikmat: Taburkan tepat sesaat sebelum mangkuk disuapkan ke si kecil. Hawa hangat dari nasi/bubur akan langsung memicu aroma wangi kaldu alami yang menggoda selera makan si kecil ya Mama!`;
+Tips nikmat: Taburkan tepat sesaat sebelum mangkuk disuapkan ke si kecil. Hawa hangat dari nasi/bubur akan langsung memicu aroma wangi kaldu alami yang menggoda selera makan si kecil ya Bunda!`;
     } else if (lower.includes('simpan') || lower.includes('tahan') || lower.includes('kadaluarsa') || lower.includes('awet') || lower.includes('kulkas')) {
-      reply = `Halo Mama! Produk Teman Mama diproses dengan teknik pengeringan higienis dan penirisan minyak optimal (oil-spinner) tanpa pengawet sintetis.
+      reply = `Halo Bunda! Produk SobatBunda diproses dengan teknik pengeringan higienis dan penirisan minyak optimal (oil-spinner) tanpa pengawet sintetis.
 
-Panduan penyimpanan praktis untuk Mama:
+Panduan penyimpanan praktis untuk Bunda:
 1. Suhu Ruang: Setelah kemasan dibuka, pastikan ziplock atau toples tertutup rapat dan kedap udara. Simpan di tempat sejuk dan terhindar dari sinar matahari langsung. Habiskan dalam 3–4 minggu untuk kenikmatan kriuk terbaik.
-2. Kulkas (Chiller): Mama juga bisa menyimpannya di dalam kulkas tertutup rapat agar teksturnya tetap ekstra renyah hingga 2–3 bulan.
-3. Selalu gunakan sendok bersih dan kering saat mengambil produk ya Mama.`;
+2. Kulkas (Chiller): Bunda juga bisa menyimpannya di dalam kulkas tertutup rapat agar teksturnya tetap ekstra renyah hingga 2–3 bulan.
+3. Selalu gunakan sendok bersih dan kering saat mengambil produk ya Bunda.`;
     } else if (lower.includes('pengawet') || lower.includes('msg') || lower.includes('garam') || lower.includes('gula') || lower.includes('aman') || lower.includes('bahan')) {
-      reply = `Halo Mama! Keamanan dan kesehatan si kecil adalah prioritas utama Teman Mama:
+      reply = `Halo Bunda! Keamanan dan kesehatan si kecil adalah prioritas utama SobatBunda:
 
 1. 0% MSG Sintetis & Pengawet: Kami tidak menambahkan MSG buatan, pewarna sintetik, maupun zat pengawet kimiawi.
 2. Rendah Natrium Alami: Rasa gurih murni berasal dari sari kaldu daging dan bumbu rempah dapur alami Indonesia (bawang putih, daun salam, ketumbar halus).
-3. Aman Dikonsumsi Harian: Diformulasikan khusus dengan takaran yang ramah bagi ginjal dan sistem pencernaan bayi sejak usia 6 bulan ya Mama.`;
+3. Aman Dikonsumsi Harian: Diformulasikan khusus dengan takaran yang ramah bagi ginjal dan sistem pencernaan bayi sejak usia 6 bulan ya Bunda.`;
     } else if (lower.includes('paket') || lower.includes('hemat') || lower.includes('bundling') || lower.includes('promo')) {
-      reply = `Halo Mama! Untuk variasi menu yang lebih hemat dan lengkap, Teman Mama punya pilihan paket bundling favorit:
+      reply = `Halo Bunda! Untuk variasi menu yang lebih hemat dan lengkap, SobatBunda punya pilihan paket bundling favorit:
 
 1. Paket 3 Varian Favorit (Kremesan Hati Ayam + Kremesan Ikan Kembung + Kremesan Sapi): Paling disukai Bunda karena mencakup solusi zat besi, booster BB, dan Omega-3 sekaligus.
 2. Bundling Duo Juara (Kremesan + Abon): Kombinasi tekstur kriuk lumer dan serat abon selembut kapas untuk antisipasi anak yang cepat bosan.
 
-Mama bisa langsung cek menu "Paket Bundling" di katalog toko atau klik tombol WhatsApp di bawah untuk konsultasi pesanan hemat ya Mama!`;
+Bunda bisa langsung cek menu "Paket Bundling" di katalog toko atau klik tombol WhatsApp di bawah untuk konsultasi pesanan hemat ya Bunda!`;
     } else {
-      reply = `Halo Mama! Senang sekali bisa menyapa Mama hari ini. Setiap mangkuk makan si kecil adalah investasi berharga untuk tumbuh kembang dan daya tahan tubuhnya.
+      reply = `Halo Bunda! Senang sekali bisa menyapa Bunda hari ini. Setiap mangkuk makan si kecil adalah investasi berharga untuk tumbuh kembang dan daya tahan tubuhnya.
 
 Untuk mencukupi kebutuhan gizi harian si kecil, kami sangat menyarankan rotasi protein darat (seperti Kremesan Hati Ayam & Daging Sapi) dan protein air (seperti Kremesan Ikan Kembung & Teri Nasi).
 
-Semua produk Teman Mama diformulasikan rendah natrium alami, 0% MSG sintetis, dan tanpa pengawet buatan. Apakah ada keluhan makan spesifik atau usia si kecil yang ingin Mama diskusikan lebih lanjut hari ini?`;
+Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, dan tanpa pengawet buatan. Apakah ada keluhan makan spesifik atau usia si kecil yang ingin Bunda diskusikan lebih lanjut hari ini?`;
     }
 
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    res.json({ reply });
+    res.setHeader('x-consultation-source', 'fallback');
+    res.json({
+      reply,
+      source: 'fallback',
+      keyStatus,
+      debug: aiFailureReason || 'Fallback rule engine used'
+    });
   });
 
   // Dynamic SEO Sitemap including all 12 products and Notion CMS articles
@@ -452,7 +522,7 @@ ${urls
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Teman Mama server running at http://0.0.0.0:${PORT}`);
+    console.log(`SobatBunda server running at http://0.0.0.0:${PORT}`);
   });
 }
 

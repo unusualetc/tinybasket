@@ -415,7 +415,7 @@ export const MpasiQuizModal: React.FC<MpasiQuizModalProps> = ({
                         ) : (
                           <>
                             <ShoppingBag className="w-3.5 h-3.5" />
-                            <span>+ Ke Tas Mama</span>
+                            <span>+ Ke Tas Bunda</span>
                           </>
                         )}
                       </button>

@@ -147,7 +147,7 @@ export const bundlesData: ProductBundle[] = [
     name: 'Paket BB Booster & Padat Kalori',
     needCategory: 'BB Booster',
     needTag: 'Kejar BB & Lemak Baik',
-    badgeText: 'Favorit Mama',
+    badgeText: 'Favorit Bunda',
     shortDescription:
       'Kombinasi paling padat kalori, lemak esensial, dan protein murni untuk membantu kejar berat badan (BB).',
     synergySummary:

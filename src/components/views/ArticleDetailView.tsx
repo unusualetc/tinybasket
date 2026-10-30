@@ -31,7 +31,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           Artikel Tidak Ditemukan
         </h1>
         <p className="text-sm text-[#4A2525]/80 mb-6">
-          Maaf Mama, halaman artikel yang dicari belum tersedia.
+          Maaf Bunda, halaman artikel yang dicari belum tersedia.
         </p>
         <button
           type="button"
@@ -110,7 +110,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
             />
           </div>
 
-          {/* Highlighted Mama Tip Callout */}
+          {/* Highlighted Bunda Tip Callout */}
           {article.highlightedTip && (
             <aside className="max-w-2xl mx-auto my-6 sm:my-8 p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#FFF6CC] border-2 border-[#FFD84D] flex items-start gap-3 sm:gap-4">
               <Doodle name="star" size={32} className="shrink-0 mt-0.5" />

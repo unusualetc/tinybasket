@@ -51,7 +51,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         />
 
         <div className="max-w-[1240px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 relative z-10">
-          {/* Column 1: Teman Mama Logo & Warm Brand Statement */}
+          {/* Column 1: SobatBunda Logo & Warm Brand Statement */}
           <div className="lg:col-span-4 space-y-4">
             <a
               href="/"
@@ -59,10 +59,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               className="inline-flex items-center gap-2.5 font-display text-3xl font-bold text-white tracking-tight"
             >
               <Doodle name="baby-head" size={40} className="shrink-0" />
-              <span>Teman Mama</span>
+              <span>SobatBunda</span>
             </a>
             <p className="text-sm sm:text-[15px] text-white/90 leading-relaxed max-w-sm">
-              Di Teman Mama, kami ingin menemani Mama di setiap perjalanan MPASI si kecil—agar waktu makan di rumah terasa lebih hangat, praktis, dan menyenangkan setiap harinya.
+              Di SobatBunda, kami ingin menemani Bunda di setiap perjalanan MPASI si kecil—agar waktu makan di rumah terasa lebih hangat, praktis, dan menyenangkan setiap harinya.
             </p>
           </div>
 
@@ -103,7 +103,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onClick={(e) => linkClick(e, '/shop/abon')}
                   className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
                 >
-                  Abon Teman Mama (2 Varian)
+                  Abon SobatBunda (2 Varian)
                 </a>
               </li>
               <li>
@@ -112,7 +112,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onClick={(e) => linkClick(e, '/shop/paket')}
                   className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
                 >
-                  Paket Pilihan Mama
+                  Paket Pilihan Bunda
                 </a>
               </li>
             </ul>
@@ -142,8 +142,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </li>
               <li>
                 <a
-                  href="/artikel?kategori=Tips+Mama"
-                  onClick={(e) => linkClick(e, '/artikel?kategori=Tips+Mama')}
+                  href="/artikel?kategori=Tips+Bunda"
+                  onClick={(e) => linkClick(e, '/artikel?kategori=Tips+Bunda')}
                   className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
                 >
                   Tips Makan Si Kecil
@@ -155,7 +155,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   onClick={(e) => linkClick(e, '/filosofi')}
                   className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
                 >
-                  Filosofi Teman Mama
+                  Filosofi SobatBunda
                 </a>
               </li>
               <li>
@@ -230,7 +230,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <span className="font-display text-sm text-[#FFD84D]">teman makan</span>
             </div>
             <p className="font-display text-base leading-tight">
-              si kecil &amp; Mama!
+              si kecil &amp; Bunda!
             </p>
           </div>
 
@@ -250,7 +250,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               rel="noopener noreferrer"
               className="btn-playful px-4 py-2 bg-[#25D366] text-[#052C65] text-xs font-bold hover:bg-[#128C7E] hover:text-white transition-all shadow-xs"
             >
-              WhatsApp Mama Care: {siteConfig.contact.whatsapp}
+              WhatsApp Bunda Care: {siteConfig.contact.whatsapp}
             </a>
           </div>
 
@@ -285,12 +285,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               onClick={(e) => linkClick(e, '/kontak')}
               className="hover:text-[#D9008B] hover:underline"
             >
-              Hubungi Teman Mama
+              Hubungi SobatBunda
             </a>
           </div>
 
           <p className="text-xs text-[#4A2525]/65 text-center">
-            Hak Cipta &copy; {new Date().getFullYear()} {siteConfig.brandName}. Menemani Mama di setiap perjalanan MPASI si kecil.
+            Hak Cipta &copy; {new Date().getFullYear()} {siteConfig.brandName}. Menemani Bunda di setiap perjalanan MPASI si kecil.
           </p>
         </div>
       </div>

@@ -63,7 +63,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       )
       .join('\n');
 
-    let text = `Halo Mama Care Teman Mama, saya ingin memesan dari website:\n\n*Rincian Pesanan:*\n${itemsList}\n\n*Total Belanja:* ${formatPrice(
+    let text = `Halo Bunda Care SobatBunda, saya ingin memesan dari website:\n\n*Rincian Pesanan:*\n${itemsList}\n\n*Total Belanja:* ${formatPrice(
       totalPrice
     )}`;
 
@@ -79,7 +79,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       text += `\n- Catatan Khusus: ${specialNote.trim()}`;
     }
 
-    text += `\n\nMohon info ketersediaan stok & proses pengirimannya ya Mama. Terima kasih!`;
+    text += `\n\nMohon info ketersediaan stok & proses pengirimannya ya Bunda. Terima kasih!`;
     return encodeURIComponent(text);
   };
 
@@ -87,7 +87,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Tas Belanja Teman Mama"
+      aria-label="Tas Belanja SobatBunda"
       className="fixed inset-0 z-50 bg-[#4A2525]/55 backdrop-blur-xs flex justify-end"
       onClick={onClose}
     >
@@ -101,7 +101,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="flex items-center gap-2.5">
               <ShoppingBag className="w-5 h-5 text-[#D9008B]" />
               <h2 className="font-display text-xl sm:text-2xl text-[#6B1F2B]">
-                Tas Pilihan Mama ({totalItems})
+                Tas Pilihan Bunda ({totalItems})
               </h2>
             </div>
             <button
@@ -125,7 +125,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 ) : (
                   <span className="text-[#2E7D32] font-bold flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Hore! Belanjaan Mama dapat Gratis Ongkir!</span>
+                    <span>Hore! Belanjaan Bunda dapat Gratis Ongkir!</span>
                   </span>
                 )}
                 <span className="text-[11px] font-bold text-[#6B1F2B] tabular-nums">
@@ -146,10 +146,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="py-16 text-center px-4">
               <Doodle name="bowl" size={64} className="mx-auto mb-4" />
               <p className="font-display text-xl text-[#6B1F2B] mb-2">
-                Tas Mama masih kosong
+                Tas Bunda masih kosong
               </p>
               <p className="text-sm text-[#4A2525]/75 mb-6 leading-relaxed">
-                Yuk, pilih varian Kremesan Bayi atau Abon Teman Mama dengan ukuran kemasan yang pas untuk menemani waktu makan si kecil.
+                Yuk, pilih varian Kremesan Bayi atau Abon SobatBunda dengan ukuran kemasan yang pas untuk menemani waktu makan si kecil.
               </p>
               <div className="flex flex-col items-center gap-3">
                 <button
@@ -169,7 +169,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111111] hover:text-[#D9008B] hover:underline"
                 >
                   <TikTokIcon className="w-3.5 h-3.5" />
-                  <span>Kunjungi Toko TikTok Teman Mama ↗</span>
+                  <span>Kunjungi Toko TikTok SobatBunda ↗</span>
                 </a>
               </div>
             </div>
@@ -337,7 +337,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
 
               <p className="text-[10px] text-center text-[#4A2525]/70 leading-tight">
-                Pilih <strong>TikTok Shop</strong> untuk voucher belanja gratis ongkir, atau <strong>WhatsApp</strong> untuk langsung dilayani Mama Care.
+                Pilih <strong>TikTok Shop</strong> untuk voucher belanja gratis ongkir, atau <strong>WhatsApp</strong> untuk langsung dilayani Bunda Care.
               </p>
             </div>
           </div>

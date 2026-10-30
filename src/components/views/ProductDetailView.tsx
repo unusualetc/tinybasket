@@ -65,7 +65,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           Produk Tidak Ditemukan
         </h1>
         <p className="text-sm text-[#4A2525]/80 mb-6">
-          Maaf Mama, varian produk yang dicari tidak tersedia atau tautannya telah berubah.
+          Maaf Bunda, varian produk yang dicari tidak tersedia atau tautannya telah berubah.
         </p>
         <button
           type="button"
@@ -525,7 +525,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 </div>
 
                 <p className="text-[10.5px] text-center text-[#4A2525]/70 leading-tight">
-                  Pilih <strong>TikTok Shop</strong> untuk voucher diskon &amp; promo ongkir, atau <strong>WhatsApp</strong> untuk chat langsung dengan Mama Care.
+                  Pilih <strong>TikTok Shop</strong> untuk voucher diskon &amp; promo ongkir, atau <strong>WhatsApp</strong> untuk chat langsung dengan Bunda Care.
                 </p>
               </div>
 

@@ -312,7 +312,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
               <span>Bandingkan Gizi &amp; Manfaat</span>
             </div>
             <h1 className="heading-section text-[#6B1F2B]">
-              bandingkan varian Teman Mama
+              bandingkan varian SobatBunda
             </h1>
             <p className="text-xs sm:text-base text-[#4A2525]/85 leading-relaxed">
               Pilih 2 varian di bawah untuk melihat perbandingan nilai gizi per takaran saji (10g) secara berdampingan.

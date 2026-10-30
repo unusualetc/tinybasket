@@ -147,7 +147,7 @@ const PRODUCT_LONG_TAIL_KEYWORDS: Array<{ slug: string; keywords: string[] }> = 
 
 /**
  * Automatically detects specific product slugs mentioned via long-tail keywords
- * in the article text. Generic mentions like "Kremesan Bayi" or "Abon Teman Mama"
+ * in the article text. Generic mentions like "Kremesan Bayi" or "Abon SobatBunda"
  * do NOT trigger any product matches.
  */
 export function detectMentionedProductSlugs(rawText: string): string[] {
@@ -258,7 +258,7 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
         if (imgUrl) {
           htmlParts.push(
             `<figure><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(
-              caption || 'Ilustrasi Artikel Teman Mama'
+              caption || 'Ilustrasi Artikel SobatBunda'
             )}" loading="lazy" referrerpolicy="no-referrer" />${
               caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''
             }</figure>`
@@ -325,7 +325,7 @@ export class NotionContentProvider implements ContentProvider {
       );
 
       if (!response.ok) {
-        console.error(`[Teman Mama NotionCMS] Notion query returned status ${response.status}`);
+        console.error(`[SobatBunda NotionCMS] Notion query returned status ${response.status}`);
         return fallbackArticlesData.filter((a) => a.status === 'Published');
       }
 
@@ -371,7 +371,7 @@ export class NotionContentProvider implements ContentProvider {
           const title =
             richTextToPlain(props['Title']?.title) ||
             richTextToPlain(props['Name']?.title) ||
-            'Artikel Teman Mama';
+            'Artikel SobatBunda';
           const slug =
             richTextToPlain(props['Slug']?.rich_text) ||
             title
@@ -382,12 +382,12 @@ export class NotionContentProvider implements ContentProvider {
           const excerpt =
             richTextToPlain(props['Excerpt']?.rich_text) ||
             metaDesc ||
-            'Catatan dan tips hangat dari dapur Teman Mama untuk menemani perjalanan MPASI si kecil.';
-          const category = (props['Category']?.select?.name || 'Tips Mama') as ArticleCategory;
+            'Catatan dan tips hangat dari dapur SobatBunda untuk menemani perjalanan MPASI si kecil.';
+          const category = (props['Category']?.select?.name || 'Tips Bunda') as ArticleCategory;
           const tags = Array.isArray(props['Tags']?.multi_select)
             ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
             : [category];
-          const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur Teman Mama';
+          const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur SobatBunda';
           const coverImage =
             props['Cover Image']?.url ||
             props['Cover']?.url ||
@@ -408,7 +408,7 @@ export class NotionContentProvider implements ContentProvider {
             props['Featured']?.checkbox !== undefined
               ? Boolean(props['Featured']?.checkbox)
               : idx < 2;
-          const seoTitle = richTextToPlain(props['SEO Title']?.rich_text) || `${title} — Teman Mama`;
+          const seoTitle = richTextToPlain(props['SEO Title']?.rich_text) || `${title} — SobatBunda`;
           const seoDescription =
             richTextToPlain(props['SEO Description']?.rich_text) || metaDesc || excerpt;
 
@@ -430,7 +430,7 @@ export class NotionContentProvider implements ContentProvider {
               contentHtml = convertNotionBlocksToHtml(blocksData.results || []);
             }
           } catch (blockErr) {
-            console.error('[Teman Mama NotionCMS] Failed fetching page blocks:', blockErr);
+            console.error('[SobatBunda NotionCMS] Failed fetching page blocks:', blockErr);
           }
 
           const finalContentHtml = contentHtml || `<p>${escapeHtml(excerpt)}</p>`;
@@ -467,7 +467,7 @@ export class NotionContentProvider implements ContentProvider {
 
       return mappedArticles;
     } catch (error) {
-      console.error('[Teman Mama NotionCMS] Fallback activated due to error:', error);
+      console.error('[SobatBunda NotionCMS] Fallback activated due to error:', error);
       return fallbackArticlesData.filter((a) => a.status === 'Published');
     }
   }
@@ -526,7 +526,7 @@ export class NotionContentProvider implements ContentProvider {
         source: isNotionSource ? 'notion' : 'fallback',
         message: isNotionSource
           ? `Terhubung aktif dengan database Notion "${title}". ${articles.length} artikel terdeteksi langsung.`
-          : `Terhubung dengan database Notion "${title}", namun database masih kosong sehingga menggunakan artikel bawaan. Mama bisa klik "Sinkronkan Artikel ke Notion" untuk mengisinya secara otomatis.`,
+          : `Terhubung dengan database Notion "${title}", namun database masih kosong sehingga menggunakan artikel bawaan. Bunda bisa klik "Sinkronkan Artikel ke Notion" untuk mengisinya secara otomatis.`,
       };
     } catch (err: any) {
       return {
@@ -659,7 +659,7 @@ export class NotionContentProvider implements ContentProvider {
             schemaProps['Category']?.select?.options?.map((o: any) => o.name) || [];
           let targetCat: string = article.category;
           if (validOptions.length > 0 && !validOptions.includes(targetCat)) {
-            if (targetCat === 'Tips Mama' && validOptions.includes('Tips Bunda')) {
+            if (targetCat === 'Tips Bunda' && validOptions.includes('Tips Bunda')) {
               targetCat = 'Tips Bunda';
             } else {
               const matched = validOptions.find(
@@ -749,7 +749,7 @@ export class NotionContentProvider implements ContentProvider {
             existingTitles.add(article.title.toLowerCase());
           } else {
             const errBody = await createRes.text();
-            console.warn(`[Teman Mama NotionCMS] Failed creating page "${article.title}":`, errBody);
+            console.warn(`[SobatBunda NotionCMS] Failed creating page "${article.title}":`, errBody);
             errors.push(`"${article.title}": ${errBody}`);
           }
         } catch (itemErr: any) {

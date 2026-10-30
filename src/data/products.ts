@@ -162,7 +162,7 @@ export const productsData: Product[] = [
     description:
       'Sumber zat besi (iron) alami tertinggi untuk MPASI yang diolah dengan rempah aromatik sehingga gurih, bebas pahit atau amis, dan disukai si kecil.',
     story:
-      'Banyak Mama ingin memberikan hati ayam karena kandungan zat besinya yang tinggi, namun si kecil sering menolak teksturnya. Kremesan ini hadir sebagai solusi praktis yang lezat.',
+      'Banyak Bunda ingin memberikan hati ayam karena kandungan zat besinya yang tinggi, namun si kecil sering menolak teksturnya. Kremesan ini hadir sebagai solusi praktis yang lezat.',
     ingredients: [
       'Hati Ayam Kampung Segar (45%)',
       'Kaldu Ayam Kampung Asli',
@@ -232,7 +232,7 @@ export const productsData: Product[] = [
     description:
       'Dibuat dari rebusan kaldu dan daging sapi pilihan tanpa lemak berlebih. Memberikan rasa gurih umami alami yang membuat si kecil makin lahap.',
     story:
-      'Mengolah daging sapi agar mudah dikunyah si kecil sering memakan waktu lama. Dengan Kremesan Daging Sapi, Mama bisa menambahkan nutrisi daging sapi dalam hitungan detik.',
+      'Mengolah daging sapi agar mudah dikunyah si kecil sering memakan waktu lama. Dengan Kremesan Daging Sapi, Bunda bisa menambahkan nutrisi daging sapi dalam hitungan detik.',
     ingredients: [
       'Daging Sapi Pilihan & Kaldu Sapi (45%)',
       'Tepung Tapioka Pilihan',
@@ -302,7 +302,7 @@ export const productsData: Product[] = [
     description:
       'Diolah higienis dari otak sapi segar dengan rempah daun jeruk dan serai. Kaya lemak esensial, DHA, dan fosfolipid untuk perkembangan otak & berat badan.',
     story:
-      'Membersihkan dan mengolah otak sapi segar di rumah membutuhkan ketelitian ekstra. Kami menyiapkannya dalam bentuk kremesan siap tabur agar Mama lebih hemat waktu.',
+      'Membersihkan dan mengolah otak sapi segar di rumah membutuhkan ketelitian ekstra. Kami menyiapkannya dalam bentuk kremesan siap tabur agar Bunda lebih hemat waktu.',
     ingredients: [
       'Otak Sapi Segar Pilihan (42%)',
       'Kaldu Sapi Asli',
@@ -721,7 +721,7 @@ export const productsData: Product[] = [
     description:
       'Sumber protein ikan air tawar padat gizi yang diolah dengan bumbu rempah kuning ringan sehingga renyah, harum, dan bebas bau tanah.',
     story:
-      'Melengkapi 10 varian Kremesan Bayi Teman Mama dengan sumber protein ikan air tawar yang dekat dengan keseharian keluarga Indonesia.',
+      'Melengkapi 10 varian Kremesan Bayi SobatBunda dengan sumber protein ikan air tawar yang dekat dengan keseharian keluarga Indonesia.',
     ingredients: [
       'Fillet Daging & Kaldu Ikan Lele Segar (45%)',
       'Tepung Tapioka Pilihan',
@@ -785,7 +785,7 @@ export const productsData: Product[] = [
     name: 'Abon Bayi — Ayam Kampung',
     variantLabel: 'Ayam Kampung',
     category: 'abon',
-    categoryDisplay: 'Abon Teman Mama',
+    categoryDisplay: 'Abon SobatBunda',
     shortDescription:
       'Abon dada ayam kampung ekstra halus (fluffy) tanpa pengawet, padat protein.',
     description:
@@ -855,13 +855,13 @@ export const productsData: Product[] = [
     name: 'Abon Bayi — Ikan Lele',
     variantLabel: 'Ikan Lele',
     category: 'abon',
-    categoryDisplay: 'Abon Teman Mama',
+    categoryDisplay: 'Abon SobatBunda',
     shortDescription:
       'Abon ikan lele segar tanpa duri selembut kapas, kaya protein, fosfor & asam lemak esensial.',
     description:
       'Dibuat dari 100% daging fillet ikan lele segar bebas duri dan bau amis yang dihaluskan ekstra lembut hingga sehalus kapas (fluffy). Pilihan lauk taburan praktis kaya protein dan fosfor untuk si kecil.',
     story:
-      'Ikan lele air tawar pilihan diolah secara higienis dengan bumbu aromatik alami dapur Teman Mama. Membantu memenuhi kebutuhan protein harian dan pembentukan tulang gigi si kecil.',
+      'Ikan lele air tawar pilihan diolah secara higienis dengan bumbu aromatik alami dapur SobatBunda. Membantu memenuhi kebutuhan protein harian dan pembentukan tulang gigi si kecil.',
     ingredients: [
       'Daging Fillet Ikan Lele Segar Bebas Duri (80%)',
       'Santan Kelapa Segar',

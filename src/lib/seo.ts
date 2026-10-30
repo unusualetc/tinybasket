@@ -104,7 +104,7 @@ export function generateArticleSchema(article: Article) {
     dateModified: article.updatedDate || article.publishedDate,
     author: {
       '@type': 'Organization',
-      name: article.author || 'Redaksi Dapur Teman Mama',
+      name: article.author || 'Redaksi Dapur SobatBunda',
     },
     publisher: {
       '@type': 'Organization',

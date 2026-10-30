@@ -12,7 +12,7 @@ interface AiConsultationModalProps {
 
 interface ChatMessage {
   id: string;
-  sender: 'mama' | 'konselor';
+  sender: 'bunda' | 'mama' | 'konselor';
   text: string;
   time: string;
 }
@@ -23,11 +23,37 @@ const QUICK_PROMPTS = [
   'Mulai MPASI 6 bulan pertama kali pilih varian apa?',
   'Kremesan apa yang paling tinggi zat besi & DHA otak?',
   'Bagaimana takaran saji & cara simpan kremesan?',
-  'Apa bedanya Kremesan Bayi dan Abon Bayi Teman Mama?',
+  'Apa bedanya Kremesan Bayi dan Abon Bayi SobatBunda?',
 ];
 
 const getOfflineCounselorResponse = (query: string): string => {
   const lower = query.toLowerCase();
+
+  const isAngryOrSwear =
+    lower.includes('kontol') ||
+    lower.includes('anjing') ||
+    lower.includes('bangsat') ||
+    lower.includes('bego') ||
+    lower.includes('goblok') ||
+    lower.includes('tai') ||
+    lower.includes('kampret') ||
+    lower.includes('pantek') ||
+    lower.includes('marah') ||
+    lower.includes('kesal') ||
+    lower.includes('kecewa') ||
+    lower.includes('stres') ||
+    lower.includes('stress') ||
+    lower.includes('frustasi') ||
+    lower.includes('frustrasi') ||
+    lower.includes('capek') ||
+    lower.includes('lelah') ||
+    lower.includes('komplain');
+
+  if (isAngryOrSwear) {
+    return `Bunda, tarik napas dulu pelan-pelan ya... Maaf sekali kalau ada yang bikin Bunda kesal, jengkel, atau kecewa hari ini. Mengurus si kecil dan segala rutinitas harian memang luar biasa melelahkan dan wajar banget jika emosi bisa terkuras habis.
+
+Saya di sini siap mendengarkan dan mencari solusi bersama Bunda, bukan untuk berdebat. Jika ada keluhan terkait kendala pesanan produk atau si kecil sedang benar-benar sulit makan (GTM parah), silakan ceritakan langsung ya Bunda. Bunda juga bisa langsung terhubung dengan tim admin kami via WhatsApp jika membutuhkan respon cepat. Semangat ya Bunda, peluk hangat untuk Bunda.`;
+  }
 
   if (
     lower.includes('gtm') ||
@@ -36,12 +62,12 @@ const getOfflineCounselorResponse = (query: string): string => {
     lower.includes('diemut') ||
     lower.includes('lepeh')
   ) {
-    return `Halo Mama! Fase GTM dan melepeh makanan memang sering bikin hati cemas, tapi Mama tidak sendirian ya. Bayi biasanya menolak makan karena bosan dengan aroma yang monoton atau butuh sensasi tekstur baru yang memicu rasa penasarannya.
+    return `Halo Bunda! Fase GTM dan melepeh makanan memang sering bikin hati cemas, tapi Bunda tidak sendirian ya. Bayi biasanya menolak makan karena bosan dengan aroma yang monoton atau butuh sensasi tekstur baru yang memicu rasa penasarannya.
 
-Coba trik praktis ini ya Mama:
+Coba trik praktis ini ya Bunda:
 1. Taburkan 1 sendok teh Kremesan Hati Ayam atau Kremesan Ayam Kampung di atas bubur hangat sesaat sebelum disuapkan. Aroma kaldu alami yang mengepul dan sensasi kriuk lumernya sering jadi pemantik si kecil mau membuka mulut kembali.
 2. Jika si kecil baru belajar makan atau sedang tumbuh gigi, gunakan Abon Ayam Kampung atau Abon Ikan Lele yang teksturnya sehalus kapas dan tidak membuat seret di tenggorokan.
-3. Terapkan responsive feeding: jaga suasana makan menyenangkan, hindari distraksi layar (gadget/TV), dan batasi durasi makan maksimal 30 menit ya Mama. Semangat terus!`;
+3. Terapkan responsive feeding: jaga suasana makan menyenangkan, hindari distraksi layar (gadget/TV), dan batasi durasi makan maksimal 30 menit ya Bunda. Semangat terus!`;
   }
 
   if (
@@ -52,13 +78,13 @@ Coba trik praktis ini ya Mama:
     lower.includes('kurus') ||
     lower.includes('timbangan')
   ) {
-    return `Halo Mama! Untuk mengejar kenaikan berat badan (BB Booster), kunci utamanya adalah memperbanyak asupan protein hewani berkualitas dan asam lemak esensial padat kalori di setiap jadwal makan si kecil.
+    return `Halo Bunda! Untuk mengejar kenaikan berat badan (BB Booster), kunci utamanya adalah memperbanyak asupan protein hewani berkualitas dan asam lemak esensial padat kalori di setiap jadwal makan si kecil.
 
-Dua varian Teman Mama yang paling kami rekomendasikan untuk booster BB:
+Dua varian SobatBunda yang paling kami rekomendasikan untuk booster BB:
 1. Kremesan Daging Sapi & Kremesan Otak Sapi: Kaya akan kalori padat dari kaldu sumsum sapi asli serta asam lemak esensial yang sangat mendukung kenaikan berat badan sehat dan sel saraf si kecil.
 2. Kremesan Hati Ayam: Sangat kaya zat besi heme alami tercepat serap, yang terbukti secara ilmiah membantu memulihkan nafsu makan anak yang sempat turun.
 
-Saran penyajian: Cukup campurkan 1–2 sendok teh langsung ke mangkuk bubur atau nasi tim hangat si kecil setiap waktu makan utama ya Mama.`;
+Saran penyajian: Cukup campurkan 1–2 sendok teh langsung ke mangkuk bubur atau nasi tim hangat si kecil setiap waktu makan utama ya Bunda.`;
   }
 
   if (
@@ -67,13 +93,13 @@ Saran penyajian: Cukup campurkan 1–2 sendok teh langsung ke mangkuk bubur atau
     lower.includes('pemula') ||
     lower.includes('baru mulai')
   ) {
-    return `Selamat memulai perjalanan MPASI si kecil ya Mama! Ini adalah momen istimewa untuk mengenalkan rasa dan tekstur baru.
+    return `Selamat memulai perjalanan MPASI si kecil ya Bunda! Ini adalah momen istimewa untuk mengenalkan rasa dan tekstur baru.
 
 Untuk usia 6 bulan awal:
 1. Rekomendasi Utama: Abon Bayi Ayam Kampung atau Abon Bayi Ikan Lele. Seratnya diproses khusus sehalus kapas, bebas serat kasar, dan langsung lumer begitu terkena air liur sehingga tidak ada risiko tersedak.
-2. Jika ingin mengenalkan Kremesan: Mama bisa meremukkan sedikit kremesan (misal Kremesan Ikan Kembung atau Ayam Kampung) lalu aduk rata ke dalam bubur saring hangat hingga melunak menjadi kuah kaldu kaya nutrisi.
+2. Jika ingin mengenalkan Kremesan: Bunda bisa meremukkan sedikit kremesan (misal Kremesan Ikan Kembung atau Ayam Kampung) lalu aduk rata ke dalam bubur saring hangat hingga melunak menjadi kuah kaldu kaya nutrisi.
 
-Mulai dengan porsi kecil (1/2 hingga 1 sendok teh) per porsi makan untuk melihat respon dan penerimaan si kecil ya Mama.`;
+Mulai dengan porsi kecil (1/2 hingga 1 sendok teh) per porsi makan untuk melihat respon dan penerimaan si kecil ya Bunda.`;
   }
 
   if (
@@ -84,9 +110,9 @@ Mulai dengan porsi kecil (1/2 hingga 1 sendok teh) per porsi makan untuk melihat
     lower.includes('11 bulan') ||
     lower.includes('naik tekstur')
   ) {
-    return `Halo Mama! Di rentang usia 7–11 bulan, si kecil sedang giat melatih kemampuan oromotor (mengunyah dan memindahkan makanan di mulut) serta stimulasi sensorik rasa.
+    return `Halo Bunda! Di rentang usia 7–11 bulan, si kecil sedang giat melatih kemampuan oromotor (mengunyah dan memindahkan makanan di mulut) serta stimulasi sensorik rasa.
 
-Saran varian dan penyajian tepat untuk Mama:
+Saran varian dan penyajian tepat untuk Bunda:
 1. Kremesan Ikan Kembung & Ikan Tenggiri: Sumber asam lemak Omega-3 & DHA tinggi untuk dukung kecerdasan otak si kecil yang sedang aktif mengeksplorasi sekitarnya.
 2. Kremesan Teri Nasi: Kaya kalsium alami yang mudah dicerna untuk dukung pertumbuhan gigi pertama dan tulang kokoh.
 3. Cara saji: Taburkan langsung 1 sendok teh kremesan di atas bubur kasar atau nasi tim hangat agar si kecil bisa merasakan tekstur kriuk renyah lembut yang lumer saat dikunyah.`;
@@ -98,12 +124,12 @@ Saran varian dan penyajian tepat untuk Mama:
     lower.includes('balita') ||
     lower.includes('menu keluarga')
   ) {
-    return `Halo Mama! Memasuki usia 1 tahun ke atas, si kecil biasanya mulai beralih ke menu keluarga dan sudah bisa menentukan preferensi makanannya sendiri.
+    return `Halo Bunda! Memasuki usia 1 tahun ke atas, si kecil biasanya mulai beralih ke menu keluarga dan sudah bisa menentukan preferensi makanannya sendiri.
 
 Untuk usia 1 tahun ke atas:
-1. Mama bisa mengombinasikan Kremesan Daging Sapi, Bebek, atau Hati Ayam sebagai taburan lauk praktis di atas nasi hangat, mie sehat, telur dadar, maupun sup sayur si kecil.
+1. Bunda bisa mengombinasikan Kremesan Daging Sapi, Bebek, atau Hati Ayam sebagai taburan lauk praktis di atas nasi hangat, mie sehat, telur dadar, maupun sup sayur si kecil.
 2. Abon Ayam Kampung dan Abon Ikan Lele juga sangat praktis dijadikan isian bola-bola nasi (onigiri mini) atau roti bekal jalan-jalan.
-3. Semua varian Teman Mama dibuat tanpa MSG sintetis dan rendah natrium, sehingga jauh lebih aman dibanding taburan makanan komersial biasa ya Mama.`;
+3. Semua varian SobatBunda dibuat tanpa MSG sintetis dan rendah natrium, sehingga jauh lebih aman dibanding taburan makanan komersial biasa ya Bunda.`;
   }
 
   if (
@@ -113,11 +139,11 @@ Untuk usia 1 tahun ke atas:
     lower.includes('pucat') ||
     lower.includes('lemas')
   ) {
-    return `Halo Mama! Asupan zat besi sangat krusial bagi bayi sejak usia 6 bulan karena cadangan besi bawaan lahir mulai menipis drastis, sementara kebutuhan otaknya meningkat pesat.
+    return `Halo Bunda! Asupan zat besi sangat krusial bagi bayi sejak usia 6 bulan karena cadangan besi bawaan lahir mulai menipis drastis, sementara kebutuhan otaknya meningkat pesat.
 
 Rekomendasi terbaik kami:
 - Kremesan Hati Ayam: Hati ayam adalah juara sumber zat besi heme hewani yang daya serapnya jauh lebih tinggi dibanding sumber zat besi nabati. Zat besi yang cukup menjaga nafsu makan si kecil tetap tinggi dan mencegah anemia defisiensi besi.
-- Kombinasikan dengan sayur atau buah kaya vitamin C saat makan untuk memaksimalkan penyerapan zat besinya ya Mama.`;
+- Kombinasikan dengan sayur atau buah kaya vitamin C saat makan untuk memaksimalkan penyerapan zat besinya ya Bunda.`;
   }
 
   if (
@@ -127,7 +153,7 @@ Rekomendasi terbaik kami:
     lower.includes('cerdas') ||
     lower.includes('omega')
   ) {
-    return `Halo Mama! Periode 1000 hari pertama kehidupan adalah periode emas perkembangan sel otak dan saraf si kecil.
+    return `Halo Bunda! Periode 1000 hari pertama kehidupan adalah periode emas perkembangan sel otak dan saraf si kecil.
 
 Pilihan terbaik untuk asupan otak & DHA:
 1. Kremesan Ikan Kembung: Ikan kembung lokal Indonesia terbukti memiliki kandungan Omega-3 (DHA & EPA) yang setara atau bahkan melampaui salmon impor!
@@ -141,11 +167,11 @@ Pilihan terbaik untuk asupan otak & DHA:
     lower.includes('kalsium') ||
     lower.includes('tinggi badan')
   ) {
-    return `Halo Mama! Untuk menunjang tinggi badan optimal dan kepadatan tulang serta pertumbuhan gigi yang kuat:
+    return `Halo Bunda! Untuk menunjang tinggi badan optimal dan kepadatan tulang serta pertumbuhan gigi yang kuat:
 
-Rekomendasi nomor satu adalah Kremesan Teri Nasi Teman Mama:
+Rekomendasi nomor satu adalah Kremesan Teri Nasi SobatBunda:
 - Ikan teri nasi dikeringkan dan dimasak utuh dengan tulangnya yang lembut, menghasilkan kalsium dan fosfor alami berkadar tinggi yang mudah diserap tubuh anak.
-- Cukup taburkan 1–2 sendok teh setiap hari pada mangkuk nasi atau bubur si kecil untuk melengkapi kebutuhan kalsium hariannya ya Mama.`;
+- Cukup taburkan 1–2 sendok teh setiap hari pada mangkuk nasi atau bubur si kecil untuk melengkapi kebutuhan kalsium hariannya ya Bunda.`;
   }
 
   if (
@@ -156,11 +182,11 @@ Rekomendasi nomor satu adalah Kremesan Teri Nasi Teman Mama:
     lower.includes('albumin') ||
     lower.includes('luka')
   ) {
-    return `Halo Mama! Saat si kecil sedang dalam masa pemulihan pasca sakit, tubuhnya memerlukan protein spesifik untuk mempercepat regenerasi sel dan mengembalikan stamina.
+    return `Halo Bunda! Saat si kecil sedang dalam masa pemulihan pasca sakit, tubuhnya memerlukan protein spesifik untuk mempercepat regenerasi sel dan mengembalikan stamina.
 
 Varian paling direkomendasikan:
 - Kremesan Ikan Gabus: Ikan gabus terkenal sebagai sumber Albumin alami tertinggi di antara jenis ikan tawar. Albumin berfungsi mempercepat perbaikan jaringan sel yang rusak dan menjaga keseimbangan cairan tubuh.
-- Taburkan 1 sendok teh pada bubur hangat atau sup kaldu si kecil agar selera makannya segera bangkit kembali ya Mama.`;
+- Taburkan 1 sendok teh pada bubur hangat atau sup kaldu si kecil agar selera makannya segera bangkit kembali ya Bunda.`;
   }
 
   if (
@@ -170,13 +196,13 @@ Varian paling direkomendasikan:
     lower.includes('udang') ||
     lower.includes('ikan')
   ) {
-    return `Halo Mama! Jika si kecil memiliki riwayat alergi seafood atau ikan air laut:
+    return `Halo Bunda! Jika si kecil memiliki riwayat alergi seafood atau ikan air laut:
 
-Mama tidak perlu khawatir, karena Teman Mama menyediakan banyak pilihan protein darat yang lezat dan aman:
+Bunda tidak perlu khawatir, karena SobatBunda menyediakan banyak pilihan protein darat yang lezat dan aman:
 1. Kremesan Ayam Kampung & Abon Ayam Kampung: Dibuat dari daging ayam kampung asli bebas hormon, sangat lembut dan minim risiko pemicu alergi.
 2. Kremesan Daging Sapi & Kremesan Daging Bebek: Pilihan protein hewani alternatif yang gurih alami dan kaya kalori.
 
-Jika ingin mencoba varian baru, terapkan aturan eliminasi 3 hari (beri satu varian baru berturut-turut selama 3 hari tanpa campuran lain untuk memantau respon tubuh si kecil) ya Mama.`;
+Jika ingin mencoba varian baru, terapkan aturan eliminasi 3 hari (beri satu varian baru berturut-turut selama 3 hari tanpa campuran lain untuk memantau respon tubuh si kecil) ya Bunda.`;
   }
 
   if (
@@ -186,12 +212,12 @@ Jika ingin mencoba varian baru, terapkan aturan eliminasi 3 hari (beri satu vari
     lower.includes('awet') ||
     lower.includes('kulkas')
   ) {
-    return `Halo Mama! Produk Teman Mama diproses dengan teknik pengeringan higienis dan penirisan minyak optimal (oil-spinner) tanpa pengawet sintetis.
+    return `Halo Bunda! Produk SobatBunda diproses dengan teknik pengeringan higienis dan penirisan minyak optimal (oil-spinner) tanpa pengawet sintetis.
 
-Panduan penyimpanan praktis untuk Mama:
+Panduan penyimpanan praktis untuk Bunda:
 1. Suhu Ruang: Setelah kemasan dibuka, pastikan ziplock atau toples tertutup rapat dan kedap udara. Simpan di tempat sejuk dan terhindar dari sinar matahari langsung. Habiskan dalam 3–4 minggu untuk kenikmatan kriuk terbaik.
-2. Kulkas (Chiller): Mama juga bisa menyimpannya di dalam kulkas tertutup rapat agar teksturnya tetap ekstra renyah hingga 2–3 bulan.
-3. Selalu gunakan sendok bersih dan kering saat mengambil produk ya Mama.`;
+2. Kulkas (Chiller): Bunda juga bisa menyimpannya di dalam kulkas tertutup rapat agar teksturnya tetap ekstra renyah hingga 2–3 bulan.
+3. Selalu gunakan sendok bersih dan kering saat mengambil produk ya Bunda.`;
   }
 
   if (
@@ -201,14 +227,14 @@ Panduan penyimpanan praktis untuk Mama:
     lower.includes('cara saji') ||
     lower.includes('cara pakai')
   ) {
-    return `Halo Mama! Panduan takaran dan cara saji Teman Mama sangat mudah dan fleksibel:
+    return `Halo Bunda! Panduan takaran dan cara saji SobatBunda sangat mudah dan fleksibel:
 
 Takaran anjuran per kali makan:
 - Usia 6–8 bulan: 1/2 hingga 1 sendok teh (bisa diaduk ke bubur hangat agar melunak).
 - Usia 9–11 bulan: 1 sendok teh tabur langsung di atas bubur kasar atau nasi tim.
 - Usia 1 tahun ke atas: 1–2 sendok teh (atau sesuai selera makan anak).
 
-Tips nikmat: Taburkan tepat sesaat sebelum mangkuk disuapkan ke si kecil. Hawa hangat dari nasi/bubur akan langsung memicu aroma wangi kaldu alami yang menggoda selera makan si kecil ya Mama!`;
+Tips nikmat: Taburkan tepat sesaat sebelum mangkuk disuapkan ke si kecil. Hawa hangat dari nasi/bubur akan langsung memicu aroma wangi kaldu alami yang menggoda selera makan si kecil ya Bunda!`;
   }
 
   if (
@@ -217,12 +243,12 @@ Tips nikmat: Taburkan tepat sesaat sebelum mangkuk disuapkan ke si kecil. Hawa h
     lower.includes('kremesan dan abon') ||
     lower.includes('abon atau kremesan')
   ) {
-    return `Halo Mama! Pertanyaan bagus sekali. Perbedaan utama antara Kremesan Bayi dan Abon Bayi Teman Mama terletak pada tekstur dan peruntukan tahap makannya:
+    return `Halo Bunda! Pertanyaan bagus sekali. Perbedaan utama antara Kremesan Bayi dan Abon Bayi SobatBunda terletak pada tekstur dan peruntukan tahap makannya:
 
 1. Abon Bayi (Ayam Kampung & Ikan Lele): Seratnya diproses ekstra halus seperti kapas, lembut, dan langsung lumer di mulut. Sangat ideal untuk pemula MPASI usia 6 bulan awal atau anak yang sensitif terhadap tekstur kasar.
 2. Kremesan Bayi: Bertekstur kriuk renyah lembut yang lumer saat terkena kuah atau air liur. Sangat ampuh menstimulasi oromotor anak 7 bulan ke atas dan menjadi pemantik nafsu makan anak yang sedang GTM karena aroma kaldunya yang harum.
 
-Keduanya saling melengkapi dan bisa dirotasi agar si kecil tidak mudah bosan ya Mama!`;
+Keduanya saling melengkapi dan bisa dirotasi agar si kecil tidak mudah bosan ya Bunda!`;
   }
 
   if (
@@ -231,19 +257,19 @@ Keduanya saling melengkapi dan bisa dirotasi agar si kecil tidak mudah bosan ya 
     lower.includes('bundling') ||
     lower.includes('promo')
   ) {
-    return `Halo Mama! Untuk variasi menu yang lebih hemat dan lengkap, Teman Mama punya pilihan paket bundling favorit:
+    return `Halo Bunda! Untuk variasi menu yang lebih hemat dan lengkap, SobatBunda punya pilihan paket bundling favorit:
 
 1. Paket 3 Varian Favorit (Kremesan Hati Ayam + Kremesan Ikan Kembung + Kremesan Sapi): Paling disukai Bunda karena mencakup solusi zat besi, booster BB, dan Omega-3 sekaligus.
 2. Bundling Duo Juara (Kremesan + Abon): Kombinasi tekstur kriuk lumer dan serat abon selembut kapas untuk antisipasi anak yang cepat bosan.
 
-Mama bisa langsung cek menu "Paket Bundling" di katalog toko atau klik tombol WhatsApp di bawah untuk konsultasi pesanan hemat ya Mama!`;
+Bunda bisa langsung cek menu "Paket Bundling" di katalog toko atau klik tombol WhatsApp di bawah untuk konsultasi pesanan hemat ya Bunda!`;
   }
 
-  return `Halo Mama! Senang sekali bisa menyapa Mama hari ini. Setiap mangkuk makan si kecil adalah investasi berharga untuk tumbuh kembang dan daya tahan tubuhnya.
+  return `Halo Bunda! Senang sekali bisa menyapa Bunda hari ini. Setiap mangkuk makan si kecil adalah investasi berharga untuk tumbuh kembang dan daya tahan tubuhnya.
 
 Untuk mencukupi kebutuhan gizi harian si kecil, kami sangat menyarankan rotasi protein darat (seperti Kremesan Hati Ayam & Daging Sapi) dan protein air (seperti Kremesan Ikan Kembung & Teri Nasi).
 
-Semua produk Teman Mama diformulasikan rendah natrium alami, 0% MSG sintetis, dan tanpa pengawet buatan. Mama juga bisa berdiskusi langsung dengan tim Mama Care via tombol WhatsApp di bawah ya!`;
+Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, dan tanpa pengawet buatan. Bunda juga bisa berdiskusi langsung dengan tim Bunda Care via tombol WhatsApp di bawah ya!`;
 };
 
 const renderFormattedMessage = (rawText: string, isUser: boolean) => {
@@ -339,7 +365,7 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
     {
       id: 'welcome-1',
       sender: 'konselor',
-      text: 'Halo Mama! Saya Konselor Nutrisi & MPASI Teman Mama. Ada yang sedang membingungkan seputar selera makan si kecil, kenaikan berat badan, atau pilihan varian MPASI hari ini?',
+      text: 'Halo Bunda! Saya Konselor Nutrisi & MPASI SobatBunda. Ada yang sedang membingungkan seputar selera makan si kecil, kenaikan berat badan, atau pilihan varian MPASI hari ini?',
       time: 'Baru saja',
     },
   ]);
@@ -365,7 +391,7 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
-      sender: 'mama',
+      sender: 'bunda',
       text,
       time: 'Baru saja',
     };
@@ -377,7 +403,7 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
     setLoading(true);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 14000);
+    const timeoutId = setTimeout(() => controller.abort(), 35000);
 
     try {
       const res = await fetch('/api/consultation', {
@@ -431,14 +457,14 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
   };
 
   const whatsappConsultationUrl = getWhatsAppCheckoutUrl(
-    encodeURIComponent('Halo Mama Care Teman Mama, saya ingin konsultasi seputar MPASI si kecil...')
+    encodeURIComponent('Halo Bunda Care SobatBunda, saya ingin konsultasi seputar MPASI si kecil...')
   );
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Konsultasi MPASI Cerdas Teman Mama"
+      aria-label="Konsultasi MPASI Cerdas SobatBunda"
       className="fixed inset-0 z-50 bg-[#4A2525]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
@@ -458,7 +484,7 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <h2 className="font-display text-base font-bold text-[#6B1F2B] leading-tight">
-                  Konselor MPASI Teman Mama
+                  Konselor MPASI SobatBunda
                 </h2>
                 <span className="text-[10px] bg-[#D9008B] text-white px-1.5 py-0.2 rounded font-bold">
                   AI + IDAI
@@ -481,30 +507,32 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
 
         {/* Message Log */}
         <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3.5 bg-[#FFFDF8]">
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={`flex items-start gap-2.5 ${
-                m.sender === 'mama' ? 'flex-row-reverse' : 'flex-row'
-              }`}
-            >
+          {messages.map((m) => {
+            const isUser = m.sender === 'bunda' || m.sender === 'mama';
+            return (
               <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-                  m.sender === 'mama'
-                    ? 'bg-[#FFD84D] text-[#4A2525]'
-                    : 'bg-[#FCC4C4] text-[#D9008B]'
+                key={m.id}
+                className={`flex items-start gap-2.5 ${
+                  isUser ? 'flex-row-reverse' : 'flex-row'
                 }`}
               >
-                {m.sender === 'mama' ? <User className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
-              </div>
-              <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
-                  m.sender === 'mama'
-                    ? 'bg-[#6B1F2B] text-white rounded-tr-xs'
-                    : 'bg-[#FFF7E8] text-[#4A2525] border border-[#4A2525]/10 rounded-tl-xs shadow-xs'
-                }`}
-              >
-                {renderFormattedMessage(m.text, m.sender === 'mama')}
+                <div
+                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
+                    isUser
+                      ? 'bg-[#FFD84D] text-[#4A2525]'
+                      : 'bg-[#FCC4C4] text-[#D9008B]'
+                  }`}
+                >
+                  {isUser ? <User className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+                </div>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
+                    isUser
+                      ? 'bg-[#6B1F2B] text-white rounded-tr-xs'
+                      : 'bg-[#FFF7E8] text-[#4A2525] border border-[#4A2525]/10 rounded-tl-xs shadow-xs'
+                  }`}
+                >
+                  {renderFormattedMessage(m.text, isUser)}
                 {m.sender === 'konselor' && m.id !== 'welcome-1' && (
                   <div className="mt-2.5 pt-2 border-t border-[#4A2525]/10 flex flex-wrap items-center gap-2 text-[11px]">
                     <button
@@ -532,14 +560,15 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
                 )}
               </div>
             </div>
-          ))}
+          );
+        })}
 
           {loading && (
             <div className="flex items-center gap-2.5 text-xs text-[#4A2525]/70 py-2">
               <div className="w-7 h-7 rounded-full bg-[#FCC4C4] text-[#D9008B] flex items-center justify-center">
                 <Loader2 className="w-4 h-4 animate-spin" />
               </div>
-              <span className="italic">Konselor sedang mengetik jawaban untuk Mama...</span>
+              <span className="italic">Konselor sedang mengetik jawaban untuk Bunda...</span>
             </div>
           )}
           <div ref={messagesEndRef} />
@@ -597,7 +626,7 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
               className="inline-flex items-center gap-1 font-bold text-[#25D366] hover:underline"
             >
               <WhatsAppIcon className="w-3.5 h-3.5" />
-              <span>WhatsApp Mama Care</span>
+              <span>WhatsApp Bunda Care</span>
             </a>
           </div>
         </div>

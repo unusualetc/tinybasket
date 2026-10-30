@@ -117,7 +117,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {product.bestSeller && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#D9008B] font-semibold">Favorit Mama</span>
+                <span className="text-[#D9008B] font-semibold">Favorit Bunda</span>
               </>
             )}
           </div>
@@ -207,7 +207,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <button
             type="button"
             onClick={() => onAddToCart(product, 1, selectedSize)}
-            aria-label={`Tambah ${product.name} kemasan ${selectedSize} ke Tas Mama`}
+            aria-label={`Tambah ${product.name} kemasan ${selectedSize} ke Tas Bunda`}
             title={`Tambah kemasan ${selectedSize} (${formatPrice(activeWeightOption.price)})`}
             className="btn-playful p-2.5 bg-[#FFF7E8] hover:bg-[#FCC4C4] text-[#6B1F2B] shrink-0 cursor-pointer"
           >
