@@ -11,10 +11,7 @@ import { getTestimonials } from './lib/site';
 import { fallbackArticlesData, type Article } from './lib/notion';
 import type { Product } from './data/products';
 import {
-  generateWebsiteSchema,
-  generateProductSchema,
-  generateArticleSchema,
-  buildCanonicalUrl,
+  resolveRouteSEO,
 } from './lib/seo';
 import { Header } from './components/ui/Header';
 import { Footer } from './components/ui/Footer';
@@ -32,65 +29,69 @@ import { ArticleListView } from './components/views/ArticleListView';
 import { ArticleDetailView } from './components/views/ArticleDetailView';
 import { StaticPagesView } from './components/views/StaticPagesView';
 import { CompareView } from './components/views/CompareView';
+import { NotFoundView } from './components/views/NotFoundView';
 
-export default function App() {
+export interface AppProps {
+  initialRoute?: string;
+  initialArticles?: Article[];
+}
+
+export default function App({ initialRoute, initialArticles }: AppProps = {}) {
   const [currentRoute, setCurrentRoute] = useState<string>(() => {
+    if (initialRoute) return initialRoute;
     if (typeof window !== 'undefined') {
       return window.location.pathname + window.location.search + window.location.hash;
     }
     return '/';
   });
 
-  const [articles, setArticles] = useState<Article[]>(fallbackArticlesData);
+  const [articles, setArticles] = useState<Article[]>(
+    initialArticles && initialArticles.length > 0 ? initialArticles : fallbackArticlesData
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('temanmama_cart_items_v1');
-        if (saved) return JSON.parse(saved);
-      } catch {
-        // ignore
-      }
-    }
-    return [];
-  });
-
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('temanmama_favorites_v1');
-        if (saved) return JSON.parse(saved);
-      } catch {
-        // ignore
-      }
-    }
-    return [];
-  });
+  const [storageReady, setStorageReady] = useState(false);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
 
   const [quizOpen, setQuizOpen] = useState(false);
   const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [aiConsultationOpen, setAiConsultationOpen] = useState(false);
 
+  // Load persisted cart & favorites after mount so SSR and initial client render hydrate identically
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      try {
+        const savedCart = localStorage.getItem('temanmama_cart_items_v1');
+        if (savedCart) setCartItems(JSON.parse(savedCart));
+        const savedFavs = localStorage.getItem('temanmama_favorites_v1');
+        if (savedFavs) setFavorites(JSON.parse(savedFavs));
+      } catch {
+        // ignore
+      }
+      setStorageReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (storageReady && typeof window !== 'undefined') {
       try {
         localStorage.setItem('temanmama_cart_items_v1', JSON.stringify(cartItems));
       } catch {
         // ignore
       }
     }
-  }, [cartItems]);
+  }, [cartItems, storageReady]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (storageReady && typeof window !== 'undefined') {
       try {
         localStorage.setItem('temanmama_favorites_v1', JSON.stringify(favorites));
       } catch {
         // ignore
       }
     }
-  }, [favorites]);
+  }, [favorites, storageReady]);
 
   const handleToggleFavorite = (slug: string) => {
     setFavorites((prev) =>
@@ -270,48 +271,42 @@ export default function App() {
   const cleanPathname = pathname.replace(/\/+$/, '') || '/';
   const searchParams = new URLSearchParams(rawSearch);
 
-  // Dynamic SEO & Schema.org JSON-LD synchronization
+  // Dynamic SEO, Open Graph, Twitter, Robots & Schema.org JSON-LD synchronization
   useEffect(() => {
-    let pageTitle = siteConfig.seoDefaults.defaultTitle;
-    let pageDesc = siteConfig.seoDefaults.defaultDescription;
-    let schemaObj: unknown = generateWebsiteSchema();
+    const seo = resolveRouteSEO({
+      pathname: cleanPathname,
+      search: rawSearch,
+      products,
+      articles,
+    });
 
-    if (cleanPathname.startsWith('/product/')) {
-      const slug = cleanPathname.replace('/product/', '');
-      const prod = getProductBySlug(slug);
-      if (prod) {
-        pageTitle = `${prod.name}${siteConfig.seoDefaults.titleSuffix}`;
-        pageDesc = prod.shortDescription;
-        schemaObj = generateProductSchema(prod);
+    document.title = seo.title;
+
+    const upsertMeta = (
+      attrName: 'name' | 'property',
+      attrValue: string,
+      content: string
+    ) => {
+      let el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attrName, attrValue);
+        document.head.appendChild(el);
       }
-    } else if (cleanPathname.startsWith('/artikel/')) {
-      const slug = cleanPathname.replace('/artikel/', '');
-      const art = articles.find((a) => a.slug === slug);
-      if (art) {
-        pageTitle = art.seoTitle || `${art.title}${siteConfig.seoDefaults.titleSuffix}`;
-        pageDesc = art.seoDescription || art.excerpt;
-        schemaObj = generateArticleSchema(art);
-      }
-    } else if (cleanPathname.startsWith('/shop')) {
-      pageTitle = `Belanja Produk MPASI (Kremesan Bayi & Abon)${siteConfig.seoDefaults.titleSuffix}`;
-    } else if (cleanPathname === '/bandingkan') {
-      pageTitle = `Bandingkan Semua Varian Produk & Gizi${siteConfig.seoDefaults.titleSuffix}`;
-    } else if (cleanPathname === '/artikel') {
-      pageTitle = `Blog, Cerita & Resep MPASI${siteConfig.seoDefaults.titleSuffix}`;
-    } else if (cleanPathname === '/tentang-kami' || cleanPathname === '/filosofi') {
-      pageTitle = `Filosofi & Tentang Kami${siteConfig.seoDefaults.titleSuffix}`;
-    } else if (cleanPathname === '/standar-kualitas' || cleanPathname === '/yang-kami-lakukan') {
-      pageTitle = `Yang Kami Lakukan Dengan Serius — Standar Dapur${siteConfig.seoDefaults.titleSuffix}`;
-    } else if (cleanPathname === '/faq') {
-      pageTitle = `Tanya Jawab (FAQ)${siteConfig.seoDefaults.titleSuffix}`;
-    } else if (cleanPathname === '/kontak') {
-      pageTitle = `Hubungi Kami${siteConfig.seoDefaults.titleSuffix}`;
-    }
+      el.setAttribute('content', content);
+    };
 
-    document.title = pageTitle;
-
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) descMeta.setAttribute('content', pageDesc);
+    upsertMeta('name', 'description', seo.description);
+    upsertMeta('name', 'robots', seo.robots);
+    upsertMeta('property', 'og:title', seo.title);
+    upsertMeta('property', 'og:description', seo.description);
+    upsertMeta('property', 'og:url', seo.canonicalUrl);
+    upsertMeta('property', 'og:type', seo.ogType);
+    upsertMeta('property', 'og:image', seo.ogImage);
+    upsertMeta('property', 'og:locale', 'id_ID');
+    upsertMeta('name', 'twitter:title', seo.title);
+    upsertMeta('name', 'twitter:description', seo.description);
+    upsertMeta('name', 'twitter:image', seo.ogImage);
 
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     if (!canonicalLink) {
@@ -319,17 +314,22 @@ export default function App() {
       canonicalLink.setAttribute('rel', 'canonical');
       document.head.appendChild(canonicalLink);
     }
-    canonicalLink.setAttribute('href', buildCanonicalUrl(cleanPathname));
+    canonicalLink.setAttribute('href', seo.canonicalUrl);
 
-    let ldScript = document.getElementById('temanmama-jsonld');
+    const legacyLdScript = document.getElementById('temanmama-jsonld');
+    if (legacyLdScript) {
+      legacyLdScript.remove();
+    }
+
+    let ldScript = document.getElementById('sobatbunda-jsonld');
     if (!ldScript) {
       ldScript = document.createElement('script');
-      ldScript.id = 'temanmama-jsonld';
+      ldScript.id = 'sobatbunda-jsonld';
       ldScript.setAttribute('type', 'application/ld+json');
       document.head.appendChild(ldScript);
     }
-    ldScript.textContent = JSON.stringify(schemaObj);
-  }, [cleanPathname, articles]);
+    ldScript.textContent = JSON.stringify(seo.jsonLd);
+  }, [cleanPathname, rawSearch, products, articles]);
 
   const totalCartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
 
@@ -352,7 +352,7 @@ export default function App() {
     }
 
     if (cleanPathname === '/shop' || cleanPathname.startsWith('/shop/')) {
-      const catSegment = cleanPathname.replace('/shop/', '').replace('/shop', '');
+      const catSegment = cleanPathname === '/shop' ? '' : cleanPathname.replace('/shop/', '');
       const validFilters: ShopFilterCategory[] = [
         'semua',
         'kremesan',
@@ -360,9 +360,10 @@ export default function App() {
         'best-seller',
         'paket',
       ];
-      const initialCat: ShopFilterCategory = validFilters.includes(
-        catSegment as ShopFilterCategory
-      )
+      if (catSegment && !validFilters.includes(catSegment as ShopFilterCategory)) {
+        return <NotFoundView onNavigate={navigate} />;
+      }
+      const initialCat: ShopFilterCategory = catSegment
         ? (catSegment as ShopFilterCategory)
         : 'semua';
 
@@ -379,7 +380,8 @@ export default function App() {
     }
 
     if (cleanPathname === '/bandingkan') {
-      const initialSlugA = searchParams.get('produk') || undefined;
+      const initialSlugA =
+        searchParams.get('produk') || searchParams.get('a') || undefined;
       const initialSlugB = searchParams.get('lawan') || undefined;
       return (
         <CompareView
@@ -473,21 +475,8 @@ export default function App() {
       );
     }
 
-      {/* Fallback to Home */}
-      return (
-        <HomeView
-          products={products}
-          articles={articles}
-          testimonials={testimonials}
-          onNavigate={navigate}
-          onAddToCart={handleAddToCart}
-          onOpenQuiz={() => setQuizOpen(true)}
-          onOpenCalculator={() => setCalculatorOpen(true)}
-          favorites={favorites}
-          onToggleFavorite={handleToggleFavorite}
-        />
-      );
-    }
+    return <NotFoundView onNavigate={navigate} />;
+  };
 
     return (
       <div className="min-h-screen flex flex-col bg-[#FFF7E8] text-[#4A2525] relative">

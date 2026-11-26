@@ -435,17 +435,20 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7 pb-8">
-                {filteredProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onNavigate={onNavigate}
-                    onAddToCart={onAddToCart}
-                    isFavorite={favorites.includes(product.slug)}
-                    onToggleFavorite={onToggleFavorite}
-                  />
-                ))}
+              <div>
+                <h2 className="sr-only">Daftar Produk MPASI SobatBunda</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7 pb-8">
+                  {filteredProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onNavigate={onNavigate}
+                      onAddToCart={onAddToCart}
+                      isFavorite={favorites.includes(product.slug)}
+                      onToggleFavorite={onToggleFavorite}
+                    />
+                  ))}
+                </div>
               </div>
             )}
 
@@ -463,14 +466,17 @@ export const ShopView: React.FC<ShopViewProps> = ({
                   Lihat <strong>6 Paket Pilihan SobatBunda</strong> yang sudah dipasangkan berdasarkan sinergi gizi: <em>Omega-3 &amp; Kognitif</em>, <em>Zat Besi &amp; Cegah Anemia</em>, <em>BB Booster</em>, <em>Tulang &amp; Gigi</em>, <em>Imunitas</em>, hingga <em>Awal MPASI</em>.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => handleFilterChange('paket')}
+              <a
+                href="/shop/paket"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleFilterChange('paket');
+                }}
                 className="btn-playful px-6 py-3.5 bg-[#6B1F2B] hover:bg-[#D9008B] text-white font-display text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 cursor-pointer"
               >
                 <span>Lihat 6 Paket Bundling</span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </a>
             </div>
           </>
         )}

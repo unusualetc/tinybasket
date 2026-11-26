@@ -677,7 +677,7 @@ export class NotionContentProvider implements ContentProvider {
           properties[coverPropName] = {
             url: article.coverImage.startsWith('http')
               ? article.coverImage
-              : `https://sobatbunda.id${article.coverImage}`,
+              : `https://sobatbunda.vercel.app${article.coverImage}`,
           };
         }
 

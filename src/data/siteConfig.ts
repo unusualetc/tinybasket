@@ -54,7 +54,11 @@ export const siteConfig: SiteConfig = {
   tagline: 'Menemani Bunda di setiap perjalanan MPASI si kecil.',
   description:
     'Pilihan Kremesan Bayi (80g & 125g) kaya protein hewani dan Abon halus (50g & 100g) untuk menemani perjalanan makan si kecil setiap harinya.',
-  siteUrl: 'https://sobatbunda.id',
+  siteUrl: (
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_PUBLIC_SITE_URL) ||
+    (typeof process !== 'undefined' && process.env?.PUBLIC_SITE_URL) ||
+    'https://sobatbunda.vercel.app'
+  ).replace(/\/$/, ''),
   logo: '/images/brand/logo.svg',
   favicon: '/images/brand/favicon.svg',
   ogImage: sectionImages.ogImage,

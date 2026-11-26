@@ -68,7 +68,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           {/* Column 2: Belanja */}
           <div className="lg:col-span-3 space-y-3">
-            <h3 className="font-display text-xl text-[#FFD84D]">belanja</h3>
+            <h2 className="font-display text-xl text-[#FFD84D]">belanja</h2>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <a
@@ -120,7 +120,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           {/* Column 3: Blog */}
           <div className="lg:col-span-3 space-y-3">
-            <h3 className="font-display text-xl text-[#FFD84D]">blog</h3>
+            <h2 className="font-display text-xl text-[#FFD84D]">blog</h2>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <a
@@ -172,7 +172,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           {/* Column 4: Bantuan */}
           <div className="lg:col-span-2 space-y-3">
-            <h3 className="font-display text-xl text-[#FFD84D]">bantuan</h3>
+            <h2 className="font-display text-xl text-[#FFD84D]">bantuan</h2>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <a

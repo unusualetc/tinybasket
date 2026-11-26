@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
-Sitemap: /sitemap.xml
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+
+Sitemap: https://sobatbunda.vercel.app/sitemap.xml

@@ -12,6 +12,15 @@ const isEditableElement = (target: EventTarget | null): boolean => {
   );
 };
 
+const isSearchEngineCrawler = (): boolean => {
+  if (typeof navigator === 'undefined') return true;
+  if (navigator.webdriver) return true;
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return /googlebot|google-inspectiontool|adsbot-google|mediapartners-google|bingbot|slurp|duckduckbot|baiduspider|yandex|chrome-lighthouse|petalbot|applebot/.test(
+    ua
+  );
+};
+
 export const ContentProtection: React.FC = () => {
   const [shieldActive, setShieldActive] = useState(false);
   const [shieldReason, setShieldReason] = useState<string>(
@@ -32,6 +41,10 @@ export const ContentProtection: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isSearchEngineCrawler()) {
+      return;
+    }
+
     const clearClipboardBestEffort = () => {
       try {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {

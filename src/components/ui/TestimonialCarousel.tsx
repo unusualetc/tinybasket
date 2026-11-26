@@ -336,6 +336,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
                           alt={item.momentCaption}
                           referrerPolicy="no-referrer"
                           loading="lazy"
+                          decoding="async"
                           className="w-full h-14 object-cover rounded-lg"
                         />
                         <p className="text-[8.5px] font-display text-center text-[#6B1F2B] leading-tight mt-1">
@@ -380,11 +381,14 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
 
                   {/* Bottom Interactive "Varian Favorit Si Kecil" Mini Product Strip */}
                   <div className="pt-2 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onNavigate && onNavigate(`/product/${item.favoriteProductSlug}`)
-                      }
+                    <a
+                      href={`/product/${item.favoriteProductSlug}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (onNavigate) {
+                          onNavigate(`/product/${item.favoriteProductSlug}`);
+                        }
+                      }}
                       className="w-full p-2.5 rounded-2xl bg-white hover:bg-[#FFD84D]/35 border border-[#4A2525]/10 flex items-center justify-between gap-2.5 transition-colors cursor-pointer group text-left"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -393,6 +397,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
                           alt={item.favoriteProductName}
                           referrerPolicy="no-referrer"
                           loading="lazy"
+                          decoding="async"
                           className="w-10 h-10 rounded-xl object-cover shrink-0 bg-[#FFF7E8]"
                         />
                         <div className="min-w-0">
@@ -405,7 +410,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
                         </div>
                       </div>
                       <ArrowRight className="w-4 h-4 text-[#6B1F2B] shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                    </button>
+                    </a>
                   </div>
 
                   {/* Corner Food Doodle Sticker */}

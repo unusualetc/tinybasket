@@ -154,9 +154,9 @@ export const Header: React.FC<HeaderProps> = ({
             )}
 
             {favoritesCount > 0 && (
-              <button
-                type="button"
-                onClick={() => onNavigate('/shop?favorit=true')}
+              <a
+                href="/shop?favorit=true"
+                onClick={(e) => handleLinkClick(e, '/shop?favorit=true')}
                 aria-label={`Produk Favorit (${favoritesCount})`}
                 title="Lihat Produk Favorit yang Disimpan"
                 className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#E94B35] hover:bg-[#FCC4C4]/50 transition-colors cursor-pointer"
@@ -165,7 +165,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#6B1F2B] text-white rounded-full text-[10px] font-bold flex items-center justify-center">
                   {favoritesCount}
                 </span>
-              </button>
+              </a>
             )}
 
             <button
@@ -352,26 +352,20 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>Tanya Konselor AI MPASI</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onNavigate('/shop');
-                }}
-                className="btn-playful w-full py-3 px-6 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold text-center cursor-pointer"
+              <a
+                href="/shop"
+                onClick={(e) => handleLinkClick(e, '/shop')}
+                className="btn-playful w-full py-3 px-6 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold text-center cursor-pointer block"
               >
                 Belanja Semua Produk (12 Varian)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onNavigate('/artikel');
-                }}
-                className="btn-playful w-full py-2.5 px-6 bg-[#BCE4F4] text-[#052C65] font-display text-sm font-bold text-center cursor-pointer"
+              </a>
+              <a
+                href="/artikel"
+                onClick={(e) => handleLinkClick(e, '/artikel')}
+                className="btn-playful w-full py-2.5 px-6 bg-[#BCE4F4] text-[#052C65] font-display text-sm font-bold text-center cursor-pointer block"
               >
                 Baca Blog SobatBunda
-              </button>
+              </a>
             </div>
           </div>
         </div>

@@ -74,10 +74,13 @@ export const BundleCard: React.FC<BundleCardProps> = ({
                   : '-ml-4 sm:-ml-5 rotate-6 translate-y-1 z-10';
 
               return (
-                <button
+                <a
                   key={product.id}
-                  type="button"
-                  onClick={() => onNavigate(`/product/${product.slug}`)}
+                  href={`/product/${product.slug}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(`/product/${product.slug}`);
+                  }}
                   title={`Lihat ${product.name}`}
                   className={`relative group/pack flex flex-col items-center transition-transform duration-200 hover:scale-112 hover:z-30 cursor-pointer ${positionClasses}`}
                 >
@@ -91,6 +94,7 @@ export const BundleCard: React.FC<BundleCardProps> = ({
                       alt={product.name}
                       referrerPolicy="no-referrer"
                       loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover rounded-lg"
                     />
                   </div>
@@ -103,7 +107,7 @@ export const BundleCard: React.FC<BundleCardProps> = ({
                   >
                     {product.variantLabel}
                   </span>
-                </button>
+                </a>
               );
             })}
           </div>
@@ -136,16 +140,19 @@ export const BundleCard: React.FC<BundleCardProps> = ({
           </p>
           <div className="flex flex-wrap gap-1.5">
             {resolvedItems.map(({ product }) => (
-              <button
+              <a
                 key={product.id}
-                type="button"
-                onClick={() => onNavigate(`/product/${product.slug}`)}
+                href={`/product/${product.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(`/product/${product.slug}`);
+                }}
                 className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#FFFDF8] hover:bg-[#6B1F2B] text-[#6B1F2B] hover:text-white border border-[#4A2525]/10 transition-colors cursor-pointer"
               >
                 {product.category === 'abon'
                   ? `Abon ${product.variantLabel}`
                   : `Kremesan ${product.variantLabel}`}
-              </button>
+              </a>
             ))}
           </div>
         </div>

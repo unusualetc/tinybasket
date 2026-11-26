@@ -279,23 +279,29 @@ export const CompareView: React.FC<CompareViewProps> = ({
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('/')}
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/');
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-0 sm:py-0 rounded-full sm:rounded-none bg-[#FFFDF8] sm:bg-transparent border border-[#4A2525]/12 sm:border-0 text-xs sm:text-sm font-bold text-[#6B1F2B] hover:text-[#D9008B] shadow-2xs sm:shadow-none cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>Kembali</span>
-          </button>
+          </a>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('/shop')}
+          <a
+            href="/shop"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/shop');
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFDF8] border border-[#4A2525]/12 text-xs sm:text-sm font-bold text-[#D9008B] hover:bg-[#FCC4C4]/30 shadow-2xs cursor-pointer"
           >
             <span>Ke Belanja</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          </a>
         </div>
 
         {/* Hero Header Banner */}
@@ -542,9 +548,13 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   </select>
 
                   {/* Product Thumbnail with Overlaid Category Badge */}
-                  <div
-                    onClick={() => onNavigate(`/product/${slot.product.slug}`)}
-                    className="cursor-pointer group"
+                  <a
+                    href={`/product/${slot.product.slug}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(`/product/${slot.product.slug}`);
+                    }}
+                    className="cursor-pointer group block"
                   >
                     <div className="relative aspect-4/3 rounded-xl overflow-hidden bg-[#FFFDF8] mb-2 shadow-2xs">
                       <span
@@ -560,13 +570,14 @@ export const CompareView: React.FC<CompareViewProps> = ({
                         src={slot.product.image}
                         alt={slot.product.name}
                         referrerPolicy="no-referrer"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                       />
                     </div>
                     <h3 className="font-display text-sm sm:text-lg font-bold text-[#6B1F2B] leading-tight group-hover:text-[#D9008B] truncate">
                       {slot.product.variantLabel}
                     </h3>
-                  </div>
+                  </a>
                 </div>
 
                 {/* Stacked Clean Price Block (Never collides horizontally on mobile) */}
@@ -755,13 +766,16 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
                     <span>+ Tas ({selectedSize})</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(`/product/${col.prod.slug}`)}
+                  <a
+                    href={`/product/${col.prod.slug}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(`/product/${col.prod.slug}`);
+                    }}
                     className="btn-playful w-full sm:w-auto py-2 sm:py-2.5 px-3 bg-[#FFF7E8] hover:bg-[#6B1F2B] text-[#6B1F2B] hover:text-white border border-[#4A2525]/15 font-display text-xs sm:text-sm font-semibold inline-flex items-center justify-center cursor-pointer whitespace-nowrap"
                   >
                     Lihat Detail
-                  </button>
+                  </a>
                 </div>
               ))}
             </div>
@@ -844,14 +858,20 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 >
                   {/* Top Row: Thumbnail + Name + Price */}
                   <div className="flex items-center justify-between gap-2.5 mb-2.5">
-                    <div
-                      onClick={() => onNavigate(`/product/${p.slug}`)}
+                    <a
+                      href={`/product/${p.slug}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate(`/product/${p.slug}`);
+                      }}
                       className="flex items-center gap-2.5 min-w-0 cursor-pointer"
                     >
                       <img
                         src={p.image}
                         alt={p.name}
                         referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
                         className="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#FFFDF8] border border-[#4A2525]/8"
                       />
                       <div className="min-w-0">
@@ -868,7 +888,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                           {p.variantLabel}
                         </h3>
                       </div>
-                    </div>
+                    </a>
 
                     <div className="text-right shrink-0">
                       <div className="font-display text-sm font-bold text-[#D9008B] tabular-nums">
@@ -992,15 +1012,20 @@ export const CompareView: React.FC<CompareViewProps> = ({
                       }`}
                     >
                       <td className="py-3 px-3.5">
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(`/product/${p.slug}`)}
+                        <a
+                          href={`/product/${p.slug}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onNavigate(`/product/${p.slug}`);
+                          }}
                           className="flex items-center gap-2.5 text-left group cursor-pointer"
                         >
                           <img
                             src={p.image}
                             alt={p.name}
                             referrerPolicy="no-referrer"
+                            loading="lazy"
+                            decoding="async"
                             className="w-10 h-10 rounded-xl object-cover shrink-0 bg-[#FFF7E8]"
                           />
                           <div>
@@ -1011,7 +1036,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                               {p.category === 'kremesan' ? 'Kremesan Bayi' : 'Abon Bayi'}
                             </div>
                           </div>
-                        </button>
+                        </a>
                       </td>
                       <td className="py-3 px-3">
                         <span className="inline-block px-2.5 py-1 rounded-xl bg-[#FFF7E8] text-[#4A2525] text-xs font-semibold">

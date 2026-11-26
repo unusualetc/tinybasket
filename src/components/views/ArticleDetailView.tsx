@@ -33,13 +33,16 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
         <p className="text-sm text-[#4A2525]/80 mb-6">
           Maaf Bunda, halaman artikel yang dicari belum tersedia.
         </p>
-        <button
-          type="button"
-          onClick={() => onNavigate('/artikel')}
-          className="btn-playful px-6 py-3 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold cursor-pointer"
+        <a
+          href="/artikel"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/artikel');
+          }}
+          className="btn-playful px-6 py-3 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold cursor-pointer inline-block"
         >
           Kembali ke Semua Artikel
-        </button>
+        </a>
       </div>
     );
   }
@@ -67,14 +70,17 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
             ]}
             onNavigate={onNavigate}
           />
-          <button
-            type="button"
-            onClick={() => onNavigate('/artikel')}
+          <a
+            href="/artikel"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/artikel');
+            }}
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#6B1F2B] hover:text-[#D9008B] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Blog</span>
-          </button>
+          </a>
         </div>
 
         {/* Premium Editorial Magazine Header */}
@@ -106,6 +112,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
               src={resolveSectionImage(article.coverImage)}
               alt={article.title}
               referrerPolicy="no-referrer"
+              fetchPriority="high"
               className="w-full h-full object-cover"
             />
           </div>
@@ -148,9 +155,12 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                       key={prod.id}
                       className="p-2.5 rounded-2xl bg-[#FFF7E8] border border-[#4A2525]/10 flex items-center justify-between gap-2.5 hover:border-[#6B1F2B]/30 transition-colors"
                     >
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(`/product/${prod.slug}`)}
+                      <a
+                        href={`/product/${prod.slug}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(`/product/${prod.slug}`);
+                        }}
                         className="flex items-center gap-2.5 min-w-0 text-left flex-1 cursor-pointer group"
                       >
                         <img
@@ -158,6 +168,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                           alt={prod.name}
                           referrerPolicy="no-referrer"
                           loading="lazy"
+                          decoding="async"
                           className="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#FFFDF8] border border-[#4A2525]/8"
                         />
                         <div className="min-w-0">
@@ -171,7 +182,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                             Mulai {formatPrice(prod.price)}
                           </span>
                         </div>
-                      </button>
+                      </a>
 
                       <div className="flex items-center gap-1 shrink-0">
                         <button
@@ -184,14 +195,17 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                           <ShoppingBag className="w-3 h-3" />
                           <span>+ Tas</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(`/product/${prod.slug}`)}
+                        <a
+                          href={`/product/${prod.slug}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onNavigate(`/product/${prod.slug}`);
+                          }}
                           aria-label={`Lihat ${prod.name}`}
-                          className="p-1.5 rounded-xl text-[#6B1F2B] hover:bg-[#FCC4C4]/40 cursor-pointer"
+                          className="p-1.5 rounded-xl text-[#6B1F2B] hover:bg-[#FCC4C4]/40 cursor-pointer inline-flex items-center justify-center"
                         >
                           <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+                        </a>
                       </div>
                     </div>
                   );

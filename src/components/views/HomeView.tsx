@@ -178,20 +178,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="relative z-20 -mt-10">
           <WaveDivider fill="#FFF7E8" variant="scallop" />
           <div className="bg-[#FFF7E8] pb-6 pt-2 flex flex-wrap items-center justify-center gap-3 px-4">
-            <button
-              type="button"
-              onClick={() => onNavigate('/shop')}
-              className="btn-playful px-8 py-3.5 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-base font-bold shadow-sm cursor-pointer"
+            <a
+              href="/shop"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/shop');
+              }}
+              className="btn-playful px-8 py-3.5 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-base font-bold shadow-sm cursor-pointer inline-block"
             >
               Belanja Produk
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/tentang-kami')}
-              className="btn-playful px-6 py-3.5 bg-[#FFFDF8] hover:bg-[#FCC4C4]/40 text-[#6B1F2B] border border-[#6B1F2B]/15 font-display text-base font-semibold cursor-pointer"
+            </a>
+            <a
+              href="/tentang-kami"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/tentang-kami');
+              }}
+              className="btn-playful px-6 py-3.5 bg-[#FFFDF8] hover:bg-[#FCC4C4]/40 text-[#6B1F2B] border border-[#6B1F2B]/15 font-display text-base font-semibold cursor-pointer inline-block"
             >
               Kenali SobatBunda
-            </button>
+            </a>
           </div>
         </div>
       </section>
@@ -347,14 +353,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Temukan pilihan kremesan dan abon SobatBunda untuk menemani waktu makan di rumah.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/shop')}
+            <a
+              href="/shop"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/shop');
+              }}
               className="btn-playful self-start sm:self-auto px-5 py-2.5 bg-[#FCC4C4] hover:bg-[#6B1F2B] hover:text-white text-[#6B1F2B] font-display text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <span>Lihat Semua 12 Produk</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </a>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
@@ -403,13 +412,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Setiap bahan protein hewani punya keunggulan zat gizi unik untuk mendampingi tahapan tumbuh kembang si kecil.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('/bandingkan')}
-                className="btn-playful self-start md:self-auto px-5 py-2.5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-bold cursor-pointer"
+              <a
+                href="/bandingkan"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/bandingkan');
+                }}
+                className="btn-playful self-start md:self-auto px-5 py-2.5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-bold cursor-pointer inline-block"
               >
                 Bandingkan Semua Varian
-              </button>
+              </a>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 relative z-10">
@@ -543,6 +555,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           alt={card.variants}
                           referrerPolicy="no-referrer"
                           loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -556,9 +569,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </div>
 
                     {/* Scannable Title & Variant Subtitle */}
-                    <h4 className="font-display text-base sm:text-lg font-bold text-[#6B1F2B] leading-snug">
-                      {card.benefit}
-                    </h4>
+                    <h3 className="font-display text-base sm:text-lg font-bold text-[#6B1F2B] leading-snug">
+                      <a
+                        href={`/product/${card.slug}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onNavigate(`/product/${card.slug}`);
+                        }}
+                        className="hover:text-[#D9008B] transition-colors"
+                      >
+                        {card.benefit}
+                      </a>
+                    </h3>
                     <p className="text-xs font-bold text-[#D9008B] mb-2.5">
                       {card.variants}
                     </p>
@@ -587,10 +610,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </div>
 
                   {/* Simple Clean Footer Link */}
-                  <div className="pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]">
+                  <a
+                    href={`/product/${card.slug}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onNavigate(`/product/${card.slug}`);
+                    }}
+                    className="pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]"
+                  >
                     <span>Lihat Produk</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
+                  </a>
                 </article>
               ))}
             </div>
@@ -643,6 +674,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     alt="Momen si kecil lahap menyantap suapan pertama MPASI"
                     referrerPolicy="no-referrer"
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -652,6 +684,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     alt="Bunda dengan penuh kasih mendampingi si kecil di kursi makan"
                     referrerPolicy="no-referrer"
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -661,6 +694,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     alt="Keceriaan si kecil makan sendiri dengan mangkuk makan"
                     referrerPolicy="no-referrer"
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -670,6 +704,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     alt="Suasana hangat keluarga berkumpul di meja makan saat jam MPASI"
                     referrerPolicy="no-referrer"
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -698,14 +733,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span>Yuk ngobrol bareng kami di sosial media</span>
                 <ArrowDown className="w-4 h-4 text-[#FF8A00] animate-bounce shrink-0" />
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('/kontak')}
+              <a
+                href="/kontak"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/kontak');
+                }}
                 className="btn-playful inline-flex items-center gap-2.5 px-6 sm:px-8 py-3.5 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold cursor-pointer shadow-md group transition-all"
               >
                 <span>Sapa Kami di Sosial Media</span>
                 <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </button>
+              </a>
             </div>
 
             <Doodle
@@ -757,6 +795,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     alt="Bahan-bahan segar di dapur SobatBunda"
                     referrerPolicy="no-referrer"
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-56 sm:h-72 object-cover rounded-3xl"
                   />
                 </div>
@@ -779,13 +818,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Itulah mengapa SobatBunda menghadirkan pilihan Kremesan Bayi dan Abon sebagai teman praktis di meja makan—lengkap dengan panduan hangat yang menemani Bunda tanpa menghakimi.
               </p>
               <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/tentang-kami')}
-                  className="btn-playful px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold cursor-pointer"
+                <a
+                  href="/tentang-kami"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/tentang-kami');
+                  }}
+                  className="btn-playful px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold cursor-pointer inline-block"
                 >
                   Baca Cerita Lengkap Kami
-                </button>
+                </a>
               </div>
             </div>
 
@@ -797,6 +839,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   alt="Bahan-bahan segar di dapur SobatBunda"
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="w-full h-72 sm:h-80 object-cover rounded-3xl"
                 />
               </div>
@@ -863,9 +906,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* Two Bold Action Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left pt-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('/filosofi')}
+            <a
+              href="/filosofi"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/filosofi');
+              }}
               style={{ backgroundColor: 'var(--color-orange)' }}
               className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group hover:scale-[1.01] transition-all"
             >
@@ -885,11 +931,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
               </div>
               <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
-            </button>
+            </a>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('/yang-kami-lakukan')}
+            <a
+              href="/yang-kami-lakukan"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/yang-kami-lakukan');
+              }}
               style={{ backgroundColor: 'var(--color-magenta)' }}
               className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group hover:scale-[1.01] transition-all"
             >
@@ -909,7 +958,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
               </div>
               <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
-            </button>
+            </a>
           </div>
         </div>
       </section>
@@ -945,14 +994,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Mulai dari ide menu, tips makan, sampai hal-hal kecil yang sering bikin Bunda bertanya-tanya.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/artikel')}
+            <a
+              href="/artikel"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/artikel');
+              }}
               className="btn-playful self-start sm:self-auto px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <span>Lihat Semua Blog</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </a>
           </div>
 
           {leadArticle && (
@@ -975,14 +1027,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
               )}
               {/* Mobile-only Button to View More Blog Articles */}
               <div className="md:hidden pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/artikel')}
+                <a
+                  href="/artikel"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/artikel');
+                  }}
                   className="btn-playful w-full py-3 px-6 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
                 >
                   <span>Lihat Artikel &amp; Cerita Lainnya</span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
+                </a>
               </div>
             </div>
           )}
@@ -1020,6 +1075,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   alt="Kremesan Bayi SobatBunda"
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="rounded-2xl object-cover aspect-square shadow-lg transform -rotate-3 border-4 border-[#FFFDF8]"
                 />
                 <img
@@ -1027,6 +1083,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   alt="Abon SobatBunda"
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="rounded-2xl object-cover aspect-square shadow-lg transform rotate-3 mt-4 border-4 border-[#FFFDF8]"
                 />
               </div>
@@ -1051,20 +1108,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 Jelajahi 10 varian Kremesan Bayi dan 2 varian Abon dari dapur SobatBunda, atau temukan inspirasi menu dan tips harian di halaman Blog kami.
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/shop')}
-                  className="btn-playful px-7 py-3 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-base font-bold cursor-pointer"
+                <a
+                  href="/shop"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/shop');
+                  }}
+                  className="btn-playful px-7 py-3 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-base font-bold cursor-pointer inline-block"
                 >
                   Jelajahi Produk
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/artikel')}
-                  className="btn-playful px-6 py-3 bg-white/15 hover:bg-white/25 text-white font-display text-base font-semibold cursor-pointer"
+                </a>
+                <a
+                  href="/artikel"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/artikel');
+                  }}
+                  className="btn-playful px-6 py-3 bg-white/15 hover:bg-white/25 text-white font-display text-base font-semibold cursor-pointer inline-block"
                 >
                   Baca Blog
-                </button>
+                </a>
               </div>
             </div>
           </div>

@@ -1,10 +1,12 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { contentProvider } from './src/lib/notion.ts';
+import { buildSitemapXmlFromSlugs, isKnownNotFoundRoute } from './src/lib/sitemapCore.ts';
 
 let aiClient: GoogleGenAI | null = null;
 let cachedKey = '';
@@ -36,21 +38,6 @@ function getGenAI(): { client: GoogleGenAI | null; keyStatus: 'missing' | 'inval
   return { client: aiClient, keyStatus: 'ready' };
 }
 
-const SITEMAP_PRODUCT_SLUGS = [
-  'kremesan-ikan-kembung',
-  'kremesan-hati-ayam',
-  'kremesan-daging-sapi',
-  'kremesan-otak-sapi',
-  'kremesan-bebek',
-  'kremesan-teri-nasi',
-  'kremesan-ikan-tenggiri',
-  'kremesan-ayam-kampung',
-  'kremesan-ikan-gabus',
-  'kremesan-ikan-lele',
-  'abon-ayam',
-  'abon-ikan-lele',
-];
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -59,6 +46,10 @@ async function startServer() {
   const PORT = 3000;
 
   app.use(express.json());
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
   app.use('/images', express.static(path.join(__dirname, 'public/images')));
   app.use('/src/assets', (req, res, next) => {
     if ('import' in req.query || 'url' in req.query || 'raw' in req.query || 'inline' in req.query) {
@@ -458,49 +449,22 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
     });
   });
 
-  // Dynamic SEO Sitemap including all 12 products and Notion CMS articles
+  // Dynamic SEO Sitemap including all indexable static routes, 12 products, and Notion CMS articles
   app.get('/sitemap.xml', async (_req, res) => {
-    const baseUrl = (process.env.PUBLIC_SITE_URL || 'https://sobatbunda.id').replace(/\/$/, '');
-    const staticRoutes = [
-      '/',
-      '/shop',
-      '/shop/kremesan',
-      '/shop/abon',
-      '/shop/paket',
-      '/shop/best-seller',
-      '/bandingkan',
-      '/artikel',
-      '/tentang-kami',
-      '/filosofi',
-      '/standar-kualitas',
-      '/faq',
-      '/kontak',
-      '/kebijakan-privasi',
-      '/syarat-ketentuan',
-    ];
-
-    const articles = await contentProvider.getArticles();
-
-    const urls = [
-      ...staticRoutes.map((route) => `${baseUrl}${route}`),
-      ...SITEMAP_PRODUCT_SLUGS.map((slug) => `${baseUrl}/product/${slug}`),
-      ...articles.map((a) => `${baseUrl}/artikel/${a.slug}`),
-    ];
-
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls
-  .map(
-    (url) => `  <url>
-    <loc>${url}</loc>
-    <changefreq>weekly</changefreq>
-  </url>`
-  )
-  .join('\n')}
-</urlset>`;
-
-    res.setHeader('Content-Type', 'application/xml');
-    res.send(xml);
+    try {
+      const articles = await contentProvider.getArticles();
+      const xml = buildSitemapXmlFromSlugs(articles);
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader(
+        'Cache-Control',
+        'public, max-age=3600, stale-while-revalidate=86400'
+      );
+      res.send(xml);
+    } catch (error) {
+      console.error('[Server] Error in /sitemap.xml:', error);
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.send(buildSitemapXmlFromSlugs([]));
+    }
   });
 
   if (process.env.NODE_ENV !== 'production') {
@@ -513,15 +477,43 @@ ${urls
     const distPath = path.join(__dirname, 'dist');
     app.use(
       express.static(distPath, {
+        extensions: ['html'],
         setHeaders: (res, filePath) => {
           if (filePath.endsWith('.html')) {
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           }
         },
       })
     );
-    app.get('*', (_req, res) => {
+    app.get('*', async (req, res) => {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      const cleanPath = req.path.replace(/\/+$/, '') || '/';
+      const rel = cleanPath.replace(/^\/+/, '');
+      const candidateHtml =
+        cleanPath === '/'
+          ? path.join(distPath, 'index.html')
+          : path.join(distPath, `${rel}.html`);
+
+      if (fs.existsSync(candidateHtml)) {
+        res.sendFile(candidateHtml);
+        return;
+      }
+
+      const articles = await contentProvider.getArticles().catch(() => []);
+      const notFound = isKnownNotFoundRoute(cleanPath, articles);
+
+      if (notFound) {
+        const notFoundHtml = path.join(distPath, '404.html');
+        if (fs.existsSync(notFoundHtml)) {
+          res.status(404).sendFile(notFoundHtml);
+          return;
+        }
+        res.status(404).sendFile(path.join(distPath, 'index.html'));
+        return;
+      }
+
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

@@ -63,6 +63,7 @@ export const ProductCategoryCard: React.FC<ProductCategoryCardProps> = ({
             alt={item.title}
             referrerPolicy="no-referrer"
             loading="lazy"
+            decoding="async"
             className="w-full aspect-4/3 object-cover rounded-2xl shadow-sm transform group-hover:-translate-y-1 transition-transform duration-200"
           />
           <Doodle
@@ -83,16 +84,17 @@ export const ProductCategoryCard: React.FC<ProductCategoryCardProps> = ({
       </div>
 
       {/* Full-width Yellow CTA Button (matching reference "Shop 6 months +" button) */}
-      <button
-        type="button"
+      <a
+        href={item.href}
         onClick={(e) => {
+          e.preventDefault();
           e.stopPropagation();
           onNavigate(item.href);
         }}
-        className="btn-playful w-full py-2.5 px-4 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm font-semibold text-center whitespace-nowrap cursor-pointer"
+        className="btn-playful w-full py-2.5 px-4 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm font-semibold text-center whitespace-nowrap cursor-pointer block"
       >
         {item.ctaLabel}
-      </button>
+      </a>
     </div>
   );
 };

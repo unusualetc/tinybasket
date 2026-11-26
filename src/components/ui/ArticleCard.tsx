@@ -15,8 +15,16 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   featuredLayout = false,
   onNavigate,
 }) => {
+  const articleHref = `/artikel/${article.slug}`;
+
   const handleOpen = () => {
-    onNavigate(`/artikel/${article.slug}`);
+    onNavigate(articleHref);
+  };
+
+  const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleOpen();
   };
 
   if (featuredLayout) {
@@ -30,6 +38,8 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
             src={resolveSectionImage(article.coverImage)}
             alt={article.title}
             referrerPolicy="no-referrer"
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
           />
         </div>
@@ -42,7 +52,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           </div>
 
           <h3 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors leading-snug sm:leading-tight">
-            {article.title}
+            <a href={articleHref} onClick={handleAnchorClick} className="block">
+              {article.title}
+            </a>
           </h3>
 
           <p className="text-xs sm:text-base text-[#4A2525]/80 leading-relaxed line-clamp-3 sm:line-clamp-none">
@@ -50,10 +62,14 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           </p>
 
           <div className="pt-1.5 sm:pt-2">
-            <span className="btn-playful inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 bg-[#FFD84D] text-[#4A2525] text-xs sm:text-sm font-semibold">
+            <a
+              href={articleHref}
+              onClick={handleAnchorClick}
+              className="btn-playful inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 bg-[#FFD84D] text-[#4A2525] text-xs sm:text-sm font-semibold"
+            >
               <span>Baca Cerita Lengkap</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </span>
+            </a>
           </div>
         </div>
       </article>
@@ -72,6 +88,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
             alt={article.title}
             referrerPolicy="no-referrer"
             loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
           />
         </div>
@@ -84,7 +101,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         </div>
 
         <h3 className="heading-card text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors mb-2">
-          {article.title}
+          <a href={articleHref} onClick={handleAnchorClick} className="block">
+            {article.title}
+          </a>
         </h3>
 
         <p className="text-xs sm:text-sm text-[#4A2525]/75 line-clamp-3 leading-relaxed mb-4">
@@ -92,10 +111,14 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         </p>
       </div>
 
-      <div className="pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]">
+      <a
+        href={articleHref}
+        onClick={handleAnchorClick}
+        className="pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]"
+      >
         <span>Baca selengkapnya</span>
         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-      </div>
+      </a>
     </article>
   );
 };

@@ -92,6 +92,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               alt={product.name}
               referrerPolicy="no-referrer"
               loading="lazy"
+              decoding="async"
               onError={() => setImgError(true)}
               className="relative z-10 w-full h-full object-cover rounded-xl transition-transform duration-200 group-hover:scale-105 shadow-xs"
             />
@@ -191,9 +192,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCardClick}
+          <a
+            href={`/product/${product.slug}`}
+            onClick={(e) => {
+              e.preventDefault();
+              handleCardClick();
+            }}
             style={{
               backgroundColor: product.colors.buttonBg,
               color: product.colors.buttonText,
@@ -202,7 +206,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           >
             <span>Lihat Gizi &amp; Detail</span>
             <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-          </button>
+          </a>
 
           <button
             type="button"
@@ -215,14 +219,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate(`/bandingkan?a=${product.slug}`)}
+        <a
+          href={`/bandingkan?produk=${product.slug}`}
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate(`/bandingkan?produk=${product.slug}`);
+          }}
           className="w-full py-2 px-3 rounded-xl bg-[#FFF7E8]/90 hover:bg-[#BCE4F4]/60 text-[#6B1F2B] border border-[#4A2525]/10 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <Scale className="w-3.5 h-3.5 text-[#D9008B] shrink-0" />
           <span>Bandingkan dengan Produk Lain</span>
-        </button>
+        </a>
       </div>
     </article>
   );

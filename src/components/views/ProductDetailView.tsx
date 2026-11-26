@@ -67,13 +67,16 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
         <p className="text-sm text-[#4A2525]/80 mb-6">
           Maaf Bunda, varian produk yang dicari tidak tersedia atau tautannya telah berubah.
         </p>
-        <button
-          type="button"
-          onClick={() => onNavigate('/shop')}
-          className="btn-playful px-6 py-3 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold cursor-pointer"
+        <a
+          href="/shop"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/shop');
+          }}
+          className="btn-playful px-6 py-3 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold cursor-pointer inline-block"
         >
           Kembali ke Katalog Produk
-        </button>
+        </a>
       </div>
     );
   }
@@ -139,14 +142,17 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       <div className="max-w-[1240px] mx-auto">
         {/* Mobile Top Navigation Bar: Clean Single Row */}
         <div className="flex sm:hidden items-center justify-between gap-2 pb-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('/shop')}
+          <a
+            href="/shop"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/shop');
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFDF8] border border-[#4A2525]/12 text-xs font-bold text-[#6B1F2B] shadow-2xs cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Kembali ke Belanja</span>
-          </button>
+          </a>
           <span className="text-xs font-bold text-[#D9008B]">
             {product.categoryDisplay}
           </span>
@@ -167,14 +173,17 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             onNavigate={onNavigate}
           />
 
-          <button
-            type="button"
-            onClick={() => onNavigate('/shop')}
+          <a
+            href="/shop"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/shop');
+            }}
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#6B1F2B] hover:text-[#D9008B] cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Belanja</span>
-          </button>
+          </a>
         </div>
 
         {/* Main Product Detail Split Layout */}
@@ -201,6 +210,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 src={currentImg}
                 alt={product.name}
                 referrerPolicy="no-referrer"
+                fetchPriority="high"
                 className="w-full h-full object-cover rounded-2xl sm:rounded-3xl shadow-md relative z-10"
               />
 
@@ -240,9 +250,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             {/* Desktop-only Quick Nutrition Highlights Card under Gallery */}
             <div className="hidden lg:block bg-[#FFFDF8] organic-card p-5 border border-[#4A2525]/10 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-base font-bold text-[#6B1F2B]">
+                <p className="font-display text-base font-bold text-[#6B1F2B]">
                   Ringkasan Gizi per Sajian (10g)
-                </h2>
+                </p>
                 <span className="text-xs font-semibold text-[#55A64B] bg-[#E2F7E1] px-2.5 py-0.5 rounded-full">
                   ±1,5 sdm · Protein Asli
                 </span>
@@ -529,14 +539,17 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onNavigate(`/bandingkan?a=${product.slug}`)}
+              <a
+                href={`/bandingkan?produk=${product.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(`/bandingkan?produk=${product.slug}`);
+                }}
                 className="w-full py-2.5 px-4 rounded-2xl bg-[#FFF7E8] hover:bg-[#BCE4F4]/60 text-[#6B1F2B] border border-[#4A2525]/12 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Scale className="w-4 h-4 text-[#D9008B] shrink-0" />
                 <span>Bandingkan dengan Produk Lain</span>
-              </button>
+              </a>
             </div>
 
             {/* Compact Trust Highlights Strip */}
@@ -829,20 +842,26 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               varian lain untuk dicoba
             </h2>
             <div className="hidden sm:inline-flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => onNavigate(`/bandingkan?a=${product.slug}`)}
+              <a
+                href={`/bandingkan?produk=${product.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(`/bandingkan?produk=${product.slug}`);
+                }}
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-[#052C65] hover:underline cursor-pointer"
               >
                 <span>Bandingkan dengan Produk Lain</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/shop')}
+              </a>
+              <a
+                href="/shop"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/shop');
+                }}
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-[#D9008B] hover:underline cursor-pointer"
               >
                 <span>Lihat Semua</span>
-              </button>
+              </a>
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -860,20 +879,26 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             ))}
           </div>
           <div className="sm:hidden mt-4 flex flex-col gap-2 text-center">
-            <button
-              type="button"
-              onClick={() => onNavigate(`/bandingkan?a=${product.slug}`)}
-              className="btn-playful w-full py-3 px-5 bg-[#FFD84D] text-[#4A2525] font-display text-xs font-bold cursor-pointer"
+            <a
+              href={`/bandingkan?produk=${product.slug}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate(`/bandingkan?produk=${product.slug}`);
+              }}
+              className="btn-playful w-full py-3 px-5 bg-[#FFD84D] text-[#4A2525] font-display text-xs font-bold cursor-pointer block"
             >
               Bandingkan dengan Produk Lain
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/shop')}
-              className="btn-playful w-full py-3 px-5 bg-[#FFFDF8] border border-[#4A2525]/15 text-[#6B1F2B] font-display text-xs font-bold cursor-pointer"
+            </a>
+            <a
+              href="/shop"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/shop');
+              }}
+              className="btn-playful w-full py-3 px-5 bg-[#FFFDF8] border border-[#4A2525]/15 text-[#6B1F2B] font-display text-xs font-bold cursor-pointer block"
             >
               Lihat Semua 12 Varian Produk
-            </button>
+            </a>
           </div>
         </div>
 
@@ -897,13 +922,16 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               ))}
             </div>
             <div className="md:hidden mt-4 text-center">
-              <button
-                type="button"
-                onClick={() => onNavigate('/artikel')}
-                className="btn-playful w-full py-3 px-5 bg-[#BCE4F4] text-[#052C65] font-display text-xs font-bold cursor-pointer"
+              <a
+                href="/artikel"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/artikel');
+                }}
+                className="btn-playful w-full py-3 px-5 bg-[#BCE4F4] text-[#052C65] font-display text-xs font-bold cursor-pointer block"
               >
                 Lihat Artikel &amp; Cerita Lainnya
-              </button>
+              </a>
             </div>
           </div>
         )}

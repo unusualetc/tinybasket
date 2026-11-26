@@ -230,20 +230,23 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 {/* Switch CTA to Standard Dapur */}
                 <div className="p-5 rounded-2xl bg-[#FFF6CC] flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-0.5 text-center sm:text-left">
-                    <h4 className="font-display text-sm font-bold text-[#6B1F2B]">
+                    <h3 className="font-display text-sm font-bold text-[#6B1F2B]">
                       Ingin tahu standar dapur dan higienitas kami?
-                    </h4>
+                    </h3>
                     <p className="text-xs text-[#4A2525]/80">
                       Lihat proses seleksi bahan 100% segar &amp; 0% pengawet di dapur SobatBunda.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleTabSwitch('proses')}
-                    className="btn-playful px-4 py-2 bg-[#D9008B] text-white font-display text-xs font-bold shrink-0 cursor-pointer hover:bg-[#8E00C8] transition-colors"
+                  <a
+                    href="/yang-kami-lakukan"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleTabSwitch('proses');
+                    }}
+                    className="btn-playful px-4 py-2 bg-[#D9008B] text-white font-display text-xs font-bold shrink-0 cursor-pointer hover:bg-[#8E00C8] transition-colors inline-block"
                   >
                     Lihat Standar Dapur Kami &rarr;
-                  </button>
+                  </a>
                 </div>
               </section>
             </div>
@@ -383,20 +386,23 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 {/* Switch CTA to Filosofi */}
                 <div className="p-6 rounded-3xl bg-[#FFE8D6] flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-center sm:text-left">
-                    <h4 className="font-display text-base font-bold text-[#6B1F2B]">
+                    <h3 className="font-display text-base font-bold text-[#6B1F2B]">
                       Ingin tahu cerita dan nilai hangat di balik SobatBunda?
-                    </h4>
+                    </h3>
                     <p className="text-xs sm:text-sm text-[#4A2525]/80">
                       Baca perjalanan kami dalam mendampingi para Bunda di seluruh Indonesia.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleTabSwitch('filosofi')}
-                    className="btn-playful px-5 py-2.5 bg-[#FF8A00] text-white font-display text-xs sm:text-sm font-bold shrink-0 cursor-pointer"
+                  <a
+                    href="/filosofi"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleTabSwitch('filosofi');
+                    }}
+                    className="btn-playful px-5 py-2.5 bg-[#FF8A00] text-white font-display text-xs sm:text-sm font-bold shrink-0 cursor-pointer inline-block"
                   >
                     Baca Filosofi SobatBunda &rarr;
-                  </button>
+                  </a>
                 </div>
               </section>
             </div>
@@ -410,13 +416,16 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
             <p className="text-sm sm:text-base text-white/85 max-w-xl mx-auto">
               Temukan varian Abon Bayi (Mulai 6 Bulan+) dan Kremesan Bayi (Mulai 8 Bulan+) yang paling pas untuk menemani meja makan si kecil hari ini.
             </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('/shop')}
-              className="btn-playful px-7 py-3 bg-[#FFB81C] text-[#4A2525] font-display text-base font-bold cursor-pointer hover:bg-[#FF8A00] hover:text-white transition-colors"
+            <a
+              href="/shop"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/shop');
+              }}
+              className="btn-playful px-7 py-3 bg-[#FFB81C] text-[#4A2525] font-display text-base font-bold cursor-pointer hover:bg-[#FF8A00] hover:text-white transition-colors inline-block"
             >
               Lihat Semua Produk
-            </button>
+            </a>
           </section>
         </div>
       </div>
