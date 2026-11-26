@@ -24,6 +24,7 @@ import { FloatingWhatsAppConsultation } from './components/ui/FloatingWhatsAppCo
 import { MpasiQuizModal } from './components/ui/MpasiQuizModal';
 import { NutritionCalculatorModal } from './components/ui/NutritionCalculatorModal';
 import { AiConsultationModal } from './components/ui/AiConsultationModal';
+import { ContentProtection } from './components/ui/ContentProtection';
 import { HomeView } from './components/views/HomeView';
 import { ShopView } from './components/views/ShopView';
 import { ProductDetailView } from './components/views/ProductDetailView';
@@ -490,6 +491,7 @@ export default function App() {
 
     return (
       <div className="min-h-screen flex flex-col bg-[#FFF7E8] text-[#4A2525] relative">
+        <ContentProtection />
         {/* Top Scroll Sentinel */}
         <div
           ref={topSentinelRef}
