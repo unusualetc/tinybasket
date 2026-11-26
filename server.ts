@@ -5,8 +5,34 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
-import { contentProvider } from './src/lib/notion.ts';
+import { contentProvider, type Article } from './src/lib/notion.ts';
+import { sortArticlesDescending } from './src/lib/articleSort.ts';
 import { buildSitemapXmlFromSlugs, isKnownNotFoundRoute } from './src/lib/sitemapCore.ts';
+import { verifyCronOrAdminAuth } from './server/editorial/auth.ts';
+import { runDailyAutoPublish } from './server/editorial/dailyPublisher.ts';
+import { getKeywordQueuePreview } from './server/editorial/keywordStrategy.ts';
+import {
+  getAutomationSettings,
+  getExistingCatalogSummaries,
+  getLocalPublishedArticles,
+  getRunLogs,
+  getUsedKeywords,
+  setAutomationEnabled,
+} from './server/editorial/persistenceStore.ts';
+
+async function getMergedPublishedArticles(): Promise<Article[]> {
+  const [cmsArticles, localArticles] = await Promise.all([
+    contentProvider.getArticles(),
+    getLocalPublishedArticles(),
+  ]);
+  const mergedMap = new Map<string, Article>();
+  for (const art of [...localArticles, ...cmsArticles]) {
+    if (art.slug && !mergedMap.has(art.slug)) {
+      mergedMap.set(art.slug, art);
+    }
+  }
+  return sortArticlesDescending(Array.from(mergedMap.values()));
+}
 
 let aiClient: GoogleGenAI | null = null;
 let cachedKey = '';
@@ -59,10 +85,10 @@ async function startServer() {
     express.static(path.join(__dirname, 'src/assets'))(req, res, next);
   });
 
-  // Server-side Notion CMS Articles Endpoint (Never exposes NOTION_API_KEY to browser)
+  // Server-side Notion CMS + Local Articles Endpoint (Never exposes NOTION_API_KEY to browser)
   app.get('/api/articles', async (_req, res) => {
     try {
-      const articles = await contentProvider.getArticles();
+      const articles = await getMergedPublishedArticles();
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.json({ articles });
     } catch (error) {
@@ -73,7 +99,10 @@ async function startServer() {
 
   app.get('/api/articles/:slug', async (req, res) => {
     try {
-      const article = await contentProvider.getArticleBySlug(req.params.slug);
+      const articles = await getMergedPublishedArticles();
+      const article =
+        articles.find((a) => a.slug === req.params.slug) ||
+        (await contentProvider.getArticleBySlug(req.params.slug));
       if (!article) {
         res.status(404).json({ error: 'Artikel tidak ditemukan' });
         return;
@@ -84,6 +113,109 @@ async function startServer() {
       console.error('[Server] Error in /api/articles/:slug:', error);
       res.status(500).json({ error: 'Gagal memuat artikel' });
     }
+  });
+
+  // Automated Daily Blog Publishing Endpoints (Cron + Admin Control)
+  app.all('/api/cron/daily-article', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      res.status(405).json({ ok: false, error: 'Method Not Allowed' });
+      return;
+    }
+    const auth = verifyCronOrAdminAuth(req);
+    if (!auth.authorized) {
+      res.status(401).json({ ok: false, error: auth.reason || 'Unauthorized' });
+      return;
+    }
+    const result = await runDailyAutoPublish();
+    res.status(result.ok ? 200 : 500).json(result);
+  });
+
+  app.get('/api/automation/status', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const auth = verifyCronOrAdminAuth(req);
+    if (!auth.authorized) {
+      res.status(401).json({ ok: false, error: auth.reason || 'Unauthorized' });
+      return;
+    }
+    try {
+      const [settings, logs, catalog, usedKeywords] = await Promise.all([
+        getAutomationSettings(),
+        getRunLogs(30),
+        getExistingCatalogSummaries(),
+        getUsedKeywords(),
+      ]);
+      const keywordQueue = getKeywordQueuePreview(catalog, usedKeywords);
+      res.status(200).json({
+        ok: true,
+        settings,
+        logs,
+        stats: {
+          totalCatalogArticles: catalog.length,
+          availableKeywordsCount: keywordQueue.filter((k) => k.available).length,
+          totalQueuedKeywords: keywordQueue.length,
+        },
+        keywordQueue,
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        ok: false,
+        error: err?.message || 'Gagal memuat status otomasi blog.',
+      });
+    }
+  });
+
+  app.all('/api/automation/settings', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    if (req.method !== 'POST' && req.method !== 'PATCH') {
+      res.status(405).json({ ok: false, error: 'Method Not Allowed' });
+      return;
+    }
+    const auth = verifyCronOrAdminAuth(req);
+    if (!auth.authorized) {
+      res.status(401).json({ ok: false, error: auth.reason || 'Unauthorized' });
+      return;
+    }
+    const body = req.body || {};
+    if (typeof body.enabled !== 'boolean') {
+      res.status(400).json({
+        ok: false,
+        error: 'Body wajib menyertakan field boolean "enabled" (true atau false).',
+      });
+      return;
+    }
+    try {
+      const updated = await setAutomationEnabled(body.enabled);
+      res.status(200).json({
+        ok: true,
+        settings: updated,
+        message: updated.enabled
+          ? 'Publikasi artikel otomatis harian (08.00 WIB) diaktifkan.'
+          : 'Publikasi artikel otomatis harian dinonaktifkan.',
+      });
+    } catch (err: any) {
+      res.status(400).json({
+        ok: false,
+        error: err?.message || 'Gagal memperbarui pengaturan otomasi.',
+      });
+    }
+  });
+
+  app.post('/api/automation/run', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const auth = verifyCronOrAdminAuth(req);
+    if (!auth.authorized) {
+      res.status(401).json({ ok: false, error: auth.reason || 'Unauthorized' });
+      return;
+    }
+    const body = req.body || {};
+    const result = await runDailyAutoPublish({
+      dryRun: Boolean(body.dryRun),
+      ignoreToggle: Boolean(body.ignoreToggle),
+      ignoreDailyLock: Boolean(body.ignoreDailyLock),
+      forceKeyword: typeof body.forceKeyword === 'string' ? body.forceKeyword : undefined,
+    });
+    res.status(result.ok ? 200 : 500).json(result);
   });
 
   // Server-side Notion Connection Status Endpoint
@@ -452,7 +584,7 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
   // Dynamic SEO Sitemap including all indexable static routes, 12 products, and Notion CMS articles
   app.get('/sitemap.xml', async (_req, res) => {
     try {
-      const articles = await contentProvider.getArticles();
+      const articles = await getMergedPublishedArticles();
       const xml = buildSitemapXmlFromSlugs(articles);
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       res.setHeader(
@@ -501,7 +633,7 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
         return;
       }
 
-      const articles = await contentProvider.getArticles().catch(() => []);
+      const articles = await getMergedPublishedArticles().catch(() => []);
       const notFound = isKnownNotFoundRoute(cleanPath, articles);
 
       if (notFound) {
@@ -516,6 +648,38 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
 
       res.sendFile(path.join(distPath, 'index.html'));
     });
+  }
+
+  // Optional local 08.00 WIB scheduler for standalone Node hosting (outside Vercel Cron)
+  if (process.env.LOCAL_CRON_SCHEDULER === 'true' && process.env.VERCEL !== '1') {
+    let lastSchedulerCheckDate = '';
+    setInterval(async () => {
+      try {
+        const now = new Date();
+        const wibParts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Jakarta',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).formatToParts(now);
+        const getPart = (type: string) => wibParts.find((p) => p.type === type)?.value || '00';
+        const dateWIB = `${getPart('year')}-${getPart('month')}-${getPart('day')}`;
+        const hour = Number(getPart('hour'));
+        const minute = Number(getPart('minute'));
+        const totalMinutes = hour * 60 + minute;
+
+        if (totalMinutes >= 8 * 60 && lastSchedulerCheckDate !== dateWIB) {
+          lastSchedulerCheckDate = dateWIB;
+          console.log(`[LocalScheduler] Menjalankan cek publikasi harian otomatis untuk ${dateWIB} WIB...`);
+          await runDailyAutoPublish();
+        }
+      } catch (err) {
+        console.error('[LocalScheduler] Error:', err);
+      }
+    }, 60_000);
   }
 
   app.listen(PORT, '0.0.0.0', () => {

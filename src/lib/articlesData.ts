@@ -8,12 +8,19 @@ export type ArticleCategory =
 
 export type ArticleStatus = 'Draft' | 'Published' | 'Done' | 'In progress' | 'Not started';
 
+export interface ArticleReference {
+  title: string;
+  organization: string;
+  url: string;
+}
+
 export interface Article {
   id: string;
   title: string;
   slug: string;
   excerpt: string;
   coverImage: string;
+  coverImageAlt?: string;
   category: ArticleCategory;
   author: string;
   publishedDate: string;
@@ -22,11 +29,17 @@ export interface Article {
   featured: boolean;
   seoTitle: string;
   seoDescription: string;
+  focusKeyword?: string;
+  secondaryKeywords?: string[];
   tags: string[];
   contentHtml: string;
   highlightedTip?: string;
   relatedProductSlugs: string[];
-  source: 'notion' | 'fallback';
+  references?: ArticleReference[];
+  wordCount?: number;
+  qcStatus?: 'passed' | 'draft_review';
+  qcNotes?: string[];
+  source: 'notion' | 'fallback' | 'local';
 }
 
 export const fallbackArticlesData: Article[] = [

@@ -36,7 +36,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8]">
           <img
             src={resolveSectionImage(article.coverImage)}
-            alt={article.title}
+            alt={article.coverImageAlt || article.title}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
@@ -85,7 +85,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
           <img
             src={resolveSectionImage(article.coverImage)}
-            alt={article.title}
+            alt={article.coverImageAlt || article.title}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"

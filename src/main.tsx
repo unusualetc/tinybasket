@@ -1,11 +1,21 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App.tsx';
+import type { Article } from './lib/notion.ts';
 import './index.css';
 
-const rootEl = document.getElementById('root')!;
+declare global {
+  interface Window {
+    __SOBATBUNDA_SSR_ARTICLES__?: Article[];
+  }
+}
 
-if (rootEl.hasChildNodes()) {
-  hydrateRoot(rootEl, <App />);
+const rootEl = document.getElementById('root')!;
+const initialArticles = Array.isArray(window.__SOBATBUNDA_SSR_ARTICLES__)
+  ? window.__SOBATBUNDA_SSR_ARTICLES__
+  : undefined;
+
+if (rootEl.hasChildNodes() && rootEl.dataset.ssrDynamic !== 'true') {
+  hydrateRoot(rootEl, <App initialArticles={initialArticles} />);
 } else {
-  createRoot(rootEl).render(<App />);
+  createRoot(rootEl).render(<App initialArticles={initialArticles} />);
 }

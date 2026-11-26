@@ -146,12 +146,15 @@ const sectionPathLookup: Record<string, string> = {
 
 export function resolveSectionImage(src?: string): string {
   if (!src) return sectionImages.paketBundling;
-  if (sectionPathLookup[src]) return sectionPathLookup[src];
-  if (src.startsWith('/src/assets/images/')) {
-    const relativePath = src.replace('/src/assets/images/', '../assets/images/');
+  const normalized = src.startsWith('https://sobatbunda.vercel.app/src/assets/images/')
+    ? src.replace('https://sobatbunda.vercel.app', '')
+    : src;
+  if (sectionPathLookup[normalized]) return sectionPathLookup[normalized];
+  if (normalized.startsWith('/src/assets/images/')) {
+    const relativePath = normalized.replace('/src/assets/images/', '../assets/images/');
     if (sectionAssetFiles[relativePath]) {
       return sectionAssetFiles[relativePath];
     }
   }
-  return src;
+  return normalized;
 }

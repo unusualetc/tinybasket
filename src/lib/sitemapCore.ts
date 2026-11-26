@@ -1,4 +1,5 @@
 import type { Article } from './articlesData.ts';
+import { sortArticlesDescending, toDateOnlyWIB } from './articleSort.ts';
 
 export const PRODUCTION_BASE_URL = 'https://sobatbunda.vercel.app';
 
@@ -22,6 +23,23 @@ export interface SitemapEntry {
   lastmod?: string;
   changefreq: 'daily' | 'weekly' | 'monthly';
   priority: string;
+}
+
+export interface BreadcrumbEntry {
+  name: string;
+  href: string;
+}
+
+export interface SEOData {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  ogImage: string;
+  ogType: 'website' | 'article' | 'product';
+  robots: string;
+  isNotFound: boolean;
+  breadcrumbs: BreadcrumbEntry[];
+  jsonLd: Record<string, unknown> | Record<string, unknown>[];
 }
 
 export const STATIC_INDEXABLE_ROUTES: Array<{
@@ -134,11 +152,16 @@ export function collectSitemapEntriesFromSlugs(
     });
   }
 
-  for (const art of articles) {
+  const sortedArticles = sortArticlesDescending(articles);
+  for (const art of sortedArticles) {
     if (art.slug) {
+      const lastmodWib =
+        toDateOnlyWIB(art.updatedDate) ||
+        toDateOnlyWIB(art.publishedDate) ||
+        defaultDate;
       entries.push({
         loc: buildSitemapCanonicalUrl(`/artikel/${art.slug}`),
-        lastmod: art.updatedDate || art.publishedDate || defaultDate,
+        lastmod: lastmodWib,
         changefreq: 'monthly',
         priority: '0.8',
       });

@@ -9,6 +9,7 @@ import { siteConfig } from './data/siteConfig';
 import { getAllProducts, getProductBySlug, type ShopFilterCategory } from './lib/products';
 import { getTestimonials } from './lib/site';
 import { fallbackArticlesData, type Article } from './lib/notion';
+import { sortArticlesDescending } from './lib/articleSort';
 import type { Product } from './data/products';
 import {
   resolveRouteSEO,
@@ -45,8 +46,10 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
     return '/';
   });
 
-  const [articles, setArticles] = useState<Article[]>(
-    initialArticles && initialArticles.length > 0 ? initialArticles : fallbackArticlesData
+  const [articles, setArticles] = useState<Article[]>(() =>
+    sortArticlesDescending(
+      initialArticles && initialArticles.length > 0 ? initialArticles : fallbackArticlesData
+    )
   );
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -173,7 +176,7 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data && Array.isArray(data.articles) && data.articles.length > 0) {
-          setArticles(data.articles);
+          setArticles(sortArticlesDescending(data.articles));
         }
       })
       .catch(() => {

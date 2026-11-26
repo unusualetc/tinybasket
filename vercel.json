@@ -3,10 +3,29 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "crons": [
+    {
+      "path": "/api/cron/daily-article",
+      "schedule": "0 1 * * *"
+    }
+  ],
+  "functions": {
+    "api/article-page.ts": {
+      "includeFiles": "dist/*.html"
+    }
+  },
   "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
     {
       "source": "/api/articles/:slug",
       "destination": "/api/articles?slug=:slug"
+    },
+    {
+      "source": "/artikel/:slug",
+      "destination": "/api/article-page?slug=:slug"
     }
   ],
   "headers": [

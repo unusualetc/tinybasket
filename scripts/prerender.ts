@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { contentProvider } from '../src/lib/notion.ts';
-import type { SEOData } from '../src/lib/seo.ts';
+import type { SEOData } from '../src/lib/sitemapCore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -203,12 +203,17 @@ async function runPrerender() {
 
     const sitemapXml = buildSitemapXml(articles, productsData);
     const sitemapEntries = collectSitemapEntries(articles, productsData);
+    const isVercelBuild = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
 
-    await fs.writeFile(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8');
     await fs.writeFile(path.join(publicDir, 'sitemap.xml'), sitemapXml, 'utf-8');
+    if (isVercelBuild) {
+      await fs.rm(path.join(distDir, 'sitemap.xml'), { force: true });
+    } else {
+      await fs.writeFile(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8');
+    }
 
     console.log(
-      `[Prerender] Selesai merender ${routesToRender.length} rute HTML dan membuat sitemap.xml (${sitemapEntries.length} URL kanonikal).`
+      `[Prerender] Selesai merender ${routesToRender.length} rute HTML dan membuat sitemap.xml (${sitemapEntries.length} URL kanonikal${isVercelBuild ? ', dynamic /api/sitemap aktif di Vercel' : ''}).`
     );
   } finally {
     await fs.rm(ssrDir, { recursive: true, force: true });

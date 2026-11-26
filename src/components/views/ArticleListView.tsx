@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
+import { sortArticlesDescending } from '../../lib/articleSort';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
@@ -42,7 +43,7 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
       ? 'Resep MPASI'
       : selectedCategory;
 
-  const filteredArticles =
+  const filteredArticles = sortArticlesDescending(
     normalizedCategory === 'Semua'
       ? articles
       : articles.filter((a) => {
@@ -52,7 +53,8 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
             return cat === 'resep mpasi' || cat === 'resep' || cat === 'mpasi';
           }
           return cat === target;
-        });
+        })
+  );
 
   const totalPages = Math.ceil(filteredArticles.length / ARTICLES_PER_PAGE) || 1;
   const activePage = Math.min(Math.max(1, currentPage), totalPages);

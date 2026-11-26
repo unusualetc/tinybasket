@@ -7,28 +7,13 @@ import {
   STATIC_INDEXABLE_ROUTES,
   buildSitemapXmlFromSlugs,
   collectSitemapEntriesFromSlugs,
+  type BreadcrumbEntry,
+  type SEOData,
   type SitemapEntry,
 } from './sitemapCore';
 
 export { PRODUCTION_BASE_URL, STATIC_INDEXABLE_ROUTES };
-export type { SitemapEntry };
-
-export interface SEOData {
-  title: string;
-  description: string;
-  canonicalUrl: string;
-  ogImage: string;
-  ogType: 'website' | 'article' | 'product';
-  robots: string;
-  isNotFound: boolean;
-  breadcrumbs: BreadcrumbEntry[];
-  jsonLd: Record<string, unknown> | Record<string, unknown>[];
-}
-
-export interface BreadcrumbEntry {
-  name: string;
-  href: string;
-}
+export type { BreadcrumbEntry, SEOData, SitemapEntry };
 
 export function getSiteBaseUrl(): string {
   return (siteConfig.siteUrl || PRODUCTION_BASE_URL).replace(/\/$/, '');
@@ -205,18 +190,47 @@ export function generateArticleSchema(article: Article) {
   const base = getSiteBaseUrl();
   const articleUrl = buildCanonicalUrl(`/artikel/${article.slug}`);
   const coverUrl = toAbsoluteUrl(resolveSectionImage(article.coverImage));
+  const combinedKeywords = Array.from(
+    new Set(
+      [
+        article.focusKeyword,
+        ...(Array.isArray(article.secondaryKeywords) ? article.secondaryKeywords : []),
+        ...(Array.isArray(article.tags) ? article.tags : []),
+        article.category,
+      ]
+        .filter((k): k is string => Boolean(k && k.trim()))
+        .map((k) => k.trim())
+    )
+  );
+
+  const citations =
+    Array.isArray(article.references) && article.references.length > 0
+      ? article.references.map((ref) => ({
+          '@type': 'CreativeWork',
+          name: `${ref.organization}: ${ref.title}`,
+          url: ref.url,
+        }))
+      : undefined;
 
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: article.seoTitle || article.title,
     description: article.seoDescription || article.excerpt,
-    image: [coverUrl],
+    image: [
+      {
+        '@type': 'ImageObject',
+        url: coverUrl,
+        caption: article.coverImageAlt || article.title,
+      },
+    ],
     datePublished: article.publishedDate,
     dateModified: article.updatedDate || article.publishedDate,
     inLanguage: 'id-ID',
     articleSection: article.category,
-    keywords: Array.isArray(article.tags) ? article.tags.join(', ') : article.category,
+    keywords: combinedKeywords.join(', '),
+    ...(article.wordCount ? { wordCount: article.wordCount } : {}),
+    ...(citations ? { citation: citations } : {}),
     author: {
       '@type': 'Organization',
       name: article.author || 'Tim Dapur SobatBunda',

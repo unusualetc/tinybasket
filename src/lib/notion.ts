@@ -1,5 +1,6 @@
 import { fallbackArticlesData } from './articlesData.ts';
 import type { Article, ArticleCategory, ArticleStatus } from './articlesData.ts';
+import { sortArticlesDescending } from './articleSort.ts';
 export { fallbackArticlesData };
 export type { Article, ArticleCategory, ArticleStatus };
 
@@ -195,6 +196,22 @@ function richTextToPlain(richText?: NotionRichTextItem[]): string {
   return richText.map((t) => t.plain_text || '').join('');
 }
 
+function sanitizeSafeHref(href?: string | null): string | null {
+  if (!href || typeof href !== 'string') return null;
+  const trimmed = href.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function richTextToHtml(richText?: NotionRichTextItem[]): string {
   if (!Array.isArray(richText)) return '';
   return richText
@@ -204,8 +221,12 @@ function richTextToHtml(richText?: NotionRichTextItem[]): string {
       if (item.annotations?.italic) text = `<em>${text}</em>`;
       if (item.annotations?.underline) text = `<u>${text}</u>`;
       if (item.annotations?.code) text = `<code>${text}</code>`;
-      if (item.href) {
-        text = `<a href="${escapeHtml(item.href)}" rel="noopener noreferrer">${text}</a>`;
+      const safeHref = sanitizeSafeHref(item.href);
+      if (safeHref) {
+        const isExternal = safeHref.startsWith('http://') || safeHref.startsWith('https://');
+        text = isExternal
+          ? `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">${text}</a>`
+          : `<a href="${escapeHtml(safeHref)}">${text}</a>`;
       }
       return text;
     })
@@ -213,36 +234,63 @@ function richTextToHtml(richText?: NotionRichTextItem[]): string {
 }
 
 /**
- * Converts Notion blocks into semantic HTML for the editorial article view.
+ * Converts Notion blocks into semantic HTML for the editorial article view,
+ * grouping consecutive list items cleanly into single <ul> / <ol> elements.
  */
 export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): string {
   if (!Array.isArray(blocks) || blocks.length === 0) return '';
 
   const htmlParts: string[] = [];
+  let activeListType: 'ul' | 'ol' | null = null;
+
+  const closeActiveList = () => {
+    if (activeListType) {
+      htmlParts.push(`</${activeListType}>`);
+      activeListType = null;
+    }
+  };
 
   for (const block of blocks) {
     const type = block.type;
     const data = block[type];
     if (!data) continue;
 
+    if (type === 'bulleted_list_item') {
+      if (activeListType !== 'ul') {
+        closeActiveList();
+        htmlParts.push('<ul>');
+        activeListType = 'ul';
+      }
+      htmlParts.push(`<li>${richTextToHtml(data.rich_text)}</li>`);
+      continue;
+    }
+
+    if (type === 'numbered_list_item') {
+      if (activeListType !== 'ol') {
+        closeActiveList();
+        htmlParts.push('<ol>');
+        activeListType = 'ol';
+      }
+      htmlParts.push(`<li>${richTextToHtml(data.rich_text)}</li>`);
+      continue;
+    }
+
+    closeActiveList();
+
     switch (type) {
-      case 'paragraph':
-        htmlParts.push(`<p>${richTextToHtml(data.rich_text)}</p>`);
+      case 'paragraph': {
+        const content = richTextToHtml(data.rich_text);
+        if (content.trim()) {
+          htmlParts.push(`<p>${content}</p>`);
+        }
         break;
+      }
       case 'heading_1':
-        htmlParts.push(`<h2>${richTextToHtml(data.rich_text)}</h2>`);
-        break;
       case 'heading_2':
         htmlParts.push(`<h2>${richTextToHtml(data.rich_text)}</h2>`);
         break;
       case 'heading_3':
         htmlParts.push(`<h3>${richTextToHtml(data.rich_text)}</h3>`);
-        break;
-      case 'bulleted_list_item':
-        htmlParts.push(`<ul><li>${richTextToHtml(data.rich_text)}</li></ul>`);
-        break;
-      case 'numbered_list_item':
-        htmlParts.push(`<ol><li>${richTextToHtml(data.rich_text)}</li></ol>`);
         break;
       case 'quote':
         htmlParts.push(`<blockquote>${richTextToHtml(data.rich_text)}</blockquote>`);
@@ -255,11 +303,11 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
       case 'image': {
         const imgUrl = data.external?.url || data.file?.url || '';
         const caption = richTextToPlain(data.caption);
-        if (imgUrl) {
+        if (imgUrl && sanitizeSafeHref(imgUrl)) {
           htmlParts.push(
             `<figure><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(
               caption || 'Ilustrasi Artikel SobatBunda'
-            )}" loading="lazy" referrerpolicy="no-referrer" />${
+            )}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />${
               caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''
             }</figure>`
           );
@@ -271,6 +319,7 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
     }
   }
 
+  closeActiveList();
   return htmlParts.join('\n');
 }
 
@@ -300,37 +349,55 @@ export class NotionContentProvider implements ContentProvider {
     const { apiKey, databaseId } = this.getServerCredentials();
 
     if (!apiKey || !databaseId) {
-      return fallbackArticlesData.filter((a) => a.status === 'Published');
+      return sortArticlesDescending(
+        fallbackArticlesData.filter((a) => a.status === 'Published')
+      );
     }
 
     try {
-      const response = await fetch(
-        `https://api.notion.com/v1/databases/${databaseId}/query`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Notion-Version': '2022-06-28',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            sorts: [
-              {
-                property: 'Published Date',
-                direction: 'descending',
-              },
-            ],
-          }),
+      const rawResults: Array<Record<string, any>> = [];
+      let nextCursor: string | undefined;
+
+      do {
+        const response = await fetch(
+          `https://api.notion.com/v1/databases/${databaseId}/query`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Notion-Version': '2022-06-28',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              page_size: 100,
+              ...(nextCursor ? { start_cursor: nextCursor } : {}),
+              sorts: [
+                {
+                  property: 'Published Date',
+                  direction: 'descending',
+                },
+              ],
+            }),
+          }
+        );
+
+        if (!response.ok) {
+          console.error(`[SobatBunda NotionCMS] Notion query returned status ${response.status}`);
+          return sortArticlesDescending(
+            fallbackArticlesData.filter((a) => a.status === 'Published')
+          );
         }
-      );
 
-      if (!response.ok) {
-        console.error(`[SobatBunda NotionCMS] Notion query returned status ${response.status}`);
-        return fallbackArticlesData.filter((a) => a.status === 'Published');
-      }
-
-      const payload = (await response.json()) as { results?: Array<Record<string, any>> };
-      const rawResults = payload.results || [];
+        const payload = (await response.json()) as {
+          results?: Array<Record<string, any>>;
+          has_more?: boolean;
+          next_cursor?: string | null;
+        };
+        if (Array.isArray(payload.results)) {
+          rawResults.push(...payload.results);
+        }
+        nextCursor = payload.has_more && payload.next_cursor ? payload.next_cursor : undefined;
+      } while (nextCursor);
 
       // Filter rows that have a non-empty Title and Status is Published or Done
       const validPages = rawResults.filter((page) => {
@@ -349,13 +416,14 @@ export class NotionContentProvider implements ContentProvider {
           .trim()
           .toLowerCase();
 
-        // Accept 'published' or 'done' (or unset status if not draft/in progress/not started)
         if (!statusName) return true;
         return statusName === 'published' || statusName === 'done';
       });
 
       if (validPages.length === 0) {
-        return fallbackArticlesData.filter((a) => a.status === 'Published');
+        return sortArticlesDescending(
+          fallbackArticlesData.filter((a) => a.status === 'Published')
+        );
       }
 
       const defaultCovers = [
@@ -396,6 +464,10 @@ export class NotionContentProvider implements ContentProvider {
             page.cover?.external?.url ||
             page.cover?.file?.url ||
             defaultCovers[idx % defaultCovers.length];
+          const coverImageAlt =
+            richTextToPlain(props['Alt Text']?.rich_text) ||
+            richTextToPlain(props['Cover Alt']?.rich_text) ||
+            title;
           const publishedDate =
             props['Published Date']?.date?.start ||
             page.created_time?.slice(0, 10) ||
@@ -411,6 +483,8 @@ export class NotionContentProvider implements ContentProvider {
           const seoTitle = richTextToPlain(props['SEO Title']?.rich_text) || `${title} — SobatBunda`;
           const seoDescription =
             richTextToPlain(props['SEO Description']?.rich_text) || metaDesc || excerpt;
+          const focusKeyword =
+            richTextToPlain(props['Focus Keyword']?.rich_text) || undefined;
 
           let contentHtml = '';
           try {
@@ -444,6 +518,7 @@ export class NotionContentProvider implements ContentProvider {
             slug,
             excerpt,
             coverImage,
+            coverImageAlt,
             category,
             author,
             publishedDate,
@@ -452,6 +527,7 @@ export class NotionContentProvider implements ContentProvider {
             featured,
             seoTitle,
             seoDescription,
+            focusKeyword,
             tags,
             contentHtml: finalContentHtml,
             relatedProductSlugs: detectedSlugs,
@@ -460,15 +536,19 @@ export class NotionContentProvider implements ContentProvider {
         })
       );
 
+      const sortedArticles = sortArticlesDescending(mappedArticles);
+
       this.cache = {
-        articles: mappedArticles,
+        articles: sortedArticles,
         expiresAt: Date.now() + this.ttlMs,
       };
 
-      return mappedArticles;
+      return sortedArticles;
     } catch (error) {
       console.error('[SobatBunda NotionCMS] Fallback activated due to error:', error);
-      return fallbackArticlesData.filter((a) => a.status === 'Published');
+      return sortArticlesDescending(
+        fallbackArticlesData.filter((a) => a.status === 'Published')
+      );
     }
   }
 
@@ -789,26 +869,26 @@ export class NotionContentProvider implements ContentProvider {
 
   async getFeaturedArticles(limit = 4): Promise<Article[]> {
     const all = await this.getArticles();
-    const featured = all.filter((a) => a.featured);
-    const rest = all.filter((a) => !a.featured);
-    return [...featured, ...rest].slice(0, limit);
+    return sortArticlesDescending(all).slice(0, limit);
   }
 
   async getArticlesByCategory(category: string): Promise<Article[]> {
     const all = await this.getArticles();
-    if (!category || category.toLowerCase() === 'semua') return all;
-    return all.filter((a) => a.category.toLowerCase() === category.toLowerCase());
+    if (!category || category.toLowerCase() === 'semua') return sortArticlesDescending(all);
+    return sortArticlesDescending(
+      all.filter((a) => a.category.toLowerCase() === category.toLowerCase())
+    );
   }
 
   async getRelatedArticles(article: Article, limit = 3): Promise<Article[]> {
-    const all = await this.getArticles();
+    const all = sortArticlesDescending(await this.getArticles());
     const sameCat = all.filter(
       (a) => a.slug !== article.slug && a.category === article.category
     );
     const diffCat = all.filter(
       (a) => a.slug !== article.slug && a.category !== article.category
     );
-    return [...sameCat, ...diffCat].slice(0, limit);
+    return sortArticlesDescending([...sameCat, ...diffCat].slice(0, limit));
   }
 }
 

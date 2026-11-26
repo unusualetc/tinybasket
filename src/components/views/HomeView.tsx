@@ -5,6 +5,7 @@ import { sectionImages } from '../../data/sectionImages';
 import { getProductMainImage } from '../../data/productImages';
 import type { Product } from '../../data/products';
 import type { Article } from '../../lib/notion';
+import { sortArticlesDescending } from '../../lib/articleSort';
 import type { Testimonial } from '../../data/testimonials';
 import { Doodle } from '../ui/Doodle';
 import {
@@ -103,8 +104,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   ];
 
   const featuredProducts = products.filter((p) => p.featured).slice(0, 4);
-  const leadArticle = articles[0];
-  const supportingArticles = articles.slice(1, 4);
+  const sortedArticles = sortArticlesDescending(articles);
+  const leadArticle = sortedArticles[0];
+  const supportingArticles = sortedArticles.slice(1, 4);
 
   return (
     <div>

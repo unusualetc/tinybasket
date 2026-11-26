@@ -1,5 +1,6 @@
 import { siteConfig } from '../data/siteConfig';
 import type { Product } from '../data/products';
+import { formatDateJakartaID } from './articleSort';
 
 /**
  * Formats an Indonesian Rupiah price or returns a transparent editable label
@@ -18,20 +19,10 @@ export function formatPrice(price: number): string {
 }
 
 /**
- * Formats an ISO date string into warm Indonesian editorial format.
+ * Formats an ISO date string into warm Indonesian editorial format in Asia/Jakarta timezone.
  */
 export function formatDateID(dateStr: string): string {
-  if (!dateStr) return '';
-  try {
-    const date = new Date(dateStr);
-    return new Intl.DateTimeFormat('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(date);
-  } catch {
-    return dateStr;
-  }
+  return formatDateJakartaID(dateStr);
 }
 
 /**
