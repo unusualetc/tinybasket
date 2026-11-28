@@ -3,7 +3,10 @@ import { Search, X, ArrowRight } from 'lucide-react';
 import { getAllProducts } from '../../lib/products';
 import type { Article } from '../../lib/notion';
 import { formatPrice } from '../../lib/utils';
-import { getArticleFallbackCover, resolveSectionImage } from '../../data/sectionImages';
+import {
+  getArticleStockFallback,
+  resolveArticleCoverImage,
+} from '../../data/articleStockImages';
 import { Doodle } from './Doodle';
 
 interface SearchOverlayProps {
@@ -230,12 +233,12 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({
                     className="w-full text-left p-3 rounded-2xl bg-[#FFFDF8] hover:bg-[#FCC4C4]/35 transition-colors flex items-start gap-3 cursor-pointer"
                   >
                     <img
-                      src={resolveSectionImage(article.coverImage, article.category)}
+                      src={resolveArticleCoverImage(article.coverImage, article.category, article.slug)}
                       alt={article.title}
                       referrerPolicy="no-referrer"
                       onError={(e) => {
                         const img = e.currentTarget;
-                        const fallback = getArticleFallbackCover(article.category);
+                        const fallback = getArticleStockFallback(article.category, article.slug);
                         if (img.dataset.fallbackApplied !== '1' && fallback) {
                           img.dataset.fallbackApplied = '1';
                           img.src = fallback;

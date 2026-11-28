@@ -1,7 +1,10 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
-import { getArticleFallbackCover, resolveSectionImage } from '../../data/sectionImages';
+import {
+  getArticleStockFallback,
+  resolveArticleCoverImage,
+} from '../../data/articleStockImages';
 import { formatDateID } from '../../lib/utils';
 
 interface ArticleCardProps {
@@ -35,14 +38,14 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       >
         <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8]">
           <img
-            src={resolveSectionImage(article.coverImage, article.category)}
+            src={resolveArticleCoverImage(article.coverImage, article.category, article.slug)}
             alt={article.coverImageAlt || article.title}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
             onError={(e) => {
               const img = e.currentTarget;
-              const fallback = getArticleFallbackCover(article.category);
+              const fallback = getArticleStockFallback(article.category, article.slug);
               if (img.dataset.fallbackApplied !== '1' && fallback) {
                 img.dataset.fallbackApplied = '1';
                 img.src = fallback;
@@ -92,14 +95,14 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       <div>
         <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
           <img
-            src={resolveSectionImage(article.coverImage, article.category)}
+            src={resolveArticleCoverImage(article.coverImage, article.category, article.slug)}
             alt={article.coverImageAlt || article.title}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
             onError={(e) => {
               const img = e.currentTarget;
-              const fallback = getArticleFallbackCover(article.category);
+              const fallback = getArticleStockFallback(article.category, article.slug);
               if (img.dataset.fallbackApplied !== '1' && fallback) {
                 img.dataset.fallbackApplied = '1';
                 img.src = fallback;

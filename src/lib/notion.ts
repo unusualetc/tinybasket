@@ -2,6 +2,12 @@ import { fallbackArticlesData } from './articlesData.ts';
 import type { Article, ArticleCategory, ArticleStatus } from './articlesData.ts';
 import { sortArticlesDescending } from './articleSort.ts';
 import { htmlToNotionBlocks } from './notionBlocks.ts';
+import {
+  getArticleStockFallback,
+  isLegacyLocalOrProductImageUrl,
+  resolveArticleCoverImage,
+  rewriteArticleHtmlImages,
+} from '../data/articleStockImages.ts';
 export { fallbackArticlesData };
 export type { Article, ArticleCategory, ArticleStatus };
 
@@ -34,11 +40,6 @@ export interface ContentProvider {
   getStatus(): Promise<NotionStatus>;
   syncArticlesToNotion(): Promise<NotionSyncResult>;
 }
-
-const editorialCover1 = '/src/assets/images/paket-bundling-kremesan-abon.jpg';
-const editorialCover2 = '/src/assets/images/artikel-pilih-pilih-makanan.jpg';
-const editorialCover3 = '/src/assets/images/artikel-ide-padu-padan.jpg';
-const editorialCover4 = '/src/assets/images/artikel-cara-simpan-stok.jpg';
 
 const PRODUCT_LONG_TAIL_KEYWORDS: Array<{ slug: string; keywords: string[] }> = [
   {
@@ -459,13 +460,6 @@ export class NotionContentProvider implements ContentProvider {
         );
       }
 
-      const defaultCovers = [
-        editorialCover1,
-        editorialCover3,
-        editorialCover2,
-        editorialCover4,
-      ];
-
       const fallbackBySlug = new Map(
         fallbackArticlesData.map((item) => [item.slug.toLowerCase(), item])
       );
@@ -500,8 +494,8 @@ export class NotionContentProvider implements ContentProvider {
             props['Cover Image']?.files?.[0]?.file?.url ||
             page.cover?.external?.url ||
             page.cover?.file?.url ||
-            defaultCovers[idx % defaultCovers.length];
-          const coverImage = normalizeAssetImageUrl(rawCoverImage) || defaultCovers[idx % defaultCovers.length];
+            '';
+          const coverImage = resolveArticleCoverImage(rawCoverImage, category, slug);
           const coverImageAlt =
             richTextToPlain(props['Alt Text']?.rich_text) ||
             richTextToPlain(props['Cover Alt']?.rich_text) ||
@@ -609,8 +603,10 @@ export class NotionContentProvider implements ContentProvider {
             (isExcerptOnlyStub ? fallbackMatch?.highlightedTip : undefined) ||
             fallbackMatch?.highlightedTip;
 
+          const cleanContentHtml = rewriteArticleHtmlImages(finalContentHtml, category, slug);
+
           const detectedSlugs = detectMentionedProductSlugs(
-            `${title} ${excerpt} ${finalContentHtml} ${finalHighlightedTip || ''}`
+            `${title} ${excerpt} ${cleanContentHtml} ${finalHighlightedTip || ''}`
           );
 
           return {
@@ -630,7 +626,7 @@ export class NotionContentProvider implements ContentProvider {
             seoDescription,
             focusKeyword,
             tags,
-            contentHtml: finalContentHtml,
+            contentHtml: cleanContentHtml,
             ...(finalHighlightedTip ? { highlightedTip: finalHighlightedTip } : {}),
             relatedProductSlugs: detectedSlugs,
             source: 'notion',
@@ -873,50 +869,61 @@ export class NotionContentProvider implements ContentProvider {
 
           let pageUpdated = false;
           try {
-            // 2A. Update legacy sobatbunda.id Cover Image URL if needed
-            if (coverPropName && schemaProps[coverPropName]?.type === 'url') {
-              const currentCoverUrl = existingPage.properties?.[coverPropName]?.url || '';
-              let desiredCoverUrl = currentCoverUrl;
-              if (!currentCoverUrl) {
-                desiredCoverUrl = article.coverImage.startsWith('http')
-                  ? article.coverImage
-                  : `https://sobatbunda.vercel.app${article.coverImage}`;
-              } else if (/^https?:\/\/sobatbunda\.id\//i.test(currentCoverUrl)) {
-                desiredCoverUrl = currentCoverUrl.replace(
-                  /^https?:\/\/sobatbunda\.id/i,
-                  'https://sobatbunda.vercel.app'
-                );
-              } else if (currentCoverUrl.startsWith('/')) {
-                desiredCoverUrl = `https://sobatbunda.vercel.app${currentCoverUrl}`;
+            // 2A. Update legacy sobatbunda.id / local / product Cover Image URL to Unsplash/Pexels stock
+            const desiredCoverUrl = resolveArticleCoverImage(
+              article.coverImage,
+              article.category,
+              article.slug
+            );
+            const currentCoverUrl = coverPropName
+              ? existingPage.properties?.[coverPropName]?.url || ''
+              : '';
+            const currentBannerUrl = existingPage.cover?.external?.url || '';
+            const needsCoverPropUpdate = Boolean(
+              coverPropName &&
+                schemaProps[coverPropName]?.type === 'url' &&
+                (!currentCoverUrl || isLegacyLocalOrProductImageUrl(currentCoverUrl))
+            );
+            const needsPageBannerUpdate =
+              !existingPage.cover ||
+              (existingPage.cover?.type === 'external' &&
+                isLegacyLocalOrProductImageUrl(currentBannerUrl));
+
+            if (needsCoverPropUpdate || needsPageBannerUpdate) {
+              const patchPayload: Record<string, any> = {};
+              if (needsCoverPropUpdate && coverPropName) {
+                patchPayload.properties = {
+                  [coverPropName]: { url: desiredCoverUrl },
+                };
+              }
+              if (needsPageBannerUpdate) {
+                patchPayload.cover = {
+                  type: 'external',
+                  external: { url: desiredCoverUrl },
+                };
               }
 
-              if (desiredCoverUrl && desiredCoverUrl !== currentCoverUrl) {
-                const patchPageRes = await notionFetch(
-                  `https://api.notion.com/v1/pages/${existingPage.id}`,
-                  {
-                    method: 'PATCH',
-                    headers: {
-                      Authorization: `Bearer ${apiKey}`,
-                      'Notion-Version': '2022-06-28',
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                      properties: {
-                        [coverPropName]: { url: desiredCoverUrl },
-                      },
-                    }),
-                  }
-                );
-                if (patchPageRes.ok) {
-                  pageUpdated = true;
-                  updatedCoverPageIds.add(existingPage.id);
+              const patchPageRes = await notionFetch(
+                `https://api.notion.com/v1/pages/${existingPage.id}`,
+                {
+                  method: 'PATCH',
+                  headers: {
+                    Authorization: `Bearer ${apiKey}`,
+                    'Notion-Version': '2022-06-28',
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify(patchPayload),
                 }
+              );
+              if (patchPageRes.ok) {
+                pageUpdated = true;
+                updatedCoverPageIds.add(existingPage.id);
               }
             }
 
             // 2B. Check existing blocks — backfill if only stub/excerpt (< 120 words)
             const blocksCheckRes = await notionFetch(
-              `https://api.notion.com/v1/blocks/${existingPage.id}/children?page_size=25`,
+              `https://api.notion.com/v1/blocks/${existingPage.id}/children?page_size=50`,
               {
                 headers: {
                   Authorization: `Bearer ${apiKey}`,
@@ -939,11 +946,13 @@ export class NotionContentProvider implements ContentProvider {
                 : 0;
 
               if (!blocksCheckData.has_more && existingWords < 120) {
-                await Promise.all(
-                  existingBlocks
-                    .filter((blk) => Boolean(blk.id))
-                    .map((oldBlk) =>
-                      notionFetch(`https://api.notion.com/v1/blocks/${oldBlk.id}`, {
+                const blockIds = existingBlocks
+                  .map((blk) => blk.id)
+                  .filter((id): id is string => Boolean(id));
+                for (let b = 0; b < blockIds.length; b += 3) {
+                  await Promise.all(
+                    blockIds.slice(b, b + 3).map((oldId) =>
+                      notionFetch(`https://api.notion.com/v1/blocks/${oldId}`, {
                         method: 'DELETE',
                         headers: {
                           Authorization: `Bearer ${apiKey}`,
@@ -951,7 +960,8 @@ export class NotionContentProvider implements ContentProvider {
                         },
                       })
                     )
-                );
+                  );
+                }
                 const fullBlocks = htmlToNotionBlocks(
                   article.contentHtml,
                   article.highlightedTip
@@ -1011,11 +1021,14 @@ export class NotionContentProvider implements ContentProvider {
           };
         }
 
+        const resolvedNewCover = resolveArticleCoverImage(
+          article.coverImage,
+          article.category,
+          article.slug
+        );
         if (coverPropName && schemaProps[coverPropName]?.type === 'url') {
           properties[coverPropName] = {
-            url: article.coverImage.startsWith('http')
-              ? article.coverImage
-              : `https://sobatbunda.vercel.app${article.coverImage}`,
+            url: resolvedNewCover,
           };
         }
 
@@ -1084,6 +1097,10 @@ export class NotionContentProvider implements ContentProvider {
             },
             body: JSON.stringify({
               parent: { database_id: databaseId },
+              cover: {
+                type: 'external',
+                external: { url: resolvedNewCover },
+              },
               properties,
               children: initialChildren,
             }),
@@ -1111,16 +1128,16 @@ export class NotionContentProvider implements ContentProvider {
         await Promise.all(fallbackArticlesData.slice(i, i + 3).map(syncOneArticle));
       }
 
-      // 3. Ensure any remaining Notion pages also migrate sobatbunda.id Cover Image -> sobatbunda.vercel.app
+      // 3. Migrate any remaining Notion pages still using sobatbunda.id / local / product Cover Image URLs
       if (backfillExisting && coverPropName && schemaProps[coverPropName]?.type === 'url') {
         for (const page of existingPages) {
           if (updatedCoverPageIds.has(page.id)) continue;
-          const currentUrl = page.properties?.[coverPropName]?.url || '';
-          if (typeof currentUrl === 'string' && /^https?:\/\/sobatbunda\.id\//i.test(currentUrl)) {
-            const fixedUrl = currentUrl.replace(
-              /^https?:\/\/sobatbunda\.id/i,
-              'https://sobatbunda.vercel.app'
-            );
+          const props = page.properties || {};
+          const currentUrl = props[coverPropName]?.url || '';
+          const pageCategory = props['Category']?.select?.name || 'Tips Bunda';
+          const pageSlug = richTextToPlain(props['Slug']?.rich_text);
+          if (!currentUrl || isLegacyLocalOrProductImageUrl(currentUrl)) {
+            const stockUrl = getArticleStockFallback(pageCategory, pageSlug);
             try {
               const resFix = await notionFetch(`https://api.notion.com/v1/pages/${page.id}`, {
                 method: 'PATCH',
@@ -1130,8 +1147,12 @@ export class NotionContentProvider implements ContentProvider {
                   'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
+                  cover: {
+                    type: 'external',
+                    external: { url: stockUrl },
+                  },
                   properties: {
-                    [coverPropName]: { url: fixedUrl },
+                    [coverPropName]: { url: stockUrl },
                   },
                 }),
               });

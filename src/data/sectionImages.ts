@@ -11,6 +11,8 @@
  * foto di satu section tidak memengaruhi katalog produk atau section lain.
  */
 
+import { getArticleStockFallback } from './articleStockImages';
+
 // 1. Hero & Branding Assets (Foto lifestyle ibu menyuapi bayi MPASI, bukan foto katalog)
 import heroIbuSuapiBayiAsset from '../assets/images/hero-ibu-suapi-bayi.jpg';
 import heroBannerAsset from '../assets/images/hero-banner.jpg';
@@ -162,14 +164,8 @@ export function normalizeLocalSectionAssetPath(src?: string): string {
   return trimmed;
 }
 
-export function getArticleFallbackCover(category?: string): string {
-  const cat = (category || '').toLowerCase();
-  if (cat.includes('nutrisi')) return sectionImages.gizi.omega3;
-  if (cat.includes('resep')) return sectionImages.artikel.idePaduPadan;
-  if (cat.includes('parenting')) return sectionImages.momenKecil[3];
-  if (cat.includes('produk')) return sectionImages.paketBundlingShowcase;
-  if (cat.includes('tips')) return sectionImages.artikel.caraSimpanStok;
-  return sectionImages.paketBundling;
+export function getArticleFallbackCover(category?: string, slug?: string): string {
+  return getArticleStockFallback(category, slug);
 }
 
 export function resolveSectionImage(src?: string, fallbackCategory?: string): string {

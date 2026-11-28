@@ -1,6 +1,6 @@
 import { siteConfig } from '../data/siteConfig';
 import { productsData, type Product } from '../data/products';
-import { resolveSectionImage } from '../data/sectionImages';
+import { resolveArticleCoverImage } from '../data/articleStockImages';
 import type { Article } from './notion';
 import {
   PRODUCTION_BASE_URL,
@@ -189,7 +189,9 @@ export function generateProductSchema(product: Product) {
 export function generateArticleSchema(article: Article) {
   const base = getSiteBaseUrl();
   const articleUrl = buildCanonicalUrl(`/artikel/${article.slug}`);
-  const coverUrl = toAbsoluteUrl(resolveSectionImage(article.coverImage, article.category));
+  const coverUrl = toAbsoluteUrl(
+    resolveArticleCoverImage(article.coverImage, article.category, article.slug)
+  );
   const combinedKeywords = Array.from(
     new Set(
       [
@@ -454,7 +456,7 @@ export function resolveRouteSEO(params: {
       title: art.seoTitle || `${art.title}${siteConfig.seoDefaults.titleSuffix}`,
       description: art.seoDescription || art.excerpt,
       canonicalUrl: buildCanonicalUrl(`/artikel/${art.slug}`),
-      ogImage: toAbsoluteUrl(resolveSectionImage(art.coverImage, art.category)),
+      ogImage: toAbsoluteUrl(resolveArticleCoverImage(art.coverImage, art.category, art.slug)),
       ogType: 'article',
       robots: 'index, follow',
       isNotFound: false,

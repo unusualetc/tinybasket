@@ -1,3 +1,5 @@
+import { articleStockImages } from '../data/articleStockImages.ts';
+
 export type ArticleCategory =
   | 'Nutrisi Bayi'
   | 'Resep MPASI'
@@ -52,7 +54,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'kebutuhan-zat-besi-protein-hewani-mpasi-cegah-stunting',
     excerpt:
       'Memasuki usia 6 bulan, cadangan zat besi bawaan lahir bayi mulai habis sementara ASI saja tidak lagi mencukupi. Kenali pentingnya protein hewani harian untuk cegah stunting dan optimalkan kecerdasan otak.',
-    coverImage: '/src/assets/images/art_nutrisi_besi_1792496233809.jpg',
+    coverImage: articleStockImages.nutrisiZatBesi,
     category: 'Nutrisi Bayi',
     author: 'Tim Nutrisi SobatBunda',
     publishedDate: '2026-10-01',
@@ -186,7 +188,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'omega-3-dha-ikan-kembung-nutrisi-otak-bayi',
     excerpt:
       'Sering dianggap remeh karena harganya terjangkau, ikan kembung lokal ternyata memiliki kadar asam lemak Omega-3 dan DHA yang melampaui salmon impor. Inilah alasan ilmiah mengapa ikan kembung wajib ada di menu MPASI.',
-    coverImage: '/src/assets/images/art_omega_otak_1792496232926.jpg',
+    coverImage: articleStockImages.omegaIkanKembung,
     category: 'Nutrisi Bayi',
     author: 'Tim Nutrisi SobatBunda',
     publishedDate: '2026-10-03',
@@ -242,7 +244,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'manfaat-albumin-ikan-gabus-dan-kalsium-teri-nasi-bayi',
     excerpt:
       'Dari percepatan regenerasi jaringan hingga pemadatan struktur tulang dan gigi sejak dini, kombinasi protein albumin ikan gabus dan kalsium alami teri nasi adalah tambang emas gizi untuk pertumbuhan optimal si kecil.',
-    coverImage: '/src/assets/images/art_albumin_tulang_1792496234030.jpg',
+    coverImage: articleStockImages.albuminKalsiumIkan,
     category: 'Nutrisi Bayi',
     author: 'Tim Nutrisi SobatBunda',
     publishedDate: '2026-10-05',
@@ -301,7 +303,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'resep-bubur-gurih-ikan-kembung-santan-bb-booster',
     excerpt:
       'Takaran presisi karbohidrat pulen, protein hewani ikan kembung segar, lemak tambahan santan murni, serta taburan abon ayam kampung untuk mendongkrak kenaikan berat badan si kecil secara sehat.',
-    coverImage: '/src/assets/images/art_bubur_santan_1792496234751.jpg',
+    coverImage: articleStockImages.resepBuburSantan,
     category: 'Resep MPASI',
     author: 'Chef Dapur SobatBunda',
     publishedDate: '2026-10-02',
@@ -356,7 +358,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'resep-nasi-tim-hati-sapi-sayur-manis-8-bulan',
     excerpt:
       'Hati sapi yang kaya akan zat besi heme sering kali ditolak karena aromanya yang khas. Ikuti langkah marinasi rempah alami dan perpaduan taburan kremesan lembut yang membuat suapan si kecil jadi lahap.',
-    coverImage: '/src/assets/images/art_nasi_tim_1792496235325.jpg',
+    coverImage: articleStockImages.resepNasiTim,
     category: 'Resep MPASI',
     author: 'Chef Dapur SobatBunda',
     publishedDate: '2026-10-04',
@@ -411,7 +413,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'resep-bola-nasi-abon-ayam-latihan-makan-mandiri',
     excerpt:
       'Ingin melatih kemampuan makan mandiri (self-feeding) si kecil tanpa takut tersedak? Bola nasi berbalut abon ayam halus ini mudah digenggam tangan mungilnya dan lumer seketika di mulut.',
-    coverImage: '/src/assets/images/art_bola_nasi_1792496236097.jpg',
+    coverImage: articleStockImages.resepBolaNasi,
     category: 'Resep MPASI',
     author: 'Chef Dapur SobatBunda',
     publishedDate: '2026-10-06',
@@ -472,7 +474,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'cara-mengatasi-anak-gtm-tanpa-stres-dan-marah',
     excerpt:
       'Saat sendok ditepis dan mulut si kecil terkunci rapat, Bunda tidak sendirian. Pahami sinyal biologis di balik GTM dan strategi feeding rules IDAI yang terbukti menenangkan suasana hati di meja makan.',
-    coverImage: '/src/assets/images/artikel-pilih-pilih-makanan.jpg',
+    coverImage: articleStockImages.tipsGtm,
     category: 'Tips Bunda',
     author: 'Tim Ahli SobatBunda',
     publishedDate: '2026-10-02',
@@ -524,7 +526,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'panduan-food-prep-mpasi-mingguan-higienis',
     excerpt:
       'Memasak menu MPASI segar setiap 3 kali sehari bisa sangat melelahkan bagi Bunda. Pelajari manajemen food prep aman, pengaturan suhu chiller vs freezer, hingga tips mencegah kontaminasi bakteri di dapur.',
-    coverImage: '/src/assets/images/artikel-cara-simpan-stok.jpg',
+    coverImage: articleStockImages.foodPrep,
     category: 'Tips Bunda',
     author: 'Tim Higienitas SobatBunda',
     publishedDate: '2026-10-04',
@@ -582,7 +584,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'kapan-dan-cara-mengenalkan-tekstur-renyah-bayi',
     excerpt:
       'Mengenalkan variasi tekstur adalah stimulasi oromotor yang krusial sebelum usia 1 tahun. Kenali perbedaan reflek muntah (gagging) vs tersedak (choking) dan pilihan lauk renyah yang aman.',
-    coverImage: '/src/assets/images/art_tekstur_bayi_1792496236196.jpg',
+    coverImage: articleStockImages.teksturRenyah,
     category: 'Tips Bunda',
     author: 'Tim Ahli SobatBunda',
     publishedDate: '2026-10-06',
@@ -635,7 +637,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'responsive-feeding-membaca-sinyal-lapar-kenyang-bayi',
     excerpt:
       'Jangan paksa sendok terakhir bila si kecil sudah kenyang. Pelajari prinsip responsive feeding yang disarankan dokter anak untuk membentuk hubungan sehat dengan makanan sejak dini.',
-    coverImage: '/src/assets/images/art_responsive_feed_1792496237414.jpg',
+    coverImage: articleStockImages.responsiveFeeding,
     category: 'Parenting',
     author: 'Konselor Parenting SobatBunda',
     publishedDate: '2026-10-03',
@@ -689,7 +691,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'suasana-meja-makan-hangat-tanpa-gadget-dan-layar',
     excerpt:
       'Menyuapi anak sambil menonton video animasi sering jadi jalan pintas, namun bisa mematikan sensasi rasa lapar alami. Simak cara menciptakan makan bersama yang seru dan sadar rasa (mindful eating).',
-    coverImage: '/src/assets/images/art_meja_makan_1792496237637.jpg',
+    coverImage: articleStockImages.mejaMakanKeluarga,
     category: 'Parenting',
     author: 'Konselor Parenting SobatBunda',
     publishedDate: '2026-10-05',
@@ -744,7 +746,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'perbedaan-tekstur-abon-bayi-6-bulan-kremesan-bayi-8-bulan',
     excerpt:
       'Mengapa SobatBunda membedakan tekstur Abon dan Kremesan secara sadar? Inilah panduan lengkap tahap tumbuh kembang oromotor si kecil dan tips penyajiannya yang tepat di rumah.',
-    coverImage: '/src/assets/images/artikel-ide-padu-padan.jpg',
+    coverImage: articleStockImages.perbedaanTeksturProduk,
     category: 'Produk SobatBunda',
     author: 'Tim R&D SobatBunda',
     publishedDate: '2026-10-01',
@@ -800,7 +802,7 @@ export const fallbackArticlesData: Article[] = [
     slug: 'standar-dapur-sobatbunda-0-persen-pengawet-dan-msg',
     excerpt:
       'Ingin tahu apa yang terjadi di balik dapur SobatBunda? Mulai dari seleksi protein hewani lokal segar, pengeringan modern (spinner) bebas minyak, hingga kemasan bersegel higienis demi keamanan pangan buah hati Bunda.',
-    coverImage: '/src/assets/images/art_dapur_higienis_1792496238314.jpg',
+    coverImage: articleStockImages.standarDapur,
     category: 'Produk SobatBunda',
     author: 'Tim Quality Assurance SobatBunda',
     publishedDate: '2026-10-02',

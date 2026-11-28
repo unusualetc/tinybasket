@@ -2,6 +2,7 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { Article, ArticleReference } from '../../src/lib/articlesData.ts';
 import { getTodayDateWIB } from '../../src/lib/articleSort.ts';
 import { detectMentionedProductSlugs } from '../../src/lib/notion.ts';
+import { articleStockImages } from '../../src/data/articleStockImages.ts';
 import type { KeywordBrief } from './keywordStrategy.ts';
 import type { ExistingArticleSummary } from './persistenceStore.ts';
 import { isTrustedReferenceUrl, sanitizeEditorialHtml } from './qualityControl.ts';
@@ -11,52 +12,52 @@ const OFFICIAL_COVER_ASSETS: Record<
   { path: string; description: string }
 > = {
   nutrisi_besi: {
-    path: '/src/assets/images/art_nutrisi_besi_1792496233809.jpg',
-    description: 'Semangkuk nasi tim MPASI hangat kaya zat besi dengan taburan daging lembut dan sayuran',
+    path: articleStockImages.nutrisiZatBesi,
+    description: 'Semangkuk hidangan sup daging dan sayuran hangat kaya zat besi untuk MPASI bayi',
   },
   omega_otak: {
-    path: '/src/assets/images/art_omega_otak_1792496232926.jpg',
-    description: 'Menu MPASI ikan lokal kaya Omega-3 dan DHA untuk mendukung perkembangan otak bayi',
+    path: articleStockImages.omegaIkanKembung,
+    description: 'Menu ikan segar bergizi kaya Omega-3 dan DHA untuk perkembangan otak bayi',
   },
   albumin_tulang: {
-    path: '/src/assets/images/art_albumin_tulang_1792496234030.jpg',
-    description: 'Sup kaldu ikan bening bergizi dengan taburan lauk halus sumber albumin dan kalsium',
+    path: articleStockImages.albuminKalsiumIkan,
+    description: 'Ikan segar alami sumber protein albumin dan kalsium untuk pertumbuhan tulang bayi',
   },
   bubur_santan: {
-    path: '/src/assets/images/art_bubur_santan_1792496234751.jpg',
-    description: 'Bubur MPASI lembut gurih santan dengan protein hewani untuk bayi usia 6 bulan',
+    path: articleStockImages.resepBuburSantan,
+    description: 'Semangkuk bubur MPASI lembut bergizi dengan tekstur halus untuk bayi usia 6 bulan',
   },
   nasi_tim: {
-    path: '/src/assets/images/art_nasi_tim_1792496235325.jpg',
-    description: 'Semangkuk nasi tim MPASI bergizi lengkap untuk bayi usia 8 bulan ke atas',
+    path: articleStockImages.resepNasiTim,
+    description: 'Semangkuk nasi tim hangat dengan sayuran segar untuk bayi usia 8 bulan ke atas',
   },
   bola_nasi: {
-    path: '/src/assets/images/art_bola_nasi_1792496236097.jpg',
-    description: 'Bola-bola nasi finger food berbalut abon lembut di piring sekat bayi',
+    path: articleStockImages.resepBolaNasi,
+    description: 'Si kecil menikmati finger food bergizi dengan ceria di kursi makan bayi',
   },
   tekstur_bayi: {
-    path: '/src/assets/images/art_tekstur_bayi_1792496236196.jpg',
-    description: 'Tahapan tekstur makanan pendamping ASI yang lembut dan renyah lumer untuk bayi',
+    path: articleStockImages.teksturRenyah,
+    description: 'Bayi belajar mengenal tekstur makanan pendamping ASI secara bertahap dan aman',
   },
   responsive_feed: {
-    path: '/src/assets/images/art_responsive_feed_1792496237414.jpg',
+    path: articleStockImages.responsiveFeeding,
     description: 'Suasana tenang saat Bunda mendampingi si kecil makan dengan pendekatan responsive feeding',
   },
   meja_makan: {
-    path: '/src/assets/images/art_meja_makan_1792496237637.jpg',
+    path: articleStockImages.mejaMakanKeluarga,
     description: 'Momen hangat keluarga menikmati makanan tanpa distraksi layar di meja makan',
   },
   dapur_higienis: {
-    path: '/src/assets/images/art_dapur_higienis_1792496238314.jpg',
-    description: 'Dapur pengolahan lauk MPASI yang bersih dan higienis dengan bahan alami segar',
+    path: articleStockImages.standarDapur,
+    description: 'Proses memasak kaldu dan bahan pangan alami segar secara higienis di dapur',
   },
   ide_padu_padan: {
-    path: '/src/assets/images/artikel-ide-padu-padan.jpg',
-    description: 'Ide padu padan menu MPASI harian dengan taburan kremesan dan abon protein hewani',
+    path: articleStockImages.variasiMenu,
+    description: 'Ide padu padan menu MPASI harian bernutrisi seimbang untuk variasi rasa si kecil',
   },
   cara_simpan_stok: {
-    path: '/src/assets/images/artikel-cara-simpan-stok.jpg',
-    description: 'Wadah penyimpanan higienis untuk menjaga kualitas dan kerenyahan lauk kering MPASI',
+    path: articleStockImages.foodPrep,
+    description: 'Persiapan bahan pangan segar dan food prep mingguan yang bersih serta higienis',
   },
 };
 
