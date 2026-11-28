@@ -1,5 +1,6 @@
 import { verifyCronOrAdminAuth } from '../../server/editorial/auth.ts';
 import { runDailyAutoPublish } from '../../server/editorial/dailyPublisher.ts';
+import { contentProvider } from '../../src/lib/notion.ts';
 
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -15,6 +16,15 @@ export default async function handler(req: any, res: any) {
   }
 
   const body = req.body || {};
+
+  if (body.action === 'sync-notion') {
+    const syncResult = await contentProvider.syncArticlesToNotion();
+    return res.status(syncResult.success ? 200 : 500).json({
+      ok: syncResult.success,
+      ...syncResult,
+    });
+  }
+
   const result = await runDailyAutoPublish({
     dryRun: Boolean(body.dryRun),
     ignoreToggle: Boolean(body.ignoreToggle),

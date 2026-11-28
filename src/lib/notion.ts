@@ -18,6 +18,7 @@ export interface NotionStatus {
 export interface NotionSyncResult {
   success: boolean;
   created: number;
+  updated?: number;
   skipped: number;
   message: string;
   errors: string[];
@@ -721,12 +722,14 @@ export class NotionContentProvider implements ContentProvider {
     }
   }
 
-  async syncArticlesToNotion(): Promise<NotionSyncResult> {
+  async syncArticlesToNotion(options?: { backfillExisting?: boolean }): Promise<NotionSyncResult> {
+    const backfillExisting = options?.backfillExisting !== false;
     const { apiKey, databaseId } = this.getServerCredentials();
     if (!apiKey || !databaseId) {
       return {
         success: false,
         created: 0,
+        updated: 0,
         skipped: 0,
         message: 'NOTION_API_KEY atau NOTION_DATABASE_ID belum diatur di .env',
         errors: ['NOTION_API_KEY atau NOTION_DATABASE_ID kosong di .env'],
@@ -747,6 +750,7 @@ export class NotionContentProvider implements ContentProvider {
         return {
           success: false,
           created: 0,
+          updated: 0,
           skipped: 0,
           message: `Gagal mengakses database Notion (${dbRes.status}): ${errorText}`,
           errors: [errorText],
@@ -775,46 +779,199 @@ export class NotionContentProvider implements ContentProvider {
       const hasPublishedDate = Boolean(schemaProps['Published Date']);
       const hasStatus = Boolean(schemaProps['Status']);
       const hasFeatured = Boolean(schemaProps['Featured']);
-      const hasCover = Boolean(schemaProps['Cover Image'] || schemaProps['Cover']);
-      const coverPropName = schemaProps['Cover Image'] ? 'Cover Image' : schemaProps['Cover'] ? 'Cover' : null;
+      const coverPropName = schemaProps['Cover Image']
+        ? 'Cover Image'
+        : schemaProps['Cover']
+        ? 'Cover'
+        : null;
 
-      // 2. Fetch existing pages to prevent duplicates
-      const queryRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Notion-Version': '2022-06-28',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ page_size: 100 }),
-      });
+      // 2. Fetch existing pages (paginated)
+      const existingPages: any[] = [];
+      let nextPageCursor: string | undefined;
+      do {
+        const queryRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Notion-Version': '2022-06-28',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            page_size: 100,
+            ...(nextPageCursor ? { start_cursor: nextPageCursor } : {}),
+          }),
+        });
+        if (!queryRes.ok) break;
+        const queryData = (await queryRes.json()) as {
+          results?: any[];
+          has_more?: boolean;
+          next_cursor?: string | null;
+        };
+        if (Array.isArray(queryData.results)) {
+          existingPages.push(...queryData.results);
+        }
+        nextPageCursor =
+          queryData.has_more && queryData.next_cursor ? queryData.next_cursor : undefined;
+      } while (nextPageCursor);
 
-      const existingPages = queryRes.ok
-        ? ((await queryRes.json()) as { results?: any[] }).results || []
-        : [];
-
-      const existingSlugs = new Set<string>();
-      const existingTitles = new Set<string>();
+      const existingBySlug = new Map<string, any>();
+      const existingByTitle = new Map<string, any>();
 
       for (const page of existingPages) {
         const props = page.properties || {};
         const titleVal = richTextToPlain(props[titleKey]?.title);
         const slugVal = richTextToPlain(props['Slug']?.rich_text);
-        if (titleVal) existingTitles.add(titleVal.trim().toLowerCase());
-        if (slugVal) existingSlugs.add(slugVal.trim().toLowerCase());
+        if (titleVal) existingByTitle.set(titleVal.trim().toLowerCase(), page);
+        if (slugVal) existingBySlug.set(slugVal.trim().toLowerCase(), page);
       }
 
       let created = 0;
+      let updated = 0;
       let skipped = 0;
       const errors: string[] = [];
+      const updatedCoverPageIds = new Set<string>();
 
-      for (const article of fallbackArticlesData) {
-        if (
-          existingSlugs.has(article.slug.toLowerCase()) ||
-          existingTitles.has(article.title.toLowerCase())
-        ) {
-          skipped++;
-          continue;
+      const notionFetch = async (url: string, init: RequestInit): Promise<Response> => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const res = await fetch(url, init);
+          if (res.status !== 429 || attempt === 2) return res;
+          const retryAfterSec = Number(res.headers.get('retry-after') || '1');
+          await new Promise((r) => setTimeout(r, Math.min(Math.max(retryAfterSec, 1), 3) * 1000));
+        }
+        return fetch(url, init);
+      };
+
+      const appendBlocksInChunks = async (pageId: string, blocks: Array<Record<string, any>>) => {
+        for (let i = 0; i < blocks.length; i += 95) {
+          const chunk = blocks.slice(i, i + 95);
+          const patchRes = await notionFetch(`https://api.notion.com/v1/blocks/${pageId}/children`, {
+            method: 'PATCH',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Notion-Version': '2022-06-28',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ children: chunk }),
+          });
+          if (!patchRes.ok) {
+            const errTxt = await patchRes.text();
+            throw new Error(`Append blocks gagal (${patchRes.status}): ${errTxt}`);
+          }
+        }
+      };
+
+      const syncOneArticle = async (article: Article) => {
+        const existingPage =
+          existingBySlug.get(article.slug.toLowerCase()) ||
+          existingByTitle.get(article.title.toLowerCase());
+
+        if (existingPage) {
+          if (!backfillExisting) {
+            skipped++;
+            return;
+          }
+
+          let pageUpdated = false;
+          try {
+            // 2A. Update legacy sobatbunda.id Cover Image URL if needed
+            if (coverPropName && schemaProps[coverPropName]?.type === 'url') {
+              const currentCoverUrl = existingPage.properties?.[coverPropName]?.url || '';
+              let desiredCoverUrl = currentCoverUrl;
+              if (!currentCoverUrl) {
+                desiredCoverUrl = article.coverImage.startsWith('http')
+                  ? article.coverImage
+                  : `https://sobatbunda.vercel.app${article.coverImage}`;
+              } else if (/^https?:\/\/sobatbunda\.id\//i.test(currentCoverUrl)) {
+                desiredCoverUrl = currentCoverUrl.replace(
+                  /^https?:\/\/sobatbunda\.id/i,
+                  'https://sobatbunda.vercel.app'
+                );
+              } else if (currentCoverUrl.startsWith('/')) {
+                desiredCoverUrl = `https://sobatbunda.vercel.app${currentCoverUrl}`;
+              }
+
+              if (desiredCoverUrl && desiredCoverUrl !== currentCoverUrl) {
+                const patchPageRes = await notionFetch(
+                  `https://api.notion.com/v1/pages/${existingPage.id}`,
+                  {
+                    method: 'PATCH',
+                    headers: {
+                      Authorization: `Bearer ${apiKey}`,
+                      'Notion-Version': '2022-06-28',
+                      'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                      properties: {
+                        [coverPropName]: { url: desiredCoverUrl },
+                      },
+                    }),
+                  }
+                );
+                if (patchPageRes.ok) {
+                  pageUpdated = true;
+                  updatedCoverPageIds.add(existingPage.id);
+                }
+              }
+            }
+
+            // 2B. Check existing blocks — backfill if only stub/excerpt (< 120 words)
+            const blocksCheckRes = await notionFetch(
+              `https://api.notion.com/v1/blocks/${existingPage.id}/children?page_size=25`,
+              {
+                headers: {
+                  Authorization: `Bearer ${apiKey}`,
+                  'Notion-Version': '2022-06-28',
+                },
+              }
+            );
+            if (blocksCheckRes.ok) {
+              const blocksCheckData = (await blocksCheckRes.json()) as {
+                results?: Array<Record<string, any>>;
+                has_more?: boolean;
+              };
+              const existingBlocks = blocksCheckData.results || [];
+              const existingPlain = convertNotionBlocksToHtml(existingBlocks)
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+              const existingWords = existingPlain
+                ? existingPlain.split(' ').filter(Boolean).length
+                : 0;
+
+              if (!blocksCheckData.has_more && existingWords < 120) {
+                await Promise.all(
+                  existingBlocks
+                    .filter((blk) => Boolean(blk.id))
+                    .map((oldBlk) =>
+                      notionFetch(`https://api.notion.com/v1/blocks/${oldBlk.id}`, {
+                        method: 'DELETE',
+                        headers: {
+                          Authorization: `Bearer ${apiKey}`,
+                          'Notion-Version': '2022-06-28',
+                        },
+                      })
+                    )
+                );
+                const fullBlocks = htmlToNotionBlocks(
+                  article.contentHtml,
+                  article.highlightedTip
+                );
+                if (fullBlocks.length > 0) {
+                  await appendBlocksInChunks(existingPage.id, fullBlocks);
+                  pageUpdated = true;
+                }
+              }
+            }
+
+            if (pageUpdated) {
+              updated++;
+            } else {
+              skipped++;
+            }
+          } catch (updErr: any) {
+            errors.push(`Update "${article.title}": ${updErr?.message || updErr}`);
+          }
+          return;
         }
 
         const properties: Record<string, any> = {
@@ -918,7 +1075,7 @@ export class NotionContentProvider implements ContentProvider {
         const remainingChildren = allBlocks.slice(95);
 
         try {
-          const createRes = await fetch('https://api.notion.com/v1/pages', {
+          const createRes = await notionFetch('https://api.notion.com/v1/pages', {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${apiKey}`,
@@ -935,22 +1092,11 @@ export class NotionContentProvider implements ContentProvider {
           if (createRes.ok) {
             const createdPage = (await createRes.json()) as { id?: string };
             if (createdPage.id && remainingChildren.length > 0) {
-              for (let i = 0; i < remainingChildren.length; i += 95) {
-                const chunk = remainingChildren.slice(i, i + 95);
-                await fetch(`https://api.notion.com/v1/blocks/${createdPage.id}/children`, {
-                  method: 'PATCH',
-                  headers: {
-                    Authorization: `Bearer ${apiKey}`,
-                    'Notion-Version': '2022-06-28',
-                    'Content-Type': 'application/json',
-                  },
-                  body: JSON.stringify({ children: chunk }),
-                });
-              }
+              await appendBlocksInChunks(createdPage.id, remainingChildren);
             }
             created++;
-            existingSlugs.add(article.slug.toLowerCase());
-            existingTitles.add(article.title.toLowerCase());
+            existingBySlug.set(article.slug.toLowerCase(), createdPage);
+            existingByTitle.set(article.title.toLowerCase(), createdPage);
           } else {
             const errBody = await createRes.text();
             console.warn(`[SobatBunda NotionCMS] Failed creating page "${article.title}":`, errBody);
@@ -959,26 +1105,59 @@ export class NotionContentProvider implements ContentProvider {
         } catch (itemErr: any) {
           errors.push(`"${article.title}": ${itemErr?.message || itemErr}`);
         }
+      };
+
+      for (let i = 0; i < fallbackArticlesData.length; i += 3) {
+        await Promise.all(fallbackArticlesData.slice(i, i + 3).map(syncOneArticle));
+      }
+
+      // 3. Ensure any remaining Notion pages also migrate sobatbunda.id Cover Image -> sobatbunda.vercel.app
+      if (backfillExisting && coverPropName && schemaProps[coverPropName]?.type === 'url') {
+        for (const page of existingPages) {
+          if (updatedCoverPageIds.has(page.id)) continue;
+          const currentUrl = page.properties?.[coverPropName]?.url || '';
+          if (typeof currentUrl === 'string' && /^https?:\/\/sobatbunda\.id\//i.test(currentUrl)) {
+            const fixedUrl = currentUrl.replace(
+              /^https?:\/\/sobatbunda\.id/i,
+              'https://sobatbunda.vercel.app'
+            );
+            try {
+              const resFix = await notionFetch(`https://api.notion.com/v1/pages/${page.id}`, {
+                method: 'PATCH',
+                headers: {
+                  Authorization: `Bearer ${apiKey}`,
+                  'Notion-Version': '2022-06-28',
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  properties: {
+                    [coverPropName]: { url: fixedUrl },
+                  },
+                }),
+              });
+              if (resFix.ok) updated++;
+            } catch {
+              // ignore non-fatal cover URL cleanup failure
+            }
+          }
+        }
       }
 
       this.clearCache();
 
       return {
-        success: errors.length === 0 || created > 0,
+        success: errors.length === 0 || created > 0 || updated > 0,
         created,
+        updated,
         skipped,
-        message:
-          created > 0
-            ? `Sukses! Berhasil menambahkan ${created} artikel baru ke Notion database Anda. (${skipped} artikel sebelumnya sudah ada).`
-            : skipped > 0
-            ? `Semua ${skipped} artikel sudah terdeteksi lengkap di database Notion Anda.`
-            : `Tidak ada artikel baru yang disinkronkan.`,
+        message: `Sinkronisasi Notion selesai: ${created} artikel baru dibuat, ${updated} artikel lama dilengkapi/diperbarui, ${skipped} artikel sudah lengkap.`,
         errors,
       };
     } catch (err: any) {
       return {
         success: false,
         created: 0,
+        updated: 0,
         skipped: 0,
         message: `Terjadi kendala sinkronisasi ke Notion: ${err?.message || err}`,
         errors: [err?.message || String(err)],

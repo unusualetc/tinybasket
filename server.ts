@@ -209,6 +209,14 @@ async function startServer() {
       return;
     }
     const body = req.body || {};
+    if (body.action === 'sync-notion') {
+      const syncResult = await contentProvider.syncArticlesToNotion();
+      res.status(syncResult.success ? 200 : 500).json({
+        ok: syncResult.success,
+        ...syncResult,
+      });
+      return;
+    }
     const result = await runDailyAutoPublish({
       dryRun: Boolean(body.dryRun),
       ignoreToggle: Boolean(body.ignoreToggle),
