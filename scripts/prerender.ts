@@ -173,6 +173,7 @@ async function runPrerender() {
       STATIC_INDEXABLE_ROUTES,
       buildSitemapXml,
       collectSitemapEntries,
+      getSectionAssetManifest,
     } = (await import(ssrEntryUrl)) as {
       render: (
         url: string,
@@ -182,7 +183,15 @@ async function runPrerender() {
       STATIC_INDEXABLE_ROUTES: Array<{ path: string }>;
       buildSitemapXml: (arts: typeof articles, prods: typeof productsData) => string;
       collectSitemapEntries: (arts: typeof articles, prods: typeof productsData) => Array<{ loc: string }>;
+      getSectionAssetManifest: () => Record<string, string>;
     };
+
+    const assetManifest = getSectionAssetManifest();
+    await fs.writeFile(
+      path.join(distDir, 'asset-manifest.json'),
+      JSON.stringify(assetManifest, null, 2),
+      'utf-8'
+    );
 
     const routesToRender = Array.from(
       new Set<string>([

@@ -11,7 +11,7 @@
   ],
   "functions": {
     "api/article-page.ts": {
-      "includeFiles": "dist/*.html"
+      "includeFiles": "dist/*.{html,json}"
     }
   },
   "rewrites": [

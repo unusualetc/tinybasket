@@ -189,7 +189,7 @@ export function generateProductSchema(product: Product) {
 export function generateArticleSchema(article: Article) {
   const base = getSiteBaseUrl();
   const articleUrl = buildCanonicalUrl(`/artikel/${article.slug}`);
-  const coverUrl = toAbsoluteUrl(resolveSectionImage(article.coverImage));
+  const coverUrl = toAbsoluteUrl(resolveSectionImage(article.coverImage, article.category));
   const combinedKeywords = Array.from(
     new Set(
       [
@@ -454,7 +454,7 @@ export function resolveRouteSEO(params: {
       title: art.seoTitle || `${art.title}${siteConfig.seoDefaults.titleSuffix}`,
       description: art.seoDescription || art.excerpt,
       canonicalUrl: buildCanonicalUrl(`/artikel/${art.slug}`),
-      ogImage: toAbsoluteUrl(resolveSectionImage(art.coverImage)),
+      ogImage: toAbsoluteUrl(resolveSectionImage(art.coverImage, art.category)),
       ogType: 'article',
       robots: 'index, follow',
       isNotFound: false,

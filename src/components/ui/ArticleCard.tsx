@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
-import { resolveSectionImage } from '../../data/sectionImages';
+import { getArticleFallbackCover, resolveSectionImage } from '../../data/sectionImages';
 import { formatDateID } from '../../lib/utils';
 
 interface ArticleCardProps {
@@ -35,11 +35,19 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       >
         <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8]">
           <img
-            src={resolveSectionImage(article.coverImage)}
+            src={resolveSectionImage(article.coverImage, article.category)}
             alt={article.coverImageAlt || article.title}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
+            onError={(e) => {
+              const img = e.currentTarget;
+              const fallback = getArticleFallbackCover(article.category);
+              if (img.dataset.fallbackApplied !== '1' && fallback) {
+                img.dataset.fallbackApplied = '1';
+                img.src = fallback;
+              }
+            }}
             className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
           />
         </div>
@@ -84,11 +92,19 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       <div>
         <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
           <img
-            src={resolveSectionImage(article.coverImage)}
+            src={resolveSectionImage(article.coverImage, article.category)}
             alt={article.coverImageAlt || article.title}
             referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
+            onError={(e) => {
+              const img = e.currentTarget;
+              const fallback = getArticleFallbackCover(article.category);
+              if (img.dataset.fallbackApplied !== '1' && fallback) {
+                img.dataset.fallbackApplied = '1';
+                img.src = fallback;
+              }
+            }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
           />
         </div>

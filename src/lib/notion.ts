@@ -196,6 +196,19 @@ function richTextToPlain(richText?: NotionRichTextItem[]): string {
   return richText.map((t) => t.plain_text || '').join('');
 }
 
+function normalizeAssetImageUrl(rawUrl?: string | null): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  const matched = trimmed.match(
+    /^(?:https?:\/\/[^/]+)?\/?(src\/assets\/images\/[^?#]+)(?:[?#].*)?$/i
+  );
+  if (matched && matched[1]) {
+    return `/${matched[1]}`;
+  }
+  return trimmed;
+}
+
 function sanitizeSafeHref(href?: string | null): string | null {
   if (!href || typeof href !== 'string') return null;
   const trimmed = href.trim();
@@ -301,7 +314,8 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
         );
         break;
       case 'image': {
-        const imgUrl = data.external?.url || data.file?.url || '';
+        const rawImgUrl = data.external?.url || data.file?.url || '';
+        const imgUrl = normalizeAssetImageUrl(rawImgUrl);
         const caption = richTextToPlain(data.caption);
         if (imgUrl && sanitizeSafeHref(imgUrl)) {
           htmlParts.push(
@@ -456,7 +470,7 @@ export class NotionContentProvider implements ContentProvider {
             ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
             : [category];
           const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur SobatBunda';
-          const coverImage =
+          const rawCoverImage =
             props['Cover Image']?.url ||
             props['Cover']?.url ||
             props['Cover Image']?.files?.[0]?.external?.url ||
@@ -464,6 +478,7 @@ export class NotionContentProvider implements ContentProvider {
             page.cover?.external?.url ||
             page.cover?.file?.url ||
             defaultCovers[idx % defaultCovers.length];
+          const coverImage = normalizeAssetImageUrl(rawCoverImage) || defaultCovers[idx % defaultCovers.length];
           const coverImageAlt =
             richTextToPlain(props['Alt Text']?.rich_text) ||
             richTextToPlain(props['Cover Alt']?.rich_text) ||

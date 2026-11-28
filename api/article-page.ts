@@ -23,16 +23,77 @@ function upsertHeadTag(html: string, pattern: RegExp, replacement: string): stri
   return html.replace('</head>', `    ${replacement}\n  </head>`);
 }
 
-function resolveAbsoluteCoverUrl(coverImage?: string): string {
-  if (!coverImage) return `${PRODUCTION_BASE_URL}/images/brand/favicon.svg`;
-  if (/^https?:\/\//i.test(coverImage)) return coverImage;
-  const clean = coverImage.startsWith('/') ? coverImage : `/${coverImage}`;
+let cachedAssetManifest: Record<string, string> | null = null;
+
+async function loadAssetManifest(): Promise<Record<string, string>> {
+  if (cachedAssetManifest) return cachedAssetManifest;
+  try {
+    const raw = await fs.readFile(path.join(process.cwd(), 'dist', 'asset-manifest.json'), 'utf-8');
+    const parsed = JSON.parse(raw) as Record<string, string>;
+    cachedAssetManifest = parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    cachedAssetManifest = {};
+  }
+  return cachedAssetManifest;
+}
+
+function normalizeLocalAssetSrc(coverImage?: string): string {
+  if (!coverImage || typeof coverImage !== 'string') return '';
+  const trimmed = coverImage.trim();
+  if (!trimmed) return '';
+  const matched = trimmed.match(
+    /^(?:https?:\/\/[^/]+)?\/?(src\/assets\/images\/[^?#]+)(?:[?#].*)?$/i
+  );
+  if (matched && matched[1]) {
+    return `/${matched[1]}`;
+  }
+  return trimmed;
+}
+
+function resolveAbsoluteCoverUrl(
+  coverImage: string | undefined,
+  assetManifest: Record<string, string>
+): string {
+  const fallbackAsset =
+    assetManifest['/src/assets/images/paket-bundling-kremesan-abon.jpg'] ||
+    '/images/brand/favicon.svg';
+  const normalized = normalizeLocalAssetSrc(coverImage);
+  if (!normalized) return `${PRODUCTION_BASE_URL}${fallbackAsset}`;
+
+  if (normalized.startsWith('/src/assets/images/')) {
+    const mapped = assetManifest[normalized] || fallbackAsset;
+    return `${PRODUCTION_BASE_URL}${mapped.startsWith('/') ? mapped : `/${mapped}`}`;
+  }
+
+  if (/^https?:\/\//i.test(normalized)) return normalized;
+  const clean = normalized.startsWith('/') ? normalized : `/${normalized}`;
   return `${PRODUCTION_BASE_URL}${clean}`;
 }
 
-function buildBlogPostingJsonLd(article: Article) {
+function rewriteSsrHtmlImages(
+  html: string,
+  assetManifest: Record<string, string>
+): string {
+  if (!html) return html;
+  return html.replace(
+    /(<img\b[^>]*?\bsrc=["'])([^"']+)(["'][^>]*>)/gi,
+    (_full, prefix: string, rawSrc: string, suffix: string) => {
+      const normalized = normalizeLocalAssetSrc(rawSrc);
+      if (normalized.startsWith('/src/assets/images/')) {
+        const mapped = assetManifest[normalized];
+        if (mapped) return `${prefix}${mapped}${suffix}`;
+      }
+      return `${prefix}${normalized || rawSrc}${suffix}`;
+    }
+  );
+}
+
+function buildBlogPostingJsonLd(
+  article: Article,
+  assetManifest: Record<string, string>
+) {
   const articleUrl = buildSitemapCanonicalUrl(`/artikel/${article.slug}`);
-  const coverUrl = resolveAbsoluteCoverUrl(article.coverImage);
+  const coverUrl = resolveAbsoluteCoverUrl(article.coverImage, assetManifest);
   const keywords = Array.from(
     new Set(
       [
@@ -161,12 +222,15 @@ export default async function handler(req: any, res: any) {
       }
     }
 
-    const templateHtml = await readDistHtmlTemplate();
+    const [templateHtml, assetManifest] = await Promise.all([
+      readDistHtmlTemplate(),
+      loadAssetManifest(),
+    ]);
     const seoTitle = article.seoTitle || `${article.title} — SobatBunda`;
     const seoDesc = article.seoDescription || article.excerpt;
     const canonicalUrl = buildSitemapCanonicalUrl(`/artikel/${article.slug}`);
-    const ogImage = resolveAbsoluteCoverUrl(article.coverImage);
-    const jsonLd = JSON.stringify(buildBlogPostingJsonLd(article))
+    const ogImage = resolveAbsoluteCoverUrl(article.coverImage, assetManifest);
+    const jsonLd = JSON.stringify(buildBlogPostingJsonLd(article, assetManifest))
       .replace(/</g, '\\u003c')
       .replace(/-->/g, '--\\>');
 
@@ -186,7 +250,7 @@ export default async function handler(req: any, res: any) {
     </header>
     <img src="${escapeHtmlAttr(ogImage)}" alt="${escapeHtmlAttr(article.coverImageAlt || article.title)}" />
     ${article.highlightedTip ? `<aside><p>${escapeHtmlText(article.highlightedTip)}</p></aside>` : ''}
-    <div>${article.contentHtml}</div>
+    <div>${rewriteSsrHtmlImages(article.contentHtml, assetManifest)}</div>
   </article>
 </main>`;
 

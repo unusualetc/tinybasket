@@ -3,7 +3,11 @@ import { ArrowLeft, ShoppingBag, ArrowRight } from 'lucide-react';
 import { detectMentionedProductSlugs, type Article } from '../../lib/notion';
 import { sortArticlesDescending } from '../../lib/articleSort';
 import type { Product } from '../../data/products';
-import { resolveSectionImage } from '../../data/sectionImages';
+import {
+  getArticleFallbackCover,
+  resolveSectionImage,
+  rewriteHtmlImages,
+} from '../../data/sectionImages';
 import { formatDateID, formatPrice } from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
@@ -130,10 +134,18 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           {/* Hero Image */}
           <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-6 sm:mb-10 bg-[#FFF7E8] shadow-xs">
             <img
-              src={resolveSectionImage(article.coverImage)}
+              src={resolveSectionImage(article.coverImage, article.category)}
               alt={article.coverImageAlt || article.title}
               referrerPolicy="no-referrer"
               fetchPriority="high"
+              onError={(e) => {
+                const img = e.currentTarget;
+                const fallback = getArticleFallbackCover(article.category);
+                if (img.dataset.fallbackApplied !== '1' && fallback) {
+                  img.dataset.fallbackApplied = '1';
+                  img.src = fallback;
+                }
+              }}
               className="w-full h-full object-cover"
             />
           </div>
@@ -152,7 +164,9 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           <div
             onClick={handleArticleBodyClick}
             className="max-w-2xl mx-auto space-y-4 sm:space-y-5 text-[13.5px] sm:text-[16.5px] text-[#4A2525]/90 leading-relaxed [&_h2]:font-display [&_h2]:text-lg sm:[&_h2]:text-2xl [&_h2]:text-[#6B1F2B] [&_h2]:pt-3 sm:[&_h2]:pt-4 [&_h3]:font-display [&_h3]:text-base sm:[&_h3]:text-xl [&_h3]:text-[#6B1F2B] [&_h3]:pt-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_a]:text-[#D9008B] [&_a]:underline [&_a]:font-medium hover:[&_a]:text-[#6B1F2B] [&_blockquote]:p-4 sm:[&_blockquote]:p-5 [&_blockquote]:rounded-2xl [&_blockquote]:bg-[#FCC4C4]/30 [&_blockquote]:font-display [&_blockquote]:text-sm sm:[&_blockquote]:text-lg [&_blockquote]:text-[#6B1F2B] [&_.article-references]:mt-8 [&_.article-references]:pt-5 [&_.article-references]:border-t [&_.article-references]:border-[#4A2525]/12 [&_.article-references]:text-xs sm:[&_.article-references]:text-sm"
-            dangerouslySetInnerHTML={{ __html: article.contentHtml }}
+            dangerouslySetInnerHTML={{
+              __html: rewriteHtmlImages(article.contentHtml, article.category),
+            }}
           />
 
           {/* Tags as Clean Unboxed Text with Separators */}

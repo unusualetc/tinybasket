@@ -144,17 +144,77 @@ const sectionPathLookup: Record<string, string> = {
   '/src/assets/images/artikel-suasana-makan-tenang.jpg': sectionImages.artikel.suasanaMakanTenang,
 };
 
-export function resolveSectionImage(src?: string): string {
-  if (!src) return sectionImages.paketBundling;
-  const normalized = src.startsWith('https://sobatbunda.vercel.app/src/assets/images/')
-    ? src.replace('https://sobatbunda.vercel.app', '')
-    : src;
+/**
+ * Menormalkan URL gambar editorial/aset lokal agar domain lama (mis. sobatbunda.id),
+ * domain preview, atau query string tetap terpetakan ke bundle Vite `/assets/...`.
+ */
+export function normalizeLocalSectionAssetPath(src?: string): string {
+  if (!src || typeof src !== 'string') return '';
+  const trimmed = src.trim();
+  if (!trimmed) return '';
+
+  const matched = trimmed.match(
+    /^(?:https?:\/\/[^/]+)?\/?(src\/assets\/images\/[^?#]+)(?:[?#].*)?$/i
+  );
+  if (matched && matched[1]) {
+    return `/${matched[1]}`;
+  }
+  return trimmed;
+}
+
+export function getArticleFallbackCover(category?: string): string {
+  const cat = (category || '').toLowerCase();
+  if (cat.includes('nutrisi')) return sectionImages.gizi.omega3;
+  if (cat.includes('resep')) return sectionImages.artikel.idePaduPadan;
+  if (cat.includes('parenting')) return sectionImages.momenKecil[3];
+  if (cat.includes('produk')) return sectionImages.paketBundlingShowcase;
+  if (cat.includes('tips')) return sectionImages.artikel.caraSimpanStok;
+  return sectionImages.paketBundling;
+}
+
+export function resolveSectionImage(src?: string, fallbackCategory?: string): string {
+  if (!src) return getArticleFallbackCover(fallbackCategory);
+  const normalized = normalizeLocalSectionAssetPath(src);
   if (sectionPathLookup[normalized]) return sectionPathLookup[normalized];
   if (normalized.startsWith('/src/assets/images/')) {
     const relativePath = normalized.replace('/src/assets/images/', '../assets/images/');
     if (sectionAssetFiles[relativePath]) {
       return sectionAssetFiles[relativePath];
     }
+    return getArticleFallbackCover(fallbackCategory);
   }
   return normalized;
 }
+
+/**
+ * Mengubah tag <img src="..."> di dalam konten HTML artikel agar URL lama
+ * (/src/assets/images/... atau https://sobatbunda.id/src/assets/images/...)
+ * ikut teresolusi ke path bundle Vite yang valid.
+ */
+export function rewriteHtmlImages(html: string, fallbackCategory?: string): string {
+  if (!html) return html;
+  return html.replace(
+    /(<img\b[^>]*?\bsrc=["'])([^"']+)(["'][^>]*>)/gi,
+    (_full, prefix: string, rawSrc: string, suffix: string) => {
+      const resolved = resolveSectionImage(rawSrc, fallbackCategory);
+      return `${prefix}${resolved}${suffix}`;
+    }
+  );
+}
+
+/**
+ * Menghasilkan peta path sumber (`/src/assets/images/...` -> `/assets/...-<hash>.jpg`)
+ * untuk dipakai oleh server-side renderer (`/api/article-page`).
+ */
+export function getSectionAssetManifest(): Record<string, string> {
+  const manifest: Record<string, string> = {};
+  for (const [relPath, bundledUrl] of Object.entries(sectionAssetFiles)) {
+    const canonicalSrcPath = relPath.replace('../assets/images/', '/src/assets/images/');
+    manifest[canonicalSrcPath] = bundledUrl;
+  }
+  for (const [srcPath, bundledUrl] of Object.entries(sectionPathLookup)) {
+    manifest[srcPath] = bundledUrl;
+  }
+  return manifest;
+}
+

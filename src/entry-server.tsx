@@ -2,6 +2,7 @@ import { renderToString } from 'react-dom/server';
 import App from './App.tsx';
 import type { Article } from './lib/notion.ts';
 import { productsData } from './data/products.ts';
+import { getSectionAssetManifest } from './data/sectionImages.ts';
 import {
   STATIC_INDEXABLE_ROUTES,
   buildSitemapXml,
@@ -15,6 +16,7 @@ export {
   STATIC_INDEXABLE_ROUTES,
   buildSitemapXml,
   collectSitemapEntries,
+  getSectionAssetManifest,
 };
 export type { SEOData };
 
