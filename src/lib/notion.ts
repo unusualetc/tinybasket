@@ -1,6 +1,7 @@
 import { fallbackArticlesData } from './articlesData.ts';
 import type { Article, ArticleCategory, ArticleStatus } from './articlesData.ts';
 import { sortArticlesDescending } from './articleSort.ts';
+import { htmlToNotionBlocks } from './notionBlocks.ts';
 export { fallbackArticlesData };
 export type { Article, ArticleCategory, ArticleStatus };
 
@@ -313,6 +314,23 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
           `<aside class="notion-callout">${richTextToHtml(data.rich_text)}</aside>`
         );
         break;
+      case 'to_do': {
+        const todoText = richTextToHtml(data.rich_text);
+        if (todoText.trim()) {
+          htmlParts.push(`<p>${data.checked ? '☑ ' : '☐ '}${todoText}</p>`);
+        }
+        break;
+      }
+      case 'toggle': {
+        const toggleText = richTextToHtml(data.rich_text);
+        if (toggleText.trim()) {
+          htmlParts.push(`<h3>${toggleText}</h3>`);
+        }
+        break;
+      }
+      case 'divider':
+        htmlParts.push('<hr />');
+        break;
       case 'image': {
         const rawImgUrl = data.external?.url || data.file?.url || '';
         const imgUrl = normalizeAssetImageUrl(rawImgUrl);
@@ -447,6 +465,10 @@ export class NotionContentProvider implements ContentProvider {
         editorialCover4,
       ];
 
+      const fallbackBySlug = new Map(
+        fallbackArticlesData.map((item) => [item.slug.toLowerCase(), item])
+      );
+
       const mappedArticles: Article[] = await Promise.all(
         validPages.map(async (page, idx) => {
           const props = page.properties || {};
@@ -502,29 +524,92 @@ export class NotionContentProvider implements ContentProvider {
             richTextToPlain(props['Focus Keyword']?.rich_text) || undefined;
 
           let contentHtml = '';
+          let highlightedTip: string | undefined;
           try {
-            const blocksRes = await fetch(
-              `https://api.notion.com/v1/blocks/${page.id}/children?page_size=100`,
-              {
-                headers: {
-                  Authorization: `Bearer ${apiKey}`,
-                  'Notion-Version': '2022-06-28',
-                },
-              }
-            );
-            if (blocksRes.ok) {
+            const allBlocks: Array<Record<string, any>> = [];
+            let blockCursor: string | undefined;
+            do {
+              const cursorParam = blockCursor
+                ? `&start_cursor=${encodeURIComponent(blockCursor)}`
+                : '';
+              const blocksRes = await fetch(
+                `https://api.notion.com/v1/blocks/${page.id}/children?page_size=100${cursorParam}`,
+                {
+                  headers: {
+                    Authorization: `Bearer ${apiKey}`,
+                    'Notion-Version': '2022-06-28',
+                  },
+                }
+              );
+              if (!blocksRes.ok) break;
               const blocksData = (await blocksRes.json()) as {
                 results?: Array<Record<string, any>>;
+                has_more?: boolean;
+                next_cursor?: string | null;
               };
-              contentHtml = convertNotionBlocksToHtml(blocksData.results || []);
+              if (Array.isArray(blocksData.results)) {
+                allBlocks.push(...blocksData.results);
+              }
+              blockCursor =
+                blocksData.has_more && blocksData.next_cursor
+                  ? blocksData.next_cursor
+                  : undefined;
+            } while (blockCursor);
+
+            if (allBlocks.length > 0) {
+              const firstBlock = allBlocks[0];
+              if (firstBlock?.type === 'callout' && firstBlock.callout?.rich_text) {
+                const calloutText = richTextToPlain(firstBlock.callout.rich_text).trim();
+                if (calloutText && allBlocks.length > 1) {
+                  highlightedTip = calloutText;
+                  contentHtml = convertNotionBlocksToHtml(allBlocks.slice(1));
+                } else {
+                  contentHtml = convertNotionBlocksToHtml(allBlocks);
+                }
+              } else {
+                contentHtml = convertNotionBlocksToHtml(allBlocks);
+              }
             }
           } catch (blockErr) {
             console.error('[SobatBunda NotionCMS] Failed fetching page blocks:', blockErr);
           }
 
-          const finalContentHtml = contentHtml || `<p>${escapeHtml(excerpt)}</p>`;
+          const fallbackMatch = fallbackBySlug.get(slug.toLowerCase());
+          const plainNotionBody = contentHtml
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          const notionWordCount = plainNotionBody
+            ? plainNotionBody.split(' ').filter(Boolean).length
+            : 0;
+          const plainExcerpt = excerpt.replace(/\s+/g, ' ').trim();
+          const fallbackWordCount = fallbackMatch
+            ? fallbackMatch.contentHtml
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .split(' ')
+                .filter(Boolean).length
+            : 0;
+
+          const isExcerptOnlyStub =
+            Boolean(fallbackMatch) &&
+            fallbackWordCount >= 250 &&
+            (notionWordCount === 0 ||
+              plainNotionBody === plainExcerpt ||
+              notionWordCount < 120);
+
+          const finalContentHtml = isExcerptOnlyStub && fallbackMatch
+            ? fallbackMatch.contentHtml
+            : contentHtml || fallbackMatch?.contentHtml || `<p>${escapeHtml(excerpt)}</p>`;
+
+          const finalHighlightedTip =
+            highlightedTip ||
+            (isExcerptOnlyStub ? fallbackMatch?.highlightedTip : undefined) ||
+            fallbackMatch?.highlightedTip;
+
           const detectedSlugs = detectMentionedProductSlugs(
-            `${title} ${excerpt} ${finalContentHtml}`
+            `${title} ${excerpt} ${finalContentHtml} ${finalHighlightedTip || ''}`
           );
 
           return {
@@ -545,6 +630,7 @@ export class NotionContentProvider implements ContentProvider {
             focusKeyword,
             tags,
             contentHtml: finalContentHtml,
+            ...(finalHighlightedTip ? { highlightedTip: finalHighlightedTip } : {}),
             relatedProductSlugs: detectedSlugs,
             source: 'notion',
           };
@@ -808,20 +894,28 @@ export class NotionContentProvider implements ContentProvider {
           };
         }
 
-        const children = [
-          {
-            object: 'block',
-            type: 'paragraph',
-            paragraph: {
-              rich_text: [
+        const allBlocks = htmlToNotionBlocks(
+          article.contentHtml,
+          article.highlightedTip
+        );
+        const initialChildren =
+          allBlocks.length > 0
+            ? allBlocks.slice(0, 95)
+            : [
                 {
-                  type: 'text',
-                  text: { content: article.excerpt },
+                  object: 'block',
+                  type: 'paragraph',
+                  paragraph: {
+                    rich_text: [
+                      {
+                        type: 'text',
+                        text: { content: article.excerpt },
+                      },
+                    ],
+                  },
                 },
-              ],
-            },
-          },
-        ];
+              ];
+        const remainingChildren = allBlocks.slice(95);
 
         try {
           const createRes = await fetch('https://api.notion.com/v1/pages', {
@@ -834,11 +928,26 @@ export class NotionContentProvider implements ContentProvider {
             body: JSON.stringify({
               parent: { database_id: databaseId },
               properties,
-              children,
+              children: initialChildren,
             }),
           });
 
           if (createRes.ok) {
+            const createdPage = (await createRes.json()) as { id?: string };
+            if (createdPage.id && remainingChildren.length > 0) {
+              for (let i = 0; i < remainingChildren.length; i += 95) {
+                const chunk = remainingChildren.slice(i, i + 95);
+                await fetch(`https://api.notion.com/v1/blocks/${createdPage.id}/children`, {
+                  method: 'PATCH',
+                  headers: {
+                    Authorization: `Bearer ${apiKey}`,
+                    'Notion-Version': '2022-06-28',
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({ children: chunk }),
+                });
+              }
+            }
             created++;
             existingSlugs.add(article.slug.toLowerCase());
             existingTitles.add(article.title.toLowerCase());
