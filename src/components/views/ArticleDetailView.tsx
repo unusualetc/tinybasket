@@ -1,8 +1,14 @@
 import React from 'react';
 import { ArrowLeft, ShoppingBag, ArrowRight } from 'lucide-react';
-import { detectMentionedProductSlugs, type Article } from '../../lib/notion';
+import {
+  detectArticleProductMentions,
+  suggestContextualCategories,
+  type Article,
+  type MentionedCategoryType,
+} from '../../lib/notion';
 import { sortArticlesDescending } from '../../lib/articleSort';
 import type { Product } from '../../data/products';
+import { siteConfig } from '../../data/siteConfig';
 import {
   getArticleStockFallback,
   resolveArticleCoverImage,
@@ -52,13 +58,22 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
     );
   }
 
-  // Automatically detect specific long-tail product keywords mentioned in the article text
-  const detectedSlugs = detectMentionedProductSlugs(
+  // Detect specific variant keywords AND generic SobatBunda product lines ("Abon Bayi", "Kremesan").
+  // Avoid guessing unmentioned flavor SKUs when the article only mentions the product category generally.
+  const detection = detectArticleProductMentions(
     `${article.title} ${article.excerpt} ${article.contentHtml} ${article.highlightedTip || ''}`
   );
-  const mentionedProducts = allProducts.filter((p) =>
-    detectedSlugs.includes(p.slug)
-  );
+  const hasDirectProductMatch = detection.isDirectMatch;
+  const mentionedCategories: MentionedCategoryType[] = hasDirectProductMatch
+    ? detection.mentionedCategories
+    : suggestContextualCategories(article);
+  const maxProductSlots = Math.max(0, 4 - mentionedCategories.length);
+  const mentionedProducts = detection.productSlugs
+    .map((slug) => allProducts.find((p) => p.slug === slug))
+    .filter((p): p is Product => Boolean(p))
+    .slice(0, maxProductSlots);
+  const hasAnyCompanionItems =
+    mentionedProducts.length > 0 || mentionedCategories.length > 0;
   const sortedPool = sortArticlesDescending(
     allArticles.filter((a) => a.slug !== article.slug)
   );
@@ -177,11 +192,13 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
             </div>
           )}
 
-          {/* Compact Mentioned Products Strip (Only shown if specific long-tail variant keywords exist in article) */}
-          {mentionedProducts.length > 0 && (
+          {/* Compact Related / Mentioned Products Strip */}
+          {hasAnyCompanionItems && (
             <div className="max-w-2xl mx-auto mt-6 pt-5 border-t border-[#4A2525]/10">
               <h2 className="font-display text-sm sm:text-base font-bold text-[#6B1F2B] mb-3">
-                teman makan yang disebutkan di artikel ini
+                {hasDirectProductMatch
+                  ? 'teman makan yang disebutkan di artikel ini'
+                  : 'rekomendasi teman makan untuk topik ini'}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {mentionedProducts.map((prod) => {
@@ -243,6 +260,71 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                           <ArrowRight className="w-3.5 h-3.5" />
                         </a>
                       </div>
+                    </div>
+                  );
+                })}
+
+                {mentionedCategories.map((cat) => {
+                  const categoryProducts = allProducts.filter((p) => p.category === cat);
+                  const minPrice =
+                    categoryProducts.length > 0
+                      ? Math.min(...categoryProducts.map((p) => p.price))
+                      : 38000;
+                  const isAbon = cat === 'abon';
+                  const href = isAbon ? '/shop/abon' : '/shop/kremesan';
+                  const image = isAbon
+                    ? siteConfig.abonCategoryImage
+                    : siteConfig.kremesanCategoryImage;
+                  const topLabel = isAbon
+                    ? `${categoryProducts.length || 2} Varian · 50g & 100g (6M+)`
+                    : `${categoryProducts.length || 10} Varian · 80g & 125g (8M+)`;
+                  const title = isAbon ? 'Abon Bayi SobatBunda' : 'Kremesan SobatBunda';
+
+                  return (
+                    <div
+                      key={`category-${cat}`}
+                      className="p-2.5 rounded-2xl bg-[#FFF7E8] border border-[#4A2525]/10 flex items-center justify-between gap-2.5 hover:border-[#6B1F2B]/30 transition-colors"
+                    >
+                      <a
+                        href={href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(href);
+                        }}
+                        className="flex items-center gap-2.5 min-w-0 text-left flex-1 cursor-pointer group"
+                      >
+                        <img
+                          src={image}
+                          alt={title}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-12 h-12 rounded-xl object-cover shrink-0 bg-[#FFFDF8] border border-[#4A2525]/8"
+                        />
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-bold text-[#D9008B] leading-tight">
+                            {topLabel}
+                          </span>
+                          <span className="font-display text-xs sm:text-sm font-bold text-[#6B1F2B] group-hover:text-[#D9008B] leading-snug block truncate">
+                            {title}
+                          </span>
+                          <span className="block text-[11px] font-semibold text-[#052C65] tabular-nums mt-0.5">
+                            Mulai {formatPrice(minPrice)}
+                          </span>
+                        </div>
+                      </a>
+
+                      <a
+                        href={href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate(href);
+                        }}
+                        className="btn-playful px-2.5 py-1.5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-[11px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <span>Lihat Varian</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </a>
                     </div>
                   );
                 })}

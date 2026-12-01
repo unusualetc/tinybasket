@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
@@ -69,6 +70,7 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
+  const httpServer = http.createServer(app);
   const PORT = 3000;
 
   app.use(express.json());
@@ -608,8 +610,55 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
   });
 
   if (process.env.NODE_ENV !== 'production') {
+    if (process.env.DISABLE_HMR === 'true') {
+      app.use('/@vite/client', (_req, res, next) => {
+        const chunks: Buffer[] = [];
+        const origWrite = res.write.bind(res);
+        const origEnd = res.end.bind(res);
+
+        res.write = ((chunk: any, encoding?: any) => {
+          if (chunk) {
+            chunks.push(
+              Buffer.isBuffer(chunk)
+                ? chunk
+                : Buffer.from(String(chunk), typeof encoding === 'string' ? (encoding as BufferEncoding) : 'utf-8')
+            );
+          }
+          return true;
+        }) as typeof res.write;
+
+        res.end = ((chunk?: any, encoding?: any, cb?: any) => {
+          if (chunk) {
+            chunks.push(
+              Buffer.isBuffer(chunk)
+                ? chunk
+                : Buffer.from(String(chunk), typeof encoding === 'string' ? (encoding as BufferEncoding) : 'utf-8')
+            );
+          }
+          if (chunks.length > 0) {
+            const raw = Buffer.concat(chunks).toString('utf-8');
+            const patched = raw.replace(
+              'transport.connect(createHMRHandler(handleMessage))',
+              'void 0 /* HMR disabled via DISABLE_HMR=true */'
+            );
+            res.write = origWrite;
+            res.removeHeader('Content-Length');
+            res.setHeader('Content-Length', Buffer.byteLength(patched));
+            return origEnd(patched, 'utf-8', typeof encoding === 'function' ? encoding : cb);
+          }
+          res.write = origWrite;
+          return origEnd(chunk, encoding, cb);
+        }) as typeof res.end;
+
+        next();
+      });
+    }
+
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -690,7 +739,7 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
     }, 60_000);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`SobatBunda server running at http://0.0.0.0:${PORT}`);
   });
 }

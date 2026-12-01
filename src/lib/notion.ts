@@ -149,10 +149,36 @@ const PRODUCT_LONG_TAIL_KEYWORDS: Array<{ slug: string; keywords: string[] }> = 
   },
 ];
 
+function hasWholePhrase(plainText: string, phrase: string): boolean {
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`, 'i').test(plainText);
+}
+
+export type MentionedCategoryType = 'kremesan' | 'abon';
+
+export interface ArticleProductDetectionResult {
+  productSlugs: string[];
+  mentionedCategories: MentionedCategoryType[];
+  isDirectMatch: boolean;
+}
+
+function findFirstPhraseIndex(plainText: string, phrases: string[]): number {
+  let earliest = -1;
+  for (const phrase of phrases) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = new RegExp(`(?:^|\\s)(${escaped})(?:$|\\s)`, 'i').exec(plainText);
+    if (match && (earliest === -1 || match.index < earliest)) {
+      earliest = match.index;
+    }
+  }
+  return earliest;
+}
+
 /**
- * Automatically detects specific product slugs mentioned via long-tail keywords
- * in the article text. Generic mentions like "Kremesan Bayi" or "Abon SobatBunda"
- * do NOT trigger any product matches.
+ * Automatically detects ONLY specific product variants mentioned in the article text
+ * (e.g. "kremesan ikan kembung", "hati ayam", "abon ayam").
+ * Generic category mentions like "Abon Bayi SobatBunda" or "Kremesan SobatBunda"
+ * do NOT falsely map to an unmentioned flavor SKU.
  */
 export function detectMentionedProductSlugs(rawText: string): string[] {
   if (!rawText) return [];
@@ -160,16 +186,119 @@ export function detectMentionedProductSlugs(rawText: string): string[] {
     .replace(/<[^>]+>/g, ' ')
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, ' ')
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .trim();
 
   const matchedSlugs: string[] = [];
   for (const entry of PRODUCT_LONG_TAIL_KEYWORDS) {
-    const isMatched = entry.keywords.some((kw) => plain.includes(kw));
+    const isMatched = entry.keywords.some((kw) => hasWholePhrase(plain, kw));
     if (isMatched) {
       matchedSlugs.push(entry.slug);
     }
   }
-  return matchedSlugs;
+
+  return Array.from(new Set(matchedSlugs));
+}
+
+/**
+ * Detects BOTH specific variant slugs AND generic SobatBunda product lines
+ * ("Abon Bayi SobatBunda" -> /shop/abon, "Kremesan SobatBunda" -> /shop/kremesan)
+ * mentioned in the article text, preserving appearance order.
+ */
+export function detectArticleProductMentions(rawText: string): ArticleProductDetectionResult {
+  if (!rawText) {
+    return { productSlugs: [], mentionedCategories: [], isDirectMatch: false };
+  }
+
+  const plain = rawText
+    .replace(/<[^>]+>/g, ' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const productSlugs = detectMentionedProductSlugs(plain);
+  const hasSpecificKremesan = productSlugs.some((slug) => slug.startsWith('kremesan-'));
+  const hasSpecificAbon = productSlugs.some((slug) => slug.startsWith('abon-'));
+
+  const kremesanIdx = findFirstPhraseIndex(plain, [
+    'kremesan sobatbunda',
+    'kremesan bayi sobatbunda',
+    'kremesan bayi',
+    'taburan kremesan',
+    'kremesan',
+  ]);
+
+  const abonIdx = findFirstPhraseIndex(plain, [
+    'abon bayi sobatbunda',
+    'abon sobatbunda',
+    'abon bayi',
+    'taburan abon',
+    'abon',
+  ]);
+
+  const categoryMatches: Array<{ category: MentionedCategoryType; index: number }> = [];
+  if (!hasSpecificAbon && abonIdx !== -1) {
+    categoryMatches.push({ category: 'abon', index: abonIdx });
+  }
+  if (!hasSpecificKremesan && kremesanIdx !== -1) {
+    categoryMatches.push({ category: 'kremesan', index: kremesanIdx });
+  }
+
+  categoryMatches.sort((a, b) => a.index - b.index);
+  const mentionedCategories = categoryMatches.map((item) => item.category);
+
+  return {
+    productSlugs,
+    mentionedCategories,
+    isDirectMatch: productSlugs.length > 0 || mentionedCategories.length > 0,
+  };
+}
+
+/**
+ * Suggests relevant SobatBunda product categories when an article discusses
+ * parenting, responsive feeding, or MPASI without mentioning any product or line.
+ */
+export function suggestContextualCategories(params: {
+  title?: string;
+  excerpt?: string;
+  category?: string;
+  contentHtml?: string;
+}): MentionedCategoryType[] {
+  const plain = `${params.title || ''} ${params.excerpt || ''} ${params.category || ''} ${params.contentHtml || ''}`
+    .replace(/<[^>]+>/g, ' ')
+    .toLowerCase();
+
+  if (/\b(6\s*bulan|awal\s*mpasi|pertama\s*mpasi|bubur\s*saring|puree|siap\s*mpasi)\b/.test(plain)) {
+    return ['abon', 'kremesan'];
+  }
+
+  if (/\b(gtm|pilih-pilih|picky\s*eat|naik\s*tekstur|8\s*bulan|renyah|nasi\s*tim)\b/.test(plain)) {
+    return ['kremesan', 'abon'];
+  }
+
+  return ['abon', 'kremesan'];
+}
+
+export function suggestContextualProductSlugs(params: {
+  title?: string;
+  excerpt?: string;
+  category?: string;
+  contentHtml?: string;
+}): string[] {
+  const plain = `${params.title || ''} ${params.excerpt || ''} ${params.category || ''} ${params.contentHtml || ''}`
+    .replace(/<[^>]+>/g, ' ')
+    .toLowerCase();
+
+  if (/\b(6\s*bulan|awal\s*mpasi|pertama\s*mpasi|bubur\s*saring|puree|siap\s*mpasi)\b/.test(plain)) {
+    return ['abon-ayam', 'abon-ikan-lele'];
+  }
+
+  if (/\b(gtm|pilih-pilih|picky\s*eat|naik\s*tekstur|8\s*bulan|renyah|nasi\s*tim)\b/.test(plain)) {
+    return ['kremesan-ikan-kembung', 'kremesan-ayam-kampung'];
+  }
+
+  return ['kremesan-ikan-kembung', 'abon-ayam'];
 }
 
 
