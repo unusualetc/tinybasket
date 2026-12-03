@@ -25,6 +25,7 @@ export interface Article {
   author: string;
   publishedDate: string;
   updatedDate: string;
+  scheduledDate?: string;
   status: ArticleStatus;
   featured: boolean;
   seoTitle: string;

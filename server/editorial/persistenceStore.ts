@@ -1,9 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fallbackArticlesData, type Article, type ArticleCategory } from '../../src/lib/articlesData.ts';
-import { getTodayDateWIB, sortArticlesDescending, toDateOnlyWIB } from '../../src/lib/articleSort.ts';
+import { getTodayDateWIB, parseDateJakartaMs, sortArticlesDescending, toDateOnlyWIB } from '../../src/lib/articleSort.ts';
 import { htmlToNotionBlocks } from '../../src/lib/notionBlocks.ts';
 import { PRODUCTION_BASE_URL } from '../../src/lib/sitemapCore.ts';
+import {
+  redactSecrets,
+  type ModelAttemptTelemetry,
+} from './articleGenerator.ts';
 
 export type PersistenceMode = 'notion+kv' | 'notion' | 'local-dev' | 'unconfigured';
 
@@ -12,6 +16,9 @@ export interface AutomationRunLog {
   timestampIso: string;
   dateWIB: string;
   timeWIB: string;
+  mode?: 'daily' | 'catch-up' | 'manual' | 'dry-run';
+  scheduledDate?: string;
+  publishedDate?: string;
   status:
     | 'published'
     | 'saved_as_draft_qc_failed'
@@ -25,6 +32,16 @@ export interface AutomationRunLog {
   slug?: string;
   wordCount?: number;
   attempts: number;
+  retryCount?: number;
+  primaryModel?: string;
+  fallbackModels?: string[];
+  modelUsed?: string;
+  fallbackUsed?: boolean;
+  fallbackReason?: string;
+  httpStatus?: number;
+  executionDurationMs?: number;
+  modelAttempts?: ModelAttemptTelemetry[];
+  recoveredCount?: number;
   qcPassed?: boolean;
   qcFailures?: string[];
   qcWarnings?: string[];
@@ -32,6 +49,19 @@ export interface AutomationRunLog {
   storageTarget?: 'notion' | 'local-dev';
   error?: string;
   message: string;
+}
+
+export interface LastSuccessfulPublication {
+  title: string;
+  slug: string;
+  category?: string;
+  publishedDate: string;
+  scheduledDate?: string;
+  publishedAtIso: string;
+  modelUsed?: string;
+  fallbackUsed?: boolean;
+  notionPageId?: string;
+  storageTarget?: 'notion' | 'local-dev';
 }
 
 export interface AutomationSettings {
@@ -50,10 +80,19 @@ export interface ExistingArticleSummary {
   slug: string;
   status: string;
   publishedDate: string;
+  scheduledDate?: string;
   focusKeyword?: string;
   tags: string[];
   plainExcerpt: string;
   source: 'notion' | 'fallback' | 'local';
+}
+
+export interface CompletedScheduleRecord {
+  scheduleDate: string;
+  slug: string;
+  publishedDate: string;
+  title?: string;
+  completedAtIso: string;
 }
 
 interface LocalEditorialStoreData {
@@ -62,11 +101,15 @@ interface LocalEditorialStoreData {
   logs: AutomationRunLog[];
   usedKeywords: string[];
   localArticles: Article[];
+  completedSchedules?: Record<string, CompletedScheduleRecord>;
+  lastSuccessfulPublication?: LastSuccessfulPublication;
 }
 
 const SETTINGS_KEY = 'sobatbunda:autopublish:settings';
 const LOGS_KEY = 'sobatbunda:autopublish:logs';
 const USED_KEYWORDS_KEY = 'sobatbunda:autopublish:used_keywords';
+const LAST_SUCCESS_KEY = 'sobatbunda:autopublish:last_success';
+const COMPLETED_SCHEDULES_KEY = 'sobatbunda:autopublish:completed_schedules';
 const DAILY_LOCK_PREFIX = 'sobatbunda:autopublish:lock:';
 const DAILY_DONE_PREFIX = 'sobatbunda:autopublish:done:';
 
@@ -126,6 +169,23 @@ function formatTimeWIB(date: Date = new Date()): string {
   }).format(date);
 }
 
+export function extractScheduledDateTag(text?: string): string | undefined {
+  if (!text) return undefined;
+  const match = text.match(/\[Scheduled Date:\s*(\d{4}-\d{2}-\d{2})\]/i);
+  return match ? match[1] : undefined;
+}
+
+export function getEffectiveScheduleDate(summary: {
+  scheduledDate?: string;
+  publishedDate?: string;
+}): string {
+  if (summary.scheduledDate) {
+    const d = toDateOnlyWIB(summary.scheduledDate);
+    if (d) return d;
+  }
+  return toDateOnlyWIB(summary.publishedDate);
+}
+
 async function kvCommand(args: Array<string | number>): Promise<any> {
   const kv = getKVCredentials();
   if (!kv.configured) return null;
@@ -149,7 +209,7 @@ async function kvCommand(args: Array<string | number>): Promise<any> {
 
 async function readLocalStore(): Promise<LocalEditorialStoreData> {
   if (isVercelRuntime()) {
-    return { logs: [], usedKeywords: [], localArticles: [] };
+    return { logs: [], usedKeywords: [], localArticles: [], completedSchedules: {} };
   }
   try {
     if (!LOCAL_STORE_PATH.startsWith(LOCAL_DATA_DIR + path.sep)) {
@@ -163,9 +223,14 @@ async function readLocalStore(): Promise<LocalEditorialStoreData> {
       logs: Array.isArray(parsed.logs) ? parsed.logs : [],
       usedKeywords: Array.isArray(parsed.usedKeywords) ? parsed.usedKeywords : [],
       localArticles: Array.isArray(parsed.localArticles) ? parsed.localArticles : [],
+      completedSchedules:
+        parsed.completedSchedules && typeof parsed.completedSchedules === 'object'
+          ? parsed.completedSchedules
+          : {},
+      lastSuccessfulPublication: parsed.lastSuccessfulPublication,
     };
   } catch {
-    return { logs: [], usedKeywords: [], localArticles: [] };
+    return { logs: [], usedKeywords: [], localArticles: [], completedSchedules: {} };
   }
 }
 
@@ -237,6 +302,21 @@ export async function setAutomationEnabled(enabled: boolean): Promise<Automation
   return getAutomationSettings();
 }
 
+function sanitizeRunLogEntry(entry: AutomationRunLog): AutomationRunLog {
+  return {
+    ...entry,
+    error: entry.error ? redactSecrets(entry.error) : undefined,
+    message: redactSecrets(entry.message),
+    fallbackReason: entry.fallbackReason ? redactSecrets(entry.fallbackReason) : undefined,
+    modelAttempts: Array.isArray(entry.modelAttempts)
+      ? entry.modelAttempts.map((a) => ({
+          ...a,
+          error: a.error ? redactSecrets(a.error) : undefined,
+        }))
+      : undefined,
+  };
+}
+
 export async function getRunLogs(limit = 30): Promise<AutomationRunLog[]> {
   const kv = getKVCredentials();
   if (kv.configured) {
@@ -244,7 +324,9 @@ export async function getRunLogs(limit = 30): Promise<AutomationRunLog[]> {
       const raw = await kvCommand(['GET', LOGS_KEY]);
       if (typeof raw === 'string' && raw.trim()) {
         const parsed = JSON.parse(raw) as AutomationRunLog[];
-        return Array.isArray(parsed) ? parsed.slice(0, limit) : [];
+        return Array.isArray(parsed)
+          ? parsed.slice(0, limit).map(sanitizeRunLogEntry)
+          : [];
       }
       return [];
     } catch (err) {
@@ -253,18 +335,20 @@ export async function getRunLogs(limit = 30): Promise<AutomationRunLog[]> {
     }
   }
   const local = await readLocalStore();
-  return local.logs.slice(0, limit);
+  return local.logs.slice(0, limit).map(sanitizeRunLogEntry);
 }
 
-export async function appendRunLog(entry: Omit<AutomationRunLog, 'id' | 'timestampIso' | 'dateWIB' | 'timeWIB'>): Promise<AutomationRunLog> {
+export async function appendRunLog(
+  entry: Omit<AutomationRunLog, 'id' | 'timestampIso' | 'dateWIB' | 'timeWIB'>
+): Promise<AutomationRunLog> {
   const now = new Date();
-  const fullEntry: AutomationRunLog = {
+  const fullEntry = sanitizeRunLogEntry({
     ...entry,
     id: `run-${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
     timestampIso: now.toISOString(),
     dateWIB: getTodayDateWIB(now),
     timeWIB: formatTimeWIB(now),
-  };
+  });
 
   const kv = getKVCredentials();
   if (kv.configured) {
@@ -292,6 +376,89 @@ export async function appendRunLog(entry: Omit<AutomationRunLog, 'id' | 'timesta
   }
 
   return fullEntry;
+}
+
+export async function saveLastSuccessfulPublication(
+  info: LastSuccessfulPublication
+): Promise<void> {
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      await kvCommand(['SET', LAST_SUCCESS_KEY, JSON.stringify(info)]);
+    } catch (err) {
+      console.warn('[EditorialStore] Failed saving last_success to KV:', err);
+    }
+  } else if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    local.lastSuccessfulPublication = info;
+    await writeLocalStore(local);
+  }
+}
+
+export async function getLastSuccessfulPublication(
+  catalog?: ExistingArticleSummary[]
+): Promise<LastSuccessfulPublication | null> {
+  let stored: LastSuccessfulPublication | null = null;
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      const raw = await kvCommand(['GET', LAST_SUCCESS_KEY]);
+      if (typeof raw === 'string' && raw.trim()) {
+        stored = JSON.parse(raw) as LastSuccessfulPublication;
+      }
+    } catch {
+      // ignore
+    }
+  } else if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    stored = local.lastSuccessfulPublication || null;
+  }
+
+  // Derive or cross-check against published Notion/catalog entries so it stays accurate
+  const summaries = catalog || (await getExistingCatalogSummaries().catch(() => []));
+  const published = summaries
+    .filter((a) => {
+      const s = a.status.trim().toLowerCase();
+      return s === 'published' || s === 'done';
+    })
+    .sort((a, b) => parseDateJakartaMs(b.publishedDate) - parseDateJakartaMs(a.publishedDate));
+
+  const newestCatalog = published[0];
+  if (!stored && newestCatalog) {
+    return {
+      title: newestCatalog.title,
+      slug: newestCatalog.slug,
+      publishedDate: toDateOnlyWIB(newestCatalog.publishedDate) || newestCatalog.publishedDate,
+      scheduledDate: newestCatalog.scheduledDate,
+      publishedAtIso:
+        toDateOnlyWIB(newestCatalog.publishedDate)
+          ? `${toDateOnlyWIB(newestCatalog.publishedDate)}T01:00:00.000Z`
+          : new Date().toISOString(),
+      notionPageId: newestCatalog.id,
+      storageTarget: newestCatalog.source === 'local' ? 'local-dev' : 'notion',
+    };
+  }
+
+  if (stored && newestCatalog) {
+    const storedMs = parseDateJakartaMs(stored.publishedDate);
+    const catalogMs = parseDateJakartaMs(newestCatalog.publishedDate);
+    if (catalogMs > storedMs) {
+      return {
+        title: newestCatalog.title,
+        slug: newestCatalog.slug,
+        publishedDate: toDateOnlyWIB(newestCatalog.publishedDate) || newestCatalog.publishedDate,
+        scheduledDate: newestCatalog.scheduledDate,
+        publishedAtIso:
+          toDateOnlyWIB(newestCatalog.publishedDate)
+            ? `${toDateOnlyWIB(newestCatalog.publishedDate)}T01:00:00.000Z`
+            : stored.publishedAtIso,
+        notionPageId: newestCatalog.id,
+        storageTarget: newestCatalog.source === 'local' ? 'local-dev' : 'notion',
+      };
+    }
+  }
+
+  return stored;
 }
 
 export async function getUsedKeywords(): Promise<string[]> {
@@ -392,6 +559,12 @@ export async function getAllNotionArticleSummaries(): Promise<ExistingArticleSum
         props['Published Date']?.date?.start ||
         page.created_time?.slice(0, 10) ||
         '';
+      const qcNotesText = richTextToPlain(props['QC Notes']?.rich_text);
+      const scheduledDate =
+        props['Scheduled Date']?.date?.start ||
+        richTextToPlain(props['Scheduled Date']?.rich_text) ||
+        extractScheduledDateTag(qcNotesText) ||
+        undefined;
       const focusKeyword = richTextToPlain(props['Focus Keyword']?.rich_text) || undefined;
       const tags = Array.isArray(props['Tags']?.multi_select)
         ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
@@ -407,6 +580,7 @@ export async function getAllNotionArticleSummaries(): Promise<ExistingArticleSum
         slug,
         status,
         publishedDate,
+        scheduledDate,
         focusKeyword,
         tags,
         plainExcerpt,
@@ -445,6 +619,7 @@ export async function getExistingCatalogSummaries(): Promise<ExistingArticleSumm
           slug: art.slug,
           status: art.status,
           publishedDate: art.publishedDate,
+          scheduledDate: art.scheduledDate,
           focusKeyword: art.focusKeyword,
           tags: art.tags,
           plainExcerpt: art.excerpt,
@@ -463,6 +638,7 @@ export async function getExistingCatalogSummaries(): Promise<ExistingArticleSumm
         slug: art.slug,
         status: art.status,
         publishedDate: art.publishedDate,
+        scheduledDate: art.scheduledDate,
         focusKeyword: art.focusKeyword,
         tags: art.tags,
         plainExcerpt: art.excerpt,
@@ -483,71 +659,149 @@ export async function getLocalPublishedArticles(): Promise<Article[]> {
 }
 
 /**
- * Checks Notion, KV, and local store to ensure strictly <= 1 Published article per WIB day.
+ * Returns a map of schedule dates (YYYY-MM-DD WIB) that already have a completed Published article.
+ * Uses `scheduledDate` when present (so catch-up publishes on a later date never consume today's schedule!).
  */
-export async function checkAndAcquireDailyPublishLock(
-  dateWIB: string
-): Promise<{ locked: boolean; reason?: string; existingSlug?: string }> {
+export async function getCompletedScheduleDates(
+  catalog?: ExistingArticleSummary[]
+): Promise<Map<string, CompletedScheduleRecord>> {
+  const completed = new Map<string, CompletedScheduleRecord>();
   const kv = getKVCredentials();
 
-  // 1. Check KV "done" marker first
   if (kv.configured) {
-    const doneVal = await kvCommand(['GET', `${DAILY_DONE_PREFIX}${dateWIB}`]).catch(() => null);
-    if (doneVal) {
-      return {
-        locked: false,
-        reason: `Sudah ada artikel yang dipublikasikan hari ini (${dateWIB} WIB).`,
-        existingSlug: String(doneVal),
-      };
+    try {
+      const raw = await kvCommand(['GET', COMPLETED_SCHEDULES_KEY]);
+      if (typeof raw === 'string' && raw.trim()) {
+        const parsed = JSON.parse(raw) as Record<string, CompletedScheduleRecord>;
+        for (const [dateKey, rec] of Object.entries(parsed || {})) {
+          if (dateKey && rec?.slug) {
+            completed.set(dateKey, rec);
+          }
+        }
+      }
+    } catch {
+      // ignore KV error
+    }
+  } else if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    for (const [dateKey, rec] of Object.entries(local.completedSchedules || {})) {
+      if (dateKey && rec?.slug) {
+        completed.set(dateKey, rec);
+      }
     }
   }
 
-  // 2. Query Notion for Published/Done article on today's WIB date
+  const summaries = catalog || (await getExistingCatalogSummaries().catch(() => []));
+  for (const item of summaries) {
+    const statusLower = item.status.trim().toLowerCase();
+    if (statusLower !== 'published' && statusLower !== 'done') continue;
+    const effectiveSchedule = getEffectiveScheduleDate(item);
+    if (effectiveSchedule && !completed.has(effectiveSchedule)) {
+      completed.set(effectiveSchedule, {
+        scheduleDate: effectiveSchedule,
+        slug: item.slug,
+        publishedDate: toDateOnlyWIB(item.publishedDate) || effectiveSchedule,
+        title: item.title,
+        completedAtIso: new Date().toISOString(),
+      });
+    }
+  }
+
+  return completed;
+}
+
+/**
+ * Checks Notion, KV, and local store to ensure strictly <= 1 Published article per scheduled WIB day.
+ * Catch-up publishes for previous missed schedule dates check & lock only their target `scheduleDateWIB`,
+ * so they NEVER block today's or tomorrow's (e.g., Dec 4) regular daily schedule.
+ */
+export async function checkAndAcquireDailyPublishLock(
+  scheduleDateWIB: string
+): Promise<{ locked: boolean; reason?: string; existingSlug?: string }> {
+  const kv = getKVCredentials();
+
+  // 1. Check KV "done" marker & completed schedule map
+  if (kv.configured) {
+    const doneVal = await kvCommand(['GET', `${DAILY_DONE_PREFIX}${scheduleDateWIB}`]).catch(() => null);
+    if (doneVal) {
+      return {
+        locked: false,
+        reason: `Sudah ada artikel yang dipublikasikan untuk jadwal ${scheduleDateWIB} WIB.`,
+        existingSlug: String(doneVal),
+      };
+    }
+
+    try {
+      const rawMap = await kvCommand(['GET', COMPLETED_SCHEDULES_KEY]);
+      if (typeof rawMap === 'string' && rawMap.trim()) {
+        const map = JSON.parse(rawMap) as Record<string, CompletedScheduleRecord>;
+        if (map[scheduleDateWIB]?.slug) {
+          return {
+            locked: false,
+            reason: `Jadwal ${scheduleDateWIB} WIB sudah terpenuhi ("${map[scheduleDateWIB].slug}").`,
+            existingSlug: map[scheduleDateWIB].slug,
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // 2. Query Notion / local store for Published/Done article assigned to `scheduleDateWIB`
   const notion = getNotionCredentials();
   if (notion.configured) {
     const notionArticles = await getAllNotionArticleSummaries();
-    const publishedToday = notionArticles.find((a) => {
+    const publishedForSchedule = notionArticles.find((a) => {
       const statusLower = a.status.trim().toLowerCase();
       const isPub = statusLower === 'published' || statusLower === 'done';
-      return isPub && toDateOnlyWIB(a.publishedDate) === dateWIB;
+      return isPub && getEffectiveScheduleDate(a) === scheduleDateWIB;
     });
-    if (publishedToday) {
+    if (publishedForSchedule) {
       return {
         locked: false,
-        reason: `Sudah ada artikel terbit di Notion untuk tanggal ${dateWIB} WIB ("${publishedToday.title}").`,
-        existingSlug: publishedToday.slug,
+        reason: `Sudah ada artikel terbit di Notion untuk jadwal ${scheduleDateWIB} WIB ("${publishedForSchedule.title}").`,
+        existingSlug: publishedForSchedule.slug,
       };
     }
   } else if (!isVercelRuntime()) {
     const local = await readLocalStore();
-    const publishedToday = local.localArticles.find(
-      (a) =>
-        (a.status === 'Published' || a.status === 'Done') &&
-        toDateOnlyWIB(a.publishedDate) === dateWIB
-    );
-    if (publishedToday) {
+    if (local.completedSchedules?.[scheduleDateWIB]?.slug) {
       return {
         locked: false,
-        reason: `Sudah ada artikel terbit secara lokal untuk tanggal ${dateWIB} WIB ("${publishedToday.title}").`,
-        existingSlug: publishedToday.slug,
+        reason: `Jadwal lokal ${scheduleDateWIB} WIB sudah terpenuhi ("${local.completedSchedules[scheduleDateWIB].slug}").`,
+        existingSlug: local.completedSchedules[scheduleDateWIB].slug,
+      };
+    }
+    const publishedForSchedule = local.localArticles.find(
+      (a) =>
+        (a.status === 'Published' || a.status === 'Done') &&
+        getEffectiveScheduleDate(a) === scheduleDateWIB
+    );
+    if (publishedForSchedule) {
+      return {
+        locked: false,
+        reason: `Sudah ada artikel terbit secara lokal untuk jadwal ${scheduleDateWIB} WIB ("${publishedForSchedule.title}").`,
+        existingSlug: publishedForSchedule.slug,
       };
     }
   }
 
-  // 3. Acquire atomic short-lived execution lock in KV to avoid concurrent Cron collision
+  // 3. Acquire atomic short-lived execution lock in KV (180s TTL) to avoid concurrent Cron collision
+  //    while never leaving a schedule permanently locked if an execution crashes.
   if (kv.configured) {
     const lockAcquired = await kvCommand([
       'SET',
-      `${DAILY_LOCK_PREFIX}${dateWIB}`,
+      `${DAILY_LOCK_PREFIX}${scheduleDateWIB}`,
       new Date().toISOString(),
       'NX',
       'EX',
-      600,
+      180,
     ]);
     if (lockAcquired !== 'OK') {
       return {
         locked: false,
-        reason: `Proses publikasi harian untuk ${dateWIB} sedang berjalan atau baru saja selesai.`,
+        reason: `Proses publikasi untuk jadwal ${scheduleDateWIB} sedang berjalan.`,
       };
     }
   }
@@ -555,45 +809,116 @@ export async function checkAndAcquireDailyPublishLock(
   return { locked: true };
 }
 
-export async function markDailyPublishCompleted(dateWIB: string, slug: string): Promise<void> {
+export async function markDailyPublishCompleted(
+  scheduleDateWIB: string,
+  slug: string,
+  meta?: { publishedDate?: string; title?: string }
+): Promise<void> {
+  const record: CompletedScheduleRecord = {
+    scheduleDate: scheduleDateWIB,
+    slug,
+    publishedDate: meta?.publishedDate || getTodayDateWIB(),
+    title: meta?.title,
+    completedAtIso: new Date().toISOString(),
+  };
+
   const kv = getKVCredentials();
   if (kv.configured) {
     try {
-      await kvCommand(['SET', `${DAILY_DONE_PREFIX}${dateWIB}`, slug, 'EX', 60 * 60 * 36]);
+      await kvCommand(['SET', `${DAILY_DONE_PREFIX}${scheduleDateWIB}`, slug, 'EX', 60 * 60 * 48]);
+      const rawMap = await kvCommand(['GET', COMPLETED_SCHEDULES_KEY]).catch(() => null);
+      const currentMap: Record<string, CompletedScheduleRecord> =
+        typeof rawMap === 'string' && rawMap.trim() ? JSON.parse(rawMap) : {};
+      currentMap[scheduleDateWIB] = record;
+      await kvCommand(['SET', COMPLETED_SCHEDULES_KEY, JSON.stringify(currentMap)]);
     } catch (err) {
       console.warn('[EditorialStore] Failed marking daily completion in KV:', err);
     }
+  } else if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    local.completedSchedules = local.completedSchedules || {};
+    local.completedSchedules[scheduleDateWIB] = record;
+    await writeLocalStore(local);
   }
 }
 
-export async function releaseDailyPublishLock(dateWIB: string): Promise<void> {
+export async function releaseDailyPublishLock(scheduleDateWIB: string): Promise<void> {
   const kv = getKVCredentials();
   if (kv.configured) {
     try {
-      await kvCommand(['DEL', `${DAILY_LOCK_PREFIX}${dateWIB}`]);
+      await kvCommand(['DEL', `${DAILY_LOCK_PREFIX}${scheduleDateWIB}`]);
     } catch {
       // ignore
     }
   }
 }
 
-
 export interface PersistArticleResult {
   success: boolean;
   storageTarget: 'notion' | 'local-dev';
   notionPageId?: string;
+  duplicateBlocked?: boolean;
   error?: string;
 }
 
 export async function persistArticleToCMS(
   article: Article,
   targetStatus: 'Published' | 'Draft',
-  qcNotes: string[] = []
+  qcNotes: string[] = [],
+  options?: { existingCatalog?: ExistingArticleSummary[] }
 ): Promise<PersistArticleResult> {
   const notion = getNotionCredentials();
+  const effectiveScheduledDate = article.scheduledDate || toDateOnlyWIB(article.publishedDate);
+
+  // Duplicate guard across existing catalog before writing
+  const catalogCheckList =
+    options?.existingCatalog || (await getExistingCatalogSummaries().catch(() => []));
+  const dupSlug = catalogCheckList.find(
+    (item) => item.slug.toLowerCase() === article.slug.toLowerCase()
+  );
+  if (dupSlug) {
+    return {
+      success: false,
+      storageTarget: notion.configured ? 'notion' : 'local-dev',
+      duplicateBlocked: true,
+      error: `Duplikasi dicegah: slug "/artikel/${article.slug}" sudah ada ("${dupSlug.title}").`,
+    };
+  }
+
+  if (targetStatus === 'Published' && effectiveScheduledDate) {
+    const dupSchedule = catalogCheckList.find((item) => {
+      const s = item.status.trim().toLowerCase();
+      return (
+        (s === 'published' || s === 'done') &&
+        getEffectiveScheduleDate(item) === effectiveScheduledDate
+      );
+    });
+    if (dupSchedule) {
+      return {
+        success: false,
+        storageTarget: notion.configured ? 'notion' : 'local-dev',
+        duplicateBlocked: true,
+        error: `Duplikasi jadwal dicegah: jadwal ${effectiveScheduledDate} sudah memiliki artikel terbit ("${dupSchedule.title}").`,
+      };
+    }
+  }
 
   if (notion.configured) {
     try {
+      // Double-check live Notion right before page creation so race conditions cannot duplicate
+      const liveNotionSummaries = await getAllNotionArticleSummaries();
+      const liveDupSlug = liveNotionSummaries.find(
+        (n) => n.slug.toLowerCase() === article.slug.toLowerCase()
+      );
+      if (liveDupSlug) {
+        return {
+          success: false,
+          storageTarget: 'notion',
+          duplicateBlocked: true,
+          error: `Duplikasi Notion dicegah: slug "${article.slug}" sudah terdaftar.`,
+        };
+      }
+
       const dbRes = await fetch(`https://api.notion.com/v1/databases/${notion.databaseId}`, {
         headers: {
           Authorization: `Bearer ${notion.apiKey}`,
@@ -605,7 +930,7 @@ export async function persistArticleToCMS(
         return {
           success: false,
           storageTarget: 'notion',
-          error: `Gagal membaca skema database Notion (${dbRes.status}): ${errText}`,
+          error: redactSecrets(`Gagal membaca skema database Notion (${dbRes.status}): ${errText}`),
         };
       }
 
@@ -633,6 +958,11 @@ export async function persistArticleToCMS(
         };
       };
 
+      const enrichedQcNotes = [
+        ...(effectiveScheduledDate ? [`[Scheduled Date: ${effectiveScheduledDate}]`] : []),
+        ...qcNotes,
+      ];
+
       setRichTextIfExists('Slug', article.slug);
       setRichTextIfExists('Excerpt', article.excerpt);
       setRichTextIfExists('Meta Description', article.seoDescription || article.excerpt);
@@ -642,7 +972,17 @@ export async function persistArticleToCMS(
       setRichTextIfExists('Alt Text', article.coverImageAlt);
       setRichTextIfExists('Cover Alt', article.coverImageAlt);
       setRichTextIfExists('Author', article.author);
-      setRichTextIfExists('QC Notes', qcNotes.join(' | '));
+      setRichTextIfExists('QC Notes', enrichedQcNotes.join(' | '));
+
+      if (effectiveScheduledDate && schemaProps['Scheduled Date']) {
+        if (schemaProps['Scheduled Date'].type === 'date') {
+          properties['Scheduled Date'] = {
+            date: { start: effectiveScheduledDate },
+          };
+        } else if (schemaProps['Scheduled Date'].type === 'rich_text') {
+          setRichTextIfExists('Scheduled Date', effectiveScheduledDate);
+        }
+      }
 
       if (schemaProps['Category']?.type === 'select') {
         const validOptions: string[] =
@@ -657,15 +997,15 @@ export async function persistArticleToCMS(
         properties['Category'] = { select: { name: selectedCat } };
       }
 
+      const fullCover = article.coverImage.startsWith('http')
+        ? article.coverImage
+        : `${PRODUCTION_BASE_URL}${article.coverImage}`;
       const coverPropName = schemaProps['Cover Image']
         ? 'Cover Image'
         : schemaProps['Cover']
         ? 'Cover'
         : null;
       if (coverPropName && schemaProps[coverPropName]?.type === 'url') {
-        const fullCover = article.coverImage.startsWith('http')
-          ? article.coverImage
-          : `${PRODUCTION_BASE_URL}${article.coverImage}`;
         properties[coverPropName] = { url: fullCover };
       }
 
@@ -742,6 +1082,18 @@ export async function persistArticleToCMS(
       const initialChildren = allBlocks.slice(0, 95);
       const remainingChildren = allBlocks.slice(95);
 
+      const createPayload: Record<string, any> = {
+        parent: { database_id: notion.databaseId },
+        properties,
+        children: initialChildren,
+      };
+      if (fullCover.startsWith('https://')) {
+        createPayload.cover = {
+          type: 'external',
+          external: { url: fullCover },
+        };
+      }
+
       const createRes = await fetch('https://api.notion.com/v1/pages', {
         method: 'POST',
         headers: {
@@ -749,11 +1101,7 @@ export async function persistArticleToCMS(
           'Notion-Version': '2022-06-28',
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          parent: { database_id: notion.databaseId },
-          properties,
-          children: initialChildren,
-        }),
+        body: JSON.stringify(createPayload),
       });
 
       if (!createRes.ok) {
@@ -761,13 +1109,12 @@ export async function persistArticleToCMS(
         return {
           success: false,
           storageTarget: 'notion',
-          error: `Notion API create page gagal (${createRes.status}): ${errBody}`,
+          error: redactSecrets(`Notion API create page gagal (${createRes.status}): ${errBody}`),
         };
       }
 
       const createdPage = (await createRes.json()) as { id: string };
 
-      // Append remaining blocks if article > 95 Notion blocks
       for (let i = 0; i < remainingChildren.length; i += 95) {
         const chunk = remainingChildren.slice(i, i + 95);
         await fetch(`https://api.notion.com/v1/blocks/${createdPage.id}/children`, {
@@ -790,12 +1137,11 @@ export async function persistArticleToCMS(
       return {
         success: false,
         storageTarget: 'notion',
-        error: err?.message || String(err),
+        error: redactSecrets(err?.message || String(err)),
       };
     }
   }
 
-  // In production Vercel without Notion credentials, do NOT silently fake persistence
   if (isVercelRuntime()) {
     return {
       success: false,
@@ -807,16 +1153,23 @@ export async function persistArticleToCMS(
 
   // Non-Vercel local dev store fallback
   const local = await readLocalStore();
+  if (local.localArticles.some((a) => a.slug.toLowerCase() === article.slug.toLowerCase())) {
+    return {
+      success: false,
+      storageTarget: 'local-dev',
+      duplicateBlocked: true,
+      error: `Duplikasi lokal dicegah: slug "${article.slug}" sudah ada.`,
+    };
+  }
+
   const persistedArticle: Article = {
     ...article,
+    scheduledDate: effectiveScheduledDate,
     status: targetStatus,
     qcNotes,
     source: 'local',
   };
-  local.localArticles = [
-    persistedArticle,
-    ...local.localArticles.filter((a) => a.slug !== persistedArticle.slug),
-  ];
+  local.localArticles = [persistedArticle, ...local.localArticles];
   await writeLocalStore(local);
 
   return {

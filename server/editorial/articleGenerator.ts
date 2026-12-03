@@ -7,6 +7,175 @@ import type { KeywordBrief } from './keywordStrategy.ts';
 import type { ExistingArticleSummary } from './persistenceStore.ts';
 import { isTrustedReferenceUrl, sanitizeEditorialHtml } from './qualityControl.ts';
 
+export interface EditorialModelSpec {
+  model: string;
+  role: 'primary' | 'fallback';
+  family: 'Flash' | 'Flash Lite';
+  freeTierCompatible: true;
+  thinkingLevel?: ThinkingLevel;
+}
+
+export const PRIMARY_EDITORIAL_MODEL = 'gemini-4-hydrogen';
+
+/**
+ * Official Free-Tier Gemini Flash / Flash Lite models (no billing / paid-only models).
+ * - gemini-4-hydrogen: Primary fast Flash-class model (Free Tier)
+ * - gemini-3.1-flash-lite: Official Flash Lite model (Free Tier)
+ * - gemini-flash-lite-latest: Official Flash Lite latest alias (Free Tier)
+ * - gemini-3.5-flash-lite: Official Flash Lite model (Free Tier)
+ * - gemini-3.8-flash: Official Flash model (Free Tier)
+ */
+export const EDITORIAL_MODEL_CANDIDATES: readonly EditorialModelSpec[] = [
+  {
+    model: 'gemini-4-hydrogen',
+    role: 'primary',
+    family: 'Flash',
+    freeTierCompatible: true,
+    thinkingLevel: ThinkingLevel.LOW,
+  },
+  {
+    model: 'gemini-3.1-flash-lite',
+    role: 'fallback',
+    family: 'Flash Lite',
+    freeTierCompatible: true,
+    thinkingLevel: ThinkingLevel.LOW,
+  },
+  {
+    model: 'gemini-flash-lite-latest',
+    role: 'fallback',
+    family: 'Flash Lite',
+    freeTierCompatible: true,
+  },
+  {
+    model: 'gemini-3.5-flash-lite',
+    role: 'fallback',
+    family: 'Flash Lite',
+    freeTierCompatible: true,
+  },
+  {
+    model: 'gemini-3.8-flash',
+    role: 'fallback',
+    family: 'Flash',
+    freeTierCompatible: true,
+  },
+] as const;
+
+export const FALLBACK_EDITORIAL_MODELS: readonly string[] = EDITORIAL_MODEL_CANDIDATES
+  .filter((c) => c.role === 'fallback')
+  .map((c) => c.model);
+
+export interface ModelAttemptTelemetry {
+  attempt: number;
+  model: string;
+  role: 'primary' | 'fallback';
+  outcome: 'success' | 'failed' | 'skipped';
+  httpStatus?: number;
+  retryCountOnModel?: number;
+  retryAfterMs?: number;
+  backoffMs?: number;
+  durationMs: number;
+  error?: string;
+}
+
+export interface ModelAvailabilityCheck {
+  model: string;
+  role: 'primary' | 'fallback';
+  family: 'Flash' | 'Flash Lite';
+  freeTierCompatible: boolean;
+  available: boolean;
+  verificationMethod: 'live_api' | 'cached_api' | 'allowlist';
+  reason?: string;
+}
+
+export interface GenerationTelemetry {
+  primaryModel: string;
+  fallbackModels: string[];
+  modelUsed: string;
+  fallbackUsed: boolean;
+  fallbackReason?: string;
+  httpStatus?: number;
+  retryCount: number;
+  attemptsOnGeneration: number;
+  executionDurationMs: number;
+  verifiedModels: ModelAvailabilityCheck[];
+  attempts: ModelAttemptTelemetry[];
+}
+
+export class GeminiEditorialError extends Error {
+  httpStatus?: number;
+  isAuthError: boolean;
+  telemetry: GenerationTelemetry;
+
+  constructor(
+    message: string,
+    opts: {
+      httpStatus?: number;
+      isAuthError?: boolean;
+      telemetry: GenerationTelemetry;
+    }
+  ) {
+    super(message);
+    this.name = 'GeminiEditorialError';
+    this.httpStatus = opts.httpStatus;
+    this.isAuthError = Boolean(opts.isAuthError);
+    this.telemetry = opts.telemetry;
+  }
+}
+
+export interface GeminiTestHooks {
+  generateContentFn?: (params: {
+    model: string;
+    contents: string;
+    config: Record<string, any>;
+  }) => Promise<{ text?: string }>;
+  verifyModelFn?: (model: string) => Promise<{ available: boolean; reason?: string; httpStatus?: number }>;
+  sleepFn?: (ms: number) => Promise<void>;
+  randomFn?: () => number;
+  perCallTimeoutMs?: number;
+  skipLiveVerification?: boolean;
+}
+
+const MODEL_AVAILABILITY_TTL_MS = 15 * 60 * 1000;
+const modelAvailabilityCache = new Map<
+  string,
+  { available: boolean; reason?: string; checkedAtMs: number }
+>();
+
+/**
+ * Redacts API keys, Bearer tokens, Notion/Upstash secrets, and query credentials from logs/errors.
+ */
+export function redactSecrets(raw?: string): string {
+  if (!raw) return '';
+  let out = String(raw);
+
+  const envSecrets = [
+    process.env.GEMINI_API_KEY,
+    process.env.VITE_GEMINI_API_KEY,
+    process.env.NOTION_API_KEY,
+    process.env.KV_REST_API_TOKEN,
+    process.env.UPSTASH_REDIS_REST_TOKEN,
+    process.env.CRON_SECRET,
+    process.env.ADMIN_API_SECRET,
+    process.env.GOOGLE_ADS_DEVELOPER_TOKEN,
+    process.env.GOOGLE_ADS_CLIENT_SECRET,
+    process.env.GOOGLE_ADS_REFRESH_TOKEN,
+  ]
+    .map((v) => (v || '').trim())
+    .filter((v) => v.length >= 6);
+
+  for (const secret of envSecrets) {
+    out = out.split(secret).join('[REDACTED]');
+  }
+
+  out = out
+    .replace(/AIza[0-9A-Za-z_-]{16,}/g, '[REDACTED_KEY]')
+    .replace(/(?:ntn_|secret_)[0-9A-Za-z_-]{12,}/g, '[REDACTED_TOKEN]')
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [REDACTED]')
+    .replace(/([?&](?:key|token|secret|api_key|apikey)=)[^&\s"']+/gi, '$1[REDACTED]');
+
+  return out;
+}
+
 const OFFICIAL_COVER_ASSETS: Record<
   string,
   { path: string; description: string }
@@ -119,6 +288,314 @@ function createServerGeminiClient(): GoogleGenAI {
   });
 }
 
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseRetryAfterHeader(rawHeader: unknown): number | undefined {
+  if (rawHeader === undefined || rawHeader === null) return undefined;
+  const val = String(rawHeader).trim();
+  if (!val) return undefined;
+  const seconds = Number(val);
+  if (!Number.isNaN(seconds) && seconds >= 0) {
+    return Math.round(seconds * 1000);
+  }
+  const dateMs = Date.parse(val);
+  if (!Number.isNaN(dateMs)) {
+    const diff = dateMs - Date.now();
+    return diff > 0 ? diff : 0;
+  }
+  return undefined;
+}
+
+export interface ClassifiedGeminiError {
+  httpStatus?: number;
+  retryAfterMs?: number;
+  category: 'auth' | 'model_unavailable' | 'transient' | 'bad_request' | 'unknown';
+  shouldRetrySameModel: boolean;
+  shouldTryFallbackModel: boolean;
+  shortReason: string;
+}
+
+export function classifyGeminiError(err: any): ClassifiedGeminiError {
+  const message = redactSecrets(err?.message || String(err || 'Unknown error'));
+  const lower = message.toLowerCase();
+
+  let httpStatus: number | undefined =
+    typeof err?.status === 'number'
+      ? err.status
+      : typeof err?.statusCode === 'number'
+      ? err.statusCode
+      : typeof err?.response?.status === 'number'
+      ? err.response.status
+      : undefined;
+
+  if (!httpStatus) {
+    const codeMatch = message.match(/\b(400|401|403|404|408|429|500|502|503|504)\b/);
+    if (codeMatch) {
+      httpStatus = Number(codeMatch[1]);
+    } else if (lower.includes('unavailable') || lower.includes('high demand') || lower.includes('overloaded')) {
+      httpStatus = 503;
+    } else if (lower.includes('resource_exhausted') || lower.includes('rate limit') || lower.includes('quota')) {
+      httpStatus = 429;
+    } else if (lower.includes('unauthenticated') || lower.includes('api_key_invalid') || lower.includes('invalid api key')) {
+      httpStatus = 401;
+    } else if (lower.includes('permission_denied')) {
+      httpStatus = 403;
+    } else if (lower.includes('not_found') || lower.includes('is not found')) {
+      httpStatus = 404;
+    } else if (lower.includes('timeout') || lower.includes('deadline_exceeded') || lower.includes('timed out')) {
+      httpStatus = 504;
+    }
+  }
+
+  let retryAfterMs: number | undefined;
+  const headerSource = err?.headers || err?.response?.headers;
+  if (headerSource) {
+    const rawHeader =
+      typeof headerSource.get === 'function'
+        ? headerSource.get('retry-after') || headerSource.get('Retry-After')
+        : headerSource['retry-after'] || headerSource['Retry-After'];
+    retryAfterMs = parseRetryAfterHeader(rawHeader);
+  }
+  if (retryAfterMs === undefined) {
+    retryAfterMs = parseRetryAfterHeader(err?.retryAfter || err?.retryAfterSeconds);
+  }
+  if (retryAfterMs === undefined) {
+    const msgRetryMatch = message.match(/retry[-_\s]*(?:after|in)\s*:?\s*(\d+(?:\.\d+)?)\s*(ms|s|sec|seconds|detik)?/i);
+    if (msgRetryMatch) {
+      const val = Number(msgRetryMatch[1]);
+      const unit = (msgRetryMatch[2] || 's').toLowerCase();
+      if (!Number.isNaN(val) && val >= 0) {
+        retryAfterMs = unit === 'ms' ? Math.round(val) : Math.round(val * 1000);
+      }
+    }
+  }
+
+  // 1. Authentication / Billing / Permission errors -> STOP immediately, do NOT retry
+  if (
+    httpStatus === 401 ||
+    httpStatus === 403 ||
+    lower.includes('api key not valid') ||
+    lower.includes('api_key_invalid') ||
+    lower.includes('unauthenticated') ||
+    lower.includes('permission_denied')
+  ) {
+    return {
+      httpStatus: httpStatus || 401,
+      category: 'auth',
+      shouldRetrySameModel: false,
+      shouldTryFallbackModel: false,
+      shortReason: `HTTP ${httpStatus || 401} Auth/Permission error (${message.slice(0, 140)})`,
+    };
+  }
+
+  // 2. Model not found / unsupported -> switch straight to next fallback model without wasting retries
+  if (
+    httpStatus === 404 ||
+    lower.includes('not found for api version') ||
+    lower.includes('is not supported for generatecontent') ||
+    lower.includes('billing')
+  ) {
+    return {
+      httpStatus: httpStatus || 404,
+      category: 'model_unavailable',
+      shouldRetrySameModel: false,
+      shouldTryFallbackModel: true,
+      shortReason: `HTTP ${httpStatus || 404} Model tidak tersedia (${message.slice(0, 140)})`,
+    };
+  }
+
+  // 3. Overload / Rate limit / Timeout / Transient network failures -> Retry w/ backoff+jitter, then fallback
+  const isNetworkErr =
+    lower.includes('fetch failed') ||
+    lower.includes('econnreset') ||
+    lower.includes('etimedout') ||
+    lower.includes('econnrefused') ||
+    lower.includes('enotfound') ||
+    lower.includes('socket hang up') ||
+    lower.includes('network') ||
+    lower.includes('timeout') ||
+    lower.includes('aborted');
+
+  if (
+    httpStatus === 503 ||
+    httpStatus === 429 ||
+    httpStatus === 408 ||
+    httpStatus === 500 ||
+    httpStatus === 502 ||
+    httpStatus === 504 ||
+    isNetworkErr
+  ) {
+    return {
+      httpStatus,
+      retryAfterMs,
+      category: 'transient',
+      shouldRetrySameModel: true,
+      shouldTryFallbackModel: true,
+      shortReason: `${httpStatus ? `HTTP ${httpStatus}` : 'Network/Timeout'} (${message.slice(0, 140)})`,
+    };
+  }
+
+  if (httpStatus === 400) {
+    return {
+      httpStatus: 400,
+      category: 'bad_request',
+      shouldRetrySameModel: false,
+      shouldTryFallbackModel: true,
+      shortReason: `HTTP 400 Bad Request (${message.slice(0, 140)})`,
+    };
+  }
+
+  return {
+    httpStatus,
+    retryAfterMs,
+    category: 'unknown',
+    shouldRetrySameModel: false,
+    shouldTryFallbackModel: true,
+    shortReason: message.slice(0, 160),
+  };
+}
+
+/**
+ * Verifies official Free-Tier Gemini Flash & Flash Lite models against the allowlist
+ * and cached / live model metadata (gracefully degrades to allowlist if verification times out).
+ */
+export async function verifyEditorialModelsAvailability(params?: {
+  ai?: GoogleGenAI;
+  testHooks?: GeminiTestHooks;
+}): Promise<ModelAvailabilityCheck[]> {
+  const now = Date.now();
+  const checks: ModelAvailabilityCheck[] = [];
+
+  for (const spec of EDITORIAL_MODEL_CANDIDATES) {
+    if (!spec.freeTierCompatible) {
+      checks.push({
+        model: spec.model,
+        role: spec.role,
+        family: spec.family,
+        freeTierCompatible: false,
+        available: false,
+        verificationMethod: 'allowlist',
+        reason: 'Model bukan Free Tier.',
+      });
+      continue;
+    }
+
+    const cached = modelAvailabilityCache.get(spec.model);
+    if (cached && now - cached.checkedAtMs < MODEL_AVAILABILITY_TTL_MS) {
+      checks.push({
+        model: spec.model,
+        role: spec.role,
+        family: spec.family,
+        freeTierCompatible: true,
+        available: cached.available,
+        verificationMethod: 'cached_api',
+        reason: cached.reason,
+      });
+      continue;
+    }
+
+    if (params?.testHooks?.verifyModelFn) {
+      try {
+        const res = await params.testHooks.verifyModelFn(spec.model);
+        modelAvailabilityCache.set(spec.model, {
+          available: res.available,
+          reason: res.reason,
+          checkedAtMs: now,
+        });
+        checks.push({
+          model: spec.model,
+          role: spec.role,
+          family: spec.family,
+          freeTierCompatible: true,
+          available: res.available,
+          verificationMethod: 'live_api',
+          reason: res.reason,
+        });
+      } catch (err: any) {
+        const msg = redactSecrets(err?.message || String(err));
+        checks.push({
+          model: spec.model,
+          role: spec.role,
+          family: spec.family,
+          freeTierCompatible: true,
+          available: true,
+          verificationMethod: 'allowlist',
+          reason: `Verification fallback: ${msg.slice(0, 100)}`,
+        });
+      }
+      continue;
+    }
+
+    if (params?.testHooks?.skipLiveVerification || !params?.ai) {
+      checks.push({
+        model: spec.model,
+        role: spec.role,
+        family: spec.family,
+        freeTierCompatible: true,
+        available: true,
+        verificationMethod: 'allowlist',
+      });
+      continue;
+    }
+
+    try {
+      const apiMeta = await Promise.race([
+        params.ai.models.get({ model: spec.model }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1200)),
+      ]);
+      if (apiMeta && typeof apiMeta === 'object') {
+        modelAvailabilityCache.set(spec.model, {
+          available: true,
+          checkedAtMs: now,
+        });
+        checks.push({
+          model: spec.model,
+          role: spec.role,
+          family: spec.family,
+          freeTierCompatible: true,
+          available: true,
+          verificationMethod: 'live_api',
+        });
+      } else {
+        checks.push({
+          model: spec.model,
+          role: spec.role,
+          family: spec.family,
+          freeTierCompatible: true,
+          available: true,
+          verificationMethod: 'allowlist',
+          reason: 'Timeout verifikasi metadata (menggunakan allowlist resmi).',
+        });
+      }
+    } catch (err: any) {
+      const classified = classifyGeminiError(err);
+      if (classified.category === 'auth') {
+        throw err;
+      }
+      const isMissingModel = classified.category === 'model_unavailable';
+      const available = !isMissingModel;
+      modelAvailabilityCache.set(spec.model, {
+        available,
+        reason: isMissingModel ? classified.shortReason : undefined,
+        checkedAtMs: now,
+      });
+      checks.push({
+        model: spec.model,
+        role: spec.role,
+        family: spec.family,
+        freeTierCompatible: true,
+        available,
+        verificationMethod: 'live_api',
+        reason: isMissingModel ? classified.shortReason : undefined,
+      });
+    }
+  }
+
+  return checks;
+}
+
 function escapeHtmlText(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -130,16 +607,11 @@ function escapeHtmlAttr(text: string): string {
   return escapeHtmlText(text).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-/**
- * Allows only simple safe inline HTML tags (<strong>, <em>, <a>) inside generated paragraphs
- * and injects contextual internal links if missing.
- */
 function sanitizeInlineFormatting(text: string): string {
   let out = text
     .replace(/<\/?(script|style|iframe|object|embed|img|h1|h2|h3|div|section|p)[^>]*>/gi, '')
     .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
 
-  // Ensure any <a> tags keep only safe internal (/...) or trusted https:// URLs
   out = out.replace(
     /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
     (_full, rawHref: string, inner: string) => {
@@ -240,7 +712,6 @@ function buildEditorialHtmlFromPayload(
 
   let bodyHtml = parts.join('\n\n');
 
-  // Ensure contextual internal link exists cleanly in body if model omitted <a href="/...">
   const hasInternalLink = /href=["']\/(product|shop|artikel)\//i.test(bodyHtml);
   if (!hasInternalLink) {
     const prodSlug = brief.suggestedProducts[0] || 'abon-ayam';
@@ -283,9 +754,25 @@ export async function generateArticleWithGemini(params: {
   brief: KeywordBrief;
   existingArticles: ExistingArticleSummary[];
   qcRetryFeedback?: string[];
-}): Promise<{ article: Article; references: ArticleReference[] }> {
-  const { brief, existingArticles, qcRetryFeedback } = params;
-  const ai = createServerGeminiClient();
+  scheduledDate?: string;
+  budgetMs?: number;
+  _testHooks?: GeminiTestHooks;
+}): Promise<{
+  article: Article;
+  references: ArticleReference[];
+  telemetry: GenerationTelemetry;
+}> {
+  const { brief, existingArticles, qcRetryFeedback, scheduledDate, _testHooks } = params;
+  const genStartedAt = Date.now();
+  const totalBudgetMs = Math.max(8000, params.budgetMs ?? 42000);
+  const sleep = _testHooks?.sleepFn || defaultSleep;
+  const rand = _testHooks?.randomFn || Math.random;
+  const perCallTimeoutMs = _testHooks?.perCallTimeoutMs ?? 15000;
+
+  let ai: GoogleGenAI | undefined;
+  if (!_testHooks?.generateContentFn) {
+    ai = createServerGeminiClient();
+  }
 
   const publishedSamples = existingArticles
     .filter((a) => a.status.toLowerCase() === 'published' && a.slug)
@@ -324,7 +811,7 @@ ATURAN PENULISAN EDITORIAL WAJIB:
 5. DILARANG mengarang pengalaman pribadi palsu ("waktu anak saya..."), testimoni fiktif, statistik karangan, maupun klaim medis menyembuhkan penyakit.
 6. Soft selling harus halus & kontekstual: sebutkan solusi praktis SobatBunda maksimal 1-2 kali secara alami jika sesuai usia & kebutuhan topik, tanpa memaksa.
 7. Sertakan internal link HTML yang valid (<a href="/product/...">, <a href="/shop/...">, atau <a href="/artikel/...">) secara natural di dalam paragraf.
-8. Gunakan referensi ilmiah & kesehatan anak resmi yang dapat diverifikasi untuk topik nutrisi/kesehatan (HANYA URL nyata dari domain tepercaya: who.int, idai.or.id, kemkes.go.id, ayosehat.kemkes.go.id, pubmed.ncbi.nlm.nih.gov, ncbi.nlm.nih.gov, healthychildren.org, aap.org, unicef.org). Jangan pernah mengarang URL palsu atau domain blog random.
+8. Gunakan referensi ilmiah & kesehatan anak resmi yang dapat diverifikasi untuk topik nutrisi/kesehatan (HANYA URL nyata dari domain tepercaya: who.int, idai.or.id, kemkes.go.id, ayosehat.kemkes.go.id, pubmed.ncbi.nlm.nih.gov, ncbi.nlm.nih.gov, medlineplus.gov, healthychildren.org, aap.org, unicef.org). Jangan pernah mengarang URL palsu atau domain blog random.
 
 STRUKTUR OUTPUT JSON:
 - title: Judul menarik sesuai search intent (45-80 karakter).
@@ -355,16 +842,6 @@ ${publishedSamples || '- /artikel/kebutuhan-zat-besi-protein-hewani-mpasi-cegah-
 
 Pilihan key Cover Image resmi SobatBunda:
 ${coverChoicesText}`;
-
-  const candidateConfigs: Array<{
-    model: string;
-    thinkingLevel?: ThinkingLevel;
-  }> = [
-    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW },
-    { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.LOW },
-    { model: 'gemini-flash-lite-latest' },
-    { model: 'gemini-3.8-flash' },
-  ];
 
   const responseSchema = {
     type: Type.OBJECT,
@@ -443,45 +920,284 @@ ${coverChoicesText}`;
     },
   };
 
-  let rawJson = '';
-  let lastModelErr = '';
-  for (const candidate of candidateConfigs) {
-    try {
-      const response = await Promise.race([
-        ai.models.generateContent({
-          model: candidate.model,
+  let verifiedModels: ModelAvailabilityCheck[] = [];
+  const attempts: ModelAttemptTelemetry[] = [];
+  let fallbackReason: string | undefined;
+  let lastHttpStatus: number | undefined;
+  let retryCount = 0;
+
+  try {
+    verifiedModels = await verifyEditorialModelsAvailability({ ai, testHooks: _testHooks });
+  } catch (err: any) {
+    const classified = classifyGeminiError(err);
+    const telemetry: GenerationTelemetry = {
+      primaryModel: PRIMARY_EDITORIAL_MODEL,
+      fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
+      modelUsed: PRIMARY_EDITORIAL_MODEL,
+      fallbackUsed: false,
+      fallbackReason: classified.shortReason,
+      httpStatus: classified.httpStatus,
+      retryCount: 0,
+      attemptsOnGeneration: 0,
+      executionDurationMs: Date.now() - genStartedAt,
+      verifiedModels: [],
+      attempts: [],
+    };
+    throw new GeminiEditorialError(
+      `Verifikasi autentikasi Gemini gagal: ${classified.shortReason}`,
+      {
+        httpStatus: classified.httpStatus,
+        isAuthError: classified.category === 'auth',
+        telemetry,
+      }
+    );
+  }
+
+  const invokeModel = async (spec: EditorialModelSpec, timeoutMs: number): Promise<string> => {
+    const config: Record<string, any> = {
+      systemInstruction,
+      ...(spec.thinkingLevel
+        ? { thinkingConfig: { thinkingLevel: spec.thinkingLevel } }
+        : {}),
+      responseMimeType: 'application/json',
+      responseSchema,
+    };
+
+    const callPromise = _testHooks?.generateContentFn
+      ? _testHooks.generateContentFn({
+          model: spec.model,
           contents: userPrompt,
-          config: {
-            systemInstruction,
-            ...(candidate.thinkingLevel
-              ? { thinkingConfig: { thinkingLevel: candidate.thinkingLevel } }
-              : {}),
-            responseMimeType: 'application/json',
-            responseSchema,
-          },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error(`Timeout pada model ${candidate.model} (>22s)`)),
-            22000
-          )
-        ),
-      ]);
-      const text = (response.text || '').trim();
-      if (text) {
-        rawJson = text;
+          config,
+        })
+      : ai!.models.generateContent({
+          model: spec.model,
+          contents: userPrompt,
+          config,
+        });
+
+    const response = await Promise.race([
+      callPromise,
+      new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error(`Timeout pada model ${spec.model} (>${Math.round(timeoutMs / 1000)}s)`)),
+          timeoutMs
+        )
+      ),
+    ]);
+
+    return (response?.text || '').trim();
+  };
+
+  let rawJson = '';
+  let modelUsed = PRIMARY_EDITORIAL_MODEL;
+  let lastErrorMsg = '';
+  let globalAttemptSeq = 0;
+
+  for (const spec of EDITORIAL_MODEL_CANDIDATES) {
+    const elapsed = Date.now() - genStartedAt;
+    const remainingBudget = totalBudgetMs - elapsed;
+    if (remainingBudget <= 2500) {
+      lastErrorMsg = `Batas waktu eksekusi (${Math.round(totalBudgetMs / 1000)}s) tercapai sebelum mencoba ${spec.model}.`;
+      break;
+    }
+
+    const verifyEntry = verifiedModels.find((v) => v.model === spec.model);
+    if (verifyEntry && !verifyEntry.available) {
+      attempts.push({
+        attempt: ++globalAttemptSeq,
+        model: spec.model,
+        role: spec.role,
+        outcome: 'skipped',
+        httpStatus: 404,
+        durationMs: 0,
+        error: verifyEntry.reason || 'Model tidak tersedia saat verifikasi awal.',
+      });
+      if (!fallbackReason) {
+        fallbackReason = `${spec.model}: ${verifyEntry.reason || 'model unavailable'}`;
+      }
+      continue;
+    }
+
+    // Primary and first fallback allow 1 backoff+jitter retry on transient errors if time permits;
+    // deeper fallbacks do 1 fast attempt so all remaining models can be tried within Hobby 60s limit.
+    const maxAttemptsForThisModel =
+      remainingBudget > 18000 && (spec.role === 'primary' || spec.model === FALLBACK_EDITORIAL_MODELS[0])
+        ? 2
+        : 1;
+
+    let succeeded = false;
+    let stopAllRetries = false;
+
+    for (let localTry = 1; localTry <= maxAttemptsForThisModel; localTry++) {
+      const tryRemaining = totalBudgetMs - (Date.now() - genStartedAt);
+      if (tryRemaining <= 1500) {
         break;
       }
-      lastModelErr = `Model ${candidate.model} mengembalikan respons kosong.`;
-    } catch (err: any) {
-      lastModelErr = `[${candidate.model}] ${err?.message || String(err)}`;
-      console.warn('[ArticleGenerator] Model fallback triggered:', lastModelErr);
+
+      const callTimeout = Math.min(perCallTimeoutMs, tryRemaining - 500);
+      const tryStart = Date.now();
+      globalAttemptSeq++;
+
+      try {
+        const text = await invokeModel(spec, callTimeout);
+        const tryDur = Date.now() - tryStart;
+        if (text) {
+          attempts.push({
+            attempt: globalAttemptSeq,
+            model: spec.model,
+            role: spec.role,
+            outcome: 'success',
+            retryCountOnModel: localTry - 1,
+            durationMs: tryDur,
+          });
+          rawJson = text;
+          modelUsed = spec.model;
+          succeeded = true;
+          break;
+        }
+        lastErrorMsg = `Model ${spec.model} mengembalikan respons kosong.`;
+        attempts.push({
+          attempt: globalAttemptSeq,
+          model: spec.model,
+          role: spec.role,
+          outcome: 'failed',
+          retryCountOnModel: localTry - 1,
+          durationMs: tryDur,
+          error: lastErrorMsg,
+        });
+        if (!fallbackReason && spec.role === 'primary') {
+          fallbackReason = lastErrorMsg;
+        }
+      } catch (err: any) {
+        const tryDur = Date.now() - tryStart;
+        const classified = classifyGeminiError(err);
+        lastHttpStatus = classified.httpStatus ?? lastHttpStatus;
+        lastErrorMsg = `[${spec.model}] ${classified.shortReason}`;
+
+        if (!fallbackReason && spec.role === 'primary') {
+          fallbackReason = classified.shortReason;
+        }
+
+        // Immediate stop for Auth / invalid API key — no retries across models
+        if (classified.category === 'auth') {
+          attempts.push({
+            attempt: globalAttemptSeq,
+            model: spec.model,
+            role: spec.role,
+            outcome: 'failed',
+            httpStatus: classified.httpStatus,
+            retryCountOnModel: localTry - 1,
+            durationMs: tryDur,
+            error: classified.shortReason,
+          });
+          stopAllRetries = true;
+          const telemetry: GenerationTelemetry = {
+            primaryModel: PRIMARY_EDITORIAL_MODEL,
+            fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
+            modelUsed: spec.model,
+            fallbackUsed: false,
+            fallbackReason: classified.shortReason,
+            httpStatus: classified.httpStatus,
+            retryCount,
+            attemptsOnGeneration: globalAttemptSeq,
+            executionDurationMs: Date.now() - genStartedAt,
+            verifiedModels,
+            attempts,
+          };
+          throw new GeminiEditorialError(lastErrorMsg, {
+            httpStatus: classified.httpStatus,
+            isAuthError: true,
+            telemetry,
+          });
+        }
+
+        // Calculate backoff with jitter, respecting Retry-After if available
+        let plannedBackoffMs: number | undefined;
+        const canRetryThisModel =
+          classified.shouldRetrySameModel && localTry < maxAttemptsForThisModel;
+
+        if (canRetryThisModel) {
+          const baseExpMs = 600 * Math.pow(2, localTry - 1);
+          const jitterMs = Math.round(rand() * 350);
+          const expWithJitter = baseExpMs + jitterMs;
+          const respectedWait =
+            typeof classified.retryAfterMs === 'number' && classified.retryAfterMs > 0
+              ? Math.max(expWithJitter, classified.retryAfterMs)
+              : expWithJitter;
+
+          const postAttemptRemaining = totalBudgetMs - (Date.now() - genStartedAt);
+          // If Retry-After exceeds remaining per-article safe window (>4.5s or leaves <9s),
+          // skip waiting and switch immediately to a fallback model!
+          if (respectedWait <= 4500 && postAttemptRemaining - respectedWait >= 9000) {
+            plannedBackoffMs = respectedWait;
+          }
+        }
+
+        attempts.push({
+          attempt: globalAttemptSeq,
+          model: spec.model,
+          role: spec.role,
+          outcome: 'failed',
+          httpStatus: classified.httpStatus,
+          retryCountOnModel: localTry - 1,
+          retryAfterMs: classified.retryAfterMs,
+          backoffMs: plannedBackoffMs,
+          durationMs: tryDur,
+          error: classified.shortReason,
+        });
+
+        console.warn('[ArticleGenerator] Attempt failed:', {
+          model: spec.model,
+          httpStatus: classified.httpStatus,
+          reason: classified.shortReason,
+          plannedBackoffMs,
+        });
+
+        if (plannedBackoffMs !== undefined) {
+          retryCount++;
+          await sleep(plannedBackoffMs);
+        } else {
+          // Move directly to next fallback model (if any)
+          break;
+        }
+      }
+    }
+
+    if (stopAllRetries || succeeded) {
+      break;
+    }
+
+    // Increment retry/fallback count when transitioning from one failed model to the next candidate
+    const hasAnotherCandidate =
+      spec !== EDITORIAL_MODEL_CANDIDATES[EDITORIAL_MODEL_CANDIDATES.length - 1];
+    if (hasAnotherCandidate) {
+      retryCount++;
     }
   }
 
+  const telemetry: GenerationTelemetry = {
+    primaryModel: PRIMARY_EDITORIAL_MODEL,
+    fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
+    modelUsed,
+    fallbackUsed: modelUsed !== PRIMARY_EDITORIAL_MODEL && Boolean(rawJson),
+    fallbackReason:
+      modelUsed !== PRIMARY_EDITORIAL_MODEL || !rawJson ? fallbackReason || lastErrorMsg : undefined,
+    httpStatus: lastHttpStatus,
+    retryCount,
+    attemptsOnGeneration: globalAttemptSeq,
+    executionDurationMs: Date.now() - genStartedAt,
+    verifiedModels,
+    attempts,
+  };
+
   if (!rawJson) {
-    throw new Error(
-      lastModelErr || 'Seluruh model Gemini gagal menghasilkan artikel.'
+    throw new GeminiEditorialError(
+      lastErrorMsg || 'Seluruh model Gemini gagal menghasilkan artikel.',
+      {
+        httpStatus: lastHttpStatus,
+        isAuthError: false,
+        telemetry,
+      }
     );
   }
 
@@ -489,10 +1205,18 @@ ${coverChoicesText}`;
   try {
     parsed = JSON.parse(rawJson) as GeneratedArticlePayload;
   } catch (err: any) {
-    throw new Error(`Output JSON dari Gemini tidak valid: ${err?.message || err}`);
+    throw new GeminiEditorialError(
+      `Output JSON dari Gemini (${modelUsed}) tidak valid: ${redactSecrets(err?.message || String(err))}`,
+      {
+        httpStatus: 502,
+        isAuthError: false,
+        telemetry,
+      }
+    );
   }
 
   const todayWIB = getTodayDateWIB();
+  const effectiveScheduleDate = scheduledDate || todayWIB;
   const resolvedSlug = normalizeSlug(parsed.slug, parsed.title);
   const coverInfo =
     OFFICIAL_COVER_ASSETS[parsed.coverImageKey] ||
@@ -538,6 +1262,7 @@ ${coverChoicesText}`;
         : 'Tim Editorial SobatBunda',
     publishedDate: todayWIB,
     updatedDate: todayWIB,
+    scheduledDate: effectiveScheduleDate,
     status: 'Draft',
     featured: true,
     seoTitle: finalSeoTitle,
@@ -555,5 +1280,5 @@ ${coverChoicesText}`;
     source: 'notion',
   };
 
-  return { article, references: cleanRefs };
+  return { article, references: cleanRefs, telemetry };
 }

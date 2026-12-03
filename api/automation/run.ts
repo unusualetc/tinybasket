@@ -1,5 +1,8 @@
 import { verifyCronOrAdminAuth } from '../../server/editorial/auth.ts';
-import { runDailyAutoPublish } from '../../server/editorial/dailyPublisher.ts';
+import {
+  runBacklogCatchUp,
+  runDailyAutoPublish,
+} from '../../server/editorial/dailyPublisher.ts';
 import { contentProvider } from '../../src/lib/notion.ts';
 
 export default async function handler(req: any, res: any) {
@@ -25,11 +28,24 @@ export default async function handler(req: any, res: any) {
     });
   }
 
+  if (body.action === 'catch-up') {
+    const catchUpResult = await runBacklogCatchUp({
+      dates: Array.isArray(body.dates) ? body.dates : undefined,
+      maxArticles: typeof body.maxArticles === 'number' ? body.maxArticles : undefined,
+      dryRun: Boolean(body.dryRun),
+      ignoreToggle: Boolean(body.ignoreToggle),
+      ignoreDailyLock: Boolean(body.ignoreDailyLock),
+      forceKeywords: Array.isArray(body.forceKeywords) ? body.forceKeywords : undefined,
+    });
+    return res.status(catchUpResult.ok ? 200 : 500).json(catchUpResult);
+  }
+
   const result = await runDailyAutoPublish({
     dryRun: Boolean(body.dryRun),
     ignoreToggle: Boolean(body.ignoreToggle),
     ignoreDailyLock: Boolean(body.ignoreDailyLock),
     forceKeyword: typeof body.forceKeyword === 'string' ? body.forceKeyword : undefined,
+    skipBacklogRecovery: Boolean(body.skipBacklogRecovery),
   });
 
   return res.status(result.ok ? 200 : 500).json(result);

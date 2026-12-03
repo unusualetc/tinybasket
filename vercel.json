@@ -3,14 +3,12 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
-  "schedules": {
-    "daily-article": {
+  "crons": [
+    {
       "path": "/api/cron/daily-article",
-      "schedule": "0 8 * * *",
-      "timezone": "Asia/Jakarta",
-      "requestMethod": "GET"
+      "schedule": "0 1 * * *"
     }
-  },
+  ],
   "functions": {
     "api/article-page.ts": {
       "includeFiles": "dist/*.{html,json}"

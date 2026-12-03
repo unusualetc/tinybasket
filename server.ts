@@ -10,11 +10,23 @@ import { contentProvider, type Article } from './src/lib/notion.ts';
 import { sortArticlesDescending } from './src/lib/articleSort.ts';
 import { buildSitemapXmlFromSlugs, isKnownNotFoundRoute } from './src/lib/sitemapCore.ts';
 import { verifyCronOrAdminAuth } from './server/editorial/auth.ts';
-import { runDailyAutoPublish } from './server/editorial/dailyPublisher.ts';
+import {
+  EDITORIAL_MODEL_CANDIDATES,
+  FALLBACK_EDITORIAL_MODELS,
+  PRIMARY_EDITORIAL_MODEL,
+} from './server/editorial/articleGenerator.ts';
+import {
+  findMissedScheduleDates,
+  runBacklogCatchUp,
+  runDailyAutoPublish,
+} from './server/editorial/dailyPublisher.ts';
 import { getKeywordQueuePreview } from './server/editorial/keywordStrategy.ts';
+import { getTodayDateWIB } from './src/lib/articleSort.ts';
 import {
   getAutomationSettings,
+  getCompletedScheduleDates,
   getExistingCatalogSummaries,
+  getLastSuccessfulPublication,
   getLocalPublishedArticles,
   getRunLogs,
   getUsedKeywords,
@@ -148,15 +160,39 @@ async function startServer() {
         getUsedKeywords(),
       ]);
       const keywordQueue = getKeywordQueuePreview(catalog, usedKeywords);
+      const remainingKeywordQueue = keywordQueue.filter((k) => k.available);
+      const completedSchedules = await getCompletedScheduleDates(catalog);
+      const missedScheduleDates = findMissedScheduleDates({
+        todayWIB: getTodayDateWIB(),
+        completedSchedules,
+        includeTodayIfAfter8WIB: true,
+      });
+      const lastSuccessfulPublication = await getLastSuccessfulPublication(catalog);
       res.status(200).json({
         ok: true,
         settings,
+        models: {
+          primary: PRIMARY_EDITORIAL_MODEL,
+          fallbacks: [...FALLBACK_EDITORIAL_MODELS],
+          freeTierOnly: true,
+          candidates: EDITORIAL_MODEL_CANDIDATES.map((c) => ({
+            model: c.model,
+            role: c.role,
+            family: c.family,
+            freeTierCompatible: c.freeTierCompatible,
+          })),
+        },
+        lastSuccessfulPublication,
+        missedScheduleDates,
         logs,
         stats: {
           totalCatalogArticles: catalog.length,
-          availableKeywordsCount: keywordQueue.filter((k) => k.available).length,
+          availableKeywordsCount: remainingKeywordQueue.length,
+          remainingKeywordsCount: remainingKeywordQueue.length,
           totalQueuedKeywords: keywordQueue.length,
+          missedSchedulesCount: missedScheduleDates.length,
         },
+        remainingKeywordQueue,
         keywordQueue,
       });
     } catch (err: any) {
@@ -219,11 +255,24 @@ async function startServer() {
       });
       return;
     }
+    if (body.action === 'catch-up') {
+      const catchUpResult = await runBacklogCatchUp({
+        dates: Array.isArray(body.dates) ? body.dates : undefined,
+        maxArticles: typeof body.maxArticles === 'number' ? body.maxArticles : undefined,
+        dryRun: Boolean(body.dryRun),
+        ignoreToggle: Boolean(body.ignoreToggle),
+        ignoreDailyLock: Boolean(body.ignoreDailyLock),
+        forceKeywords: Array.isArray(body.forceKeywords) ? body.forceKeywords : undefined,
+      });
+      res.status(catchUpResult.ok ? 200 : 500).json(catchUpResult);
+      return;
+    }
     const result = await runDailyAutoPublish({
       dryRun: Boolean(body.dryRun),
       ignoreToggle: Boolean(body.ignoreToggle),
       ignoreDailyLock: Boolean(body.ignoreDailyLock),
       forceKeyword: typeof body.forceKeyword === 'string' ? body.forceKeyword : undefined,
+      skipBacklogRecovery: Boolean(body.skipBacklogRecovery),
     });
     res.status(result.ok ? 200 : 500).json(result);
   });

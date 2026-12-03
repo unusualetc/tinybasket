@@ -646,6 +646,13 @@ export class NotionContentProvider implements ContentProvider {
             richTextToPlain(props['SEO Description']?.rich_text) || metaDesc || excerpt;
           const focusKeyword =
             richTextToPlain(props['Focus Keyword']?.rich_text) || undefined;
+          const qcNotesText = richTextToPlain(props['QC Notes']?.rich_text);
+          const scheduledTagMatch = qcNotesText.match(/\[Scheduled Date:\s*(\d{4}-\d{2}-\d{2})\]/i);
+          const scheduledDate =
+            props['Scheduled Date']?.date?.start ||
+            richTextToPlain(props['Scheduled Date']?.rich_text) ||
+            scheduledTagMatch?.[1] ||
+            undefined;
 
           let contentHtml = '';
           let highlightedTip: string | undefined;
@@ -749,6 +756,7 @@ export class NotionContentProvider implements ContentProvider {
             author,
             publishedDate,
             updatedDate,
+            ...(scheduledDate ? { scheduledDate } : {}),
             status: 'Published',
             featured,
             seoTitle,
