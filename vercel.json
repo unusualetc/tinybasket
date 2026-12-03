@@ -14,10 +14,10 @@
       "includeFiles": "dist/*.{html,json}"
     },
     "api/cron/daily-article.ts": {
-      "maxDuration": 60
+      "maxDuration": 300
     },
     "api/automation/run.ts": {
-      "maxDuration": 60
+      "maxDuration": 300
     }
   },
   "rewrites": [

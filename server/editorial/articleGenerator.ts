@@ -15,23 +15,101 @@ export interface EditorialModelSpec {
   thinkingLevel?: ThinkingLevel;
 }
 
-export const PRIMARY_EDITORIAL_MODEL = 'gemini-4-hydrogen';
+export interface ModelPerformanceStat {
+  model: string;
+  successCount: number;
+  failureCount: number;
+  consecutiveFailures: number;
+  avgLatencyMs: number;
+  lastLatencyMs?: number;
+  lastHttpStatus?: number;
+  lastSuccessAtIso?: string;
+  lastFailureAtIso?: string;
+}
+
+export interface RuntimeExecutionConfig {
+  maxDurationSeconds: number;
+  maxDurationMs: number;
+  postGenerationReserveMs: number;
+  generationExecutionBudgetMs: number;
+  defaultPerModelTimeoutMs: number;
+  lockTtlSeconds: number;
+  fluidComputeConfigured: boolean;
+}
+
+/**
+ * Resolves runtime execution limits without any hardcoded 51s ceiling.
+ * Uses Vercel Fluid Compute maxDuration (300s on Hobby, overridable via EDITORIAL_MAX_DURATION_SEC)
+ * while always reserving dedicated headroom for QC, Notion CMS storage, and logging.
+ */
+export function resolveRuntimeExecutionConfig(
+  maxDurationOverrideSec?: number
+): RuntimeExecutionConfig {
+  const envRaw = Number(
+    maxDurationOverrideSec ??
+      (process.env.EDITORIAL_MAX_DURATION_SEC ||
+        process.env.VERCEL_FUNCTION_MAX_DURATION_SEC ||
+        300)
+  );
+  const maxDurationSeconds =
+    Number.isFinite(envRaw) && envRaw > 0
+      ? Math.max(45, Math.min(300, Math.round(envRaw)))
+      : 300;
+  const maxDurationMs = maxDurationSeconds * 1000;
+  const postGenerationReserveMs = maxDurationMs >= 120_000 ? 22_000 : 14_000;
+  const generationExecutionBudgetMs = Math.max(
+    20_000,
+    maxDurationMs - postGenerationReserveMs
+  );
+  const defaultPerModelTimeoutMs = resolvePerModelTimeoutMs(
+    generationExecutionBudgetMs
+  );
+  const lockTtlSeconds = Math.max(360, maxDurationSeconds + 60);
+
+  return {
+    maxDurationSeconds,
+    maxDurationMs,
+    postGenerationReserveMs,
+    generationExecutionBudgetMs,
+    defaultPerModelTimeoutMs,
+    lockTtlSeconds,
+    fluidComputeConfigured: maxDurationSeconds >= 300,
+  };
+}
+
+/**
+ * Selects per-model timeout in the 25–30s range when the runtime budget allows,
+ * scaling proportionally for smaller explicit test budgets.
+ */
+export function resolvePerModelTimeoutMs(remainingGenerationBudgetMs: number): number {
+  if (remainingGenerationBudgetMs >= 90_000) return 30_000;
+  if (remainingGenerationBudgetMs >= 45_000) return 27_000;
+  if (remainingGenerationBudgetMs >= 30_000) return 25_000;
+  return Math.max(8_000, Math.floor(remainingGenerationBudgetMs * 0.6));
+}
+
+export const PRIMARY_EDITORIAL_MODEL = 'gemini-3.5-flash-lite';
 
 /**
  * Official Free-Tier Gemini Flash / Flash Lite models (no billing / paid-only models).
- * - gemini-4-hydrogen: Primary fast Flash-class model (Free Tier)
- * - gemini-3.1-flash-lite: Official Flash Lite model (Free Tier)
+ * - gemini-3.5-flash-lite: Primary model (proven reliable & fast in production)
  * - gemini-flash-lite-latest: Official Flash Lite latest alias (Free Tier)
- * - gemini-3.5-flash-lite: Official Flash Lite model (Free Tier)
+ * - gemini-3.1-flash-lite: Official Flash Lite model (Free Tier)
  * - gemini-3.8-flash: Official Flash model (Free Tier)
+ * - gemini-4-hydrogen: Fallback Flash-class model (Free Tier)
  */
 export const EDITORIAL_MODEL_CANDIDATES: readonly EditorialModelSpec[] = [
   {
-    model: 'gemini-4-hydrogen',
+    model: 'gemini-3.5-flash-lite',
     role: 'primary',
-    family: 'Flash',
+    family: 'Flash Lite',
     freeTierCompatible: true,
-    thinkingLevel: ThinkingLevel.LOW,
+  },
+  {
+    model: 'gemini-flash-lite-latest',
+    role: 'fallback',
+    family: 'Flash Lite',
+    freeTierCompatible: true,
   },
   {
     model: 'gemini-3.1-flash-lite',
@@ -41,28 +119,81 @@ export const EDITORIAL_MODEL_CANDIDATES: readonly EditorialModelSpec[] = [
     thinkingLevel: ThinkingLevel.LOW,
   },
   {
-    model: 'gemini-flash-lite-latest',
-    role: 'fallback',
-    family: 'Flash Lite',
-    freeTierCompatible: true,
-  },
-  {
-    model: 'gemini-3.5-flash-lite',
-    role: 'fallback',
-    family: 'Flash Lite',
-    freeTierCompatible: true,
-  },
-  {
     model: 'gemini-3.8-flash',
     role: 'fallback',
     family: 'Flash',
     freeTierCompatible: true,
   },
+  {
+    model: 'gemini-4-hydrogen',
+    role: 'fallback',
+    family: 'Flash',
+    freeTierCompatible: true,
+    thinkingLevel: ThinkingLevel.LOW,
+  },
 ] as const;
 
 export const FALLBACK_EDITORIAL_MODELS: readonly string[] = EDITORIAL_MODEL_CANDIDATES
-  .filter((c) => c.role === 'fallback')
+  .filter((c) => c.model !== PRIMARY_EDITORIAL_MODEL)
   .map((c) => c.model);
+
+/**
+ * Prioritizes models based on live success rate, consecutive failures, and actual latency.
+ * Keeps `gemini-3.5-flash-lite` as primary unless it recently suffered repeated failures
+ * while a proven low-latency fallback is healthy; ranks fallbacks by health + latency.
+ */
+export function prioritizeEditorialModels(
+  candidates: readonly EditorialModelSpec[],
+  stats?: Record<string, ModelPerformanceStat>,
+  nowMs: number = Date.now()
+): EditorialModelSpec[] {
+  if (!stats || Object.keys(stats).length === 0) {
+    return [...candidates];
+  }
+
+  const COOLDOWN_WINDOW_MS = 10 * 60 * 1000;
+  const baseOrder = new Map<string, number>(candidates.map((c, idx) => [c.model, idx]));
+
+  const isInRecentFailureCooldown = (stat?: ModelPerformanceStat): boolean => {
+    if (!stat || stat.consecutiveFailures < 2 || !stat.lastFailureAtIso) return false;
+    const failMs = Date.parse(stat.lastFailureAtIso);
+    if (Number.isNaN(failMs)) return false;
+    return nowMs - failMs <= COOLDOWN_WINDOW_MS;
+  };
+
+  const computeScore = (spec: EditorialModelSpec): number => {
+    const stat = stats[spec.model];
+    const basePenalty = (baseOrder.get(spec.model) ?? 10) * 5;
+    if (!stat) {
+      // Untested candidate: stays in default position behind healthy proven models,
+      // ahead of models currently failing repeatedly
+      return 500 + basePenalty;
+    }
+
+    const total = stat.successCount + stat.failureCount;
+    const successRate = (stat.successCount + 1) / (total + 2);
+    const healthyBonus = stat.consecutiveFailures === 0 && stat.successCount > 0 ? 1000 : 0;
+    const primaryBonus =
+      spec.model === PRIMARY_EDITORIAL_MODEL && !isInRecentFailureCooldown(stat) ? 350 : 0;
+    const latencyBonus =
+      stat.avgLatencyMs > 0 ? Math.max(0, 120 - Math.round(stat.avgLatencyMs / 250)) : 0;
+    const failurePenalty =
+      stat.consecutiveFailures * 400 +
+      (isInRecentFailureCooldown(stat) ? 600 : 0) +
+      (stat.lastHttpStatus === 503 && stat.consecutiveFailures > 0 ? 250 : 0);
+
+    return (
+      healthyBonus +
+      primaryBonus +
+      Math.round(successRate * 300) +
+      latencyBonus -
+      failurePenalty -
+      basePenalty
+    );
+  };
+
+  return [...candidates].sort((a, b) => computeScore(b) - computeScore(a));
+}
 
 export interface ModelAttemptTelemetry {
   attempt: number;
@@ -90,13 +221,17 @@ export interface ModelAvailabilityCheck {
 export interface GenerationTelemetry {
   primaryModel: string;
   fallbackModels: string[];
-  modelUsed: string;
+  prioritizedOrder: string[];
+  modelUsed?: string;
+  lastAttemptedModel?: string;
   fallbackUsed: boolean;
   fallbackReason?: string;
   httpStatus?: number;
   retryCount: number;
   attemptsOnGeneration: number;
   executionDurationMs: number;
+  runtimeBudgetMs: number;
+  perModelTimeoutMs: number;
   verifiedModels: ModelAvailabilityCheck[];
   attempts: ModelAttemptTelemetry[];
 }
@@ -133,6 +268,7 @@ export interface GeminiTestHooks {
   randomFn?: () => number;
   perCallTimeoutMs?: number;
   skipLiveVerification?: boolean;
+  modelStats?: Record<string, ModelPerformanceStat>;
 }
 
 const MODEL_AVAILABILITY_TTL_MS = 15 * 60 * 1000;
@@ -406,7 +542,7 @@ export function classifyGeminiError(err: any): ClassifiedGeminiError {
     };
   }
 
-  // 3. Overload / Rate limit / Timeout / Transient network failures -> Retry w/ backoff+jitter, then fallback
+  // 3. Overload / Rate limit / Timeout / Transient network failures -> Limited retry w/ backoff+jitter, then fast fallback
   const isNetworkErr =
     lower.includes('fetch failed') ||
     lower.includes('econnreset') ||
@@ -457,18 +593,16 @@ export function classifyGeminiError(err: any): ClassifiedGeminiError {
   };
 }
 
-/**
- * Verifies official Free-Tier Gemini Flash & Flash Lite models against the allowlist
- * and cached / live model metadata (gracefully degrades to allowlist if verification times out).
- */
 export async function verifyEditorialModelsAvailability(params?: {
   ai?: GoogleGenAI;
+  orderedCandidates?: readonly EditorialModelSpec[];
   testHooks?: GeminiTestHooks;
 }): Promise<ModelAvailabilityCheck[]> {
   const now = Date.now();
+  const list = params?.orderedCandidates || EDITORIAL_MODEL_CANDIDATES;
   const checks: ModelAvailabilityCheck[] = [];
 
-  for (const spec of EDITORIAL_MODEL_CANDIDATES) {
+  for (const spec of list) {
     if (!spec.freeTierCompatible) {
       checks.push({
         model: spec.model,
@@ -756,6 +890,7 @@ export async function generateArticleWithGemini(params: {
   qcRetryFeedback?: string[];
   scheduledDate?: string;
   budgetMs?: number;
+  modelStats?: Record<string, ModelPerformanceStat>;
   _testHooks?: GeminiTestHooks;
 }): Promise<{
   article: Article;
@@ -764,10 +899,22 @@ export async function generateArticleWithGemini(params: {
 }> {
   const { brief, existingArticles, qcRetryFeedback, scheduledDate, _testHooks } = params;
   const genStartedAt = Date.now();
-  const totalBudgetMs = Math.max(8000, params.budgetMs ?? 42000);
+  const runtimeCfg = resolveRuntimeExecutionConfig();
+  const totalBudgetMs = Math.max(
+    8_000,
+    params.budgetMs ?? runtimeCfg.generationExecutionBudgetMs
+  );
+  const perCallTimeoutMs =
+    _testHooks?.perCallTimeoutMs ?? resolvePerModelTimeoutMs(totalBudgetMs);
   const sleep = _testHooks?.sleepFn || defaultSleep;
   const rand = _testHooks?.randomFn || Math.random;
-  const perCallTimeoutMs = _testHooks?.perCallTimeoutMs ?? 15000;
+
+  const effectiveStats = _testHooks?.modelStats || params.modelStats;
+  const orderedCandidates = prioritizeEditorialModels(
+    EDITORIAL_MODEL_CANDIDATES,
+    effectiveStats
+  );
+  const prioritizedOrder = orderedCandidates.map((c) => c.model);
 
   let ai: GoogleGenAI | undefined;
   if (!_testHooks?.generateContentFn) {
@@ -927,19 +1074,27 @@ ${coverChoicesText}`;
   let retryCount = 0;
 
   try {
-    verifiedModels = await verifyEditorialModelsAvailability({ ai, testHooks: _testHooks });
+    verifiedModels = await verifyEditorialModelsAvailability({
+      ai,
+      orderedCandidates,
+      testHooks: _testHooks,
+    });
   } catch (err: any) {
     const classified = classifyGeminiError(err);
     const telemetry: GenerationTelemetry = {
       primaryModel: PRIMARY_EDITORIAL_MODEL,
       fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
-      modelUsed: PRIMARY_EDITORIAL_MODEL,
+      prioritizedOrder,
+      modelUsed: undefined,
+      lastAttemptedModel: undefined,
       fallbackUsed: false,
       fallbackReason: classified.shortReason,
       httpStatus: classified.httpStatus,
       retryCount: 0,
       attemptsOnGeneration: 0,
       executionDurationMs: Date.now() - genStartedAt,
+      runtimeBudgetMs: totalBudgetMs,
+      perModelTimeoutMs: perCallTimeoutMs,
       verifiedModels: [],
       attempts: [],
     };
@@ -989,15 +1144,18 @@ ${coverChoicesText}`;
   };
 
   let rawJson = '';
-  let modelUsed = PRIMARY_EDITORIAL_MODEL;
+  let succeededModel: string | undefined;
+  let lastAttemptedModel: string | undefined;
   let lastErrorMsg = '';
   let globalAttemptSeq = 0;
 
-  for (const spec of EDITORIAL_MODEL_CANDIDATES) {
+  for (let candIdx = 0; candIdx < orderedCandidates.length; candIdx++) {
+    const spec = orderedCandidates[candIdx];
+    const hasRemainingCandidates = candIdx < orderedCandidates.length - 1;
     const elapsed = Date.now() - genStartedAt;
     const remainingBudget = totalBudgetMs - elapsed;
-    if (remainingBudget <= 2500) {
-      lastErrorMsg = `Batas waktu eksekusi (${Math.round(totalBudgetMs / 1000)}s) tercapai sebelum mencoba ${spec.model}.`;
+    if (remainingBudget <= 2000) {
+      lastErrorMsg = `Batas waktu generasi (${Math.round(totalBudgetMs / 1000)}s) tercapai sebelum mencoba ${spec.model}.`;
       break;
     }
 
@@ -1018,10 +1176,21 @@ ${coverChoicesText}`;
       continue;
     }
 
-    // Primary and first fallback allow 1 backoff+jitter retry on transient errors if time permits;
-    // deeper fallbacks do 1 fast attempt so all remaining models can be tried within Hobby 60s limit.
+    // Reserve budget across remaining fallback models so one model NEVER eats the whole budget
+    const modelStartMs = Date.now();
+    const singleModelCapMs = hasRemainingCandidates
+      ? Math.min(
+          Math.max(perCallTimeoutMs + 4_000, Math.floor(remainingBudget * 0.48)),
+          remainingBudget - 4_000
+        )
+      : remainingBudget;
+
+    // Lead candidate gets at most 2 tries (1 quick retry); fallbacks get 2 only if generous budget,
+    // AND on HTTP 503 fallback models switch immediately with 0 same-model retries!
     const maxAttemptsForThisModel =
-      remainingBudget > 18000 && (spec.role === 'primary' || spec.model === FALLBACK_EDITORIAL_MODELS[0])
+      candIdx === 0 && remainingBudget >= 35_000
+        ? 2
+        : hasRemainingCandidates && remainingBudget >= 70_000
         ? 2
         : 1;
 
@@ -1029,14 +1198,19 @@ ${coverChoicesText}`;
     let stopAllRetries = false;
 
     for (let localTry = 1; localTry <= maxAttemptsForThisModel; localTry++) {
-      const tryRemaining = totalBudgetMs - (Date.now() - genStartedAt);
+      const modelSpentMs = Date.now() - modelStartMs;
+      const tryRemaining = Math.min(
+        totalBudgetMs - (Date.now() - genStartedAt),
+        hasRemainingCandidates ? singleModelCapMs - modelSpentMs : totalBudgetMs
+      );
       if (tryRemaining <= 1500) {
         break;
       }
 
-      const callTimeout = Math.min(perCallTimeoutMs, tryRemaining - 500);
+      const callTimeout = Math.max(2000, Math.min(perCallTimeoutMs, tryRemaining - 300));
       const tryStart = Date.now();
       globalAttemptSeq++;
+      lastAttemptedModel = spec.model;
 
       try {
         const text = await invokeModel(spec, callTimeout);
@@ -1051,7 +1225,7 @@ ${coverChoicesText}`;
             durationMs: tryDur,
           });
           rawJson = text;
-          modelUsed = spec.model;
+          succeededModel = spec.model;
           succeeded = true;
           break;
         }
@@ -1065,7 +1239,7 @@ ${coverChoicesText}`;
           durationMs: tryDur,
           error: lastErrorMsg,
         });
-        if (!fallbackReason && spec.role === 'primary') {
+        if (!fallbackReason && candIdx === 0) {
           fallbackReason = lastErrorMsg;
         }
       } catch (err: any) {
@@ -1074,11 +1248,11 @@ ${coverChoicesText}`;
         lastHttpStatus = classified.httpStatus ?? lastHttpStatus;
         lastErrorMsg = `[${spec.model}] ${classified.shortReason}`;
 
-        if (!fallbackReason && spec.role === 'primary') {
+        if (!fallbackReason && candIdx === 0) {
           fallbackReason = classified.shortReason;
         }
 
-        // Immediate stop for Auth / invalid API key — no retries across models
+        // Immediate stop for Auth / invalid API key — zero retries across models
         if (classified.category === 'auth') {
           attempts.push({
             attempt: globalAttemptSeq,
@@ -1094,13 +1268,17 @@ ${coverChoicesText}`;
           const telemetry: GenerationTelemetry = {
             primaryModel: PRIMARY_EDITORIAL_MODEL,
             fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
+            prioritizedOrder,
             modelUsed: spec.model,
+            lastAttemptedModel: spec.model,
             fallbackUsed: false,
             fallbackReason: classified.shortReason,
             httpStatus: classified.httpStatus,
             retryCount,
             attemptsOnGeneration: globalAttemptSeq,
             executionDurationMs: Date.now() - genStartedAt,
+            runtimeBudgetMs: totalBudgetMs,
+            perModelTimeoutMs: perCallTimeoutMs,
             verifiedModels,
             attempts,
           };
@@ -1111,14 +1289,19 @@ ${coverChoicesText}`;
           });
         }
 
-        // Calculate backoff with jitter, respecting Retry-After if available
-        let plannedBackoffMs: number | undefined;
-        const canRetryThisModel =
-          classified.shouldRetrySameModel && localTry < maxAttemptsForThisModel;
+        // Fast-switch on HTTP 503 when fallback models are available:
+        // - Lead model: at most 1 short retry (backoff 350–700ms) -> immediate switch on second 503
+        // - Fallback models (candIdx > 0): 0 same-model retries on 503 -> immediate switch!
+        const allowSameModelRetry =
+          classified.shouldRetrySameModel &&
+          localTry < maxAttemptsForThisModel &&
+          !(classified.httpStatus === 503 && candIdx > 0 && hasRemainingCandidates);
 
-        if (canRetryThisModel) {
-          const baseExpMs = 600 * Math.pow(2, localTry - 1);
-          const jitterMs = Math.round(rand() * 350);
+        let plannedBackoffMs: number | undefined;
+        if (allowSameModelRetry) {
+          const is503 = classified.httpStatus === 503;
+          const baseExpMs = is503 ? 350 : 600 * Math.pow(2, localTry - 1);
+          const jitterMs = Math.round(rand() * (is503 ? 250 : 350));
           const expWithJitter = baseExpMs + jitterMs;
           const respectedWait =
             typeof classified.retryAfterMs === 'number' && classified.retryAfterMs > 0
@@ -1126,9 +1309,17 @@ ${coverChoicesText}`;
               : expWithJitter;
 
           const postAttemptRemaining = totalBudgetMs - (Date.now() - genStartedAt);
-          // If Retry-After exceeds remaining per-article safe window (>4.5s or leaves <9s),
-          // skip waiting and switch immediately to a fallback model!
-          if (respectedWait <= 4500 && postAttemptRemaining - respectedWait >= 9000) {
+          const maxWaitAllowedMs = is503
+            ? 800
+            : totalBudgetMs >= 90_000
+            ? 8_000
+            : 4_500;
+          const minReserveAfterWaitMs = hasRemainingCandidates ? 12_000 : 6_000;
+
+          if (
+            respectedWait <= maxWaitAllowedMs &&
+            postAttemptRemaining - respectedWait >= minReserveAfterWaitMs
+          ) {
             plannedBackoffMs = respectedWait;
           }
         }
@@ -1157,7 +1348,7 @@ ${coverChoicesText}`;
           retryCount++;
           await sleep(plannedBackoffMs);
         } else {
-          // Move directly to next fallback model (if any)
+          // Switch immediately to next fallback candidate
           break;
         }
       }
@@ -1167,25 +1358,33 @@ ${coverChoicesText}`;
       break;
     }
 
-    // Increment retry/fallback count when transitioning from one failed model to the next candidate
-    const hasAnotherCandidate =
-      spec !== EDITORIAL_MODEL_CANDIDATES[EDITORIAL_MODEL_CANDIDATES.length - 1];
-    if (hasAnotherCandidate) {
+    if (hasRemainingCandidates) {
       retryCount++;
     }
   }
 
+  const resolvedAttemptedModel =
+    lastAttemptedModel ||
+    [...attempts].reverse().find((a) => a.outcome !== 'skipped')?.model;
+  const resolvedModelUsed = succeededModel || resolvedAttemptedModel;
+
   const telemetry: GenerationTelemetry = {
     primaryModel: PRIMARY_EDITORIAL_MODEL,
     fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
-    modelUsed,
-    fallbackUsed: modelUsed !== PRIMARY_EDITORIAL_MODEL && Boolean(rawJson),
+    prioritizedOrder,
+    modelUsed: resolvedModelUsed,
+    lastAttemptedModel: resolvedAttemptedModel,
+    fallbackUsed: Boolean(rawJson) && resolvedModelUsed !== PRIMARY_EDITORIAL_MODEL,
     fallbackReason:
-      modelUsed !== PRIMARY_EDITORIAL_MODEL || !rawJson ? fallbackReason || lastErrorMsg : undefined,
+      (Boolean(rawJson) && resolvedModelUsed !== PRIMARY_EDITORIAL_MODEL) || !rawJson
+        ? fallbackReason || lastErrorMsg
+        : undefined,
     httpStatus: lastHttpStatus,
     retryCount,
     attemptsOnGeneration: globalAttemptSeq,
     executionDurationMs: Date.now() - genStartedAt,
+    runtimeBudgetMs: totalBudgetMs,
+    perModelTimeoutMs: perCallTimeoutMs,
     verifiedModels,
     attempts,
   };
@@ -1206,7 +1405,9 @@ ${coverChoicesText}`;
     parsed = JSON.parse(rawJson) as GeneratedArticlePayload;
   } catch (err: any) {
     throw new GeminiEditorialError(
-      `Output JSON dari Gemini (${modelUsed}) tidak valid: ${redactSecrets(err?.message || String(err))}`,
+      `Output JSON dari Gemini (${resolvedModelUsed || 'unknown'}) tidak valid: ${redactSecrets(
+        err?.message || String(err)
+      )}`,
       {
         httpStatus: 502,
         isAuthError: false,

@@ -3,6 +3,8 @@ import {
   EDITORIAL_MODEL_CANDIDATES,
   FALLBACK_EDITORIAL_MODELS,
   PRIMARY_EDITORIAL_MODEL,
+  prioritizeEditorialModels,
+  resolveRuntimeExecutionConfig,
 } from '../../server/editorial/articleGenerator.ts';
 import { findMissedScheduleDates } from '../../server/editorial/dailyPublisher.ts';
 import { getKeywordQueuePreview } from '../../server/editorial/keywordStrategy.ts';
@@ -10,6 +12,7 @@ import {
   getAutomationSettings,
   getExistingCatalogSummaries,
   getLastSuccessfulPublication,
+  getModelPerformanceStats,
   getRunLogs,
   getScheduleOccupancy,
   getUsedKeywords,
@@ -30,12 +33,19 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const [settings, logs, catalog, usedKeywords] = await Promise.all([
+    const [settings, logs, catalog, usedKeywords, modelStats] = await Promise.all([
       getAutomationSettings(),
       getRunLogs(50),
       getExistingCatalogSummaries(),
       getUsedKeywords(),
+      getModelPerformanceStats(),
     ]);
+
+    const runtimeConfig = resolveRuntimeExecutionConfig();
+    const prioritizedOrder = prioritizeEditorialModels(
+      EDITORIAL_MODEL_CANDIDATES,
+      modelStats
+    ).map((c) => c.model);
 
     const occupancy = await getScheduleOccupancy({ catalog, logs });
     const keywordQueue = getKeywordQueuePreview(occupancy.enrichedCatalog, usedKeywords);
@@ -55,9 +65,11 @@ export default async function handler(req: any, res: any) {
     return res.status(200).json({
       ok: true,
       settings,
+      runtimeConfig,
       models: {
         primary: PRIMARY_EDITORIAL_MODEL,
         fallbacks: [...FALLBACK_EDITORIAL_MODELS],
+        prioritizedOrder,
         freeTierOnly: true,
         candidates: EDITORIAL_MODEL_CANDIDATES.map((c) => ({
           model: c.model,
@@ -65,6 +77,7 @@ export default async function handler(req: any, res: any) {
           family: c.family,
           freeTierCompatible: c.freeTierCompatible,
         })),
+        performanceStats: modelStats,
       },
       lastSuccessfulPublication,
       missedScheduleDates,

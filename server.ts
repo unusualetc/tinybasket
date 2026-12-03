@@ -14,6 +14,8 @@ import {
   EDITORIAL_MODEL_CANDIDATES,
   FALLBACK_EDITORIAL_MODELS,
   PRIMARY_EDITORIAL_MODEL,
+  prioritizeEditorialModels,
+  resolveRuntimeExecutionConfig,
 } from './server/editorial/articleGenerator.ts';
 import {
   findMissedScheduleDates,
@@ -27,6 +29,7 @@ import {
   getExistingCatalogSummaries,
   getLastSuccessfulPublication,
   getLocalPublishedArticles,
+  getModelPerformanceStats,
   getRunLogs,
   getScheduleOccupancy,
   getUsedKeywords,
@@ -153,12 +156,18 @@ async function startServer() {
       return;
     }
     try {
-      const [settings, logs, catalog, usedKeywords] = await Promise.all([
+      const [settings, logs, catalog, usedKeywords, modelStats] = await Promise.all([
         getAutomationSettings(),
         getRunLogs(50),
         getExistingCatalogSummaries(),
         getUsedKeywords(),
+        getModelPerformanceStats(),
       ]);
+      const runtimeConfig = resolveRuntimeExecutionConfig();
+      const prioritizedOrder = prioritizeEditorialModels(
+        EDITORIAL_MODEL_CANDIDATES,
+        modelStats
+      ).map((c) => c.model);
       const occupancy = await getScheduleOccupancy({ catalog, logs });
       const keywordQueue = getKeywordQueuePreview(occupancy.enrichedCatalog, usedKeywords);
       const remainingKeywordQueue = keywordQueue.filter((k) => k.available);
@@ -176,9 +185,11 @@ async function startServer() {
       res.status(200).json({
         ok: true,
         settings,
+        runtimeConfig,
         models: {
           primary: PRIMARY_EDITORIAL_MODEL,
           fallbacks: [...FALLBACK_EDITORIAL_MODELS],
+          prioritizedOrder,
           freeTierOnly: true,
           candidates: EDITORIAL_MODEL_CANDIDATES.map((c) => ({
             model: c.model,
@@ -186,6 +197,7 @@ async function startServer() {
             family: c.family,
             freeTierCompatible: c.freeTierCompatible,
           })),
+          performanceStats: modelStats,
         },
         lastSuccessfulPublication,
         missedScheduleDates,

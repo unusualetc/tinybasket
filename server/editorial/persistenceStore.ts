@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fallbackArticlesData, type Article, type ArticleCategory } from '../../src/lib/articlesData.ts';
@@ -6,7 +7,9 @@ import { htmlToNotionBlocks } from '../../src/lib/notionBlocks.ts';
 import { PRODUCTION_BASE_URL } from '../../src/lib/sitemapCore.ts';
 import {
   redactSecrets,
+  resolveRuntimeExecutionConfig,
   type ModelAttemptTelemetry,
+  type ModelPerformanceStat,
 } from './articleGenerator.ts';
 
 export type PersistenceMode = 'notion+kv' | 'notion' | 'local-dev' | 'unconfigured';
@@ -35,11 +38,15 @@ export interface AutomationRunLog {
   retryCount?: number;
   primaryModel?: string;
   fallbackModels?: string[];
+  prioritizedOrder?: string[];
   modelUsed?: string;
+  lastAttemptedModel?: string;
   fallbackUsed?: boolean;
   fallbackReason?: string;
   httpStatus?: number;
   executionDurationMs?: number;
+  runtimeBudgetMs?: number;
+  perModelTimeoutMs?: number;
   modelAttempts?: ModelAttemptTelemetry[];
   recoveredCount?: number;
   qcPassed?: boolean;
@@ -117,6 +124,7 @@ interface LocalEditorialStoreData {
   usedKeywords: string[];
   localArticles: Article[];
   completedSchedules?: Record<string, CompletedScheduleRecord>;
+  modelStats?: Record<string, ModelPerformanceStat>;
   lastSuccessfulPublication?: LastSuccessfulPublication;
 }
 
@@ -125,8 +133,11 @@ const LOGS_KEY = 'sobatbunda:autopublish:logs';
 const USED_KEYWORDS_KEY = 'sobatbunda:autopublish:used_keywords';
 const LAST_SUCCESS_KEY = 'sobatbunda:autopublish:last_success';
 const COMPLETED_SCHEDULES_KEY = 'sobatbunda:autopublish:completed_schedules';
+const MODEL_STATS_KEY = 'sobatbunda:autopublish:model_stats';
 const DAILY_LOCK_PREFIX = 'sobatbunda:autopublish:lock:';
 const DAILY_DONE_PREFIX = 'sobatbunda:autopublish:done:';
+
+const localExecutionLocks = new Map<string, { ownerToken: string; expiresAtMs: number }>();
 
 const LOCAL_DATA_DIR = path.resolve(process.cwd(), '.data');
 const LOCAL_STORE_PATH = path.resolve(LOCAL_DATA_DIR, 'editorial-store.json');
@@ -247,10 +258,20 @@ async function readLocalStore(): Promise<LocalEditorialStoreData> {
         parsed.completedSchedules && typeof parsed.completedSchedules === 'object'
           ? parsed.completedSchedules
           : {},
+      modelStats:
+        parsed.modelStats && typeof parsed.modelStats === 'object'
+          ? parsed.modelStats
+          : {},
       lastSuccessfulPublication: parsed.lastSuccessfulPublication,
     };
   } catch {
-    return { logs: [], usedKeywords: [], localArticles: [], completedSchedules: {} };
+    return {
+      logs: [],
+      usedKeywords: [],
+      localArticles: [],
+      completedSchedules: {},
+      modelStats: {},
+    };
   }
 }
 
@@ -520,6 +541,93 @@ export async function markKeywordUsed(keyword: string): Promise<void> {
       await writeLocalStore(local);
     }
   }
+}
+
+export async function getModelPerformanceStats(): Promise<Record<string, ModelPerformanceStat>> {
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      const raw = await kvCommand(['GET', MODEL_STATS_KEY]);
+      if (typeof raw === 'string' && raw.trim()) {
+        const parsed = JSON.parse(raw) as Record<string, ModelPerformanceStat>;
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      }
+      return {};
+    } catch {
+      return {};
+    }
+  }
+  if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    return local.modelStats && typeof local.modelStats === 'object' ? local.modelStats : {};
+  }
+  return {};
+}
+
+export async function recordModelAttemptStats(
+  attempts?: ModelAttemptTelemetry[]
+): Promise<Record<string, ModelPerformanceStat>> {
+  const validAttempts = (attempts || []).filter((a) => a.outcome !== 'skipped' && a.model);
+  if (validAttempts.length === 0) {
+    return getModelPerformanceStats();
+  }
+
+  const currentStats = await getModelPerformanceStats();
+  const nextStats: Record<string, ModelPerformanceStat> = { ...currentStats };
+  const nowIso = new Date().toISOString();
+
+  for (const attempt of validAttempts) {
+    const prev: ModelPerformanceStat = nextStats[attempt.model] || {
+      model: attempt.model,
+      successCount: 0,
+      failureCount: 0,
+      consecutiveFailures: 0,
+      avgLatencyMs: 0,
+    };
+
+    const duration = Math.max(0, Math.round(attempt.durationMs || 0));
+    if (attempt.outcome === 'success') {
+      const updatedAvg =
+        prev.avgLatencyMs > 0 && duration > 0
+          ? Math.round(prev.avgLatencyMs * 0.7 + duration * 0.3)
+          : duration || prev.avgLatencyMs;
+      nextStats[attempt.model] = {
+        ...prev,
+        model: attempt.model,
+        successCount: prev.successCount + 1,
+        consecutiveFailures: 0,
+        avgLatencyMs: updatedAvg,
+        lastLatencyMs: duration,
+        lastHttpStatus: 200,
+        lastSuccessAtIso: nowIso,
+      };
+    } else {
+      nextStats[attempt.model] = {
+        ...prev,
+        model: attempt.model,
+        failureCount: prev.failureCount + 1,
+        consecutiveFailures: prev.consecutiveFailures + 1,
+        lastLatencyMs: duration,
+        lastHttpStatus: attempt.httpStatus ?? prev.lastHttpStatus,
+        lastFailureAtIso: nowIso,
+      };
+    }
+  }
+
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      await kvCommand(['SET', MODEL_STATS_KEY, JSON.stringify(nextStats)]);
+    } catch (err) {
+      console.warn('[EditorialStore] Failed persisting model_stats to KV:', err);
+    }
+  } else if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    local.modelStats = nextStats;
+    await writeLocalStore(local);
+  }
+
+  return nextStats;
 }
 
 function richTextToPlain(richText?: Array<{ plain_text?: string }>): string {
@@ -919,11 +1027,17 @@ export async function getCompletedScheduleDates(
  * Checks Notion, KV, logs, and local store using resolved `scheduledDate` identity
  * to enforce strictly <= 1 article per scheduled WIB day, preventing duplicates while
  * allowing catch-up articles published on a later date to never block today's schedule.
+ *
+ * Acquires an ownership-verified execution lock whose TTL matches the runtime maxDuration
+ * (minimum 360s when Fluid Compute 300s is active) so long generations never lose lock mid-flight.
  */
 export async function checkAndAcquireDailyPublishLock(
-  scheduleDateWIB: string
+  scheduleDateWIB: string,
+  options?: { ttlSeconds?: number }
 ): Promise<{
   locked: boolean;
+  ownerToken?: string;
+  lockTtlSeconds?: number;
   reason?: string;
   existingSlug?: string;
   pendingEditorialReview?: boolean;
@@ -968,25 +1082,53 @@ export async function checkAndAcquireDailyPublishLock(
     }
   }
 
-  // 4. Acquire atomic short-lived execution lock in KV (180s TTL) to avoid concurrent collision
+  // 4. Acquire atomic execution lock with ownership token and runtime-aligned TTL
+  const defaultTtlSeconds = resolveRuntimeExecutionConfig().lockTtlSeconds;
+  const ttlSeconds = Math.max(60, Math.round(options?.ttlSeconds ?? defaultTtlSeconds));
+  const ownerToken = `lock-${Date.now()}-${crypto.randomUUID()}`;
+  const lockKey = `${DAILY_LOCK_PREFIX}${scheduleDateWIB}`;
+
   if (kv.configured) {
     const lockAcquired = await kvCommand([
       'SET',
-      `${DAILY_LOCK_PREFIX}${scheduleDateWIB}`,
-      new Date().toISOString(),
+      lockKey,
+      ownerToken,
       'NX',
       'EX',
-      180,
+      ttlSeconds,
     ]);
     if (lockAcquired !== 'OK') {
       return {
         locked: false,
-        reason: `Proses publikasi untuk jadwal ${scheduleDateWIB} sedang berjalan.`,
+        lockTtlSeconds: ttlSeconds,
+        reason: `Proses publikasi untuk jadwal ${scheduleDateWIB} sedang berjalan oleh worker lain.`,
       };
     }
+    return { locked: true, ownerToken, lockTtlSeconds: ttlSeconds };
   }
 
-  return { locked: true };
+  // Non-KV local/dev execution lock with full TTL & ownership enforcement
+  const nowMs = Date.now();
+  const activeLock = localExecutionLocks.get(lockKey);
+  if (activeLock) {
+    if (activeLock.expiresAtMs > nowMs) {
+      return {
+        locked: false,
+        lockTtlSeconds: ttlSeconds,
+        reason: `Proses publikasi untuk jadwal ${scheduleDateWIB} sedang berjalan (lock aktif hingga ${new Date(
+          activeLock.expiresAtMs
+        ).toISOString()}).`,
+      };
+    }
+    localExecutionLocks.delete(lockKey);
+  }
+
+  localExecutionLocks.set(lockKey, {
+    ownerToken,
+    expiresAtMs: nowMs + ttlSeconds * 1000,
+  });
+
+  return { locked: true, ownerToken, lockTtlSeconds: ttlSeconds };
 }
 
 export async function markDailyPublishCompleted(
@@ -1022,15 +1164,44 @@ export async function markDailyPublishCompleted(
   }
 }
 
-export async function releaseDailyPublishLock(scheduleDateWIB: string): Promise<void> {
+export async function releaseDailyPublishLock(
+  scheduleDateWIB: string,
+  ownerToken?: string
+): Promise<boolean> {
+  if (!ownerToken) {
+    return false;
+  }
+
+  const lockKey = `${DAILY_LOCK_PREFIX}${scheduleDateWIB}`;
   const kv = getKVCredentials();
+
   if (kv.configured) {
     try {
-      await kvCommand(['DEL', `${DAILY_LOCK_PREFIX}${scheduleDateWIB}`]);
+      const luaScript =
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end";
+      const deleted = await kvCommand(['EVAL', luaScript, 1, lockKey, ownerToken]);
+      return Number(deleted) === 1;
     } catch {
-      // ignore
+      try {
+        const currentHolder = await kvCommand(['GET', lockKey]);
+        if (currentHolder === ownerToken) {
+          const deleted = await kvCommand(['DEL', lockKey]);
+          return Number(deleted) === 1;
+        }
+        return false;
+      } catch {
+        return false;
+      }
     }
   }
+
+  const current = localExecutionLocks.get(lockKey);
+  if (!current) return false;
+  if (current.ownerToken !== ownerToken) {
+    return false;
+  }
+  localExecutionLocks.delete(lockKey);
+  return true;
 }
 
 export interface PersistArticleResult {

@@ -1,25 +1,32 @@
 import { getTodayDateWIB, toDateOnlyWIB } from '../../src/lib/articleSort.ts';
 import { contentProvider } from '../../src/lib/notion.ts';
 import {
+  EDITORIAL_MODEL_CANDIDATES,
   FALLBACK_EDITORIAL_MODELS,
   generateArticleWithGemini,
   GeminiEditorialError,
   PRIMARY_EDITORIAL_MODEL,
+  prioritizeEditorialModels,
   redactSecrets,
+  resolveRuntimeExecutionConfig,
   type GeminiTestHooks,
   type GenerationTelemetry,
+  type ModelPerformanceStat,
+  type RuntimeExecutionConfig,
 } from './articleGenerator.ts';
 import { selectNextKeywordStrategy } from './keywordStrategy.ts';
 import {
   appendRunLog,
   checkAndAcquireDailyPublishLock,
   getAutomationSettings,
+  getModelPerformanceStats,
   getRunLogs,
   getScheduleOccupancy,
   getUsedKeywords,
   markDailyPublishCompleted,
   markKeywordUsed,
   persistArticleToCMS,
+  recordModelAttemptStats,
   releaseDailyPublishLock,
   saveLastSuccessfulPublication,
   type AutomationRunLog,
@@ -34,7 +41,6 @@ export const MAX_CATCHUP_PER_RUN = 2;
 export const SCHEDULE_RECOVERY_FLOOR_DATE = '2026-12-02';
 const DEFAULT_LOOKBACK_DAYS = 5;
 const MAX_QC_ATTEMPTS = 2;
-const VERCEL_SAFE_EXECUTION_BUDGET_MS = 52000;
 
 export interface DailyPublisherTestHooks {
   gemini?: GeminiTestHooks;
@@ -46,6 +52,7 @@ export interface DailyPublisherTestHooks {
   ) => Promise<PersistArticleResult>;
   nowFn?: () => Date;
   deployHookFn?: () => Promise<boolean>;
+  maxDurationOverrideSec?: number;
 }
 
 export interface DailyPublishOptions {
@@ -238,8 +245,10 @@ async function publishSingleScheduledArticle(params: {
   dryRun?: boolean;
   forceKeyword?: string;
   budgetMs: number;
+  runtimeCfg: RuntimeExecutionConfig;
   sharedCatalog?: ExistingArticleSummary[];
   sharedUsedKeywords?: string[];
+  sharedModelStats?: Record<string, ModelPerformanceStat>;
   skipDeployHook?: boolean;
   _testHooks?: DailyPublisherTestHooks;
 }): Promise<DailyPublishResponse> {
@@ -251,8 +260,10 @@ async function publishSingleScheduledArticle(params: {
     dryRun,
     forceKeyword,
     budgetMs,
+    runtimeCfg,
     sharedCatalog,
     sharedUsedKeywords,
+    sharedModelStats,
     skipDeployHook,
     _testHooks,
   } = params;
@@ -260,11 +271,14 @@ async function publishSingleScheduledArticle(params: {
   const startedAtMs = Date.now();
   const sleep = _testHooks?.gemini?.sleepFn || defaultSleep;
   let lockAcquired = false;
+  let lockOwnerToken: string | undefined;
 
   try {
-    // 1. Acquire schedule lock & guard against existing Published or held Draft for `scheduledDateWIB`
+    // 1. Acquire schedule lock with runtime-matched TTL & ownership verification
     if (!dryRun) {
-      const lock = await checkAndAcquireDailyPublishLock(scheduledDateWIB);
+      const lock = await checkAndAcquireDailyPublishLock(scheduledDateWIB, {
+        ttlSeconds: runtimeCfg.lockTtlSeconds,
+      });
       // Never duplicate or bypass an active Draft held for medical/editorial review
       if (lock.pendingEditorialReview) {
         const dur = Date.now() - startedAtMs;
@@ -327,6 +341,7 @@ async function publishSingleScheduledArticle(params: {
         };
       }
       lockAcquired = lock.locked;
+      lockOwnerToken = lock.ownerToken;
     }
 
     // 2. Load schedule-enriched catalog & select non-cannibalizing researched keyword
@@ -334,6 +349,10 @@ async function publishSingleScheduledArticle(params: {
       sharedCatalog || (await getScheduleOccupancy()).enrichedCatalog;
     const usedKeywords =
       sharedUsedKeywords || (await getUsedKeywords());
+    let modelStats: Record<string, ModelPerformanceStat> =
+      _testHooks?.gemini?.modelStats ||
+      sharedModelStats ||
+      (await getModelPerformanceStats().catch(() => ({})));
 
     const brief = await selectNextKeywordStrategy(
       existingCatalog,
@@ -343,6 +362,9 @@ async function publishSingleScheduledArticle(params: {
 
     if (!brief) {
       const dur = Date.now() - startedAtMs;
+      const ordered = prioritizeEditorialModels(EDITORIAL_MODEL_CANDIDATES, modelStats).map(
+        (c) => c.model
+      );
       const log = await appendRunLog({
         mode,
         scheduledDate: scheduledDateWIB,
@@ -352,7 +374,10 @@ async function publishSingleScheduledArticle(params: {
         retryCount: 0,
         primaryModel: PRIMARY_EDITORIAL_MODEL,
         fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
+        prioritizedOrder: ordered,
         executionDurationMs: dur,
+        runtimeBudgetMs: budgetMs,
+        perModelTimeoutMs: runtimeCfg.defaultPerModelTimeoutMs,
         message:
           'Seluruh keyword pada antrean saat ini sudah tercakup. Tambahkan topik baru ke antrean riset untuk mencegah cannibalization.',
       });
@@ -369,7 +394,7 @@ async function publishSingleScheduledArticle(params: {
       };
     }
 
-    // 3. Generate + Full Quality Control loop (never downgrading QC on fallback models)
+    // 3. Generate + Full Quality Control loop (leaving headroom for QC + Notion persistence)
     let lastError: string | undefined;
     let lastTelemetry: GenerationTelemetry | undefined;
     let qcFeedbackForRetry: string[] | undefined;
@@ -397,10 +422,20 @@ async function publishSingleScheduledArticle(params: {
           qcRetryFeedback: qcFeedbackForRetry,
           scheduledDate: scheduledDateWIB,
           budgetMs: remainingBudget,
+          modelStats,
           _testHooks: _testHooks?.gemini,
         });
 
         lastTelemetry = genRes.telemetry;
+        if (!dryRun && genRes.telemetry.attempts.length > 0) {
+          modelStats = await recordModelAttemptStats(genRes.telemetry.attempts).catch(
+            () => modelStats
+          );
+          if (sharedModelStats) {
+            Object.assign(sharedModelStats, modelStats);
+          }
+        }
+
         const articleWithActualDates = {
           ...genRes.article,
           publishedDate: publishedDateWIB,
@@ -446,6 +481,14 @@ async function publishSingleScheduledArticle(params: {
         lastError = redactSecrets(err?.message || String(err));
         if (err instanceof GeminiEditorialError) {
           lastTelemetry = err.telemetry;
+          if (!dryRun && err.telemetry.attempts.length > 0) {
+            modelStats = await recordModelAttemptStats(err.telemetry.attempts).catch(
+              () => modelStats
+            );
+            if (sharedModelStats) {
+              Object.assign(sharedModelStats, modelStats);
+            }
+          }
           break;
         }
         const afterErrRemaining = budgetMs - (Date.now() - startedAtMs);
@@ -460,6 +503,8 @@ async function publishSingleScheduledArticle(params: {
     // 4. Complete generation failure -> NO daily done lock, NO keyword marked used
     if (!latestCandidate) {
       const dur = Date.now() - startedAtMs;
+      const lastTried =
+        lastTelemetry?.lastAttemptedModel || lastTelemetry?.modelUsed;
       const log = await appendRunLog({
         mode,
         scheduledDate: scheduledDateWIB,
@@ -472,11 +517,18 @@ async function publishSingleScheduledArticle(params: {
         retryCount: lastTelemetry?.retryCount ?? 0,
         primaryModel: lastTelemetry?.primaryModel || PRIMARY_EDITORIAL_MODEL,
         fallbackModels: lastTelemetry?.fallbackModels || [...FALLBACK_EDITORIAL_MODELS],
-        modelUsed: lastTelemetry?.modelUsed,
-        fallbackUsed: lastTelemetry?.fallbackUsed ?? false,
+        prioritizedOrder: lastTelemetry?.prioritizedOrder,
+        modelUsed: lastTelemetry?.modelUsed || lastTried,
+        lastAttemptedModel: lastTried,
+        fallbackUsed:
+          lastTelemetry?.fallbackUsed ??
+          Boolean(lastTried && lastTried !== PRIMARY_EDITORIAL_MODEL),
         fallbackReason: lastTelemetry?.fallbackReason || lastError,
         httpStatus: lastTelemetry?.httpStatus,
         executionDurationMs: dur,
+        runtimeBudgetMs: lastTelemetry?.runtimeBudgetMs ?? budgetMs,
+        perModelTimeoutMs:
+          lastTelemetry?.perModelTimeoutMs ?? runtimeCfg.defaultPerModelTimeoutMs,
         modelAttempts: lastTelemetry?.attempts,
         error: lastError || 'Gagal menghasilkan artikel setelah mencoba seluruh model Gemini.',
         message: `Gagal menghasilkan artikel untuk jadwal ${scheduledDateWIB}: ${lastError || 'Unknown error'}`,
@@ -552,11 +604,15 @@ async function publishSingleScheduledArticle(params: {
         retryCount: telemetry.retryCount,
         primaryModel: telemetry.primaryModel,
         fallbackModels: telemetry.fallbackModels,
+        prioritizedOrder: telemetry.prioritizedOrder,
         modelUsed: telemetry.modelUsed,
+        lastAttemptedModel: telemetry.lastAttemptedModel,
         fallbackUsed: telemetry.fallbackUsed,
         fallbackReason: telemetry.fallbackReason,
         httpStatus: telemetry.httpStatus,
         executionDurationMs: dur,
+        runtimeBudgetMs: telemetry.runtimeBudgetMs,
+        perModelTimeoutMs: telemetry.perModelTimeoutMs,
         modelAttempts: telemetry.attempts,
         qcPassed: qc.passed,
         qcFailures: qc.failures,
@@ -637,11 +693,15 @@ async function publishSingleScheduledArticle(params: {
         retryCount: telemetry.retryCount,
         primaryModel: telemetry.primaryModel,
         fallbackModels: telemetry.fallbackModels,
+        prioritizedOrder: telemetry.prioritizedOrder,
         modelUsed: telemetry.modelUsed,
+        lastAttemptedModel: telemetry.lastAttemptedModel,
         fallbackUsed: telemetry.fallbackUsed,
         fallbackReason: telemetry.fallbackReason,
         httpStatus: telemetry.httpStatus,
         executionDurationMs: dur,
+        runtimeBudgetMs: telemetry.runtimeBudgetMs,
+        perModelTimeoutMs: telemetry.perModelTimeoutMs,
         modelAttempts: telemetry.attempts,
         qcPassed: true,
         qcWarnings: qc.warnings,
@@ -679,8 +739,6 @@ async function publishSingleScheduledArticle(params: {
     }
 
     // QC failed -> saved safely as Draft for human medical/editorial review.
-    // `getScheduleOccupancy()` detects this active Draft by `scheduledDate` so subsequent
-    // catch-up/cron runs will NOT create duplicate Drafts or bypass editorial approval.
     const dur = Date.now() - startedAtMs;
     const log = await appendRunLog({
       mode,
@@ -696,11 +754,15 @@ async function publishSingleScheduledArticle(params: {
       retryCount: telemetry.retryCount,
       primaryModel: telemetry.primaryModel,
       fallbackModels: telemetry.fallbackModels,
+      prioritizedOrder: telemetry.prioritizedOrder,
       modelUsed: telemetry.modelUsed,
+      lastAttemptedModel: telemetry.lastAttemptedModel,
       fallbackUsed: telemetry.fallbackUsed,
       fallbackReason: telemetry.fallbackReason,
       httpStatus: telemetry.httpStatus,
       executionDurationMs: dur,
+      runtimeBudgetMs: telemetry.runtimeBudgetMs,
+      perModelTimeoutMs: telemetry.perModelTimeoutMs,
       modelAttempts: telemetry.attempts,
       qcPassed: false,
       qcFailures: qc.failures,
@@ -749,6 +811,8 @@ async function publishSingleScheduledArticle(params: {
       primaryModel: PRIMARY_EDITORIAL_MODEL,
       fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
       executionDurationMs: dur,
+      runtimeBudgetMs: budgetMs,
+      perModelTimeoutMs: runtimeCfg.defaultPerModelTimeoutMs,
       error: errMsg,
       message: `Error tak terduga pada pipeline publikasi (${scheduledDateWIB}): ${errMsg}`,
     });
@@ -765,7 +829,7 @@ async function publishSingleScheduledArticle(params: {
     };
   } finally {
     if (lockAcquired) {
-      await releaseDailyPublishLock(scheduledDateWIB);
+      await releaseDailyPublishLock(scheduledDateWIB, lockOwnerToken);
     }
   }
 }
@@ -778,6 +842,9 @@ export async function runBacklogCatchUp(
   options: CatchUpPublishOptions = {}
 ): Promise<CatchUpRunSummary> {
   const startedAtMs = Date.now();
+  const runtimeCfg = resolveRuntimeExecutionConfig(
+    options._testHooks?.maxDurationOverrideSec
+  );
   const now = options._testHooks?.nowFn ? options._testHooks.nowFn() : new Date();
   const todayWIB = getTodayDateWIB(now);
   const maxAllowed = Math.max(
@@ -799,10 +866,11 @@ export async function runBacklogCatchUp(
     };
   }
 
-  const [occupancy, usedKeywords, logs] = await Promise.all([
+  const [occupancy, usedKeywords, logs, initialModelStats] = await Promise.all([
     getScheduleOccupancy(),
     getUsedKeywords(),
     getRunLogs(50).catch(() => []),
+    getModelPerformanceStats().catch(() => ({})),
   ]);
 
   const skippedDates: CatchUpSkippedDate[] = [];
@@ -879,20 +947,23 @@ export async function runBacklogCatchUp(
 
   const mutableCatalog = [...occupancy.enrichedCatalog];
   const mutableUsedKeywords = [...usedKeywords];
+  const mutableModelStats = { ...initialModelStats };
   const results: DailyPublishResponse[] = [];
   let recoveredCount = 0;
   let failedCount = 0;
 
   for (let i = 0; i < targetDates.length; i++) {
-    const remainingTotalBudget = VERCEL_SAFE_EXECUTION_BUDGET_MS - (Date.now() - startedAtMs);
-    if (remainingTotalBudget < 12000) {
+    // Remaining generation budget always excludes `postGenerationReserveMs`
+    const remainingGenerationBudget =
+      runtimeCfg.generationExecutionBudgetMs - (Date.now() - startedAtMs);
+    if (remainingGenerationBudget < 10_000) {
       break;
     }
 
     const remainingArticles = targetDates.length - i;
     const perArticleBudget = Math.max(
-      12000,
-      Math.floor(remainingTotalBudget / remainingArticles)
+      10_000,
+      Math.floor(remainingGenerationBudget / remainingArticles)
     );
     const scheduleDate = targetDates[i];
     const forcedKw =
@@ -908,8 +979,10 @@ export async function runBacklogCatchUp(
       dryRun: options.dryRun,
       forceKeyword: forcedKw,
       budgetMs: perArticleBudget,
+      runtimeCfg,
       sharedCatalog: mutableCatalog,
       sharedUsedKeywords: mutableUsedKeywords,
+      sharedModelStats: mutableModelStats,
       skipDeployHook: true,
       _testHooks: options._testHooks,
     });
@@ -948,6 +1021,9 @@ export async function runDailyAutoPublish(
   options: DailyPublishOptions = {}
 ): Promise<DailyPublishResponse> {
   const overallStartedAt = Date.now();
+  const runtimeCfg = resolveRuntimeExecutionConfig(
+    options._testHooks?.maxDurationOverrideSec
+  );
   const now = options._testHooks?.nowFn ? options._testHooks.nowFn() : new Date();
   const todayWIB = getTodayDateWIB(now);
 
@@ -964,6 +1040,8 @@ export async function runDailyAutoPublish(
       primaryModel: PRIMARY_EDITORIAL_MODEL,
       fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
       executionDurationMs: dur,
+      runtimeBudgetMs: runtimeCfg.generationExecutionBudgetMs,
+      perModelTimeoutMs: runtimeCfg.defaultPerModelTimeoutMs,
       message: 'Publikasi otomatis sedang dinonaktifkan melalui pengaturan.',
     });
     return {
@@ -979,13 +1057,37 @@ export async function runDailyAutoPublish(
     };
   }
 
-  const [occupancy, usedKeywords, logs] = await Promise.all([
+  const [occupancy, usedKeywords, logs, initialModelStats] = await Promise.all([
     getScheduleOccupancy(),
     getUsedKeywords(),
     getRunLogs(50).catch(() => []),
+    getModelPerformanceStats().catch(() => ({})),
   ]);
   const mutableCatalog = [...occupancy.enrichedCatalog];
   const mutableUsedKeywords = [...usedKeywords];
+  const mutableModelStats = { ...initialModelStats };
+
+  const shouldAutoRecoverBacklog =
+    !options.dryRun &&
+    !options.forceKeyword &&
+    !options.skipBacklogRecovery;
+
+  const anticipatedMissedDates = shouldAutoRecoverBacklog
+    ? findMissedScheduleDates({
+        todayWIB,
+        completedSchedules: occupancy.completed,
+        heldDrafts: occupancy.heldDrafts,
+        logs,
+        includeTodayIfAfter8WIB: false,
+        now,
+      }).slice(0, MAX_CATCHUP_PER_RUN)
+    : [];
+
+  const totalGenBudgetMs = runtimeCfg.generationExecutionBudgetMs;
+  const primaryBudgetMs =
+    anticipatedMissedDates.length > 0
+      ? Math.max(15_000, Math.floor(totalGenBudgetMs * 0.55))
+      : totalGenBudgetMs;
 
   const primaryResult = await publishSingleScheduledArticle({
     scheduledDateWIB: todayWIB,
@@ -994,22 +1096,19 @@ export async function runDailyAutoPublish(
     ignoreDailyLock: options.ignoreDailyLock,
     dryRun: options.dryRun,
     forceKeyword: options.forceKeyword,
-    budgetMs: 36000,
+    budgetMs: primaryBudgetMs,
+    runtimeCfg,
     sharedCatalog: mutableCatalog,
     sharedUsedKeywords: mutableUsedKeywords,
+    sharedModelStats: mutableModelStats,
     _testHooks: options._testHooks,
   });
 
-  // Automatic missed-schedule recovery (max 2 per execution) when time budget permits
-  const shouldAutoRecoverBacklog =
-    !options.dryRun &&
-    !options.forceKeyword &&
-    !options.skipBacklogRecovery;
-
+  // Automatic missed-schedule recovery (max 2 per execution) when dynamic budget permits
   if (shouldAutoRecoverBacklog) {
     const elapsed = Date.now() - overallStartedAt;
-    const remainingBudget = VERCEL_SAFE_EXECUTION_BUDGET_MS - elapsed;
-    if (remainingBudget >= 15000) {
+    const remainingBudget = totalGenBudgetMs - elapsed;
+    if (remainingBudget >= 15_000) {
       const updatedOccupancy = await getScheduleOccupancy({
         catalog: mutableCatalog,
         logs,
@@ -1029,11 +1128,11 @@ export async function runDailyAutoPublish(
         let failedCount = 0;
 
         for (let i = 0; i < missedDates.length; i++) {
-          const iterRemaining = VERCEL_SAFE_EXECUTION_BUDGET_MS - (Date.now() - overallStartedAt);
-          if (iterRemaining < 13000) break;
+          const iterRemaining = totalGenBudgetMs - (Date.now() - overallStartedAt);
+          if (iterRemaining < 12_000) break;
 
           const perArticleBudget = Math.max(
-            13000,
+            12_000,
             Math.floor(iterRemaining / (missedDates.length - i))
           );
           const catchRes = await publishSingleScheduledArticle({
@@ -1042,8 +1141,10 @@ export async function runDailyAutoPublish(
             mode: 'catch-up',
             dryRun: false,
             budgetMs: perArticleBudget,
+            runtimeCfg,
             sharedCatalog: mutableCatalog,
             sharedUsedKeywords: mutableUsedKeywords,
+            sharedModelStats: mutableModelStats,
             skipDeployHook: true,
             _testHooks: options._testHooks,
           });
