@@ -7,7 +7,6 @@ import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { contentProvider, type Article } from './src/lib/notion.ts';
-import { sortArticlesDescending } from './src/lib/articleSort.ts';
 import { buildSitemapXmlFromSlugs, isKnownNotFoundRoute } from './src/lib/sitemapCore.ts';
 import { verifyCronOrAdminAuth } from './server/editorial/auth.ts';
 import {
@@ -25,6 +24,7 @@ import {
 import { getKeywordQueuePreview } from './server/editorial/keywordStrategy.ts';
 import { getTodayDateWIB } from './src/lib/articleSort.ts';
 import {
+  enrichArticlesWithScheduleDates,
   getAutomationSettings,
   getExistingCatalogSummaries,
   getLastSuccessfulPublication,
@@ -47,7 +47,7 @@ async function getMergedPublishedArticles(): Promise<Article[]> {
       mergedMap.set(art.slug, art);
     }
   }
-  return sortArticlesDescending(Array.from(mergedMap.values()));
+  return enrichArticlesWithScheduleDates(Array.from(mergedMap.values()));
 }
 
 let aiClient: GoogleGenAI | null = null;
@@ -117,9 +117,14 @@ async function startServer() {
   app.get('/api/articles/:slug', async (req, res) => {
     try {
       const articles = await getMergedPublishedArticles();
-      const article =
-        articles.find((a) => a.slug === req.params.slug) ||
-        (await contentProvider.getArticleBySlug(req.params.slug));
+      let article = articles.find((a) => a.slug === req.params.slug);
+      if (!article) {
+        const direct = await contentProvider.getArticleBySlug(req.params.slug);
+        if (direct) {
+          const [enriched] = await enrichArticlesWithScheduleDates([direct]);
+          article = enriched;
+        }
+      }
       if (!article) {
         res.status(404).json({ error: 'Artikel tidak ditemukan' });
         return;
@@ -317,7 +322,8 @@ async function startServer() {
   app.post('/api/notion/refresh', async (_req, res) => {
     try {
       contentProvider.clearCache();
-      const articles = await contentProvider.getArticles();
+      const rawArticles = await contentProvider.getArticles();
+      const articles = await enrichArticlesWithScheduleDates(rawArticles);
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.json({
         success: true,

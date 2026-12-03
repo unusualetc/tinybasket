@@ -753,7 +753,7 @@ async function readCompletedSchedulesMapRaw(): Promise<Record<string, CompletedS
 function buildSlugToScheduleMap(params: {
   logs: AutomationRunLog[];
   completedMap: Record<string, CompletedScheduleRecord>;
-  summaries?: ExistingArticleSummary[];
+  summaries?: Array<{ slug?: string; scheduledDate?: string }>;
 }): Map<string, string> {
   const slugToSchedule = new Map<string, string>();
 
@@ -801,6 +801,61 @@ function applyScheduleResolutionToSummaries(
       ? { ...item, scheduledDate: resolvedSchedule }
       : item;
   });
+}
+
+/**
+ * Enriches published Article objects with `scheduledDate` from KV `completed_schedules`
+ * and execution run logs (`logs.scheduledDate || logs.dateWIB`) matched by slug
+ * (with fallback to completed schedule title if slug was manually altered in Notion),
+ * whenever Notion lacks a `Scheduled Date` property. Preserves actual `publishedDate`.
+ */
+export async function enrichArticlesWithScheduleDates(
+  articles: readonly Article[],
+  overrides?: {
+    logs?: AutomationRunLog[];
+    completedMap?: Record<string, CompletedScheduleRecord>;
+  }
+): Promise<Article[]> {
+  if (!Array.isArray(articles) || articles.length === 0) return [];
+
+  const [logs, completedMap] = await Promise.all([
+    overrides?.logs ? Promise.resolve(overrides.logs) : getRunLogs(50).catch((): AutomationRunLog[] => []),
+    overrides?.completedMap
+      ? Promise.resolve(overrides.completedMap)
+      : readCompletedSchedulesMapRaw().catch((): Record<string, CompletedScheduleRecord> => ({})),
+  ]);
+
+  const slugToSchedule = buildSlugToScheduleMap({
+    logs,
+    completedMap,
+    summaries: articles,
+  });
+
+  const titleToSchedule = new Map<string, string>();
+  for (const [dateKey, rec] of Object.entries(completedMap || {})) {
+    const sched = toDateOnlyWIB(rec?.scheduleDate || dateKey);
+    if (sched && rec?.title) {
+      titleToSchedule.set(rec.title.trim().toLowerCase(), sched);
+    }
+  }
+
+  const enriched = articles.map((article) => {
+    const explicitSched = article.scheduledDate ? toDateOnlyWIB(article.scheduledDate) : '';
+    const slugKey = article.slug ? article.slug.trim().toLowerCase() : '';
+    const slugSched = slugKey ? slugToSchedule.get(slugKey) || '' : '';
+    const titleSched =
+      !explicitSched && !slugSched && article.title
+        ? titleToSchedule.get(article.title.trim().toLowerCase()) || ''
+        : '';
+    const resolvedSched = explicitSched || slugSched || titleSched;
+
+    if (resolvedSched && resolvedSched !== article.scheduledDate) {
+      return { ...article, scheduledDate: resolvedSched };
+    }
+    return article;
+  });
+
+  return sortArticlesDescending(enriched);
 }
 
 export async function getExistingCatalogSummaries(): Promise<ExistingArticleSummary[]> {

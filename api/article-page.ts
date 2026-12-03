@@ -1,13 +1,20 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { contentProvider, type Article } from '../src/lib/notion.ts';
-import { formatDateJakartaID, sortArticlesDescending } from '../src/lib/articleSort.ts';
+import {
+  formatDateJakartaID,
+  getArticleEditionDate,
+  toDateOnlyWIB,
+} from '../src/lib/articleSort.ts';
 import { PRODUCTION_BASE_URL, buildSitemapCanonicalUrl } from '../src/lib/sitemapCore.ts';
 import {
   resolveArticleCoverImage,
   rewriteArticleHtmlImages,
 } from '../src/data/articleStockImages.ts';
-import { getLocalPublishedArticles } from '../server/editorial/persistenceStore.ts';
+import {
+  enrichArticlesWithScheduleDates,
+  getLocalPublishedArticles,
+} from '../server/editorial/persistenceStore.ts';
 
 function escapeHtmlText(str: string): string {
   return String(str || '')
@@ -137,12 +144,14 @@ export default async function handler(req: any, res: any) {
       getLocalPublishedArticles(),
     ]);
     const mergedMap = new Map<string, Article>();
-    for (const a of [...cmsArticles, ...localArticles]) {
+    for (const a of [...localArticles, ...cmsArticles]) {
       if (a.slug && !mergedMap.has(a.slug)) {
         mergedMap.set(a.slug, a);
       }
     }
-    const allArticles = sortArticlesDescending(Array.from(mergedMap.values()));
+    const allArticles = await enrichArticlesWithScheduleDates(
+      Array.from(mergedMap.values())
+    );
     const article = allArticles.find((a) => a.slug === slug);
 
     if (!article) {
@@ -177,11 +186,20 @@ export default async function handler(req: any, res: any) {
       .replace(/</g, '\\u003c')
       .replace(/-->/g, '--\\>')};</script>`;
 
+    const editionDate = getArticleEditionDate(article);
+    const hasSeparateEdition = Boolean(
+      article.scheduledDate &&
+        toDateOnlyWIB(article.scheduledDate) !== toDateOnlyWIB(article.publishedDate)
+    );
+    const dateMetaHtml = hasSeparateEdition
+      ? `Edisi ${escapeHtmlText(formatDateJakartaID(editionDate))} · Diterbitkan <time datetime="${escapeHtmlAttr(article.publishedDate)}">${escapeHtmlText(formatDateJakartaID(article.publishedDate))}</time>`
+      : `<time datetime="${escapeHtmlAttr(article.publishedDate)}">${escapeHtmlText(formatDateJakartaID(article.publishedDate))}</time>`;
+
     const semanticBody = `<main class="max-w-[1100px] mx-auto px-4 py-10">
   <nav aria-label="Breadcrumb"><a href="/">Beranda</a> / <a href="/artikel">Blog</a> / <span>${escapeHtmlText(article.title)}</span></nav>
   <article>
     <header>
-      <p>${escapeHtmlText(article.category)} · Oleh ${escapeHtmlText(article.author)} · <time datetime="${escapeHtmlAttr(article.publishedDate)}">${escapeHtmlText(formatDateJakartaID(article.publishedDate))}</time></p>
+      <p>${escapeHtmlText(article.category)} · Oleh ${escapeHtmlText(article.author)} · ${dateMetaHtml}</p>
       <h1>${escapeHtmlText(article.title)}</h1>
       <p>${escapeHtmlText(article.excerpt)}</p>
     </header>

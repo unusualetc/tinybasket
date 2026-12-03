@@ -1,7 +1,9 @@
 import { contentProvider, type Article } from '../src/lib/notion.ts';
-import { sortArticlesDescending } from '../src/lib/articleSort.ts';
 import { buildSitemapXmlFromSlugs } from '../src/lib/sitemapCore.ts';
-import { getLocalPublishedArticles } from '../server/editorial/persistenceStore.ts';
+import {
+  enrichArticlesWithScheduleDates,
+  getLocalPublishedArticles,
+} from '../server/editorial/persistenceStore.ts';
 
 export default async function handler(_req: any, res: any) {
   try {
@@ -15,7 +17,9 @@ export default async function handler(_req: any, res: any) {
         mergedMap.set(art.slug, art);
       }
     }
-    const articles = sortArticlesDescending(Array.from(mergedMap.values()));
+    const articles = await enrichArticlesWithScheduleDates(
+      Array.from(mergedMap.values())
+    );
     const xml = buildSitemapXmlFromSlugs(articles);
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader(

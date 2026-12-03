@@ -3,7 +3,22 @@ export interface ArticleSortCandidate {
   slug?: string;
   title?: string;
   publishedDate?: string;
+  scheduledDate?: string;
   updatedDate?: string;
+}
+
+/**
+ * Returns the article's edition date (`scheduledDate` when available, otherwise `publishedDate`).
+ * Keeps `publishedDate` intact for SEO, structured data, and actual publication metadata.
+ */
+export function getArticleEditionDate(
+  article: Pick<ArticleSortCandidate, 'scheduledDate' | 'publishedDate'>
+): string {
+  const sched = typeof article.scheduledDate === 'string' ? article.scheduledDate.trim() : '';
+  if (sched) {
+    return toDateOnlyWIB(sched) || sched;
+  }
+  return typeof article.publishedDate === 'string' ? article.publishedDate.trim() : '';
 }
 
 export const JAKARTA_TIMEZONE = 'Asia/Jakarta';
@@ -78,13 +93,19 @@ export function formatDateJakartaID(dateStr?: string): string {
 }
 
 /**
- * Consistently sorts articles from newest to oldest (descending publishedDate),
- * using updatedDate and title/id as deterministic tie-breakers without mutating input.
+ * Consistently sorts articles from newest to oldest by edition date
+ * (`scheduledDate` when available, falling back to `publishedDate`),
+ * using actual publishedDate, updatedDate, and id/slug/title as deterministic tie-breakers.
  */
 export function sortArticlesDescending<T extends ArticleSortCandidate>(
   articles: readonly T[]
 ): T[] {
   return [...articles].sort((a, b) => {
+    const editionDiff =
+      parseDateJakartaMs(getArticleEditionDate(b)) -
+      parseDateJakartaMs(getArticleEditionDate(a));
+    if (editionDiff !== 0) return editionDiff;
+
     const pubDiff =
       parseDateJakartaMs(b.publishedDate) - parseDateJakartaMs(a.publishedDate);
     if (pubDiff !== 0) return pubDiff;

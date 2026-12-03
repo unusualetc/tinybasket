@@ -5,6 +5,7 @@ import {
   getArticleStockFallback,
   resolveArticleCoverImage,
 } from '../../data/articleStockImages';
+import { getArticleEditionDate } from '../../lib/articleSort';
 import { formatDateID } from '../../lib/utils';
 
 interface ArticleCardProps {
@@ -19,6 +20,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   onNavigate,
 }) => {
   const articleHref = `/artikel/${article.slug}`;
+  const editionDate = getArticleEditionDate(article);
 
   const handleOpen = () => {
     onNavigate(articleHref);
@@ -59,7 +61,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#4A2525]/70">
             <span className="font-semibold text-[#D9008B]">{article.category}</span>
             <span aria-hidden="true">·</span>
-            <span>{formatDateID(article.publishedDate)}</span>
+            <time dateTime={editionDate}>{formatDateID(editionDate)}</time>
           </div>
 
           <h3 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors leading-snug sm:leading-tight">
@@ -116,7 +118,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         <div className="flex items-center gap-1.5 text-xs text-[#4A2525]/70 mb-1.5">
           <span className="font-semibold text-[#D9008B]">{article.category}</span>
           <span aria-hidden="true">·</span>
-          <span>{formatDateID(article.publishedDate)}</span>
+          <time dateTime={editionDate}>{formatDateID(editionDate)}</time>
         </div>
 
         <h3 className="heading-card text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors mb-2">

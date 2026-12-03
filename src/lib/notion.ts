@@ -1,6 +1,6 @@
 import { fallbackArticlesData } from './articlesData.ts';
 import type { Article, ArticleCategory, ArticleStatus } from './articlesData.ts';
-import { sortArticlesDescending } from './articleSort.ts';
+import { sortArticlesDescending, toDateOnlyWIB } from './articleSort.ts';
 import { htmlToNotionBlocks } from './notionBlocks.ts';
 import {
   getArticleStockFallback,
@@ -648,11 +648,12 @@ export class NotionContentProvider implements ContentProvider {
             richTextToPlain(props['Focus Keyword']?.rich_text) || undefined;
           const qcNotesText = richTextToPlain(props['QC Notes']?.rich_text);
           const scheduledTagMatch = qcNotesText.match(/\[Scheduled Date:\s*(\d{4}-\d{2}-\d{2})\]/i);
-          const scheduledDate =
+          const rawScheduledDate =
             props['Scheduled Date']?.date?.start ||
             richTextToPlain(props['Scheduled Date']?.rich_text) ||
             scheduledTagMatch?.[1] ||
-            undefined;
+            '';
+          const scheduledDate = rawScheduledDate ? toDateOnlyWIB(rawScheduledDate) || undefined : undefined;
 
           let contentHtml = '';
           let highlightedTip: string | undefined;

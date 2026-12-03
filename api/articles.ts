@@ -1,6 +1,8 @@
 import { contentProvider, type Article } from '../src/lib/notion.ts';
-import { sortArticlesDescending } from '../src/lib/articleSort.ts';
-import { getLocalPublishedArticles } from '../server/editorial/persistenceStore.ts';
+import {
+  enrichArticlesWithScheduleDates,
+  getLocalPublishedArticles,
+} from '../server/editorial/persistenceStore.ts';
 
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -18,12 +20,19 @@ export default async function handler(req: any, res: any) {
         mergedMap.set(art.slug, art);
       }
     }
-    const articles = sortArticlesDescending(Array.from(mergedMap.values()));
+    const articles = await enrichArticlesWithScheduleDates(
+      Array.from(mergedMap.values())
+    );
 
     if (slug) {
-      const article =
-        articles.find((a) => a.slug === slug) ||
-        (await contentProvider.getArticleBySlug(slug));
+      let article = articles.find((a) => a.slug === slug);
+      if (!article) {
+        const direct = await contentProvider.getArticleBySlug(slug);
+        if (direct) {
+          const [enriched] = await enrichArticlesWithScheduleDates([direct]);
+          article = enriched;
+        }
+      }
       if (!article) {
         return res.status(404).json({ error: 'Artikel tidak ditemukan' });
       }

@@ -6,7 +6,11 @@ import {
   type Article,
   type MentionedCategoryType,
 } from '../../lib/notion';
-import { sortArticlesDescending } from '../../lib/articleSort';
+import {
+  getArticleEditionDate,
+  sortArticlesDescending,
+  toDateOnlyWIB,
+} from '../../lib/articleSort';
 import type { Product } from '../../data/products';
 import { siteConfig } from '../../data/siteConfig';
 import {
@@ -127,15 +131,37 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
         <article className="bg-[#FFFDF8] organic-panel p-5 sm:p-10 lg:p-14 shadow-xs">
           <header className="max-w-3xl mx-auto text-center space-y-3 sm:space-y-4 mb-6 sm:mb-8">
             {/* Clean Unboxed Metadata */}
-            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm text-[#4A2525]/75">
-              <span className="font-bold text-[#D9008B]">{article.category}</span>
-              <span aria-hidden="true">·</span>
-              <span>Oleh {article.author}</span>
-              <span aria-hidden="true">·</span>
-              <time dateTime={article.publishedDate}>
-                {formatDateID(article.publishedDate)}
-              </time>
-            </div>
+            {(() => {
+              const editionDate = getArticleEditionDate(article);
+              const hasSeparateEdition = Boolean(
+                article.scheduledDate &&
+                  toDateOnlyWIB(article.scheduledDate) !== toDateOnlyWIB(article.publishedDate)
+              );
+              return (
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm text-[#4A2525]/75">
+                  <span className="font-bold text-[#D9008B]">{article.category}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Oleh {article.author}</span>
+                  <span aria-hidden="true">·</span>
+                  {hasSeparateEdition ? (
+                    <>
+                      <span>Edisi {formatDateID(editionDate)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Diterbitkan{' '}
+                        <time dateTime={article.publishedDate}>
+                          {formatDateID(article.publishedDate)}
+                        </time>
+                      </span>
+                    </>
+                  ) : (
+                    <time dateTime={article.publishedDate}>
+                      {formatDateID(article.publishedDate)}
+                    </time>
+                  )}
+                </div>
+              );
+            })()}
 
             <h1 className="font-display text-xl sm:text-3xl lg:text-[40px] font-bold text-[#6B1F2B] leading-snug sm:leading-tight text-balance">
               {article.title}
