@@ -1,4 +1,4 @@
-import { getTodayDateWIB } from '../../src/lib/articleSort.ts';
+import { getTodayDateWIB, toDateOnlyWIB } from '../../src/lib/articleSort.ts';
 import { contentProvider } from '../../src/lib/notion.ts';
 import {
   FALLBACK_EDITORIAL_MODELS,
@@ -14,8 +14,8 @@ import {
   appendRunLog,
   checkAndAcquireDailyPublishLock,
   getAutomationSettings,
-  getCompletedScheduleDates,
-  getExistingCatalogSummaries,
+  getRunLogs,
+  getScheduleOccupancy,
   getUsedKeywords,
   markDailyPublishCompleted,
   markKeywordUsed,
@@ -25,6 +25,7 @@ import {
   type AutomationRunLog,
   type CompletedScheduleRecord,
   type ExistingArticleSummary,
+  type HeldDraftScheduleRecord,
   type PersistArticleResult,
 } from './persistenceStore.ts';
 import { runArticleQualityControl, type QualityControlResult } from './qualityControl.ts';
@@ -73,6 +74,7 @@ export interface DailyPublishResponse {
   dateWIB: string;
   scheduledDate?: string;
   publishedDate?: string;
+  pendingEditorialReview?: boolean;
   attempts: number;
   executionDurationMs: number;
   telemetry?: GenerationTelemetry;
@@ -94,9 +96,16 @@ export interface DailyPublishResponse {
   log?: AutomationRunLog;
 }
 
+export interface CatchUpSkippedDate {
+  date: string;
+  reason: string;
+  pendingEditorialReview?: boolean;
+}
+
 export interface CatchUpRunSummary {
   ok: boolean;
   attemptedDates: string[];
+  skippedDates?: CatchUpSkippedDate[];
   recoveredCount: number;
   failedCount: number;
   results: DailyPublishResponse[];
@@ -123,13 +132,38 @@ function getCurrentHourWIB(now: Date): number {
   return Number(hourStr);
 }
 
+export function hasFailedRunForDate(logs: AutomationRunLog[], dateWIB: string): boolean {
+  return logs.some((l) => {
+    if (l.status !== 'failed') return false;
+    const logSched = toDateOnlyWIB(l.scheduledDate || l.dateWIB);
+    return logSched === dateWIB;
+  });
+}
+
+export function hasScheduleCronPassedOrFailed(params: {
+  targetDate: string;
+  todayWIB: string;
+  now?: Date;
+  logs?: AutomationRunLog[];
+}): boolean {
+  const { targetDate, todayWIB, now = new Date(), logs = [] } = params;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) return false;
+  if (targetDate > todayWIB) return false;
+  if (targetDate < todayWIB) return true;
+  // targetDate === todayWIB: passed if past 08:00 WIB OR today's cron already attempted and failed
+  return getCurrentHourWIB(now) >= 8 || hasFailedRunForDate(logs, todayWIB);
+}
+
 /**
  * Finds missed daily schedule dates strictly >= SCHEDULE_RECOVERY_FLOOR_DATE ("2026-12-02")
- * that do not yet have a Published article assigned to that schedule date.
+ * that do not yet have a Published article (or active Draft awaiting editorial review)
+ * assigned to that `scheduledDate`.
  */
 export function findMissedScheduleDates(params: {
   todayWIB: string;
   completedSchedules: Map<string, CompletedScheduleRecord>;
+  heldDrafts?: Map<string, HeldDraftScheduleRecord>;
+  logs?: AutomationRunLog[];
   lookbackDays?: number;
   includeTodayIfAfter8WIB?: boolean;
   now?: Date;
@@ -137,6 +171,8 @@ export function findMissedScheduleDates(params: {
   const {
     todayWIB,
     completedSchedules,
+    heldDrafts,
+    logs = [],
     lookbackDays = DEFAULT_LOOKBACK_DAYS,
     includeTodayIfAfter8WIB = false,
     now = new Date(),
@@ -148,8 +184,10 @@ export function findMissedScheduleDates(params: {
       ? lookbackStart
       : SCHEDULE_RECOVERY_FLOOR_DATE;
 
-  const currentHour = getCurrentHourWIB(now);
-  const endOffset = includeTodayIfAfter8WIB && currentHour >= 8 ? 0 : -1;
+  const todayCronPassedOrFailed =
+    includeTodayIfAfter8WIB &&
+    (getCurrentHourWIB(now) >= 8 || hasFailedRunForDate(logs, todayWIB));
+  const endOffset = todayCronPassedOrFailed ? 0 : -1;
   const endDate = shiftDateWIB(todayWIB, endOffset);
 
   if (endDate < startDate) return [];
@@ -158,7 +196,9 @@ export function findMissedScheduleDates(params: {
   let cursor = startDate;
   let guard = 0;
   while (cursor <= endDate && guard < 14) {
-    if (!completedSchedules.has(cursor)) {
+    const isCompleted = completedSchedules.has(cursor);
+    const isHeldDraft = heldDrafts?.has(cursor) ?? false;
+    if (!isCompleted && !isHeldDraft) {
       missed.push(cursor);
     }
     cursor = shiftDateWIB(cursor, 1);
@@ -222,10 +262,42 @@ async function publishSingleScheduledArticle(params: {
   let lockAcquired = false;
 
   try {
-    // 1. Acquire schedule lock unless dry-run / explicitly ignored
-    if (!ignoreDailyLock && !dryRun) {
+    // 1. Acquire schedule lock & guard against existing Published or held Draft for `scheduledDateWIB`
+    if (!dryRun) {
       const lock = await checkAndAcquireDailyPublishLock(scheduledDateWIB);
-      if (!lock.locked) {
+      // Never duplicate or bypass an active Draft held for medical/editorial review
+      if (lock.pendingEditorialReview) {
+        const dur = Date.now() - startedAtMs;
+        const log = await appendRunLog({
+          mode,
+          scheduledDate: scheduledDateWIB,
+          publishedDate: publishedDateWIB,
+          status: 'skipped_already_published_today',
+          slug: lock.existingSlug,
+          attempts: 0,
+          retryCount: 0,
+          primaryModel: PRIMARY_EDITORIAL_MODEL,
+          fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
+          executionDurationMs: dur,
+          message:
+            lock.reason ||
+            `Artikel untuk jadwal ${scheduledDateWIB} tertahan sebagai Draft untuk review medis/editorial. Duplikasi dicegah.`,
+        });
+        return {
+          ok: true,
+          status: 'skipped_already_published_today',
+          pendingEditorialReview: true,
+          message: log.message,
+          dateWIB: publishedDateWIB,
+          scheduledDate: scheduledDateWIB,
+          publishedDate: publishedDateWIB,
+          attempts: 0,
+          executionDurationMs: dur,
+          log,
+        };
+      }
+
+      if (!lock.locked && !ignoreDailyLock) {
         const dur = Date.now() - startedAtMs;
         const log = await appendRunLog({
           mode,
@@ -254,12 +326,12 @@ async function publishSingleScheduledArticle(params: {
           log,
         };
       }
-      lockAcquired = true;
+      lockAcquired = lock.locked;
     }
 
-    // 2. Load catalog & select non-cannibalizing researched keyword
+    // 2. Load schedule-enriched catalog & select non-cannibalizing researched keyword
     const existingCatalog =
-      sharedCatalog || (await getExistingCatalogSummaries());
+      sharedCatalog || (await getScheduleOccupancy()).enrichedCatalog;
     const usedKeywords =
       sharedUsedKeywords || (await getUsedKeywords());
 
@@ -297,7 +369,7 @@ async function publishSingleScheduledArticle(params: {
       };
     }
 
-    // 3. Generate + Full Quality Control loop (no QC downgrade on fallback models)
+    // 3. Generate + Full Quality Control loop (never downgrading QC on fallback models)
     let lastError: string | undefined;
     let lastTelemetry: GenerationTelemetry | undefined;
     let qcFeedbackForRetry: string[] | undefined;
@@ -359,7 +431,6 @@ async function publishSingleScheduledArticle(params: {
           break;
         }
 
-        // Unverified medical claims / references remain Draft after QC retry
         if (qc.requiresMedicalReview && round === MAX_QC_ATTEMPTS) {
           break;
         }
@@ -375,8 +446,6 @@ async function publishSingleScheduledArticle(params: {
         lastError = redactSecrets(err?.message || String(err));
         if (err instanceof GeminiEditorialError) {
           lastTelemetry = err.telemetry;
-          // Auth error or full multi-model fallback exhaustion inside generateArticleWithGemini
-          // should NOT trigger a duplicate outer retry loop
           break;
         }
         const afterErrRemaining = budgetMs - (Date.now() - startedAtMs);
@@ -458,7 +527,7 @@ async function publishSingleScheduledArticle(params: {
       };
     }
 
-    // 6. Persist to CMS (with duplicate slug & schedule check)
+    // 6. Persist to CMS (with duplicate slug & scheduledDate check)
     const persistFn = _testHooks?.persistFn || persistArticleToCMS;
     const persistRes = await persistFn(
       article,
@@ -609,7 +678,9 @@ async function publishSingleScheduledArticle(params: {
       };
     }
 
-    // QC failed -> saved safely as Draft (does NOT lock scheduledDate as published, allowing manual retry)
+    // QC failed -> saved safely as Draft for human medical/editorial review.
+    // `getScheduleOccupancy()` detects this active Draft by `scheduledDate` so subsequent
+    // catch-up/cron runs will NOT create duplicate Drafts or bypass editorial approval.
     const dur = Date.now() - startedAtMs;
     const log = await appendRunLog({
       mode,
@@ -642,6 +713,7 @@ async function publishSingleScheduledArticle(params: {
     return {
       ok: true,
       status: 'saved_as_draft_qc_failed',
+      pendingEditorialReview: true,
       message: log.message,
       dateWIB: publishedDateWIB,
       scheduledDate: scheduledDateWIB,
@@ -700,8 +772,7 @@ async function publishSingleScheduledArticle(params: {
 
 /**
  * Recovers up to MAX_CATCHUP_PER_RUN (2) missed schedule dates per execution,
- * publishing to Notion with actual `publishedDate` (today WIB) and storing original schedule
- * separately as `scheduledDate`. Never bypasses Quality Control and never blocks regular schedules.
+ * keyed strictly by `scheduledDate` (never conflating catch-up `publishedDate` with today's schedule).
  */
 export async function runBacklogCatchUp(
   options: CatchUpPublishOptions = {}
@@ -719,6 +790,7 @@ export async function runBacklogCatchUp(
     return {
       ok: true,
       attemptedDates: [],
+      skippedDates: [],
       recoveredCount: 0,
       failedCount: 0,
       results: [],
@@ -727,45 +799,85 @@ export async function runBacklogCatchUp(
     };
   }
 
-  const [existingCatalog, usedKeywords] = await Promise.all([
-    getExistingCatalogSummaries(),
+  const [occupancy, usedKeywords, logs] = await Promise.all([
+    getScheduleOccupancy(),
     getUsedKeywords(),
+    getRunLogs(50).catch(() => []),
   ]);
-  const completedSchedules = await getCompletedScheduleDates(existingCatalog);
 
-  let targetDates: string[];
+  const skippedDates: CatchUpSkippedDate[] = [];
+  let targetDates: string[] = [];
+
   if (Array.isArray(options.dates) && options.dates.length > 0) {
-    targetDates = Array.from(
+    const requested = Array.from(
       new Set(
         options.dates
           .map((d) => String(d).trim())
-          .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !completedSchedules.has(d))
+          .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
       )
-    )
-      .sort()
-      .slice(0, maxAllowed);
+    ).sort();
+
+    for (const d of requested) {
+      if (occupancy.completed.has(d)) {
+        const rec = occupancy.completed.get(d)!;
+        skippedDates.push({
+          date: d,
+          reason: `Jadwal ${d} sudah memiliki artikel Published ("${rec.title || rec.slug}").`,
+        });
+        continue;
+      }
+
+      if (occupancy.heldDrafts.has(d)) {
+        const draftRec = occupancy.heldDrafts.get(d)!;
+        skippedDates.push({
+          date: d,
+          pendingEditorialReview: true,
+          reason: draftRec.reason,
+        });
+        continue;
+      }
+
+      if (!hasScheduleCronPassedOrFailed({ targetDate: d, todayWIB, now, logs })) {
+        skippedDates.push({
+          date: d,
+          reason: `Jadwal publikasi untuk tanggal ${d} belum melewati waktu cron (08.00 WIB).`,
+        });
+        continue;
+      }
+
+      targetDates.push(d);
+    }
+
+    targetDates = targetDates.slice(0, maxAllowed);
   } else {
     targetDates = findMissedScheduleDates({
       todayWIB,
-      completedSchedules,
+      completedSchedules: occupancy.completed,
+      heldDrafts: occupancy.heldDrafts,
+      logs,
       includeTodayIfAfter8WIB: true,
       now,
     }).slice(0, maxAllowed);
   }
 
   if (targetDates.length === 0) {
+    const skipMsg =
+      skippedDates.length > 0
+        ? skippedDates.map((s) => `${s.date}: ${s.reason}`).join(' | ')
+        : 'Tidak ada jadwal publikasi terlewat yang perlu dipulihkan.';
     return {
       ok: true,
       attemptedDates: [],
+      skippedDates,
       recoveredCount: 0,
       failedCount: 0,
       results: [],
-      message: 'Tidak ada jadwal publikasi terlewat yang perlu dipulihkan.',
+      message: skipMsg,
       executionDurationMs: Date.now() - startedAtMs,
     };
   }
 
-  const mutableCatalog = [...existingCatalog];
+  const mutableCatalog = [...occupancy.enrichedCatalog];
   const mutableUsedKeywords = [...usedKeywords];
   const results: DailyPublishResponse[] = [];
   let recoveredCount = 0;
@@ -818,6 +930,7 @@ export async function runBacklogCatchUp(
   return {
     ok: failedCount === 0,
     attemptedDates: targetDates,
+    ...(skippedDates.length > 0 ? { skippedDates } : {}),
     recoveredCount,
     failedCount,
     results,
@@ -826,7 +939,7 @@ export async function runBacklogCatchUp(
         ? `Berhasil memulihkan ${recoveredCount} artikel susulan untuk jadwal ${targetDates.join(', ')} dengan tanggal terbit aktual ${todayWIB}.`
         : failedCount > 0
         ? `Pemulihan jadwal (${targetDates.join(', ')}) belum berhasil (${failedCount} gagal).`
-        : `Tidak ada artikel baru yang diterbitkan untuk jadwal ${targetDates.join(', ')}.`,
+        : `Eksekusi jadwal ${targetDates.join(', ')} selesai tanpa artikel baru (status: ${results.map((r) => r.status).join(', ')}).`,
     executionDurationMs: Date.now() - startedAtMs,
   };
 }
@@ -866,11 +979,12 @@ export async function runDailyAutoPublish(
     };
   }
 
-  const [existingCatalog, usedKeywords] = await Promise.all([
-    getExistingCatalogSummaries(),
+  const [occupancy, usedKeywords, logs] = await Promise.all([
+    getScheduleOccupancy(),
     getUsedKeywords(),
+    getRunLogs(50).catch(() => []),
   ]);
-  const mutableCatalog = [...existingCatalog];
+  const mutableCatalog = [...occupancy.enrichedCatalog];
   const mutableUsedKeywords = [...usedKeywords];
 
   const primaryResult = await publishSingleScheduledArticle({
@@ -896,10 +1010,15 @@ export async function runDailyAutoPublish(
     const elapsed = Date.now() - overallStartedAt;
     const remainingBudget = VERCEL_SAFE_EXECUTION_BUDGET_MS - elapsed;
     if (remainingBudget >= 15000) {
-      const completedSchedules = await getCompletedScheduleDates(mutableCatalog);
+      const updatedOccupancy = await getScheduleOccupancy({
+        catalog: mutableCatalog,
+        logs,
+      });
       const missedDates = findMissedScheduleDates({
         todayWIB,
-        completedSchedules,
+        completedSchedules: updatedOccupancy.completed,
+        heldDrafts: updatedOccupancy.heldDrafts,
+        logs,
         includeTodayIfAfter8WIB: false,
         now,
       }).slice(0, MAX_CATCHUP_PER_RUN);

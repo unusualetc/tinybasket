@@ -95,6 +95,21 @@ export interface CompletedScheduleRecord {
   completedAtIso: string;
 }
 
+export interface HeldDraftScheduleRecord {
+  scheduleDate: string;
+  slug: string;
+  publishedDate: string;
+  title?: string;
+  reason: string;
+}
+
+export interface ScheduleOccupancyState {
+  completed: Map<string, CompletedScheduleRecord>;
+  heldDrafts: Map<string, HeldDraftScheduleRecord>;
+  slugToSchedule: Map<string, string>;
+  enrichedCatalog: ExistingArticleSummary[];
+}
+
 interface LocalEditorialStoreData {
   enabled?: boolean;
   updatedAtIso?: string;
@@ -175,6 +190,11 @@ export function extractScheduledDateTag(text?: string): string | undefined {
   return match ? match[1] : undefined;
 }
 
+/**
+ * Returns the schedule identity (YYYY-MM-DD) for an article summary.
+ * Prioritizes explicit/resolved `scheduledDate` over `publishedDate` so catch-up
+ * articles published on a later calendar date never claim today's schedule slot.
+ */
 export function getEffectiveScheduleDate(summary: {
   scheduledDate?: string;
   publishedDate?: string;
@@ -414,7 +434,6 @@ export async function getLastSuccessfulPublication(
     stored = local.lastSuccessfulPublication || null;
   }
 
-  // Derive or cross-check against published Notion/catalog entries so it stays accurate
   const summaries = catalog || (await getExistingCatalogSummaries().catch(() => []));
   const published = summaries
     .filter((a) => {
@@ -442,14 +461,16 @@ export async function getLastSuccessfulPublication(
   if (stored && newestCatalog) {
     const storedMs = parseDateJakartaMs(stored.publishedDate);
     const catalogMs = parseDateJakartaMs(newestCatalog.publishedDate);
-    if (catalogMs > storedMs) {
+    if (catalogMs > storedMs || (catalogMs === storedMs && newestCatalog.slug !== stored.slug)) {
       return {
         title: newestCatalog.title,
         slug: newestCatalog.slug,
         publishedDate: toDateOnlyWIB(newestCatalog.publishedDate) || newestCatalog.publishedDate,
         scheduledDate: newestCatalog.scheduledDate,
         publishedAtIso:
-          toDateOnlyWIB(newestCatalog.publishedDate)
+          newestCatalog.slug === stored.slug
+            ? stored.publishedAtIso
+            : toDateOnlyWIB(newestCatalog.publishedDate)
             ? `${toDateOnlyWIB(newestCatalog.publishedDate)}T01:00:00.000Z`
             : stored.publishedAtIso,
         notionPageId: newestCatalog.id,
@@ -594,6 +615,86 @@ export async function getAllNotionArticleSummaries(): Promise<ExistingArticleSum
   return summaries;
 }
 
+async function readCompletedSchedulesMapRaw(): Promise<Record<string, CompletedScheduleRecord>> {
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      const raw = await kvCommand(['GET', COMPLETED_SCHEDULES_KEY]);
+      if (typeof raw === 'string' && raw.trim()) {
+        const parsed = JSON.parse(raw) as Record<string, CompletedScheduleRecord>;
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      }
+    } catch {
+      return {};
+    }
+    return {};
+  }
+  if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    return local.completedSchedules && typeof local.completedSchedules === 'object'
+      ? local.completedSchedules
+      : {};
+  }
+  return {};
+}
+
+/**
+ * Resolves slug -> scheduledDate from KV `completed_schedules`, run logs
+ * (including legacy logs without `scheduledDate` via `log.dateWIB`), and Notion metadata.
+ */
+function buildSlugToScheduleMap(params: {
+  logs: AutomationRunLog[];
+  completedMap: Record<string, CompletedScheduleRecord>;
+  summaries?: ExistingArticleSummary[];
+}): Map<string, string> {
+  const slugToSchedule = new Map<string, string>();
+
+  // 1. Logs oldest -> newest (falls back to log.dateWIB for legacy logs without scheduledDate)
+  const chronologicalLogs = [...params.logs].reverse();
+  for (const log of chronologicalLogs) {
+    if (!log.slug) continue;
+    if (log.status !== 'published' && log.status !== 'saved_as_draft_qc_failed') continue;
+    const resolvedSched = toDateOnlyWIB(log.scheduledDate || log.dateWIB);
+    if (resolvedSched) {
+      slugToSchedule.set(log.slug.trim().toLowerCase(), resolvedSched);
+    }
+  }
+
+  // 2. Stored completedSchedules map (authoritative schedule slot -> slug)
+  for (const [dateKey, rec] of Object.entries(params.completedMap || {})) {
+    const sched = toDateOnlyWIB(rec?.scheduleDate || dateKey);
+    if (sched && rec?.slug) {
+      slugToSchedule.set(rec.slug.trim().toLowerCase(), sched);
+    }
+  }
+
+  // 3. Explicit Notion/local summary `scheduledDate` (if column/metadata exists)
+  for (const item of params.summaries || []) {
+    if (item.scheduledDate && item.slug) {
+      const sched = toDateOnlyWIB(item.scheduledDate);
+      if (sched) {
+        slugToSchedule.set(item.slug.trim().toLowerCase(), sched);
+      }
+    }
+  }
+
+  return slugToSchedule;
+}
+
+function applyScheduleResolutionToSummaries(
+  summaries: ExistingArticleSummary[],
+  slugToSchedule: Map<string, string>
+): ExistingArticleSummary[] {
+  return summaries.map((item) => {
+    const mapped = item.slug ? slugToSchedule.get(item.slug.trim().toLowerCase()) : undefined;
+    const explicit = item.scheduledDate ? toDateOnlyWIB(item.scheduledDate) : undefined;
+    const resolvedSchedule = explicit || mapped;
+    return resolvedSchedule && resolvedSchedule !== item.scheduledDate
+      ? { ...item, scheduledDate: resolvedSchedule }
+      : item;
+  });
+}
+
 export async function getExistingCatalogSummaries(): Promise<ExistingArticleSummary[]> {
   const summaries: ExistingArticleSummary[] = [];
   const seenSlugs = new Set<string>();
@@ -647,7 +748,13 @@ export async function getExistingCatalogSummaries(): Promise<ExistingArticleSumm
     }
   }
 
-  return summaries;
+  // Enrich summaries using KV completedSchedules + run logs (preserving catch-up scheduledDate)
+  const [logs, completedMap] = await Promise.all([
+    getRunLogs(50).catch(() => []),
+    readCompletedSchedulesMapRaw().catch(() => ({})),
+  ]);
+  const slugToSchedule = buildSlugToScheduleMap({ logs, completedMap, summaries });
+  return applyScheduleResolutionToSummaries(summaries, slugToSchedule);
 }
 
 export async function getLocalPublishedArticles(): Promise<Article[]> {
@@ -659,136 +766,209 @@ export async function getLocalPublishedArticles(): Promise<Article[]> {
 }
 
 /**
- * Returns a map of schedule dates (YYYY-MM-DD WIB) that already have a completed Published article.
- * Uses `scheduledDate` when present (so catch-up publishes on a later date never consume today's schedule!).
+ * Authoritative resolution of BOTH:
+ * - `completed`: schedules that have a Published/Done article assigned to that `scheduledDate`
+ * - `heldDrafts`: schedules whose article was saved as `Draft` pending editorial/medical review
+ *
+ * CRITICAL: Uses `scheduledDate` (resolved via Notion property, KV `completed_schedules`,
+ * and `logs.scheduledDate || logs.dateWIB`) before falling back to `publishedDate`.
+ * Thus a Dec 2 catch-up published on Dec 3 resolves strictly to Dec 2 and NEVER blocks Dec 3!
  */
-export async function getCompletedScheduleDates(
-  catalog?: ExistingArticleSummary[]
-): Promise<Map<string, CompletedScheduleRecord>> {
-  const completed = new Map<string, CompletedScheduleRecord>();
-  const kv = getKVCredentials();
+export async function getScheduleOccupancy(params?: {
+  catalog?: ExistingArticleSummary[];
+  logs?: AutomationRunLog[];
+}): Promise<ScheduleOccupancyState> {
+  const [completedMap, logs, rawCatalog] = await Promise.all([
+    readCompletedSchedulesMapRaw(),
+    params?.logs ? Promise.resolve(params.logs) : getRunLogs(50).catch(() => []),
+    params?.catalog ? Promise.resolve(params.catalog) : getExistingCatalogSummaries().catch(() => []),
+  ]);
 
-  if (kv.configured) {
-    try {
-      const raw = await kvCommand(['GET', COMPLETED_SCHEDULES_KEY]);
-      if (typeof raw === 'string' && raw.trim()) {
-        const parsed = JSON.parse(raw) as Record<string, CompletedScheduleRecord>;
-        for (const [dateKey, rec] of Object.entries(parsed || {})) {
-          if (dateKey && rec?.slug) {
-            completed.set(dateKey, rec);
-          }
-        }
-      }
-    } catch {
-      // ignore KV error
-    }
-  } else if (!isVercelRuntime()) {
-    const local = await readLocalStore();
-    for (const [dateKey, rec] of Object.entries(local.completedSchedules || {})) {
-      if (dateKey && rec?.slug) {
-        completed.set(dateKey, rec);
-      }
+  const slugToSchedule = buildSlugToScheduleMap({
+    logs,
+    completedMap,
+    summaries: rawCatalog,
+  });
+  const enrichedCatalog = applyScheduleResolutionToSummaries(rawCatalog, slugToSchedule);
+
+  const completed = new Map<string, CompletedScheduleRecord>();
+  const heldDrafts = new Map<string, HeldDraftScheduleRecord>();
+
+  // 1. Index stored KV/local completed records (verified by scheduleDate, cross-checked if Notion has the slug)
+  const summaryBySlug = new Map<string, ExistingArticleSummary>();
+  for (const item of enrichedCatalog) {
+    if (item.slug) {
+      summaryBySlug.set(item.slug.trim().toLowerCase(), item);
     }
   }
 
-  const summaries = catalog || (await getExistingCatalogSummaries().catch(() => []));
-  for (const item of summaries) {
+  for (const [dateKey, rec] of Object.entries(completedMap || {})) {
+    const schedDate = toDateOnlyWIB(rec?.scheduleDate || dateKey);
+    if (!schedDate || !rec?.slug) continue;
+    const matchedSummary = summaryBySlug.get(rec.slug.trim().toLowerCase());
+    // If catalog has it marked non-Published (e.g. reverted to Draft manually), respect current status
+    if (matchedSummary) {
+      const s = matchedSummary.status.trim().toLowerCase();
+      if (s !== 'published' && s !== 'done') {
+        continue;
+      }
+    }
+    completed.set(schedDate, {
+      ...rec,
+      scheduleDate: schedDate,
+      publishedDate: toDateOnlyWIB(rec.publishedDate) || schedDate,
+    });
+  }
+
+  // 2. Scan enriched catalog using resolved `scheduledDate` (never double-counting catch-up articles!)
+  for (const item of enrichedCatalog) {
     const statusLower = item.status.trim().toLowerCase();
-    if (statusLower !== 'published' && statusLower !== 'done') continue;
     const effectiveSchedule = getEffectiveScheduleDate(item);
-    if (effectiveSchedule && !completed.has(effectiveSchedule)) {
-      completed.set(effectiveSchedule, {
+    if (!effectiveSchedule) continue;
+
+    if (statusLower === 'published' || statusLower === 'done') {
+      if (!completed.has(effectiveSchedule)) {
+        completed.set(effectiveSchedule, {
+          scheduleDate: effectiveSchedule,
+          slug: item.slug,
+          publishedDate: toDateOnlyWIB(item.publishedDate) || effectiveSchedule,
+          title: item.title,
+          completedAtIso: new Date().toISOString(),
+        });
+      }
+    } else if (
+      (statusLower === 'draft' || statusLower === 'not started' || statusLower === 'in progress') &&
+      item.scheduledDate &&
+      !completed.has(effectiveSchedule) &&
+      !heldDrafts.has(effectiveSchedule)
+    ) {
+      heldDrafts.set(effectiveSchedule, {
         scheduleDate: effectiveSchedule,
         slug: item.slug,
         publishedDate: toDateOnlyWIB(item.publishedDate) || effectiveSchedule,
         title: item.title,
-        completedAtIso: new Date().toISOString(),
+        reason: `Artikel "${item.title}" tertahan sebagai Draft menunggu review editorial/medis.`,
       });
     }
   }
 
-  return completed;
+  // 3. Also honor legacy/recent `published` and `saved_as_draft_qc_failed` logs
+  //    (using `log.scheduledDate || log.dateWIB` per requirement #5).
+  for (const log of logs) {
+    const logSched = toDateOnlyWIB(log.scheduledDate || log.dateWIB);
+    if (!logSched) continue;
+
+    if (log.status === 'published' && log.slug && !completed.has(logSched)) {
+      const existingItem = summaryBySlug.get(log.slug.trim().toLowerCase());
+      // Only fill from log if item isn't explicitly reverted to Draft or deleted in live Notion
+      if (!existingItem && getNotionCredentials().configured) {
+        continue;
+      }
+      if (existingItem) {
+        const s = existingItem.status.trim().toLowerCase();
+        if (s !== 'published' && s !== 'done') continue;
+      }
+      completed.set(logSched, {
+        scheduleDate: logSched,
+        slug: log.slug,
+        publishedDate: toDateOnlyWIB(log.publishedDate || log.dateWIB) || logSched,
+        completedAtIso: log.timestampIso,
+      });
+    } else if (
+      log.status === 'saved_as_draft_qc_failed' &&
+      log.slug &&
+      !completed.has(logSched) &&
+      !heldDrafts.has(logSched)
+    ) {
+      const existingItem = summaryBySlug.get(log.slug.trim().toLowerCase());
+      // If Draft still exists (not deleted from CMS and not yet Published), block duplicate creation
+      if (existingItem) {
+        const s = existingItem.status.trim().toLowerCase();
+        if (s !== 'published' && s !== 'done') {
+          heldDrafts.set(logSched, {
+            scheduleDate: logSched,
+            slug: log.slug,
+            publishedDate: toDateOnlyWIB(log.publishedDate || log.dateWIB) || logSched,
+            title: existingItem.title,
+            reason: `Artikel "${existingItem.title}" tersimpan sebagai Draft review medis; tidak membuat duplikat atau melewati persetujuan editorial.`,
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    completed,
+    heldDrafts,
+    slugToSchedule,
+    enrichedCatalog,
+  };
 }
 
 /**
- * Checks Notion, KV, and local store to ensure strictly <= 1 Published article per scheduled WIB day.
- * Catch-up publishes for previous missed schedule dates check & lock only their target `scheduleDateWIB`,
- * so they NEVER block today's or tomorrow's (e.g., Dec 4) regular daily schedule.
+ * Convenience wrapper returning completed schedule map keyed strictly by `scheduledDate`.
+ */
+export async function getCompletedScheduleDates(
+  catalog?: ExistingArticleSummary[]
+): Promise<Map<string, CompletedScheduleRecord>> {
+  const occupancy = await getScheduleOccupancy({ catalog });
+  return occupancy.completed;
+}
+
+/**
+ * Checks Notion, KV, logs, and local store using resolved `scheduledDate` identity
+ * to enforce strictly <= 1 article per scheduled WIB day, preventing duplicates while
+ * allowing catch-up articles published on a later date to never block today's schedule.
  */
 export async function checkAndAcquireDailyPublishLock(
   scheduleDateWIB: string
-): Promise<{ locked: boolean; reason?: string; existingSlug?: string }> {
+): Promise<{
+  locked: boolean;
+  reason?: string;
+  existingSlug?: string;
+  pendingEditorialReview?: boolean;
+}> {
   const kv = getKVCredentials();
+  const occupancy = await getScheduleOccupancy();
 
-  // 1. Check KV "done" marker & completed schedule map
+  // 1. Check authoritative resolved completed schedules (`scheduledDate` identity)
+  const completedForSchedule = occupancy.completed.get(scheduleDateWIB);
+  if (completedForSchedule) {
+    return {
+      locked: false,
+      reason: `Sudah ada artikel terbit untuk jadwal ${scheduleDateWIB} WIB ("${completedForSchedule.title || completedForSchedule.slug}").`,
+      existingSlug: completedForSchedule.slug,
+    };
+  }
+
+  // 2. Check held Draft awaiting editorial/medical review for this schedule date
+  const draftForSchedule = occupancy.heldDrafts.get(scheduleDateWIB);
+  if (draftForSchedule) {
+    return {
+      locked: false,
+      pendingEditorialReview: true,
+      reason: draftForSchedule.reason,
+      existingSlug: draftForSchedule.slug,
+    };
+  }
+
+  // 3. Check KV "done" marker, verifying its slug is NOT actually assigned to a different scheduledDate
   if (kv.configured) {
     const doneVal = await kvCommand(['GET', `${DAILY_DONE_PREFIX}${scheduleDateWIB}`]).catch(() => null);
     if (doneVal) {
-      return {
-        locked: false,
-        reason: `Sudah ada artikel yang dipublikasikan untuk jadwal ${scheduleDateWIB} WIB.`,
-        existingSlug: String(doneVal),
-      };
-    }
-
-    try {
-      const rawMap = await kvCommand(['GET', COMPLETED_SCHEDULES_KEY]);
-      if (typeof rawMap === 'string' && rawMap.trim()) {
-        const map = JSON.parse(rawMap) as Record<string, CompletedScheduleRecord>;
-        if (map[scheduleDateWIB]?.slug) {
-          return {
-            locked: false,
-            reason: `Jadwal ${scheduleDateWIB} WIB sudah terpenuhi ("${map[scheduleDateWIB].slug}").`,
-            existingSlug: map[scheduleDateWIB].slug,
-          };
-        }
+      const doneSlug = String(doneVal).trim();
+      const mappedSched = occupancy.slugToSchedule.get(doneSlug.toLowerCase());
+      if (!mappedSched || mappedSched === scheduleDateWIB) {
+        return {
+          locked: false,
+          reason: `Sudah ada artikel yang dipublikasikan untuk jadwal ${scheduleDateWIB} WIB.`,
+          existingSlug: doneSlug,
+        };
       }
-    } catch {
-      // ignore
     }
   }
 
-  // 2. Query Notion / local store for Published/Done article assigned to `scheduleDateWIB`
-  const notion = getNotionCredentials();
-  if (notion.configured) {
-    const notionArticles = await getAllNotionArticleSummaries();
-    const publishedForSchedule = notionArticles.find((a) => {
-      const statusLower = a.status.trim().toLowerCase();
-      const isPub = statusLower === 'published' || statusLower === 'done';
-      return isPub && getEffectiveScheduleDate(a) === scheduleDateWIB;
-    });
-    if (publishedForSchedule) {
-      return {
-        locked: false,
-        reason: `Sudah ada artikel terbit di Notion untuk jadwal ${scheduleDateWIB} WIB ("${publishedForSchedule.title}").`,
-        existingSlug: publishedForSchedule.slug,
-      };
-    }
-  } else if (!isVercelRuntime()) {
-    const local = await readLocalStore();
-    if (local.completedSchedules?.[scheduleDateWIB]?.slug) {
-      return {
-        locked: false,
-        reason: `Jadwal lokal ${scheduleDateWIB} WIB sudah terpenuhi ("${local.completedSchedules[scheduleDateWIB].slug}").`,
-        existingSlug: local.completedSchedules[scheduleDateWIB].slug,
-      };
-    }
-    const publishedForSchedule = local.localArticles.find(
-      (a) =>
-        (a.status === 'Published' || a.status === 'Done') &&
-        getEffectiveScheduleDate(a) === scheduleDateWIB
-    );
-    if (publishedForSchedule) {
-      return {
-        locked: false,
-        reason: `Sudah ada artikel terbit secara lokal untuk jadwal ${scheduleDateWIB} WIB ("${publishedForSchedule.title}").`,
-        existingSlug: publishedForSchedule.slug,
-      };
-    }
-  }
-
-  // 3. Acquire atomic short-lived execution lock in KV (180s TTL) to avoid concurrent Cron collision
-  //    while never leaving a schedule permanently locked if an execution crashes.
+  // 4. Acquire atomic short-lived execution lock in KV (180s TTL) to avoid concurrent collision
   if (kv.configured) {
     const lockAcquired = await kvCommand([
       'SET',
@@ -870,9 +1050,22 @@ export async function persistArticleToCMS(
   const notion = getNotionCredentials();
   const effectiveScheduledDate = article.scheduledDate || toDateOnlyWIB(article.publishedDate);
 
-  // Duplicate guard across existing catalog before writing
-  const catalogCheckList =
-    options?.existingCatalog || (await getExistingCatalogSummaries().catch(() => []));
+  // Use schedule-enriched catalog + logs/completedSchedules so publishedDate never collides with scheduledDate
+  const [rawLogs, completedMap, baseCatalog] = await Promise.all([
+    getRunLogs(50).catch(() => []),
+    readCompletedSchedulesMapRaw().catch(() => ({})),
+    options?.existingCatalog
+      ? Promise.resolve(options.existingCatalog)
+      : getExistingCatalogSummaries().catch(() => []),
+  ]);
+
+  const slugToSchedule = buildSlugToScheduleMap({
+    logs: rawLogs,
+    completedMap,
+    summaries: baseCatalog,
+  });
+  const catalogCheckList = applyScheduleResolutionToSummaries(baseCatalog, slugToSchedule);
+
   const dupSlug = catalogCheckList.find(
     (item) => item.slug.toLowerCase() === article.slug.toLowerCase()
   );
@@ -885,27 +1078,29 @@ export async function persistArticleToCMS(
     };
   }
 
-  if (targetStatus === 'Published' && effectiveScheduledDate) {
+  if (effectiveScheduledDate) {
     const dupSchedule = catalogCheckList.find((item) => {
       const s = item.status.trim().toLowerCase();
-      return (
-        (s === 'published' || s === 'done') &&
-        getEffectiveScheduleDate(item) === effectiveScheduledDate
-      );
+      const isActive =
+        s === 'published' ||
+        s === 'done' ||
+        (Boolean(item.scheduledDate) &&
+          (s === 'draft' || s === 'not started' || s === 'in progress'));
+      return isActive && getEffectiveScheduleDate(item) === effectiveScheduledDate;
     });
     if (dupSchedule) {
       return {
         success: false,
         storageTarget: notion.configured ? 'notion' : 'local-dev',
         duplicateBlocked: true,
-        error: `Duplikasi jadwal dicegah: jadwal ${effectiveScheduledDate} sudah memiliki artikel terbit ("${dupSchedule.title}").`,
+        error: `Duplikasi jadwal dicegah: jadwal ${effectiveScheduledDate} sudah memiliki artikel (${dupSchedule.status}: "${dupSchedule.title}").`,
       };
     }
   }
 
   if (notion.configured) {
     try {
-      // Double-check live Notion right before page creation so race conditions cannot duplicate
+      // Double-check live Notion right before page creation so concurrent requests cannot duplicate slugs
       const liveNotionSummaries = await getAllNotionArticleSummaries();
       const liveDupSlug = liveNotionSummaries.find(
         (n) => n.slug.toLowerCase() === article.slug.toLowerCase()
@@ -1068,7 +1263,7 @@ export async function persistArticleToCMS(
               {
                 type: 'text',
                 text: {
-                  content: `[Draft Review — Alasan Quality Control]: ${qcNotes.join('; ')}`.slice(
+                  content: `[Draft Review — Jadwal ${effectiveScheduledDate} — Alasan QC]: ${qcNotes.join('; ')}`.slice(
                     0,
                     1900
                   ),

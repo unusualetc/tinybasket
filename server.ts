@@ -24,11 +24,11 @@ import { getKeywordQueuePreview } from './server/editorial/keywordStrategy.ts';
 import { getTodayDateWIB } from './src/lib/articleSort.ts';
 import {
   getAutomationSettings,
-  getCompletedScheduleDates,
   getExistingCatalogSummaries,
   getLastSuccessfulPublication,
   getLocalPublishedArticles,
   getRunLogs,
+  getScheduleOccupancy,
   getUsedKeywords,
   setAutomationEnabled,
 } from './server/editorial/persistenceStore.ts';
@@ -155,19 +155,24 @@ async function startServer() {
     try {
       const [settings, logs, catalog, usedKeywords] = await Promise.all([
         getAutomationSettings(),
-        getRunLogs(30),
+        getRunLogs(50),
         getExistingCatalogSummaries(),
         getUsedKeywords(),
       ]);
-      const keywordQueue = getKeywordQueuePreview(catalog, usedKeywords);
+      const occupancy = await getScheduleOccupancy({ catalog, logs });
+      const keywordQueue = getKeywordQueuePreview(occupancy.enrichedCatalog, usedKeywords);
       const remainingKeywordQueue = keywordQueue.filter((k) => k.available);
-      const completedSchedules = await getCompletedScheduleDates(catalog);
       const missedScheduleDates = findMissedScheduleDates({
         todayWIB: getTodayDateWIB(),
-        completedSchedules,
+        completedSchedules: occupancy.completed,
+        heldDrafts: occupancy.heldDrafts,
+        logs,
         includeTodayIfAfter8WIB: true,
       });
-      const lastSuccessfulPublication = await getLastSuccessfulPublication(catalog);
+      const pendingEditorialReviewDates = Array.from(occupancy.heldDrafts.values());
+      const lastSuccessfulPublication = await getLastSuccessfulPublication(
+        occupancy.enrichedCatalog
+      );
       res.status(200).json({
         ok: true,
         settings,
@@ -184,13 +189,15 @@ async function startServer() {
         },
         lastSuccessfulPublication,
         missedScheduleDates,
-        logs,
+        pendingEditorialReviewDates,
+        logs: logs.slice(0, 30),
         stats: {
-          totalCatalogArticles: catalog.length,
+          totalCatalogArticles: occupancy.enrichedCatalog.length,
           availableKeywordsCount: remainingKeywordQueue.length,
           remainingKeywordsCount: remainingKeywordQueue.length,
           totalQueuedKeywords: keywordQueue.length,
           missedSchedulesCount: missedScheduleDates.length,
+          pendingEditorialReviewCount: pendingEditorialReviewDates.length,
         },
         remainingKeywordQueue,
         keywordQueue,
