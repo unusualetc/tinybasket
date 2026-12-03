@@ -12,6 +12,12 @@
   "functions": {
     "api/article-page.ts": {
       "includeFiles": "dist/*.{html,json}"
+    },
+    "api/cron/daily-article.ts": {
+      "maxDuration": 60
+    },
+    "api/automation/run.ts": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

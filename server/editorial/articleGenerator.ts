@@ -162,12 +162,17 @@ function sanitizeInlineFormatting(text: string): string {
 function buildVerifiedReferenceSection(
   references: ArticleReference[]
 ): { html: string; cleanRefs: ArticleReference[] } {
-  const validRefs = references.filter(
-    (r) =>
-      r.title?.trim() &&
-      r.organization?.trim() &&
-      isTrustedReferenceUrl(r.url?.trim() || '')
-  );
+  const validRefs = references
+    .map((r) => ({
+      ...r,
+      url: (r.url || '').trim().replace(/^http:\/\//i, 'https://'),
+    }))
+    .filter(
+      (r) =>
+        r.title?.trim() &&
+        r.organization?.trim() &&
+        isTrustedReferenceUrl(r.url)
+    );
 
   if (validRefs.length === 0) {
     return { html: '', cleanRefs: [] };
@@ -177,7 +182,7 @@ function buildVerifiedReferenceSection(
     .map(
       (r) =>
         `<li><strong>${escapeHtmlText(r.organization.trim())}</strong> — <a href="${escapeHtmlAttr(
-          r.url.trim()
+          r.url
         )}" target="_blank" rel="noopener noreferrer">${escapeHtmlText(r.title.trim())}</a></li>`
     )
     .join('\n');
@@ -351,95 +356,133 @@ ${publishedSamples || '- /artikel/kebutuhan-zat-besi-protein-hewani-mpasi-cegah-
 Pilihan key Cover Image resmi SobatBunda:
 ${coverChoicesText}`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: userPrompt,
-    config: {
-      systemInstruction,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        required: [
-          'title',
-          'slug',
-          'seoTitle',
-          'seoDescription',
-          'excerpt',
-          'coverImageKey',
-          'coverImageAlt',
-          'highlightedTip',
-          'tags',
-          'sections',
-          'closingQuote',
-          'references',
-        ],
-        properties: {
-          title: { type: Type.STRING },
-          slug: { type: Type.STRING },
-          seoTitle: { type: Type.STRING },
-          seoDescription: { type: Type.STRING },
-          excerpt: { type: Type.STRING },
-          coverImageKey: { type: Type.STRING },
-          coverImageAlt: { type: Type.STRING },
-          highlightedTip: { type: Type.STRING },
-          tags: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-          },
-          sections: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              required: ['headingH2', 'paragraphs'],
-              properties: {
-                headingH2: { type: Type.STRING },
-                paragraphs: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-                bullets: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-                subSections: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    required: ['headingH3', 'paragraphs'],
-                    properties: {
-                      headingH3: { type: Type.STRING },
-                      paragraphs: {
-                        type: Type.ARRAY,
-                        items: { type: Type.STRING },
-                      },
-                    },
+  const candidateConfigs: Array<{
+    model: string;
+    thinkingLevel?: ThinkingLevel;
+  }> = [
+    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW },
+    { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.LOW },
+    { model: 'gemini-flash-lite-latest' },
+    { model: 'gemini-3.8-flash' },
+  ];
+
+  const responseSchema = {
+    type: Type.OBJECT,
+    required: [
+      'title',
+      'slug',
+      'seoTitle',
+      'seoDescription',
+      'excerpt',
+      'coverImageKey',
+      'coverImageAlt',
+      'highlightedTip',
+      'tags',
+      'sections',
+      'closingQuote',
+      'references',
+    ],
+    properties: {
+      title: { type: Type.STRING },
+      slug: { type: Type.STRING },
+      seoTitle: { type: Type.STRING },
+      seoDescription: { type: Type.STRING },
+      excerpt: { type: Type.STRING },
+      coverImageKey: { type: Type.STRING },
+      coverImageAlt: { type: Type.STRING },
+      highlightedTip: { type: Type.STRING },
+      tags: {
+        type: Type.ARRAY,
+        items: { type: Type.STRING },
+      },
+      sections: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          required: ['headingH2', 'paragraphs'],
+          properties: {
+            headingH2: { type: Type.STRING },
+            paragraphs: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            bullets: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            subSections: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                required: ['headingH3', 'paragraphs'],
+                properties: {
+                  headingH3: { type: Type.STRING },
+                  paragraphs: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
                   },
                 },
               },
             },
           },
-          closingQuote: { type: Type.STRING },
-          references: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              required: ['title', 'organization', 'url'],
-              properties: {
-                title: { type: Type.STRING },
-                organization: { type: Type.STRING },
-                url: { type: Type.STRING },
-              },
-            },
+        },
+      },
+      closingQuote: { type: Type.STRING },
+      references: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          required: ['title', 'organization', 'url'],
+          properties: {
+            title: { type: Type.STRING },
+            organization: { type: Type.STRING },
+            url: { type: Type.STRING },
           },
         },
       },
     },
-  });
+  };
 
-  const rawJson = (response.text || '').trim();
+  let rawJson = '';
+  let lastModelErr = '';
+  for (const candidate of candidateConfigs) {
+    try {
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model: candidate.model,
+          contents: userPrompt,
+          config: {
+            systemInstruction,
+            ...(candidate.thinkingLevel
+              ? { thinkingConfig: { thinkingLevel: candidate.thinkingLevel } }
+              : {}),
+            responseMimeType: 'application/json',
+            responseSchema,
+          },
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error(`Timeout pada model ${candidate.model} (>22s)`)),
+            22000
+          )
+        ),
+      ]);
+      const text = (response.text || '').trim();
+      if (text) {
+        rawJson = text;
+        break;
+      }
+      lastModelErr = `Model ${candidate.model} mengembalikan respons kosong.`;
+    } catch (err: any) {
+      lastModelErr = `[${candidate.model}] ${err?.message || String(err)}`;
+      console.warn('[ArticleGenerator] Model fallback triggered:', lastModelErr);
+    }
+  }
+
   if (!rawJson) {
-    throw new Error('Gemini mengembalikan respons kosong saat membuat artikel.');
+    throw new Error(
+      lastModelErr || 'Seluruh model Gemini gagal menghasilkan artikel.'
+    );
   }
 
   let parsed: GeneratedArticlePayload;
@@ -472,11 +515,18 @@ ${coverChoicesText}`;
     ? seoTitleClean.slice(0, 72)
     : `${seoTitleClean.slice(0, 56)} — SobatBunda`;
 
+  const rawDesc = (parsed.seoDescription || parsed.excerpt || '').trim();
+  const rawExcerpt = (parsed.excerpt || rawDesc).trim();
+  const normalizedSeoDesc =
+    rawDesc.length >= 90
+      ? rawDesc.slice(0, 165)
+      : `${rawDesc} ${rawExcerpt}`.trim().slice(0, 165);
+
   const article: Article = {
     id: `artikel-auto-${todayWIB}-${resolvedSlug.slice(0, 24)}`,
     title: parsed.title.trim(),
     slug: resolvedSlug,
-    excerpt: (parsed.excerpt || parsed.seoDescription || '').trim(),
+    excerpt: rawExcerpt,
     coverImage: coverInfo.path,
     coverImageAlt: (parsed.coverImageAlt || coverInfo.description).trim(),
     category: brief.category,
@@ -491,7 +541,7 @@ ${coverChoicesText}`;
     status: 'Draft',
     featured: true,
     seoTitle: finalSeoTitle,
-    seoDescription: (parsed.seoDescription || parsed.excerpt || '').trim().slice(0, 165),
+    seoDescription: normalizedSeoDesc,
     focusKeyword: brief.focusKeyword,
     secondaryKeywords: brief.secondaryKeywords,
     tags:

@@ -421,7 +421,7 @@ async function fetchGoogleAdsKeywordPlannerIdeas(
 async function fetchGoogleTrendsIndonesiaTerms(): Promise<string[]> {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
+    const timer = setTimeout(() => controller.abort(), 1800);
     const res = await fetch('https://trends.google.com/trending/rss?geo=ID', {
       signal: controller.signal,
       headers: { 'User-Agent': 'SobatBundaEditorialBot/1.0' },

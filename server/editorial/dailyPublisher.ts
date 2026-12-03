@@ -45,7 +45,8 @@ export interface DailyPublishResponse {
   log?: AutomationRunLog;
 }
 
-const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 2;
+const RETRY_TIME_BUDGET_MS = 38000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -71,6 +72,7 @@ async function triggerOptionalDeployHook(): Promise<boolean> {
 export async function runDailyAutoPublish(
   options: DailyPublishOptions = {}
 ): Promise<DailyPublishResponse> {
+  const startedAtMs = Date.now();
   const todayWIB = getTodayDateWIB();
   let lockAcquired = false;
 
@@ -194,13 +196,17 @@ export async function runDailyAutoPublish(
         }
 
         qcFeedbackForRetry = qc.failures;
-        if (attempt < MAX_ATTEMPTS) {
-          await sleep(800 * attempt);
+        if (attempt < MAX_ATTEMPTS && Date.now() - startedAtMs < RETRY_TIME_BUDGET_MS) {
+          await sleep(400 * attempt);
+        } else {
+          break;
         }
       } catch (err: any) {
         lastError = err?.message || String(err);
-        if (attempt < MAX_ATTEMPTS) {
-          await sleep(1000 * Math.pow(2, attempt - 1));
+        if (attempt < MAX_ATTEMPTS && Date.now() - startedAtMs < RETRY_TIME_BUDGET_MS) {
+          await sleep(600 * attempt);
+        } else {
+          break;
         }
       }
     }
