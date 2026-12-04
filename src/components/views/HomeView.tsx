@@ -970,7 +970,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* =====================================================================
           8. EDUCATIONAL CONTENT ("cerita dari dapur SobatBunda" — Notion CMS)
       ===================================================================== */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
+      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
         {/* Well-Spaced Falling Food Doodles in Blog Section */}
         <Doodle
           name="egg"
@@ -984,29 +984,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
         />
 
         <div className="max-w-[1240px] mx-auto relative z-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="text-xs font-bold text-[#D9008B] mb-1">
-                blog &amp; cerita perjalanan MPASI
-              </p>
-              <h2 className="heading-section text-[#6B1F2B]">
-                cerita dari dapur SobatBunda
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2 max-w-xl">
-                Mulai dari ide menu, tips makan, sampai hal-hal kecil yang sering bikin Bunda bertanya-tanya.
-              </p>
-            </div>
-            <a
-              href="/artikel"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/artikel');
-              }}
-              className="btn-playful self-start sm:self-auto px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              <span>Lihat Semua Blog</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
+          <div className="mb-6 sm:mb-8">
+            <p className="text-xs font-bold text-[#D9008B] mb-1">
+              blog &amp; cerita perjalanan MPASI
+            </p>
+            <h2 className="heading-section text-[#6B1F2B]">
+              cerita dari dapur SobatBunda
+            </h2>
+            <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2 max-w-xl">
+              Mulai dari ide menu, tips makan, sampai hal-hal kecil yang sering bikin Bunda bertanya-tanya.
+            </p>
           </div>
 
           {leadArticle && (
@@ -1027,17 +1014,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   ))}
                 </div>
               )}
-              {/* Mobile-only Button to View More Blog Articles */}
-              <div className="md:hidden pt-1 text-center">
+              <div className="pt-1 sm:pt-2 text-center">
                 <a
                   href="/artikel"
                   onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                      return;
+                    }
                     e.preventDefault();
                     onNavigate('/artikel');
                   }}
-                  className="btn-playful w-full py-3 px-6 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                  className="btn-playful w-full sm:w-auto py-3 px-6 sm:px-7 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
                 >
-                  <span>Lihat Artikel &amp; Cerita Lainnya</span>
+                  <span>Jelajahi Semua Artikel</span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
               </div>

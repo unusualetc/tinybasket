@@ -22,22 +22,17 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   const articleHref = `/artikel/${article.slug}`;
   const editionDate = getArticleEditionDate(article);
 
-  const handleOpen = () => {
-    onNavigate(articleHref);
-  };
-
   const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
     e.preventDefault();
-    e.stopPropagation();
-    handleOpen();
+    onNavigate(articleHref);
   };
 
   if (featuredLayout) {
     return (
-      <article
-        onClick={handleOpen}
-        className="organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer group shadow-xs hover:shadow-md"
-      >
+      <article className="relative organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8]">
         <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8]">
           <img
             src={resolveArticleCoverImage(article.coverImage, article.category, article.slug)}
@@ -65,7 +60,11 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           </div>
 
           <h3 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors leading-snug sm:leading-tight">
-            <a href={articleHref} onClick={handleAnchorClick} className="block">
+            <a
+              href={articleHref}
+              onClick={handleAnchorClick}
+              className="block after:content-[''] after:absolute after:inset-0 after:z-0"
+            >
               {article.title}
             </a>
           </h3>
@@ -78,7 +77,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
             <a
               href={articleHref}
               onClick={handleAnchorClick}
-              className="btn-playful inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 bg-[#FFD84D] text-[#4A2525] text-xs sm:text-sm font-semibold"
+              tabIndex={-1}
+              aria-hidden="true"
+              className="relative z-10 btn-playful inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 bg-[#FFD84D] text-[#4A2525] text-xs sm:text-sm font-semibold"
             >
               <span>Baca Cerita Lengkap</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -90,10 +91,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   }
 
   return (
-    <article
-      onClick={handleOpen}
-      className="organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between cursor-pointer group shadow-xs hover:shadow-md"
-    >
+    <article className="relative organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8]">
       <div>
         <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
           <img
@@ -122,7 +120,11 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         </div>
 
         <h3 className="heading-card text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors mb-2">
-          <a href={articleHref} onClick={handleAnchorClick} className="block">
+          <a
+            href={articleHref}
+            onClick={handleAnchorClick}
+            className="block after:content-[''] after:absolute after:inset-0 after:z-0"
+          >
             {article.title}
           </a>
         </h3>
@@ -135,7 +137,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       <a
         href={articleHref}
         onClick={handleAnchorClick}
-        className="pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="relative z-10 pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]"
       >
         <span>Baca selengkapnya</span>
         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
