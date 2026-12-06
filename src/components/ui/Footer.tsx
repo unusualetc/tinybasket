@@ -129,7 +129,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <span>SobatBunda</span>
             </a>
             <p className="text-xs sm:text-sm md:text-[15px] text-white/90 leading-relaxed max-w-sm">
-              Di SobatBunda, kami ingin menemani Bunda di setiap perjalanan MPASI si kecil—agar waktu makan di rumah terasa lebih hangat, praktis, dan menyenangkan setiap harinya.
+              Menemani perjalanan MPASI si kecil agar setiap waktu makan terasa lebih hangat, praktis, dan menyenangkan.
             </p>
           </div>
 
@@ -151,7 +151,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleGroup(group.id)}
-                    className="md:hidden w-full min-h-[46px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD84D] rounded-lg"
+                    className="md:hidden w-full min-h-[44px] py-2 flex items-center justify-between gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD84D] rounded-lg"
                   >
                     <span className="font-display text-lg font-bold text-[#FFD84D]">
                       {group.title}
@@ -174,12 +174,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                     id={panelId}
                     className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out md:grid-rows-[1fr] md:opacity-100 md:visible ${
                       isOpen
-                        ? 'grid-rows-[1fr] opacity-100 visible pb-3.5 md:pb-0'
+                        ? 'grid-rows-[1fr] opacity-100 visible pb-3 md:pb-0'
                         : 'grid-rows-[0fr] opacity-0 invisible'
                     }`}
                   >
                     <div className="overflow-hidden">
-                      <ul className="space-y-2.5 text-sm pt-1 md:pt-0">
+                      <ul className="space-y-2 text-sm pt-0.5 md:pt-0">
                         {group.links.map((link) => (
                           <li key={link.href}>
                             <a
@@ -202,15 +202,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       </div>
 
       {/* Wavy Transition into Cream Bottom Legal & Social Strip */}
-      <WaveDivider fill="#FFF7E8" bg="#8E00C8" variant="gentle" />
+      <WaveDivider fill="#FFF7E8" bg="#8E00C8" variant="gentle" className="relative z-0" />
 
       <div
         style={{ backgroundColor: 'var(--color-cream)' }}
-        className="text-[#4A2525] pt-4 pb-10 px-4 sm:px-6 lg:px-8"
+        className="relative z-10 text-[#4A2525] pt-5 sm:pt-4 pb-10 px-4 sm:px-6 lg:px-8"
       >
         <div className="max-w-[1240px] mx-auto flex flex-col items-center gap-5 sm:gap-6">
           {/* Playful Center Sticker Emblem */}
-          <div className="-mt-12 sticker-badge bg-[#052C65] text-white px-6 py-4 text-center border-4 border-[#FCC4C4]">
+          <div className="relative z-20 -mt-12 sticker-badge bg-[#052C65] text-white px-6 py-4 text-center border-4 border-[#FCC4C4]">
             <div className="flex items-center justify-center gap-1.5 mb-0.5">
               <Doodle name="heart" size={18} />
               <span className="font-display text-sm text-[#FFD84D]">teman makan</span>

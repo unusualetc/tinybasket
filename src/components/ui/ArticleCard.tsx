@@ -141,7 +141,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         aria-hidden="true"
         className="relative z-10 pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]"
       >
-        <span>Baca selengkapnya</span>
+        <span>Baca Cerita Lengkap</span>
         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
       </a>
     </article>

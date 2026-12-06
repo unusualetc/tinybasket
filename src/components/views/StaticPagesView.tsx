@@ -110,35 +110,35 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
     const qualityCommitments = [
       {
         title: 'Protein hewani asli',
-        desc: 'Dada ayam kampung, daging & hati ayam/sapi, serta ikan lokal segar tanpa campuran filler tepung berlebih.',
+        desc: 'Pilihan ayam, bebek, sapi, aneka ikan, dan jeroan.',
         bg: '#FFF7E8',
         border: 'border-[#FFD84D]/45',
         titleColor: '#6B1F2B',
-        icon: <Doodle name="fish" size={28} />,
+        icon: <Doodle name="fish" size={24} />,
       },
       {
         title: 'Tanpa pengawet & MSG',
-        desc: 'Gurih alami dari rebusan kaldu asli, rempah dapur, dan minyak kelapa. 0% MSG sintetis dan pengawet.',
+        desc: 'Gurih alami dari kaldu asli dan rempah dapur.',
         bg: '#E2F7E1',
         border: 'border-[#55A64B]/25',
         titleColor: '#14532D',
-        icon: <Doodle name="carrot" size={28} />,
+        icon: <Doodle name="carrot" size={24} />,
       },
       {
-        title: 'Formulasi sesuai usia',
-        desc: 'Abon (6M+) bertekstur halus lembut; Kremesan (8M+) renyah ringan dan mudah lumer kena makanan hangat.',
+        title: 'Sesuai tahapan usia',
+        desc: 'Abon halus 6M+ dan Kremesan mudah lumer 8M+.',
         bg: '#F3E8FF',
         border: 'border-[#8E00C8]/20',
         titleColor: '#581C87',
-        icon: <Doodle name="bowl" size={28} />,
+        icon: <Doodle name="bowl" size={24} />,
       },
       {
-        title: 'Higienitas & food-grade',
-        desc: 'Alat stainless steel higienis, penirisan minyak maksimal, serta kemasan ziplock kedap udara.',
+        title: 'Higienis & food-grade',
+        desc: 'Peralatan higienis dan kemasan kedap udara.',
         bg: '#E3F5FC',
         border: 'border-[#052C65]/20',
         titleColor: '#052C65',
-        icon: <ShieldCheck className="w-6 h-6 text-[#052C65]" aria-hidden="true" />,
+        icon: <ShieldCheck className="w-5 h-5 text-[#052C65]" aria-hidden="true" />,
       },
     ];
 
@@ -421,7 +421,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                           style={{ color: val.accentBar }}
                           className="text-[11px] font-bold tracking-wider uppercase block md:mt-2"
                         >
-                          Nilai {val.num}
+                          {val.num}
                         </span>
                         <h3
                           style={{ color: val.titleColor }}
@@ -526,24 +526,24 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 </div>
 
                 {/* Mobile: Compact 2x2 Grid (with 1-col fallback <300px) | Desktop: 4 Columns */}
-                <div className="grid grid-cols-1 min-[300px]:grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-2.5 min-[375px]:gap-3 lg:gap-4 items-stretch">
+                <div className="grid grid-cols-1 min-[300px]:grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-2.5 sm:gap-3 lg:gap-4 items-stretch">
                   {qualityCommitments.map((item) => (
                     <article
                       key={item.title}
                       style={{ backgroundColor: item.bg }}
-                      className={`organic-card p-3.5 min-[375px]:p-4 lg:p-4.5 border ${item.border} flex flex-col justify-start gap-2.5 h-full shadow-2xs`}
+                      className={`organic-card p-3 min-[375px]:p-3.5 sm:p-4 border ${item.border} flex flex-col justify-start gap-2 sm:gap-2.5 h-full shadow-2xs`}
                     >
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs shrink-0">
+                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs shrink-0">
                         {item.icon}
                       </div>
                       <div className="space-y-1">
                         <h3
                           style={{ color: item.titleColor }}
-                          className="font-display text-[14px] min-[375px]:text-[15px] sm:text-base font-bold leading-snug"
+                          className="font-display text-[13.5px] min-[375px]:text-[14.5px] sm:text-base font-bold leading-tight"
                         >
                           {item.title}
                         </h3>
-                        <p className="text-[11.5px] min-[375px]:text-xs text-[#4A2525]/85 leading-relaxed">
+                        <p className="text-[11.5px] min-[375px]:text-xs text-[#4A2525]/85 leading-snug sm:leading-relaxed">
                           {item.desc}
                         </p>
                       </div>

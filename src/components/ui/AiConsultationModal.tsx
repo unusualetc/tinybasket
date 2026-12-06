@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { X, Send, Sparkles, MessageCircle, ArrowRight, User, Loader2 } from 'lucide-react';
 import { getWhatsAppCheckoutUrl } from '../../lib/utils';
 import { WhatsAppIcon } from './Icons';
@@ -395,19 +395,187 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
   ]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const savedScrollYRef = useRef<number>(0);
+  const viewportSyncTimerRef = useRef<number | null>(null);
+  const [viewportRect, setViewportRect] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+    isKeyboardOpen: boolean;
+    isManualZoom: boolean;
+  } | null>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const scrollToBottom = useCallback(() => {
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
       scrollToBottom();
     }
-  }, [messages, isOpen]);
+  }, [messages, isOpen, scrollToBottom]);
+
+  // Visual Viewport tracking, background scroll lock, orientation & keyboard recovery
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+
+    savedScrollYRef.current = window.scrollY || window.pageYOffset || 0;
+
+    const htmlEl = document.documentElement;
+    const bodyEl = document.body;
+    const prevHtmlOverflow = htmlEl.style.overflow;
+    const prevBodyOverflow = bodyEl.style.overflow;
+    const prevHtmlOverscroll = htmlEl.style.overscrollBehavior;
+    const prevBodyOverscroll = bodyEl.style.overscrollBehavior;
+
+    htmlEl.style.overflow = 'hidden';
+    bodyEl.style.overflow = 'hidden';
+    htmlEl.style.overscrollBehavior = 'none';
+    bodyEl.style.overscrollBehavior = 'none';
+
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      const layoutWidth = window.innerWidth || document.documentElement.clientWidth;
+      const layoutHeight = window.innerHeight || document.documentElement.clientHeight;
+
+      if (!vv) {
+        setViewportRect({
+          top: 0,
+          left: 0,
+          width: layoutWidth,
+          height: layoutHeight,
+          isKeyboardOpen: false,
+          isManualZoom: false,
+        });
+        return;
+      }
+
+      const isManualZoom = vv.scale > 1.05;
+      const isKeyboardOpen =
+        !isManualZoom &&
+        vv.height < layoutHeight * 0.78 &&
+        layoutHeight - vv.height > 120;
+
+      setViewportRect({
+        top: isManualZoom ? 0 : Math.max(0, vv.offsetTop),
+        left: isManualZoom ? 0 : Math.max(0, vv.offsetLeft),
+        width: isManualZoom ? layoutWidth : vv.width,
+        height: isManualZoom ? layoutHeight : vv.height,
+        isKeyboardOpen,
+        isManualZoom,
+      });
+
+      if (isKeyboardOpen) {
+        window.requestAnimationFrame(() => {
+          scrollToBottom();
+        });
+      }
+    };
+
+    let orientationTimer: number | null = null;
+    const handleOrientationChange = () => {
+      syncViewport();
+      if (orientationTimer !== null) {
+        window.clearTimeout(orientationTimer);
+      }
+      orientationTimer = window.setTimeout(() => {
+        syncViewport();
+        orientationTimer = null;
+      }, 200);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    syncViewport();
+
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', syncViewport);
+    vv?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', handleOrientationChange);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      if (orientationTimer !== null) {
+        window.clearTimeout(orientationTimer);
+      }
+      if (viewportSyncTimerRef.current !== null) {
+        window.clearTimeout(viewportSyncTimerRef.current);
+        viewportSyncTimerRef.current = null;
+      }
+
+      vv?.removeEventListener('resize', syncViewport);
+      vv?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', handleOrientationChange);
+      window.removeEventListener('keydown', handleKeyDown);
+
+      htmlEl.style.overflow = prevHtmlOverflow;
+      bodyEl.style.overflow = prevBodyOverflow;
+      htmlEl.style.overscrollBehavior = prevHtmlOverscroll;
+      bodyEl.style.overscrollBehavior = prevBodyOverscroll;
+
+      setViewportRect(null);
+
+      if (Math.abs((window.scrollY || 0) - savedScrollYRef.current) > 2) {
+        window.scrollTo({
+          top: savedScrollYRef.current,
+          behavior: 'instant' as ScrollBehavior,
+        });
+      }
+    };
+  }, [isOpen, onClose, scrollToBottom]);
+
+  const scheduleKeyboardViewportRecovery = useCallback((delayMs: number, shouldRestoreScroll: boolean) => {
+    if (typeof window === 'undefined') return;
+    if (viewportSyncTimerRef.current !== null) {
+      window.clearTimeout(viewportSyncTimerRef.current);
+    }
+    viewportSyncTimerRef.current = window.setTimeout(() => {
+      viewportSyncTimerRef.current = null;
+      const vv = window.visualViewport;
+      const layoutWidth = window.innerWidth || document.documentElement.clientWidth;
+      const layoutHeight = window.innerHeight || document.documentElement.clientHeight;
+      if (vv) {
+        const isManualZoom = vv.scale > 1.05;
+        const isKeyboardOpen =
+          !isManualZoom &&
+          vv.height < layoutHeight * 0.78 &&
+          layoutHeight - vv.height > 120;
+
+        setViewportRect({
+          top: isManualZoom ? 0 : Math.max(0, vv.offsetTop),
+          left: isManualZoom ? 0 : Math.max(0, vv.offsetLeft),
+          width: isManualZoom ? layoutWidth : vv.width,
+          height: isManualZoom ? layoutHeight : vv.height,
+          isKeyboardOpen,
+          isManualZoom,
+        });
+
+        if (shouldRestoreScroll && !isKeyboardOpen && Math.abs((window.scrollY || 0) - savedScrollYRef.current) > 2) {
+          window.scrollTo({
+            top: savedScrollYRef.current,
+            behavior: 'instant' as ScrollBehavior,
+          });
+        }
+      }
+    }, delayMs);
+  }, []);
 
   if (!isOpen) return null;
+
+  const isKeyboardOpen = Boolean(viewportRect?.isKeyboardOpen);
+  const useVisualViewportFrame = Boolean(viewportRect && !viewportRect.isManualZoom);
 
   const handleSend = async (messageToSend?: string) => {
     const text = (messageToSend || inputText).trim();
@@ -489,32 +657,50 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Konsultasi MPASI Cerdas SobatBunda"
-      className="fixed inset-0 z-50 bg-[#4A2525]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      style={
+        useVisualViewportFrame && viewportRect
+          ? {
+              top: `${viewportRect.top}px`,
+              left: `${viewportRect.left}px`,
+              width: `${viewportRect.width}px`,
+              height: `${viewportRect.height}px`,
+              paddingTop: isKeyboardOpen ? '8px' : 'max(10px, env(safe-area-inset-top))',
+              paddingBottom: isKeyboardOpen ? '8px' : 'max(10px, env(safe-area-inset-bottom))',
+            }
+          : undefined
+      }
+      className={`fixed z-50 bg-[#4A2525]/60 backdrop-blur-xs flex items-center justify-center px-2.5 sm:px-4 overflow-hidden overscroll-none ${
+        useVisualViewportFrame ? '' : 'inset-0 h-dvh py-3 sm:py-4'
+      }`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-[#FFFDF8] rounded-3xl shadow-2xl border-2 border-[#6B1F2B]/15 overflow-hidden flex flex-col h-[600px] max-h-[90vh]"
+        className="w-full max-w-lg bg-[#FFFDF8] rounded-3xl shadow-2xl border-2 border-[#6B1F2B]/15 overflow-hidden flex flex-col min-h-0 h-[min(600px,100%)] max-h-full"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#FFF7E8] px-5 py-4 border-b border-[#4A2525]/10 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="relative">
+        <div
+          className={`bg-[#FFF7E8] px-4 sm:px-5 border-b border-[#4A2525]/10 flex items-center justify-between gap-2 shrink-0 ${
+            isKeyboardOpen ? 'py-2.5' : 'py-3.5 sm:py-4'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative shrink-0">
               <div className="w-10 h-10 rounded-full bg-[#FCC4C4] border-2 border-[#D9008B] flex items-center justify-center text-[#D9008B]">
                 <Sparkles className="w-5 h-5" />
               </div>
               <span className="absolute bottom-0 right-0 w-3 h-3 bg-[#25D366] rounded-full border-2 border-white" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h2 className="font-display text-base font-bold text-[#6B1F2B] leading-tight">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h2 className="font-display text-sm sm:text-base font-bold text-[#6B1F2B] leading-tight truncate">
                   Konselor MPASI SobatBunda
                 </h2>
-                <span className="text-[10px] bg-[#D9008B] text-white px-1.5 py-0.2 rounded font-bold">
+                <span className="text-[10px] bg-[#D9008B] text-white px-1.5 py-0.2 rounded font-bold shrink-0">
                   AI + IDAI
                 </span>
               </div>
-              <p className="text-[11px] text-[#2E7D32] font-semibold">
+              <p className="text-[11px] text-[#2E7D32] font-semibold truncate">
                 Online · Siap Temani Perjalanan Makan Si Kecil
               </p>
             </div>
@@ -523,14 +709,17 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup konsultasi"
-            className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#4A2525] hover:bg-[#FCC4C4] transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#4A2525] hover:bg-[#FCC4C4] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Message Log */}
-        <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3.5 bg-[#FFFDF8]">
+        <div
+          ref={messagesContainerRef}
+          className="flex-1 min-h-0 p-3.5 sm:p-5 overflow-y-auto overscroll-contain space-y-3.5 bg-[#FFFDF8]"
+        >
           {messages.map((m) => {
             const isUser = m.sender === 'bunda' || m.sender === 'mama';
             return (
@@ -550,46 +739,46 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
                   {isUser ? <User className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
                 </div>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
+                  className={`min-w-0 max-w-[85%] break-words rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
                     isUser
                       ? 'bg-[#6B1F2B] text-white rounded-tr-xs'
                       : 'bg-[#FFF7E8] text-[#4A2525] border border-[#4A2525]/10 rounded-tl-xs shadow-xs'
                   }`}
                 >
                   {renderFormattedMessage(m.text, isUser)}
-                {m.sender === 'konselor' && m.id !== 'welcome-1' && (
-                  <div className="mt-2.5 pt-2 border-t border-[#4A2525]/10 flex flex-wrap items-center gap-2 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onNavigate('/shop');
-                      }}
-                      className="inline-flex items-center gap-1 font-bold text-[#6B1F2B] bg-white px-2.5 py-1 rounded-full border border-[#4A2525]/15 hover:bg-[#FFD84D]/30 transition-colors cursor-pointer"
-                    >
-                      <span>Lihat Katalog Produk</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onNavigate('/bandingkan');
-                      }}
-                      className="inline-flex items-center gap-1 font-semibold text-[#4A2525] hover:text-[#6B1F2B] px-2 py-1 transition-colors cursor-pointer"
-                    >
-                      <span>Bandingkan Gizi</span>
-                    </button>
-                  </div>
-                )}
+                  {m.sender === 'konselor' && m.id !== 'welcome-1' && (
+                    <div className="mt-2.5 pt-2 border-t border-[#4A2525]/10 flex flex-wrap items-center gap-2 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onNavigate('/shop');
+                        }}
+                        className="inline-flex items-center gap-1 font-bold text-[#6B1F2B] bg-white px-2.5 py-1 rounded-full border border-[#4A2525]/15 hover:bg-[#FFD84D]/30 transition-colors cursor-pointer"
+                      >
+                        <span>Lihat Katalog Produk</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onNavigate('/bandingkan');
+                        }}
+                        className="inline-flex items-center gap-1 font-semibold text-[#4A2525] hover:text-[#6B1F2B] px-2 py-1 transition-colors cursor-pointer"
+                      >
+                        <span>Bandingkan Gizi</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
 
           {loading && (
             <div className="flex items-center gap-2.5 text-xs text-[#4A2525]/70 py-2">
-              <div className="w-7 h-7 rounded-full bg-[#FCC4C4] text-[#D9008B] flex items-center justify-center">
+              <div className="w-7 h-7 rounded-full bg-[#FCC4C4] text-[#D9008B] flex items-center justify-center shrink-0">
                 <Loader2 className="w-4 h-4 animate-spin" />
               </div>
               <span className="italic">Konselor sedang mengetik jawaban untuk Bunda...</span>
@@ -599,7 +788,11 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
         </div>
 
         {/* Quick Suggestion Chips */}
-        <div className="px-4 py-2 bg-[#FFF7E8]/70 border-t border-[#4A2525]/8 overflow-x-auto whitespace-nowrap scrollbar-none flex gap-2">
+        <div
+          className={`shrink-0 w-full min-w-0 px-3.5 sm:px-4 bg-[#FFF7E8]/70 border-t border-[#4A2525]/8 overflow-x-auto whitespace-nowrap no-scrollbar flex gap-2 ${
+            isKeyboardOpen ? 'py-1.5' : 'py-2'
+          }`}
+        >
           {QUICK_PROMPTS.map((prompt) => (
             <button
               key={prompt}
@@ -614,21 +807,34 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 sm:p-4 bg-white border-t border-[#4A2525]/10 shrink-0">
+        <div
+          className={`bg-white border-t border-[#4A2525]/10 shrink-0 ${
+            isKeyboardOpen ? 'px-3 py-2' : 'p-3 sm:p-4'
+          }`}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 min-w-0"
           >
             <input
               type="text"
+              enterKeyHint="send"
+              autoComplete="off"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
+              onFocus={() => {
+                scheduleKeyboardViewportRecovery(240, false);
+                window.requestAnimationFrame(() => scrollToBottom());
+              }}
+              onBlur={() => {
+                scheduleKeyboardViewportRecovery(160, true);
+              }}
               placeholder="Tulis pertanyaan seputar MPASI / varian..."
               disabled={loading}
-              className="flex-1 py-2.5 px-4 bg-[#FFF7E8] border border-[#4A2525]/15 rounded-2xl text-xs sm:text-sm text-[#4A2525] placeholder:text-[#4A2525]/50 focus:outline-[#D9008B]"
+              className="flex-1 min-w-0 py-2 px-3.5 sm:px-4 bg-[#FFF7E8] border border-[#4A2525]/15 rounded-2xl text-[16px] leading-snug text-[#4A2525] placeholder:text-[#4A2525]/50 focus:outline-[#D9008B]"
             />
             <button
               type="submit"
@@ -641,13 +847,13 @@ export const AiConsultationModal: React.FC<AiConsultationModalProps> = ({
           </form>
 
           {/* Fallback to WhatsApp link */}
-          <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#4A2525]/75">
-            <span>Ingin bicara dengan tim admin manusia?</span>
+          <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#4A2525]/75">
+            <span className="truncate">Ingin bicara dengan tim admin manusia?</span>
             <a
               href={whatsappConsultationUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-bold text-[#25D366] hover:underline"
+              className="inline-flex items-center gap-1 font-bold text-[#25D366] hover:underline shrink-0"
             >
               <WhatsAppIcon className="w-3.5 h-3.5" />
               <span>WhatsApp Bunda Care</span>
