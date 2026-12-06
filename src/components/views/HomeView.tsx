@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowRight, ChevronRight, ArrowDown } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ChevronRight, ArrowDown, Heart, ShieldCheck } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { sectionImages } from '../../data/sectionImages';
 import { getProductMainImage } from '../../data/productImages';
@@ -107,6 +107,109 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const sortedArticles = sortArticlesDescending(articles);
   const leadArticle = sortedArticles[0];
   const supportingArticles = sortedArticles.slice(1, 4);
+
+  const benefitFeatures = [
+    {
+      title: 'kaya protein hewani asli',
+      desc: '10 varian Kremesan & 2 varian Abon (Ayam Kampung & Ikan Lele) dari aneka ikan segar, unggas, hati, otak, serta daging sapi asli.',
+      bg: '#E3F5FC',
+      doodle: 'bowl' as const,
+    },
+    {
+      title: 'pilihan kemasan praktis',
+      desc: 'Tersedia ukuran ringkas untuk travelling & coba varian, serta ukuran lebih besar yang hemat untuk stok di meja makan.',
+      bg: '#FFE8D6',
+      doodle: 'spoon' as const,
+    },
+    {
+      title: 'tanpa pengawet & MSG',
+      desc: 'Diolah segar dengan kaldu asli, rempah aromatik alami, dan minyak kelapa sehingga gurih dan tidak amis.',
+      bg: '#F3E8FF',
+      doodle: 'carrot' as const,
+    },
+    {
+      title: 'mudah lumer & disajikan',
+      desc: 'Cukup taburkan 1–2 sendok makan di atas nasi tim hangat atau bubur bertekstur si kecil (Abon mulai usia 6 bulan+, Kremesan mulai 8 bulan+).',
+      bg: '#E2F7E1',
+      doodle: 'star' as const,
+    },
+  ];
+
+  const benefitsTrackRef = useRef<HTMLDivElement | null>(null);
+  const benefitsRafRef = useRef<number | null>(null);
+  const [activeBenefitIndex, setActiveBenefitIndex] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      if (benefitsRafRef.current !== null) {
+        window.cancelAnimationFrame(benefitsRafRef.current);
+      }
+    };
+  }, []);
+
+  const handleBenefitsScroll = () => {
+    if (benefitsRafRef.current !== null) {
+      window.cancelAnimationFrame(benefitsRafRef.current);
+    }
+    benefitsRafRef.current = window.requestAnimationFrame(() => {
+      const container = benefitsTrackRef.current;
+      if (!container) return;
+      const cards = Array.from(container.children) as HTMLElement[];
+      if (cards.length === 0) return;
+
+      const { scrollLeft, clientWidth, scrollWidth } = container;
+      if (scrollWidth <= clientWidth + 2) {
+        setActiveBenefitIndex(0);
+        return;
+      }
+      if (scrollLeft + clientWidth >= scrollWidth - 12) {
+        setActiveBenefitIndex(cards.length - 1);
+        return;
+      }
+
+      const padLeft = parseFloat(window.getComputedStyle(container).paddingLeft) || 0;
+      let closestIdx = 0;
+      let smallestDist = Infinity;
+      cards.forEach((card, idx) => {
+        const dist = Math.abs(card.offsetLeft - padLeft - scrollLeft);
+        if (dist < smallestDist) {
+          smallestDist = dist;
+          closestIdx = idx;
+        }
+      });
+      setActiveBenefitIndex(closestIdx);
+    });
+  };
+
+  const scrollToBenefit = (index: number) => {
+    const clamped = Math.max(0, Math.min(benefitFeatures.length - 1, index));
+    setActiveBenefitIndex(clamped);
+    const container = benefitsTrackRef.current;
+    if (!container) return;
+    const targetCard = container.children[clamped] as HTMLElement | undefined;
+    if (!targetCard) return;
+
+    const padLeft = parseFloat(window.getComputedStyle(container).paddingLeft) || 0;
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    const nextLeft = Math.min(maxScroll, Math.max(0, targetCard.offsetLeft - padLeft));
+    container.scrollTo({ left: nextLeft, behavior: 'smooth' });
+  };
+
+  const handleBenefitsKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      scrollToBenefit(activeBenefitIndex + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      scrollToBenefit(activeBenefitIndex - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      scrollToBenefit(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      scrollToBenefit(benefitFeatures.length - 1);
+    }
+  };
 
   return (
     <div>
@@ -764,7 +867,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       <section
         style={{ backgroundColor: 'var(--color-soft-butter)' }}
-        className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
+        className="py-9 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
       >
         {/* Well-Spaced Falling Food Doodles */}
         <Doodle
@@ -778,7 +881,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           className="block scale-75 sm:scale-100 absolute bottom-3 right-3 sm:bottom-6 sm:right-10 rotate-12 opacity-85"
         />
 
-        <div className="max-w-[1240px] mx-auto space-y-12 relative z-10">
+        <div className="max-w-[1240px] mx-auto space-y-6 sm:space-y-12 relative z-10">
           {/* Split Brand Story */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-4">
@@ -858,108 +961,162 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           </div>
 
-          {/* 4 Positioning Feature Cards ("Why SobatBunda") */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              {
-                title: 'kaya protein hewani asli',
-                desc: '10 varian Kremesan & 2 varian Abon (Ayam Kampung & Ikan Lele) dari aneka ikan segar, unggas, hati, otak, serta daging sapi asli.',
-                bg: '#E3F5FC',
-                doodle: 'bowl' as const,
-              },
-              {
-                title: 'pilihan kemasan praktis',
-                desc: 'Tersedia ukuran ringkas untuk travelling & coba varian, serta ukuran lebih besar yang hemat untuk stok di meja makan.',
-                bg: '#FFE8D6',
-                doodle: 'spoon' as const,
-              },
-              {
-                title: 'tanpa pengawet & MSG',
-                desc: 'Diolah segar dengan kaldu asli, rempah aromatik alami, dan minyak kelapa sehingga gurih dan tidak amis.',
-                bg: '#F3E8FF',
-                doodle: 'carrot' as const,
-              },
-              {
-                title: 'mudah lumer & disajikan',
-                desc: 'Cukup taburkan 1–2 sendok makan di atas nasi tim hangat atau bubur bertekstur si kecil (Abon mulai usia 6 bulan+, Kremesan mulai 8 bulan+).',
-                bg: '#E2F7E1',
-                doodle: 'star' as const,
-              },
-            ].map((feat) => (
-              <div
-                key={feat.title}
-                style={{ backgroundColor: feat.bg }}
-                className="organic-card p-6 flex flex-col justify-between gap-4 bg-white/80"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs">
-                  <Doodle name={feat.doodle} size={32} />
+          {/* 4 Positioning Feature Cards ("Why SobatBunda" — Mobile Peek Carousel, Desktop/Tablet Grid) */}
+          <div className="relative">
+            <div
+              ref={benefitsTrackRef}
+              onScroll={handleBenefitsScroll}
+              onKeyDown={handleBenefitsKeyDown}
+              tabIndex={0}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label="Keunggulan produk SobatBunda"
+              className="relative flex items-stretch gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-pl-4 no-scrollbar -mx-4 px-4 pt-1.5 pb-2 overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]/60 rounded-3xl sm:mx-0 sm:px-0 sm:pt-0 sm:pb-0 sm:scroll-pl-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5"
+            >
+              {benefitFeatures.map((feat) => (
+                <div
+                  key={feat.title}
+                  style={{ backgroundColor: feat.bg }}
+                  className="w-[82%] max-w-[380px] shrink-0 snap-start snap-always sm:w-auto sm:max-w-none sm:shrink organic-card p-5 sm:p-6 flex flex-col justify-between gap-4 bg-white/80 shadow-2xs"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs shrink-0">
+                    <Doodle name={feat.doodle} size={32} />
+                  </div>
+                  <div>
+                    <h3 className="heading-card text-[#6B1F2B] mb-1.5">
+                      {feat.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
+                      {feat.desc}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="heading-card text-[#6B1F2B] mb-1.5">
-                    {feat.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
-                    {feat.desc}
-                  </p>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            {/* Minimalist Mobile Pagination Indicator */}
+            <div
+              className="flex sm:hidden items-center justify-center gap-1 mt-2"
+              role="tablist"
+              aria-label="Pilih kartu keunggulan produk"
+              onKeyDown={handleBenefitsKeyDown}
+            >
+              {benefitFeatures.map((feat, idx) => {
+                const isActive = idx === activeBenefitIndex;
+                return (
+                  <button
+                    key={feat.title}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Keunggulan ${idx + 1} dari ${benefitFeatures.length}: ${feat.title}`}
+                    onClick={() => scrollToBenefit(idx)}
+                    className="min-w-[32px] min-h-[32px] flex items-center justify-center cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 rounded-full transition-all duration-200 ${
+                        isActive
+                          ? 'w-6 bg-[#D9008B]'
+                          : 'w-2 bg-[#4A2525]/25 hover:bg-[#4A2525]/45'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Two Bold Action Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left pt-2">
+          {/* Two Secondary Navigation Pill Buttons on Mobile (50:50), Bold Feature Cards on Tablet/Desktop */}
+          <div className="grid grid-cols-1 min-[300px]:grid-cols-2 gap-2 min-[375px]:gap-2.5 md:gap-6 text-left pt-0.5 md:pt-2 items-stretch">
             <a
               href="/filosofi"
               onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                  return;
+                }
                 e.preventDefault();
                 onNavigate('/filosofi');
               }}
               style={{ backgroundColor: 'var(--color-orange)' }}
-              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group hover:scale-[1.01] transition-all"
+              className="rounded-full md:rounded-[24px_28px_26px_24px] h-[46px] min-h-[44px] md:h-full px-2.5 min-[360px]:px-3.5 md:p-7 text-[#4A2525] md:text-white flex items-center justify-between md:shadow-sm cursor-pointer group transition-all duration-150 hover:-translate-y-0.5 md:hover:-translate-y-1 md:hover:scale-[1.01]"
             >
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-[#FFF7E8]/25 flex items-center justify-center shrink-0">
-                  <Doodle name="heart" size={40} />
+              {/* Mobile Compact Horizontal Pill Button */}
+              <span className="flex md:hidden items-center justify-between gap-1 min-[360px]:gap-1.5 w-full min-w-0">
+                <Heart className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="font-display text-[12px] min-[375px]:text-[13px] min-[414px]:text-[13.5px] font-bold leading-none text-center truncate">
+                  Filosofi Kami
+                </span>
+                <ChevronRight
+                  className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform"
+                  aria-hidden="true"
+                />
+              </span>
+
+              {/* Desktop / Tablet Preserved Horizontal Card Layout */}
+              <div className="hidden md:flex md:items-center md:justify-between md:gap-4 md:w-full">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-full bg-[#FFF7E8]/25 flex items-center justify-center shrink-0">
+                    <Doodle name="heart" size={40} />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
+                      filosofi
+                      <br />
+                      SobatBunda
+                    </h3>
+                    <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
+                      Nilai hangat &amp; cerita di balik meja makan
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
-                    filosofi
-                    <br />
-                    SobatBunda
-                  </h3>
-                  <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
-                    Nilai hangat &amp; cerita di balik meja makan
-                  </p>
-                </div>
+                <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
               </div>
-              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
             </a>
 
             <a
               href="/yang-kami-lakukan"
               onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                  return;
+                }
                 e.preventDefault();
                 onNavigate('/yang-kami-lakukan');
               }}
               style={{ backgroundColor: 'var(--color-magenta)' }}
-              className="organic-card p-6 sm:p-7 text-white flex items-center justify-between gap-4 cursor-pointer shadow-sm group hover:scale-[1.01] transition-all"
+              className="rounded-full md:rounded-[24px_28px_26px_24px] h-[46px] min-h-[44px] md:h-full px-2.5 min-[360px]:px-3.5 md:p-7 text-white flex items-center justify-between md:shadow-sm cursor-pointer group transition-all duration-150 hover:-translate-y-0.5 md:hover:-translate-y-1 md:hover:scale-[1.01]"
             >
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-[#BCE4F4]/30 flex items-center justify-center shrink-0">
-                  <Doodle name="bowl" size={40} />
+              {/* Mobile Compact Horizontal Pill Button */}
+              <span className="flex md:hidden items-center justify-between gap-1 min-[360px]:gap-1.5 w-full min-w-0">
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="font-display text-[12px] min-[375px]:text-[13px] min-[414px]:text-[13.5px] font-bold leading-none text-center truncate">
+                  Komitmen Kami
+                </span>
+                <ChevronRight
+                  className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition-transform"
+                  aria-hidden="true"
+                />
+              </span>
+
+              {/* Desktop / Tablet Preserved Horizontal Card Layout */}
+              <div className="hidden md:flex md:items-center md:justify-between md:gap-4 md:w-full">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-full bg-[#BCE4F4]/30 flex items-center justify-center shrink-0">
+                    <Doodle name="bowl" size={40} />
+                  </div>
+                  <div>
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
+                      yang kami lakukan
+                      <br />
+                      dengan serius
+                    </h3>
+                    <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
+                      Standar dapur, higienitas &amp; formulasi usia
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
-                    yang kami lakukan
-                    <br />
-                    dengan serius
-                  </h3>
-                  <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
-                    Standar dapur, higienitas &amp; formulasi usia
-                  </p>
-                </div>
+                <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
               </div>
-              <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
             </a>
           </div>
         </div>
@@ -1039,10 +1196,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           9. STRONG COLORFUL CTA SECTION (Modeled on Reference's Deep Navy
              "join the tastebuddies club" Panel with Cyan Sticker & Doodles)
       ===================================================================== */}
-      <section className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
+      <section className="py-8 pb-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
         <div
           style={{ backgroundColor: 'var(--color-navy)' }}
-          className="max-w-[1240px] mx-auto organic-panel p-6 sm:p-10 lg:p-12 text-white relative"
+          className="max-w-[1240px] mx-auto organic-panel p-5 pb-6 sm:p-10 lg:p-12 text-white relative"
         >
           {/* Top-Left Cyan Sticker Badge */}
           <div
@@ -1057,7 +1214,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center pt-5 sm:pt-4">
             {/* Left Visual Collage of Products & Guide */}
             <div className="lg:col-span-5 relative flex items-center justify-center">
               <div className="grid grid-cols-2 gap-3 max-w-sm">
@@ -1086,7 +1243,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
 
             {/* Right CTA Copy & Buttons */}
-            <div className="lg:col-span-7 space-y-4 relative">
+            <div className="lg:col-span-7 space-y-3 sm:space-y-4 relative">
               <Doodle
                 name="fish"
                 size={54}
@@ -1098,24 +1255,30 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
                 Jelajahi 10 varian Kremesan Bayi dan 2 varian Abon dari dapur SobatBunda, atau temukan inspirasi menu dan tips harian di halaman Blog kami.
               </p>
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 sm:pt-2 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2 min-[375px]:gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                 <a
                   href="/shop"
                   onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                      return;
+                    }
                     e.preventDefault();
                     onNavigate('/shop');
                   }}
-                  className="btn-playful px-7 py-3 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-base font-bold cursor-pointer inline-block"
+                  className="h-[46px] min-h-[44px] px-3 sm:h-auto sm:px-7 sm:py-3 rounded-full sm:rounded-[16px_20px_18px_16px] bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-[13px] min-[375px]:text-[13.5px] min-[414px]:text-sm sm:text-base font-bold whitespace-nowrap flex items-center justify-center sm:inline-flex cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0"
                 >
                   Jelajahi Produk
                 </a>
                 <a
                   href="/artikel"
                   onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                      return;
+                    }
                     e.preventDefault();
                     onNavigate('/artikel');
                   }}
-                  className="btn-playful px-6 py-3 bg-white/15 hover:bg-white/25 text-white font-display text-base font-semibold cursor-pointer inline-block"
+                  className="h-[46px] min-h-[44px] px-2.5 sm:h-auto sm:px-6 sm:py-3 rounded-full sm:rounded-[16px_20px_18px_16px] bg-white/15 hover:bg-white/25 text-white font-display text-[13px] min-[375px]:text-[13.5px] min-[414px]:text-sm sm:text-base font-semibold whitespace-nowrap flex items-center justify-center sm:inline-flex cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0"
                 >
                   Baca Blog
                 </a>
