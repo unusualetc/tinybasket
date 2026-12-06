@@ -141,6 +141,34 @@ svg {
   animation: sobat-panel-enter 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Cinematic Photo Storytelling crossfade (600ms) + subtle Ken Burns (1.00 -> 1.04) */
+@keyframes sobat-story-crossfade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sobat-ken-burns-zoom {
+  from {
+    transform: scale3d(1, 1, 1);
+  }
+  to {
+    transform: scale3d(1.04, 1.04, 1);
+  }
+}
+
+.sobat-story-crossfade {
+  animation: sobat-story-crossfade-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sobat-ken-burns {
+  animation: sobat-ken-burns-zoom 3600ms linear forwards;
+  will-change: transform;
+}
+
 /* Focus states for accessibility */
 a:focus-visible,
 button:focus-visible,

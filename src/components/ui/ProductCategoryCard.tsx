@@ -22,17 +22,24 @@ interface ProductCategoryCardProps {
 }
 
 /**
- * Recreates the reference's iconic 4-column category cards with top-left circular sticker
- * badge, pastel colored square panel with inner circle, and warm yellow bottom CTA button.
+ * Semantic single-anchor category card (zero nested clickable elements) for
+ * desktop & tablet 4-column category grid.
  */
 export const ProductCategoryCard: React.FC<ProductCategoryCardProps> = ({
   item,
   onNavigate,
 }) => {
   return (
-    <div
-      onClick={() => onNavigate(item.href)}
-      className="organic-card bg-[#FFFDF8] p-3.5 flex flex-col justify-between relative group cursor-pointer shadow-xs hover:shadow-md"
+    <a
+      href={item.href}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+          return;
+        }
+        e.preventDefault();
+        onNavigate(item.href);
+      }}
+      className="organic-card bg-[#FFFDF8] p-3.5 flex flex-col justify-between relative group cursor-pointer shadow-xs hover:shadow-md h-full"
     >
       {/* Top-Left Circular Sticker Badge */}
       <div
@@ -83,18 +90,10 @@ export const ProductCategoryCard: React.FC<ProductCategoryCardProps> = ({
         </div>
       </div>
 
-      {/* Full-width Yellow CTA Button (matching reference "Shop 6 months +" button) */}
-      <a
-        href={item.href}
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onNavigate(item.href);
-        }}
-        className="btn-playful w-full py-2.5 px-4 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm font-semibold text-center whitespace-nowrap cursor-pointer block"
-      >
+      {/* Full-width Yellow Visual CTA Bar */}
+      <span className="btn-playful w-full py-2.5 px-4 bg-[#FFB81C] group-hover:bg-[#FF8A00] group-hover:text-white text-[#4A2525] font-display text-sm font-semibold text-center whitespace-nowrap block transition-colors">
         {item.ctaLabel}
-      </a>
-    </div>
+      </span>
+    </a>
   );
 };

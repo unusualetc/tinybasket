@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Send, CheckCircle2, ShieldCheck, Heart, Sparkles, ChefHat } from 'lucide-react';
+import { ChevronDown, Send, CheckCircle2, ShieldCheck, Heart, Sparkles, ChefHat, AlertCircle } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { sectionImages } from '../../data/sectionImages';
+import { getWhatsAppCheckoutUrl } from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { Doodle } from '../ui/Doodle';
+import { KitchenTimelineSection } from '../ui/KitchenTimelineSection';
 
 interface StaticPageProps {
   page:
@@ -33,6 +35,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
       ? `Halo SobatBunda, saya ingin menanyakan ketersediaan dan cara pemesanan untuk: ${queryProduct}`
       : ''
   );
+  const [contactError, setContactError] = useState<string | null>(null);
   const [contactSubmitted, setContactSubmitted] = useState(false);
 
   // Tab state for 'tentang-kami': 'filosofi' or 'proses'
@@ -345,43 +348,8 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                   </div>
                 </div>
 
-                {/* 4 Langkah Dapur Terkontrol */}
-                <div className="pt-6 border-t border-[#FFD84D]/30 space-y-6">
-                  <div className="max-w-xl">
-                    <h3 className="font-display text-xl text-[#6B1F2B]">
-                      Alur Dapur SobatBunda dari Pagi Hari
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#4A2525]/80 mt-1">
-                      Bagaimana setiap toples disiapkan dengan penuh tanggung jawab:
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
-                      <span className="text-xs font-bold text-[#D9008B]">Langkah 01</span>
-                      <h4 className="font-display text-sm font-bold text-[#4A2525]">Seleksi Bahan Segar</h4>
-                      <p className="text-xs text-[#4A2525]/75">Pengecekan kualitas daging &amp; ikan segar lokal dari mitra terpercaya.</p>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
-                      <span className="text-xs font-bold text-[#D9008B]">Langkah 02</span>
-                      <h4 className="font-display text-sm font-bold text-[#4A2525]">Perebusan Kaldu</h4>
-                      <p className="text-xs text-[#4A2525]/75">Mengekstrak rasa gurih alami dan sari protein bersama rempah aromatik.</p>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
-                      <span className="text-xs font-bold text-[#D9008B]">Langkah 03</span>
-                      <h4 className="font-display text-sm font-bold text-[#4A2525]">Pengaturan Tekstur</h4>
-                      <p className="text-xs text-[#4A2525]/75">Penggilingan halus abon (6M+) dan penirisan renyah lembut kremesan (8M+).</p>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-[#FFF6CC] space-y-1.5">
-                      <span className="text-xs font-bold text-[#D9008B]">Langkah 04</span>
-                      <h4 className="font-display text-sm font-bold text-[#4A2525]">Pengemasan Kedap Udara</h4>
-                      <p className="text-xs text-[#4A2525]/75">Segel ziplock kedap udara &amp; inspeksi keamanan sebelum dikirim ke Bunda.</p>
-                    </div>
-                  </div>
-                </div>
+                {/* 4 Langkah Dapur Terkontrol — Illustrated Kitchen Timeline */}
+                <KitchenTimelineSection />
 
                 {/* Switch CTA to Filosofi */}
                 <div className="p-6 rounded-3xl bg-[#FFE8D6] flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -567,8 +535,24 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
   }
 
   if (page === 'kontak') {
+    const trimmedName = contactName.trim();
+    const trimmedMessage = contactMessage.trim();
+    const whatsappMessage = encodeURIComponent(
+      `Halo Bunda Care SobatBunda, saya ${trimmedName || 'Bunda'}.\n\n${trimmedMessage}`
+    );
+    const whatsappForwardUrl = getWhatsAppCheckoutUrl(whatsappMessage);
+
     const handleContactSubmit = (e: React.FormEvent) => {
       e.preventDefault();
+      if (!trimmedName || trimmedName.length < 2) {
+        setContactError('Mohon isi nama Bunda minimal 2 huruf ya.');
+        return;
+      }
+      if (!trimmedMessage || trimmedMessage.length < 8) {
+        setContactError('Mohon tuliskan pertanyaan Bunda minimal beberapa kata agar kami bisa membantu dengan tepat.');
+        return;
+      }
+      setContactError(null);
       setContactSubmitted(true);
     };
 
@@ -649,31 +633,55 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
             {/* Right Interactive Message Form */}
             <div className="lg:col-span-7 bg-[#FFFDF8] organic-panel p-6 sm:p-10 shadow-2xs">
               <h2 className="font-display text-2xl text-[#6B1F2B] mb-2">
-                Kirim Pesan untuk SobatBunda
+                yuk, ngobrol bareng kami!
               </h2>
-              <p className="text-xs sm:text-sm text-[#4A2525]/75 mb-6">
-                Seluruh informasi kontak di samping dapat dikonfigurasi melalui <code>src/data/siteConfig.ts</code>.
+              <p className="text-xs sm:text-sm text-[#4A2525]/80 mb-6 leading-relaxed">
+                Ada yang ingin Bunda tanyakan seputar produk atau pemesanan? Kami siap membantu dengan senang hati.
               </p>
 
               {contactSubmitted ? (
-                <div className="p-6 rounded-3xl bg-[#E2F7E1] text-[#4A2525] space-y-3">
-                  <CheckCircle2 className="w-8 h-8 text-[#55A64B]" />
+                <div className="p-6 rounded-3xl bg-[#E2F7E1] text-[#4A2525] space-y-3.5">
+                  <CheckCircle2 className="w-8 h-8 text-[#2D6A2E]" />
                   <h3 className="font-display text-xl text-[#6B1F2B]">
-                    Terima kasih, Bunda {contactName || 'SobatBunda'}!
+                    Terima kasih, Bunda {trimmedName}!
                   </h3>
                   <p className="text-sm leading-relaxed">
-                    Pesan Bunda telah dicatat. Bila nomor WhatsApp resmi telah diisi pada <code>PUBLIC_WHATSAPP_NUMBER</code> atau <code>siteConfig.ts</code>, formulir ini dapat langsung meneruskan pesan ke WhatsApp Bunda Care.
+                    Pesan Bunda sudah siap dikirim. Klik tombol di bawah ini untuk langsung terhubung dengan WhatsApp Bunda Care agar pertanyaan Bunda segera kami balas.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setContactSubmitted(false)}
-                    className="btn-playful px-5 py-2 bg-[#FFD84D] text-[#4A2525] text-xs font-bold cursor-pointer"
-                  >
-                    Tulis Pesan Lain
-                  </button>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <a
+                      href={whatsappForwardUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-playful min-h-[44px] px-5 py-2.5 bg-[#1F9D4F] hover:bg-[#198240] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>Kirim via WhatsApp Bunda Care</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setContactSubmitted(false);
+                        setContactMessage('');
+                      }}
+                      className="btn-playful min-h-[44px] px-5 py-2.5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-bold cursor-pointer"
+                    >
+                      Tulis Pesan Lain
+                    </button>
+                  </div>
                 </div>
               ) : (
-                <form onSubmit={handleContactSubmit} className="space-y-4">
+                <form onSubmit={handleContactSubmit} noValidate className="space-y-4">
+                  {contactError && (
+                    <div
+                      role="alert"
+                      className="p-3.5 rounded-2xl bg-[#FFE8EE] border border-[#D9008B]/25 text-xs sm:text-sm text-[#6B1F2B] flex items-center gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 text-[#D9008B] shrink-0" />
+                      <span>{contactError}</span>
+                    </div>
+                  )}
+
                   <div>
                     <label
                       htmlFor="bunda-name"
@@ -686,7 +694,10 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                       type="text"
                       required
                       value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
+                      onChange={(e) => {
+                        setContactName(e.target.value);
+                        if (contactError) setContactError(null);
+                      }}
                       placeholder="Contoh: Bunda Nadia"
                       className="w-full px-4 py-3 rounded-2xl bg-[#FFF7E8] border border-[#4A2525]/15 text-sm text-[#4A2525]"
                     />
@@ -697,22 +708,25 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                       htmlFor="bunda-msg"
                       className="block text-xs font-bold text-[#6B1F2B] mb-1.5"
                     >
-                      Pesan / Produk yang Ingin Ditanyakan
+                      Apa yang ingin Bunda tanyakan?
                     </label>
                     <textarea
                       id="bunda-msg"
                       rows={4}
                       required
                       value={contactMessage}
-                      onChange={(e) => setContactMessage(e.target.value)}
-                      placeholder="Tulis pertanyaan Bunda mengenai varian Kremesan Bayi, Abon, atau pemesanan..."
+                      onChange={(e) => {
+                        setContactMessage(e.target.value);
+                        if (contactError) setContactError(null);
+                      }}
+                      placeholder="Ceritakan kebutuhan atau pertanyaan Bunda di sini..."
                       className="w-full px-4 py-3 rounded-2xl bg-[#FFF7E8] border border-[#4A2525]/15 text-sm text-[#4A2525]"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="btn-playful px-7 py-3.5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+                    className="btn-playful min-h-[46px] px-7 py-3 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
                     <span>Kirim Pesan</span>
@@ -747,7 +761,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
             {isPrivacy ? 'Kebijakan Privasi SobatBunda' : 'Syarat & Ketentuan SobatBunda'}
           </h1>
           <p className="text-xs text-[#4A2525]/70">
-            Dokumen Placeholder Resmi • Dapat disesuaikan dengan kebijakan hukum perusahaan SobatBunda.
+            Informasi Resmi SobatBunda • Berlaku untuk layanan website dan pemesanan produk SobatBunda.
           </p>
 
           {isPrivacy ? (
@@ -762,7 +776,7 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
                 2. Penggunaan &amp; Keamanan Data
               </h2>
               <p>
-                Kami tidak memperjualbelikan data pribadi pelanggan kepada pihak ketiga. Kredensial sistem internal seperti integrasi CMS disimpan secara aman di sisi server.
+                Kami tidak memperjualbelikan data pribadi pelanggan kepada pihak ketiga. Data pelanggan dikelola secara aman dan hanya digunakan untuk keperluan layanan serta pemrosesan pesanan Bunda.
               </p>
             </div>
           ) : (

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, ArrowDown, Heart, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ChevronRight, Heart, ShieldCheck } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { sectionImages } from '../../data/sectionImages';
+import { bundlesData } from '../../data/bundles';
 import type { Product } from '../../data/products';
 import type { Article } from '../../lib/notion';
 import { sortArticlesDescending } from '../../lib/articleSort';
@@ -9,6 +10,7 @@ import type { Testimonial } from '../../data/testimonials';
 import { Doodle } from '../ui/Doodle';
 import { InteractiveHubSection } from '../ui/InteractiveHubSection';
 import { NutritionExplorerSection } from '../ui/NutritionExplorerSection';
+import { CinematicStorytellingSection } from '../ui/CinematicStorytellingSection';
 import { WaveDivider } from '../ui/WaveDivider';
 import {
   ProductCategoryCard,
@@ -41,58 +43,64 @@ export const HomeView: React.FC<HomeViewProps> = ({
   favorites = [],
   onToggleFavorite,
 }) => {
+  const kremesanCount =
+    products.filter((p) => p.category === 'kremesan').length || 10;
+  const abonCount = products.filter((p) => p.category === 'abon').length || 2;
+  const bundleCount = bundlesData.length || 6;
+  const totalCount = products.length || kremesanCount + abonCount;
+
   const discoveryCategories: DiscoveryCategoryItem[] = [
     {
       id: 'cat-kremesan',
-      badgeTop: '10',
+      badgeTop: String(kremesanCount),
       badgeSub: 'varian',
       badgeBg: '#8E00C8',
       cardBg: '#F3E8FF',
       circleBg: '#E4CCFF',
       title: 'Kremesan Bayi',
       description: 'Taburan renyah kaya protein hewani untuk MPASI.',
-      ctaLabel: 'Lihat 10 Kremesan +',
+      ctaLabel: `Lihat ${kremesanCount} Kremesan +`,
       href: '/shop/kremesan',
       image: siteConfig.kremesanCategoryImage,
       doodle: 'carrot',
     },
     {
       id: 'cat-abon',
-      badgeTop: '2',
+      badgeTop: String(abonCount),
       badgeSub: 'varian',
       badgeBg: '#052C65',
       cardBg: '#E3F5FC',
       circleBg: '#BCE4F4',
       title: 'Abon Bayi',
       description: 'Abon ayam kampung & abon ikan lele ekstra halus tanpa pengawet.',
-      ctaLabel: 'Lihat 2 Abon +',
+      ctaLabel: `Lihat ${abonCount} Abon +`,
       href: '/shop/abon',
       image: siteConfig.abonCategoryImage,
       doodle: 'spoon',
     },
     {
       id: 'cat-paket',
-      badgeTop: '6',
+      badgeTop: String(bundleCount),
       badgeSub: 'paket',
-      badgeBg: '#55A64B',
+      badgeBg: '#2D6A2E',
       cardBg: '#FFE8D6',
       circleBg: '#FCC4C4',
       title: 'Paket Pilihan',
       description: 'Bundling hemat 3 produk sesuai kebutuhan gizi.',
-      ctaLabel: 'Lihat 6 Paket +',
+      ctaLabel: `Lihat ${bundleCount} Paket +`,
       href: '/shop/paket',
       image: sectionImages.paketBundling,
       doodle: 'bowl',
     },
     {
       id: 'cat-semua',
-      badgeTop: '12',
+      badgeTop: String(totalCount),
       badgeSub: 'produk',
       badgeBg: '#6B1F2B',
       cardBg: '#E2F7E1',
       circleBg: '#BCE8BA',
       title: 'Semua Produk',
-      description: 'Lihat lengkap 12 varian Kremesan & Abon.',
+      description: `Lihat lengkap ${totalCount} varian Kremesan & Abon.`,
       ctaLabel: 'Belanja Semua +',
       href: '/shop',
       image: sectionImages.semuaProduk,
@@ -326,7 +334,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         />
 
         <div className="max-w-[1240px] mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-10 relative">
+          <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-10 relative">
             <h2 className="heading-section text-[#6B1F2B] inline-block relative">
               temukan{' '}
               <span className="relative inline-block">
@@ -337,13 +345,200 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 />
               </span>
             </h2>
-            <p className="text-sm sm:text-base text-[#4A2525]/80 mt-3 leading-relaxed">
+            <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2.5 sm:mt-3 leading-relaxed">
               Pilihan camilan dan lauk pendamping untuk menemani momen makan si kecil.
             </p>
           </div>
 
-          {/* 4 Colorful Category Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
+          {/* MOBILE (< sm): Asymmetrical Editorial Bento Grid */}
+          <div className="sm:hidden space-y-3">
+            {/* Row 1: Full-width Hero Category Card — Kremesan Bayi */}
+            <a
+              href="/shop/kremesan"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                  return;
+                }
+                e.preventDefault();
+                onNavigate('/shop/kremesan');
+              }}
+              className="organic-panel bg-[#F3E8FF] border-2 border-[#8E00C8]/18 p-4 min-[375px]:p-4.5 flex items-center justify-between gap-3.5 relative overflow-hidden shadow-xs group active:scale-[0.99] transition-transform"
+            >
+              <div
+                aria-hidden="true"
+                className="w-36 h-36 rounded-full bg-[#E4CCFF]/80 absolute -right-6 -bottom-8 pointer-events-none"
+              />
+
+              <div className="flex-1 min-w-0 relative z-10 space-y-2">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#8E00C8] text-white font-display text-[11px] font-bold">
+                  {kremesanCount} varian
+                </span>
+                <div>
+                  <h3 className="font-display text-xl font-bold text-[#4A2525] leading-tight">
+                    Kremesan Bayi
+                  </h3>
+                  <p className="text-xs text-[#4A2525]/80 leading-snug mt-1">
+                    Taburan renyah kaya protein hewani untuk MPASI.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFB81C] text-[#4A2525] font-display text-xs font-bold shadow-2xs">
+                  <span>Lihat {kremesanCount} Kremesan</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </span>
+              </div>
+
+              <div className="w-[106px] min-[375px]:w-[120px] shrink-0 relative z-10">
+                <img
+                  src={siteConfig.kremesanCategoryImage}
+                  alt="Kremesan Bayi SobatBunda"
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full aspect-square object-cover rounded-2xl border-3 border-[#FFFDF8] shadow-sm"
+                />
+                <Doodle
+                  name="carrot"
+                  size={30}
+                  className="absolute -bottom-2 -right-2 z-20"
+                />
+              </div>
+            </a>
+
+            {/* Row 2: 50:50 Equal-Height Category Cards — Abon Bayi & Paket Pilihan */}
+            <div className="grid grid-cols-2 gap-3 items-stretch">
+              {/* Abon Bayi */}
+              <a
+                href="/shop/abon"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                    return;
+                  }
+                  e.preventDefault();
+                  onNavigate('/shop/abon');
+                }}
+                className="organic-card bg-[#E3F5FC] border border-[#052C65]/12 p-3 flex flex-col justify-between relative overflow-hidden shadow-2xs h-full active:scale-[0.99] transition-transform"
+              >
+                <div
+                  aria-hidden="true"
+                  className="w-24 h-24 rounded-full bg-[#BCE4F4]/75 absolute -top-4 left-1/2 -translate-x-1/2 pointer-events-none"
+                />
+
+                <div className="relative z-10 space-y-2.5">
+                  <div className="relative">
+                    <img
+                      src={siteConfig.abonCategoryImage}
+                      alt="Abon Bayi SobatBunda"
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full aspect-[4/3] object-cover rounded-xl border-2 border-[#FFFDF8] shadow-xs"
+                    />
+                    <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-[#052C65] text-white font-display text-[10px] font-bold shadow-2xs">
+                      {abonCount} varian
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display text-[15px] min-[375px]:text-base font-bold text-[#4A2525] leading-tight">
+                      Abon Bayi
+                    </h3>
+                    <p className="text-[11px] text-[#4A2525]/80 leading-snug mt-0.5">
+                      Serat halus mulai usia 6M+.
+                    </p>
+                  </div>
+                </div>
+
+                <span className="mt-3 w-full py-2 px-2.5 rounded-full bg-[#FFB81C] text-[#4A2525] font-display text-[11px] min-[375px]:text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                  <span>Lihat {abonCount} Abon</span>
+                  <ArrowRight className="w-3 h-3 shrink-0" />
+                </span>
+              </a>
+
+              {/* Paket Pilihan */}
+              <a
+                href="/shop/paket"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                    return;
+                  }
+                  e.preventDefault();
+                  onNavigate('/shop/paket');
+                }}
+                className="organic-card bg-[#FFE8D6] border border-[#6B1F2B]/10 p-3 flex flex-col justify-between relative overflow-hidden shadow-2xs h-full active:scale-[0.99] transition-transform"
+              >
+                <div
+                  aria-hidden="true"
+                  className="w-24 h-24 rounded-full bg-[#FCC4C4]/70 absolute -top-4 left-1/2 -translate-x-1/2 pointer-events-none"
+                />
+
+                <div className="relative z-10 space-y-2.5">
+                  <div className="relative">
+                    <img
+                      src={sectionImages.paketBundling}
+                      alt="Paket Pilihan Bundling SobatBunda"
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full aspect-[4/3] object-cover rounded-xl border-2 border-[#FFFDF8] shadow-xs"
+                    />
+                    <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-[#2D6A2E] text-white font-display text-[10px] font-bold shadow-2xs">
+                      {bundleCount} paket
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display text-[15px] min-[375px]:text-base font-bold text-[#4A2525] leading-tight">
+                      Paket Pilihan
+                    </h3>
+                    <p className="text-[11px] text-[#4A2525]/80 leading-snug mt-0.5">
+                      Bundling hemat 3 varian.
+                    </p>
+                  </div>
+                </div>
+
+                <span className="mt-3 w-full py-2 px-2.5 rounded-full bg-[#FFB81C] text-[#4A2525] font-display text-[11px] min-[375px]:text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                  <span>Lihat {bundleCount} Paket</span>
+                  <ArrowRight className="w-3 h-3 shrink-0" />
+                </span>
+              </a>
+            </div>
+
+            {/* Row 3: Compact Full-Width Navigation Card — Semua Produk */}
+            <a
+              href="/shop"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                  return;
+                }
+                e.preventDefault();
+                onNavigate('/shop');
+              }}
+              className="organic-card bg-[#E2F7E1] border border-[#2D6A2E]/15 px-4 py-3.5 flex items-center justify-between gap-3 shadow-2xs active:scale-[0.99] transition-transform"
+            >
+              <div className="w-10 h-10 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shrink-0 shadow-2xs">
+                <Doodle name="broccoli" size={28} />
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <h3 className="font-display text-[15px] min-[375px]:text-base font-bold text-[#4A2525] leading-tight">
+                  Jelajahi Semua Produk
+                </h3>
+                <p className="text-[11px] min-[375px]:text-xs text-[#4A2525]/80 leading-snug mt-0.5">
+                  {totalCount} varian untuk menemani perjalanan MPASI si kecil.
+                </p>
+              </div>
+
+              <span
+                aria-hidden="true"
+                className="w-9 h-9 rounded-full bg-[#6B1F2B] text-white flex items-center justify-center shrink-0 shadow-2xs"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </span>
+            </a>
+          </div>
+
+          {/* DESKTOP & TABLET (sm: >= 640px): Preserved 4-Column Category Grid */}
+          <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
             {discoveryCategories.map((item) => (
               <ProductCategoryCard
                 key={item.id}
@@ -431,117 +626,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
       />
 
       {/* =====================================================================
-          6. USER GENERATED CONTENT COLLAGE + SOCIALS ("momen kecil, berarti besar")
+          6. CINEMATIC PHOTO STORYTELLING ("momen kecil, berarti besar")
       ===================================================================== */}
-      <section className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
-        <div className="max-w-[1240px] mx-auto bg-[#FFFDF8] organic-panel p-4 sm:p-6 shadow-xs relative">
-          <div className="bg-[#FCC4C4] rounded-3xl p-5 sm:p-8 lg:p-10 relative overflow-hidden">
-            {/* 1. Heading */}
-            <div className="max-w-xl mx-auto text-center">
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#6B1F2B] leading-tight transform -rotate-1 inline-block">
-                <span>momen kecil,</span>
-                <span className="inline-flex items-center gap-1.5 ml-1.5">
-                  berarti
-                  <Doodle name="heart" size={32} />
-                </span>
-                <span className="block">besar setiap</span>
-                <span className="inline-flex items-center gap-1">
-                  h
-                  <Doodle name="star" size={30} />
-                  rinya!
-                </span>
-              </h2>
-            </div>
-
-            {/* 2. Gambar (Compact & Mobile-Friendly Photo Collage — No Excessive Scrolling) */}
-            <div className="my-5 sm:my-7 relative max-w-4xl mx-auto">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
-                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
-                  <img
-                    src={siteConfig.ugcGalleryImages[0]}
-                    alt="Momen si kecil lahap menyantap suapan pertama MPASI"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
-                  <img
-                    src={siteConfig.ugcGalleryImages[1]}
-                    alt="Bunda dengan penuh kasih mendampingi si kecil di kursi makan"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs">
-                  <img
-                    src={siteConfig.ugcGalleryImages[2]}
-                    alt="Keceriaan si kecil makan sendiri dengan mangkuk makan"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="rounded-2xl overflow-hidden h-32 sm:h-44 lg:h-48 bg-[#FFF7E8] shadow-xs relative">
-                  <img
-                    src={siteConfig.ugcGalleryImages[3]}
-                    alt="Suasana hangat keluarga berkumpul di meja makan saat jam MPASI"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-
-              <Doodle
-                name="carrot"
-                size={48}
-                className="block scale-75 sm:scale-100 absolute -top-3 -left-2 sm:-left-4 -rotate-12 z-10"
-              />
-              <Doodle
-                name="banana"
-                size={52}
-                className="block scale-75 sm:scale-100 absolute -bottom-3 -right-2 sm:-right-4 z-10"
-              />
-            </div>
-
-            {/* 3. Paragraph */}
-            <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-2xl mx-auto text-center">
-              Mulai usia 6 bulan untuk Abon bertekstur serat halus dan usia 8 bulan saat si kecil belajar tekstur renyah lembut Kremesan, temani mangkuk nasi tim hangatnya dengan taburan SobatBunda—setiap suapan lahapnya adalah kebahagiaan terbaik Bunda.
-            </p>
-
-            {/* 4. CTA Button with natural relevant downward arrow */}
-            <div className="pt-5 relative z-10 flex flex-col items-center justify-center">
-              <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#6B1F2B] mb-2.5 font-display bg-white/70 px-3.5 py-1.5 rounded-full shadow-2xs">
-                <span>Yuk ngobrol bareng kami di sosial media</span>
-                <ArrowDown className="w-4 h-4 text-[#FF8A00] animate-bounce shrink-0" />
-              </div>
-              <a
-                href="/kontak"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate('/kontak');
-                }}
-                className="btn-playful inline-flex items-center gap-2.5 px-6 sm:px-8 py-3.5 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold cursor-pointer shadow-md group transition-all"
-              >
-                <span>Sapa Kami di Sosial Media</span>
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </a>
-            </div>
-
-            <Doodle
-              name="strawberry"
-              size={56}
-              className="block scale-75 sm:scale-100 absolute -bottom-2 -right-2 opacity-90"
-            />
-          </div>
-        </div>
-      </section>
+      <CinematicStorytellingSection onNavigate={onNavigate} />
 
       {/* =====================================================================
           7. BRAND STORY & KOMITMEN KUALITAS ("cara kami menemani Bunda — lebih dari sekadar makanan")
@@ -605,18 +692,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <p className="text-sm sm:text-base text-[#4A2525]/80 leading-relaxed">
                 Itulah mengapa SobatBunda menghadirkan pilihan Kremesan Bayi dan Abon sebagai teman praktis di meja makan—lengkap dengan panduan hangat yang menemani Bunda tanpa menghakimi.
               </p>
-              <div className="pt-2">
-                <a
-                  href="/tentang-kami"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/tentang-kami');
-                  }}
-                  className="btn-playful px-5 py-2.5 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] font-display text-sm font-semibold cursor-pointer inline-block"
-                >
-                  Baca Cerita Lengkap Kami
-                </a>
-              </div>
             </div>
 
             {/* Desktop Photo Placement */}

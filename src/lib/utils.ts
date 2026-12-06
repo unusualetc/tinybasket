@@ -8,7 +8,7 @@ import { formatDateJakartaID } from './articleSort';
  */
 export function formatPrice(price: number): string {
   if (!price || price <= 0) {
-    return '[Harga — Editable]';
+    return 'Hubungi Bunda Care';
   }
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
