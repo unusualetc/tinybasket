@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Send, CheckCircle2, ShieldCheck, Heart, Sparkles, ChefHat, AlertCircle } from 'lucide-react';
+import { ArrowRight, ChevronDown, Send, CheckCircle2, ShieldCheck, Heart, ChefHat, AlertCircle } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { sectionImages } from '../../data/sectionImages';
 import { getWhatsAppCheckoutUrl } from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { Doodle } from '../ui/Doodle';
 import { KitchenTimelineSection } from '../ui/KitchenTimelineSection';
+import { ReadyToJoinCtaSection } from '../ui/ReadyToJoinCtaSection';
 
 interface StaticPageProps {
   page:
@@ -74,327 +75,498 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
   };
 
   if (page === 'tentang-kami' || page === 'filosofi' || page === 'yang-kami-lakukan') {
+    const isFilosofi = activeAboutTab === 'filosofi';
+
+    const editorialValues = [
+      {
+        num: '01',
+        title: 'Menemani tanpa menghakimi',
+        desc: 'Memasak menu segar maupun menambahkan taburan praktis SobatBunda adalah wujud kasih sayang yang sama besarnya di meja makan.',
+        pastelBg: '#FFE8D6',
+        accentBar: '#FF8A00',
+        titleColor: '#6B1F2B',
+        doodle: 'heart' as const,
+      },
+      {
+        num: '02',
+        title: 'Menghargai tahap usia si kecil',
+        desc: 'Abon bertekstur ekstra halus untuk usia 6 bulan+, sedangkan Kremesan bertekstur renyah lembut mudah lumer mulai usia 8 bulan+.',
+        pastelBg: '#E2F7E1',
+        accentBar: '#55A64B',
+        titleColor: '#14532D',
+        doodle: 'spoon' as const,
+      },
+      {
+        num: '03',
+        title: 'Kejujuran dapur rumah',
+        desc: 'Diolah dari protein hewani asli dan rempah Nusantara tanpa MSG sintetis serta tanpa pengawet—standar yang sama untuk keluarga kami.',
+        pastelBg: '#F3E8FF',
+        accentBar: '#8E00C8',
+        titleColor: '#581C87',
+        doodle: 'bowl' as const,
+      },
+    ];
+
+    const qualityCommitments = [
+      {
+        title: 'Protein hewani asli',
+        desc: 'Dada ayam kampung, daging & hati ayam/sapi, serta ikan lokal segar tanpa campuran filler tepung berlebih.',
+        bg: '#FFF7E8',
+        border: 'border-[#FFD84D]/45',
+        titleColor: '#6B1F2B',
+        icon: <Doodle name="fish" size={28} />,
+      },
+      {
+        title: 'Tanpa pengawet & MSG',
+        desc: 'Gurih alami dari rebusan kaldu asli, rempah dapur, dan minyak kelapa. 0% MSG sintetis dan pengawet.',
+        bg: '#E2F7E1',
+        border: 'border-[#55A64B]/25',
+        titleColor: '#14532D',
+        icon: <Doodle name="carrot" size={28} />,
+      },
+      {
+        title: 'Formulasi sesuai usia',
+        desc: 'Abon (6M+) bertekstur halus lembut; Kremesan (8M+) renyah ringan dan mudah lumer kena makanan hangat.',
+        bg: '#F3E8FF',
+        border: 'border-[#8E00C8]/20',
+        titleColor: '#581C87',
+        icon: <Doodle name="bowl" size={28} />,
+      },
+      {
+        title: 'Higienitas & food-grade',
+        desc: 'Alat stainless steel higienis, penirisan minyak maksimal, serta kemasan ziplock kedap udara.',
+        bg: '#E3F5FC',
+        border: 'border-[#052C65]/20',
+        titleColor: '#052C65',
+        icon: <ShieldCheck className="w-6 h-6 text-[#052C65]" aria-hidden="true" />,
+      },
+    ];
+
     return (
-      <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
-        <div className="max-w-[1140px] mx-auto space-y-8 sm:space-y-10 pb-12">
-          <Breadcrumbs
-            items={[
-              { name: 'Beranda', href: '/' },
-              { name: 'Tentang SobatBunda', href: '/tentang-kami' },
-              {
-                name:
-                  activeAboutTab === 'filosofi'
+      <div className="py-5 sm:py-8 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
+        <div className="max-w-[1140px] mx-auto space-y-6 sm:space-y-8 pb-10">
+          <div className="space-y-3">
+            <Breadcrumbs
+              items={[
+                { name: 'Beranda', href: '/' },
+                { name: 'Tentang SobatBunda', href: '/tentang-kami' },
+                {
+                  name: isFilosofi
                     ? 'Filosofi SobatBunda'
                     : 'Yang Kami Lakukan Dengan Serius',
-                href: activeAboutTab === 'filosofi' ? '/tentang-kami?tab=filosofi' : '/tentang-kami?tab=proses',
-              },
-            ]}
-            onNavigate={onNavigate}
-          />
+                  href: isFilosofi ? '/filosofi' : '/yang-kami-lakukan',
+                },
+              ]}
+              onNavigate={onNavigate}
+            />
 
-          {/* Interactive Distinct Tab Switcher */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-2.5 bg-[#FFF0D4] rounded-3xl border border-[#FFD84D]/50 shadow-2xs">
-            <div className="flex items-center gap-2 pl-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#6B1F2B]/70">
-                Pilih Halaman:
-              </span>
-            </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => handleTabSwitch('filosofi')}
-                className={`flex-1 sm:flex-initial flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl font-display text-sm sm:text-base font-bold transition-all cursor-pointer ${
-                  activeAboutTab === 'filosofi'
-                    ? 'bg-[#FF8A00] text-white shadow-sm scale-102 ring-2 ring-white/50'
-                    : 'text-[#4A2525]/80 hover:text-[#4A2525] hover:bg-white/60'
+            {/* Compact Semantic Segmented Navigation (Zero outer container bloat) */}
+            <nav
+              aria-label="Halaman Tentang SobatBunda"
+              className="grid grid-cols-2 sm:inline-flex items-center gap-2 pt-0.5"
+            >
+              <a
+                href="/filosofi"
+                aria-current={isFilosofi ? 'page' : undefined}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                    return;
+                  }
+                  e.preventDefault();
+                  handleTabSwitch('filosofi');
+                }}
+                className={`min-h-[44px] px-3.5 sm:px-5 py-2.5 rounded-full font-display text-xs min-[375px]:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                  isFilosofi
+                    ? 'bg-[#FF8A00] text-white shadow-xs'
+                    : 'bg-[#FFFDF8] text-[#4A2525]/85 border border-[#4A2525]/12 hover:bg-[#FFF6CC] hover:text-[#6B1F2B]'
                 }`}
               >
-                <Heart className={`w-4 h-4 ${activeAboutTab === 'filosofi' ? 'fill-white' : ''}`} />
-                <span>filosofi SobatBunda</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTabSwitch('proses')}
-                className={`flex-1 sm:flex-initial flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl font-display text-sm sm:text-base font-bold transition-all cursor-pointer ${
-                  activeAboutTab === 'proses'
-                    ? 'bg-[#D9008B] text-white shadow-sm scale-102 ring-2 ring-white/50'
-                    : 'text-[#4A2525]/80 hover:text-[#4A2525] hover:bg-white/60'
+                <Heart
+                  className={`w-4 h-4 shrink-0 ${isFilosofi ? 'fill-white' : 'text-[#FF8A00]'}`}
+                  aria-hidden="true"
+                />
+                <span>Filosofi Kami</span>
+              </a>
+              <a
+                href="/yang-kami-lakukan"
+                aria-current={!isFilosofi ? 'page' : undefined}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                    return;
+                  }
+                  e.preventDefault();
+                  handleTabSwitch('proses');
+                }}
+                className={`min-h-[44px] px-3.5 sm:px-5 py-2.5 rounded-full font-display text-xs min-[375px]:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                  !isFilosofi
+                    ? 'bg-[#D9008B] text-white shadow-xs'
+                    : 'bg-[#FFFDF8] text-[#4A2525]/85 border border-[#4A2525]/12 hover:bg-[#FCC4C4]/35 hover:text-[#6B1F2B]'
                 }`}
               >
-                <ChefHat className="w-4 h-4" />
-                <span>yang kami lakukan dengan serius</span>
-              </button>
-            </div>
+                <ChefHat
+                  className={`w-4 h-4 shrink-0 ${!isFilosofi ? 'text-white' : 'text-[#D9008B]'}`}
+                  aria-hidden="true"
+                />
+                <span>Komitmen Kami</span>
+              </a>
+            </nav>
           </div>
 
-          {/* TAB 1: FILOSOFI SOBATBUNDA */}
-          {activeAboutTab === 'filosofi' && (
-            <div className="space-y-8 animate-fadeIn">
-              {/* Hero Filosofi */}
-              <section id="filosofi" className="bg-[#FCC4C4]/50 organic-panel p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-7 space-y-3.5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 text-xs font-bold text-[#6B1F2B]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#FF8A00]" />
-                    <span>nilai hangat &amp; cerita di balik meja makan</span>
+          {/* =================================================================
+              PAGE 1: FILOSOFI SOBATBUNDA — Warm Editorial Brand Magazine
+          ================================================================== */}
+          {isFilosofi && (
+            <div className="space-y-7 sm:space-y-9">
+              {/* 1. Editorial Split Hero */}
+              <section
+                id="filosofi"
+                className="bg-[#FCC4C4]/55 organic-panel p-5 sm:p-8 lg:p-10 relative overflow-hidden"
+              >
+                <Doodle
+                  name="star"
+                  size={44}
+                  className="block scale-75 sm:scale-100 absolute top-3 right-3 sm:top-5 sm:right-6 rotate-12 opacity-85"
+                />
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 lg:gap-9 items-center relative z-10">
+                  <div className="lg:col-span-7 space-y-3">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B1F2B]">
+                      <Doodle name="heart" size={16} />
+                      <span>nilai hangat &amp; cerita di balik meja makan</span>
+                    </p>
+                    <h1 className="heading-section text-[#6B1F2B] [text-wrap:balance]">
+                      filosofi SobatBunda: Setiap Suapan Si Kecil Adalah Bahasa Kasih Sayang.
+                    </h1>
+                    <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed max-w-xl [text-wrap:pretty]">
+                      Waktu makan bukan tentang menjadi paling sempurna, melainkan kebersamaan hangat bersama si kecil. Kami hadir tanpa menghakimi dengan lauk tabur kaya protein hewani yang praktis dan menenangkan hati.
+                    </p>
                   </div>
-                  <h1 className="heading-section text-[#6B1F2B]">
-                    filosofi SobatBunda: Setiap Suapan Si Kecil Adalah Bahasa Kasih Sayang.
-                  </h1>
-                  <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                    Bagi kami di SobatBunda, waktu makan si kecil bukan tentang siapa yang paling sempurna. Ini tentang kebersamaan hangat antara Bunda dan buah hati tercinta. Kami hadir untuk memeluk setiap dinamika makan si kecil tanpa kata menghakimi—menyediakan lauk taburan kaya gizi saat Bunda butuh kepraktisan yang menenangkan hati.
-                  </p>
-                </div>
-                <div className="lg:col-span-5">
-                  <img
-                    src={siteConfig.ugcMainImage}
-                    alt="Kebersamaan hangat Bunda dan si kecil bersama SobatBunda"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-56 sm:h-64 object-cover rounded-3xl shadow-sm"
-                  />
+                  <div className="lg:col-span-5 relative">
+                    <img
+                      src={siteConfig.ugcMainImage}
+                      alt="Kebersamaan hangat Bunda dan si kecil bersama SobatBunda"
+                      referrerPolicy="no-referrer"
+                      className="w-full aspect-[4/3] lg:aspect-[5/4] object-cover rounded-3xl border-4 border-[#FFFDF8] shadow-sm"
+                    />
+                    <Doodle
+                      name="heart"
+                      size={40}
+                      className="block scale-75 sm:scale-100 absolute -bottom-3 -left-2 -rotate-12"
+                    />
+                  </div>
                 </div>
               </section>
 
-              {/* Cerita Kami: Ringkas & Hangat */}
-              <section id="cerita" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-[#FFFDF8] organic-card p-6 sm:p-7 space-y-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#FFF7E8] flex items-center justify-center">
-                    <Doodle name="heart" size={28} />
-                  </div>
-                  <h2 className="font-display text-xl text-[#6B1F2B]">
-                    Awal Mula Perjalanan Kami
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#4A2525]/85 leading-relaxed">
-                    SobatBunda berawal dari obrolan jujur para ibu yang sering kelelahan di dapur rumah: cemas saat anak memasuki fase GTM (Gerakan Tutup Mulut), bingung memvariasikan menu protein hewani setiap hari, dan merasa bersalah ketika tenaga tak lagi cukup untuk memasak menu rumit dari nol. Kami menyadari Bunda tidak butuh tuntutan, tapi butuh teman yang mengerti.
+              {/* 2. Merged Editorial Origin Story (Chapter 01 · Chapter 02) */}
+              <section
+                id="cerita"
+                aria-labelledby="origin-story-heading"
+                className="bg-[#FFFDF8] organic-panel p-5 sm:p-8 lg:p-10 border border-[#6B1F2B]/8 shadow-2xs space-y-6 sm:space-y-8 relative overflow-hidden"
+              >
+                <div className="max-w-2xl space-y-1.5">
+                  <p className="text-xs font-bold text-[#FF8A00]">
+                    cerita kami
                   </p>
+                  <h2
+                    id="origin-story-heading"
+                    className="heading-section text-[#6B1F2B] [text-wrap:balance]"
+                  >
+                    berawal dari meja makan, tumbuh bersama Bunda.
+                  </h2>
                 </div>
 
-                <div className="bg-[#E3F5FC] organic-card p-6 sm:p-7 space-y-3">
-                  <div className="w-10 h-10 rounded-2xl bg-white/80 flex items-center justify-center">
-                    <Doodle name="star" size={28} />
-                  </div>
-                  <h2 className="font-display text-xl text-[#052C65]">
-                    Mengapa Kami Bernama &lsquo;SobatBunda&rsquo;
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#4A2525]/85 leading-relaxed">
-                    Karena kami memposisikan diri sebagai Teman—sahabat yang selalu siap sedia mendengarkan, hadir di samping meja makan Bunda, dan menyediakan opsi taburan bernutrisi tinggi tanpa ribet. Kami ingin menjadi pelipur lara di dapur Bunda setiap kali waktu makan tiba.
-                  </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 md:gap-x-10">
+                  {/* Chapter 01 */}
+                  <article className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-3.5 md:flex md:flex-col md:gap-4">
+                    {/* Mobile left icon rail + desktop dedicated illustration row */}
+                    <div className="flex flex-col items-center md:flex-row md:items-center md:h-12 md:w-full">
+                      <div className="w-11 h-11 md:w-12 md:h-12 rounded-2xl bg-[#FFF7E8] border border-[#FF8A00]/25 flex items-center justify-center shrink-0">
+                        <Doodle name="heart" size={24} />
+                      </div>
+
+                      {/* Mobile: vertical dashed connector in dedicated left gutter */}
+                      <div
+                        aria-hidden="true"
+                        className="md:hidden flex-1 w-0.5 pt-2 -mb-4 flex justify-center"
+                      >
+                        <span className="h-full border-l-2 border-dashed border-[#FF8A00]/40" />
+                      </div>
+
+                      {/* Desktop: organic curved dashed SVG strictly between Heart & Star badges */}
+                      <div
+                        aria-hidden="true"
+                        className="hidden md:flex items-center flex-1 h-8 ml-3 -mr-7 pointer-events-none"
+                      >
+                        <svg
+                          viewBox="0 0 320 32"
+                          fill="none"
+                          preserveAspectRatio="none"
+                          className="w-full h-full overflow-visible"
+                        >
+                          <defs>
+                            <linearGradient
+                              id="originStoryConnectorGradient"
+                              x1="0%"
+                              y1="0%"
+                              x2="100%"
+                              y2="0%"
+                            >
+                              <stop offset="0%" stopColor="#FF8A00" stopOpacity="0.55" />
+                              <stop offset="55%" stopColor="#FF8A00" stopOpacity="0.35" />
+                              <stop offset="100%" stopColor="#052C65" stopOpacity="0.35" />
+                            </linearGradient>
+                          </defs>
+                          <path
+                            d="M 2 18 C 78 4, 242 28, 318 14"
+                            stroke="url(#originStoryConnectorGradient)"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeDasharray="6 6"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Text column / row (completely separated from connecting line) */}
+                    <div className="space-y-2 pb-1 md:pb-0">
+                      <div className="space-y-0.5">
+                        <span className="text-[11px] font-bold text-[#FF8A00] tracking-wide block">
+                          Chapter 01
+                        </span>
+                        <h3 className="font-display text-lg sm:text-xl font-bold text-[#6B1F2B] leading-snug">
+                          Awal perjalanan kami.
+                        </h3>
+                      </div>
+                      <p className="text-sm text-[#4A2525]/85 leading-relaxed">
+                        Lahir dari obrolan jujur para ibu di dapur rumah: cemas saat fase GTM, bingung memvariasikan protein hewani harian, dan lelah memasak menu rumit dari nol. Bunda tidak butuh tuntutan—melainkan teman yang mengerti.
+                      </p>
+                    </div>
+                  </article>
+
+                  {/* Chapter 02 */}
+                  <article className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-3.5 md:flex md:flex-col md:gap-4">
+                    {/* Mobile left icon rail + desktop dedicated illustration row */}
+                    <div className="flex flex-col items-center md:flex-row md:items-center md:h-12">
+                      <div className="w-11 h-11 md:w-12 md:h-12 rounded-2xl bg-[#E3F5FC] border border-[#052C65]/15 flex items-center justify-center shrink-0">
+                        <Doodle name="star" size={24} />
+                      </div>
+                    </div>
+
+                    {/* Text column / row */}
+                    <div className="space-y-2">
+                      <div className="space-y-0.5">
+                        <span className="text-[11px] font-bold text-[#052C65] tracking-wide block">
+                          Chapter 02
+                        </span>
+                        <h3 className="font-display text-lg sm:text-xl font-bold text-[#052C65] leading-snug">
+                          Mengapa SobatBunda?
+                        </h3>
+                      </div>
+                      <p className="text-sm text-[#4A2525]/85 leading-relaxed">
+                        Kami memposisikan diri sebagai Teman—sahabat yang hadir di samping meja makan Bunda, mendengar tanpa menghakimi, dan menyiapkan taburan bernutrisi tinggi yang praktis setiap jam makan tiba.
+                      </p>
+                    </div>
+                  </article>
                 </div>
               </section>
 
-              {/* Prinsip Meja Makan Kami: 3 Nilai Pokok */}
-              <section className="bg-[#FFFDF8] organic-panel p-6 sm:p-8 space-y-6">
-                <div className="max-w-xl">
-                  <p className="text-xs font-bold text-[#FF8A00] uppercase tracking-wider mb-1">
-                    Prinsip Meja Makan Kami
-                  </p>
-                  <h2 className="heading-section text-[#6B1F2B]">
-                    3 nilai yang selalu kami jaga untuk Bunda
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div className="p-5 rounded-3xl bg-[#FFF7E8] space-y-2.5 border border-[#FFD84D]/30">
-                    <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-2xs">
-                      <Heart className="w-4 h-4 text-[#FF8A00] fill-[#FF8A00]" />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-[#6B1F2B]">
-                      1. Menemani Tanpa Menghakimi
-                    </h3>
-                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
-                      Baik Bunda yang memasak 100% menu segar di dapur maupun Bunda yang menambahkan lauk tabur praktis SobatBunda—semua adalah Bunda luar biasa yang mencintai anaknya sepenuh hati. Tidak ada rasa bersalah di meja makan.
+              {/* 3. Editorial Values List (Clean Magazine Columns on Desktop, Horizontal Media List on Mobile) */}
+              <section
+                aria-labelledby="editorial-values-heading"
+                className="px-1 sm:px-2 space-y-5 sm:space-y-7"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#4A2525]/10 pb-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-[#FF8A00]">
+                      prinsip meja makan kami
                     </p>
-                  </div>
-
-                  <div className="p-5 rounded-3xl bg-[#E2F7E1] space-y-2.5 border border-[#55A64B]/20">
-                    <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-2xs">
-                      <Doodle name="spoon" size={20} />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-[#14532D]">
-                      2. Menghargai Tahap Usia Si Kecil
-                    </h3>
-                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
-                      Kami membedakan tekstur secara sadar: <strong>Abon Bayi</strong> bertekstur selembut kapas yang aman mulai usia 6 bulan+, dan <strong>Kremesan Bayi</strong> bertekstur renyah lembut yang mudah lumer mulai usia 8 bulan+ untuk stimulasi oromotor.
-                    </p>
-                  </div>
-
-                  <div className="p-5 rounded-3xl bg-[#F3E8FF] space-y-2.5 border border-[#8E00C8]/20">
-                    <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-2xs">
-                      <ShieldCheck className="w-4 h-4 text-[#8E00C8]" />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-[#581C87]">
-                      3. Kejujuran Dapur Rumah
-                    </h3>
-                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
-                      Apa yang kami kemas adalah apa yang berani kami suapkan kepada anak-anak kami sendiri di rumah. Dibuat murni dari protein hewani asli, rempah alami Nusantara, tanpa MSG sintetis, dan tanpa bahan pengawet.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Switch CTA to Standard Dapur */}
-                <div className="p-5 rounded-2xl bg-[#FFF6CC] flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="space-y-0.5 text-center sm:text-left">
-                    <h3 className="font-display text-sm font-bold text-[#6B1F2B]">
-                      Ingin tahu standar dapur dan higienitas kami?
-                    </h3>
-                    <p className="text-xs text-[#4A2525]/80">
-                      Lihat proses seleksi bahan 100% segar &amp; 0% pengawet di dapur SobatBunda.
-                    </p>
+                    <h2
+                      id="editorial-values-heading"
+                      className="heading-section text-[#6B1F2B] [text-wrap:balance]"
+                    >
+                      3 hal yang selalu kami percaya.
+                    </h2>
                   </div>
                   <a
                     href="/yang-kami-lakukan"
                     onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                        return;
+                      }
                       e.preventDefault();
                       handleTabSwitch('proses');
                     }}
-                    className="btn-playful px-4 py-2 bg-[#D9008B] text-white font-display text-xs font-bold shrink-0 cursor-pointer hover:bg-[#8E00C8] transition-colors inline-block"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#D9008B] hover:underline shrink-0 cursor-pointer"
                   >
-                    Lihat Standar Dapur Kami &rarr;
+                    <span>Lihat standar dapur kami</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
                 </div>
+
+                {/* Mobile: Compact Horizontal List | Desktop: 3-Column Editorial Strip */}
+                <ol className="divide-y divide-[#4A2525]/10 md:divide-y-0 md:grid md:grid-cols-3 md:gap-7">
+                  {editorialValues.map((val) => (
+                    <li
+                      key={val.num}
+                      className="py-4 first:pt-1 last:pb-1 md:py-0 flex items-start gap-3.5 md:flex-col md:gap-3"
+                    >
+                      <div
+                        style={{ backgroundColor: val.pastelBg }}
+                        className="w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs"
+                      >
+                        <Doodle name={val.doodle} size={28} />
+                      </div>
+                      <div className="min-w-0 space-y-1 md:pt-1 md:border-t-2 md:w-full" style={{ borderColor: val.accentBar }}>
+                        <span
+                          style={{ color: val.accentBar }}
+                          className="text-[11px] font-bold tracking-wider uppercase block md:mt-2"
+                        >
+                          Nilai {val.num}
+                        </span>
+                        <h3
+                          style={{ color: val.titleColor }}
+                          className="font-display text-base sm:text-lg font-bold leading-snug"
+                        >
+                          {val.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
+                          {val.desc}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
               </section>
+
+              {/* 4. Shared Product-Led Closing CTA */}
+              <ReadyToJoinCtaSection
+                onNavigate={onNavigate}
+                eyebrow="lauk tabur untuk meja makan di rumah"
+                headline="setiap suapan, bagian dari cerita si kecil."
+                description="Temukan pilihan Kremesan Bayi dan Abon untuk menemani perjalanan MPASI si kecil."
+                ctaLabel="Jelajahi Semua Produk"
+                ctaHref="/shop"
+                variant="baby-blue"
+              />
             </div>
           )}
 
-          {/* TAB 2: YANG KAMI LAKUKAN DENGAN SERIUS */}
-          {activeAboutTab === 'proses' && (
-            <div className="space-y-10 animate-fadeIn">
-              {/* Hero Standar Dapur */}
-              <section id="komitmen" className="bg-[#BCE4F4]/40 organic-panel p-6 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div className="lg:col-span-7 space-y-4">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 text-xs font-bold text-[#052C65]">
-                    <ChefHat className="w-3.5 h-3.5 text-[#D9008B]" />
-                    <span>standar dapur &amp; komitmen mutu tanpa kompromi</span>
+          {/* =================================================================
+              PAGE 2: YANG KAMI LAKUKAN DENGAN SERIUS — Illustrated Quality Journal
+          ================================================================== */}
+          {!isFilosofi && (
+            <div className="space-y-7 sm:space-y-9">
+              {/* 1. Editorial Hero Standar Dapur */}
+              <section
+                id="komitmen"
+                className="bg-[#BCE4F4]/45 organic-panel p-5 sm:p-8 lg:p-10 relative overflow-hidden"
+              >
+                <Doodle
+                  name="carrot"
+                  size={44}
+                  className="block scale-75 sm:scale-100 absolute top-3 right-3 sm:top-5 sm:right-6 rotate-12 opacity-85"
+                />
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 lg:gap-9 items-center relative z-10">
+                  <div className="lg:col-span-7 space-y-3">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#052C65]">
+                      <ChefHat className="w-3.5 h-3.5 text-[#D9008B]" aria-hidden="true" />
+                      <span>standar dapur &amp; komitmen mutu</span>
+                    </p>
+                    <h1 className="heading-section text-[#6B1F2B] [text-wrap:balance]">
+                      yang kami lakukan dengan serius: Dari Bahan Segar Hingga Meja Makan Si Kecil.
+                    </h1>
+                    <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed max-w-xl [text-wrap:pretty]">
+                      Menyiapkan pendamping makan bayi adalah amanah besar. Dapur kami bekerja dengan higienitas terjaga, protein hewani murni, dan penyesuaian tekstur presisi untuk tiap tahap usia si kecil.
+                    </p>
                   </div>
-                  <h1 className="heading-section text-[#6B1F2B]">
-                    yang kami lakukan dengan serius: Dari Bahan Segar Hingga Meja Makan Si Kecil.
-                  </h1>
-                  <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                    Menyiapkan makanan pendamping ASI untuk bayi adalah tanggung jawab besar. Inilah dapur kami yang bekerja dengan protokol higienitas ketat, seleksi protein hewani murni, dan riset formulasi tekstur yang presisi sesuai usia tumbuh kembang si kecil.
-                  </p>
-                </div>
-                <div className="lg:col-span-5">
-                  <img
-                    src={sectionImages.editorialKitchen}
-                    alt="Suasana dapur editorial SobatBunda yang higienis dan terstandar"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-64 sm:h-72 object-cover rounded-3xl shadow-sm"
-                  />
+                  <div className="lg:col-span-5 relative">
+                    <img
+                      src={sectionImages.editorialKitchen}
+                      alt="Suasana dapur editorial SobatBunda yang higienis dan terstandar"
+                      referrerPolicy="no-referrer"
+                      className="w-full aspect-[4/3] lg:aspect-[5/4] object-cover rounded-3xl border-4 border-[#FFFDF8] shadow-sm"
+                    />
+                    <Doodle
+                      name="bowl"
+                      size={42}
+                      className="block scale-75 sm:scale-100 absolute -bottom-3 -left-2 -rotate-6"
+                    />
+                  </div>
                 </div>
               </section>
 
-              {/* 4 Standar Dapur Utama */}
-              <section id="standar" className="bg-[#FFFDF8] organic-panel p-6 sm:p-10 space-y-8">
-                <div className="max-w-2xl">
-                  <p className="text-xs font-bold text-[#D9008B] uppercase tracking-wider mb-1">
-                    4 Standar Mutu Dapur Kami
-                  </p>
-                  <h2 className="heading-section text-[#6B1F2B]">
-                    komitmen kualitas yang kami jalankan setiap hari
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {/* Standar 1 */}
-                  <div className="p-5 rounded-3xl bg-[#FFF7E8] space-y-3 border border-[#FFD84D]/30">
-                    <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-2xs">
-                      <Doodle name="fish" size={32} />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-[#6B1F2B]">
-                      1. 100% Protein Asli Segar
-                    </h3>
-                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
-                      Dada ayam kampung asli, daging sapi murni tanpa lemak berlebih, hati ayam segar higienis, serta ikan segar lokal (kembung, gabus, tenggiri, lele, teri nasi) tanpa campuran filler tepung berlebih.
+              {/* 2. Compact Responsive Quality Commitment Grid + Illustrated Kitchen Timeline */}
+              <section
+                id="standar"
+                className="bg-[#FFFDF8] organic-panel p-5 sm:p-8 lg:p-9 space-y-7 border border-[#6B1F2B]/8 shadow-2xs"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                  <div className="max-w-2xl space-y-1">
+                    <p className="text-xs font-bold text-[#D9008B]">
+                      4 standar mutu dapur kami
                     </p>
-                  </div>
-
-                  {/* Standar 2 */}
-                  <div className="p-5 rounded-3xl bg-[#E2F7E1] space-y-3 border border-[#55A64B]/20">
-                    <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-2xs">
-                      <Doodle name="carrot" size={32} />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-[#14532D]">
-                      2. 0% Pengawet &amp; MSG Sintetis
-                    </h3>
-                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
-                      Rasa gurih alami tercipta murni dari perebusan kaldu asli hewani dipadukan bawang putih, serai, jahe, kunyit, daun salam, serta minyak kelapa (coconut oil). Bebas MSG dan bebas bahan kimia pengawet.
-                    </p>
-                  </div>
-
-                  {/* Standar 3 */}
-                  <div className="p-5 rounded-3xl bg-[#F3E8FF] space-y-3 border border-[#8E00C8]/20">
-                    <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-2xs">
-                      <Doodle name="bowl" size={32} />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-[#581C87]">
-                      3. Formulasi Usia 6M+ &amp; 8M+
-                    </h3>
-                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
-                      <strong>Abon (Mulai 6 Bulan+)</strong>: serat ekstra halus selembut kapas, mudah lumer di lidah bayi awal MPASI.<br />
-                      <strong>Kremesan (Mulai 8 Bulan+)</strong>: renyah lembut, tidak menusuk gusi, dan lumer saat kena makanan hangat.
-                    </p>
-                  </div>
-
-                  {/* Standar 4 */}
-                  <div className="p-5 rounded-3xl bg-[#E3F5FC] space-y-3 border border-[#052C65]/20">
-                    <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-2xs">
-                      <ShieldCheck className="w-6 h-6 text-[#052C65]" />
-                    </div>
-                    <h3 className="font-display text-base font-bold text-[#052C65]">
-                      4. Higienitas &amp; Food-Grade
-                    </h3>
-                    <p className="text-xs text-[#4A2525]/80 leading-relaxed">
-                      Peralatan stainless steel higienis, penirisan minyak kelapa maksimal sehingga tidak berminyak di mangkuk si kecil, dan kemasan kedap udara ziplock ganda untuk menjaga kesegaran hingga 30 hari.
-                    </p>
-                  </div>
-                </div>
-
-                {/* 4 Langkah Dapur Terkontrol — Illustrated Kitchen Timeline */}
-                <KitchenTimelineSection />
-
-                {/* Switch CTA to Filosofi */}
-                <div className="p-6 rounded-3xl bg-[#FFE8D6] flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="space-y-1 text-center sm:text-left">
-                    <h3 className="font-display text-base font-bold text-[#6B1F2B]">
-                      Ingin tahu cerita dan nilai hangat di balik SobatBunda?
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#4A2525]/80">
-                      Baca perjalanan kami dalam mendampingi para Bunda di seluruh Indonesia.
-                    </p>
+                    <h2 className="heading-section text-[#6B1F2B] [text-wrap:balance]">
+                      komitmen kualitas yang kami jalankan setiap hari
+                    </h2>
                   </div>
                   <a
                     href="/filosofi"
                     onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                        return;
+                      }
                       e.preventDefault();
                       handleTabSwitch('filosofi');
                     }}
-                    className="btn-playful px-5 py-2.5 bg-[#FF8A00] text-white font-display text-xs sm:text-sm font-bold shrink-0 cursor-pointer inline-block"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#FF8A00] hover:underline shrink-0 cursor-pointer"
                   >
-                    Baca Filosofi SobatBunda &rarr;
+                    <span>Baca filosofi kami</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
                 </div>
+
+                {/* Mobile: Compact 2x2 Grid (with 1-col fallback <300px) | Desktop: 4 Columns */}
+                <div className="grid grid-cols-1 min-[300px]:grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-2.5 min-[375px]:gap-3 lg:gap-4 items-stretch">
+                  {qualityCommitments.map((item) => (
+                    <article
+                      key={item.title}
+                      style={{ backgroundColor: item.bg }}
+                      className={`organic-card p-3.5 min-[375px]:p-4 lg:p-4.5 border ${item.border} flex flex-col justify-start gap-2.5 h-full shadow-2xs`}
+                    >
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs shrink-0">
+                        {item.icon}
+                      </div>
+                      <div className="space-y-1">
+                        <h3
+                          style={{ color: item.titleColor }}
+                          className="font-display text-[14px] min-[375px]:text-[15px] sm:text-base font-bold leading-snug"
+                        >
+                          {item.title}
+                        </h3>
+                        <p className="text-[11.5px] min-[375px]:text-xs text-[#4A2525]/85 leading-relaxed">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {/* 3. Preserved & Refined Illustrated Kitchen Timeline */}
+                <KitchenTimelineSection />
               </section>
+
+              {/* 4. Shared Product-Led Closing CTA */}
+              <ReadyToJoinCtaSection
+                onNavigate={onNavigate}
+                eyebrow="siap menemani jam makan si kecil"
+                headline="dari dapur kami, untuk mangkuk si kecil."
+                description="Kenali pilihan taburan SobatBunda dan temukan varian yang sesuai dengan kebutuhan si kecil."
+                ctaLabel="Jelajahi Semua Produk"
+                ctaHref="/shop"
+                variant="baby-blue"
+              />
             </div>
           )}
-
-          {/* Common Footer CTA for Tentang SobatBunda */}
-          <section className="bg-[#052C65] text-white organic-panel p-8 sm:p-10 text-center space-y-4">
-            <h2 className="heading-section text-white">
-              Kenali 12 Varian Produk SobatBunda
-            </h2>
-            <p className="text-sm sm:text-base text-white/85 max-w-xl mx-auto">
-              Temukan varian Abon Bayi (Mulai 6 Bulan+) dan Kremesan Bayi (Mulai 8 Bulan+) yang paling pas untuk menemani meja makan si kecil hari ini.
-            </p>
-            <a
-              href="/shop"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/shop');
-              }}
-              className="btn-playful px-7 py-3 bg-[#FFB81C] text-[#4A2525] font-display text-base font-bold cursor-pointer hover:bg-[#FF8A00] hover:text-white transition-colors inline-block"
-            >
-              Lihat Semua Produk
-            </a>
-          </section>
         </div>
       </div>
     );

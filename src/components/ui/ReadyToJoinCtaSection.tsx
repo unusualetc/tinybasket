@@ -1,47 +1,63 @@
 import React from 'react';
+import { ArrowRight } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { Doodle } from './Doodle';
 
-interface ReadyToJoinCtaSectionProps {
+export interface ReadyToJoinCtaSectionProps {
   onNavigate: (href: string) => void;
+  eyebrow?: string;
+  headline?: string;
+  description?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  variant?: 'baby-blue' | 'navy';
 }
 
 /**
- * Reusable Navy Closing CTA Banner ("Siap menemani momen makan si kecil?").
- * Preserved with all original photos, doodles, and sticker assets for reuse
- * on the Tentang SobatBunda page in Phase 2.
+ * Shared Product-Led Closing CTA adapted from the former Homepage closing banner.
+ * Preserves both original bowl/category photos, custom doodles, and single primary CTA
+ * in a compact split-layout on desktop and stacked layout on mobile.
  */
 export const ReadyToJoinCtaSection: React.FC<ReadyToJoinCtaSectionProps> = ({
   onNavigate,
+  eyebrow = 'pilihan dapur SobatBunda',
+  headline = 'setiap suapan, bagian dari cerita si kecil.',
+  description = 'Temukan pilihan Kremesan Bayi dan Abon untuk menemani perjalanan MPASI si kecil.',
+  ctaLabel = 'Jelajahi Semua Produk',
+  ctaHref = '/shop',
+  variant = 'baby-blue',
 }) => {
-  return (
-    <section className="py-8 pb-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
-      <div
-        style={{ backgroundColor: 'var(--color-navy)' }}
-        className="max-w-[1240px] mx-auto organic-panel p-5 pb-6 sm:p-10 lg:p-12 text-white relative"
-      >
-        {/* Top-Left Cyan Sticker Badge */}
-        <div
-          style={{ backgroundColor: '#0095FF' }}
-          className="sticker-badge absolute -top-6 left-6 sm:left-10 z-20 w-22 h-22 flex flex-col items-center justify-center text-center p-2 transform -rotate-12"
-        >
-          <span className="font-display text-lg font-bold leading-none">
-            TEMAN
-          </span>
-          <span className="font-display text-xs leading-tight">MPASI</span>
-        </div>
+  const isNavy = variant === 'navy';
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center pt-5 sm:pt-4">
-          {/* Left Visual Collage of Products & Guide */}
+  return (
+    <section aria-labelledby="about-closing-cta-heading" className="pt-2">
+      <div
+        style={{
+          backgroundColor: isNavy ? 'var(--color-navy)' : 'var(--color-blue)',
+        }}
+        className={`organic-panel p-5 sm:p-7 lg:p-8 relative overflow-hidden border ${
+          isNavy
+            ? 'text-white border-white/10'
+            : 'text-[#6B1F2B] border-[#052C65]/10 shadow-xs'
+        }`}
+      >
+        <Doodle
+          name="fish"
+          size={44}
+          className="block scale-75 sm:scale-100 absolute top-2 right-3 sm:top-4 sm:right-6 rotate-12 opacity-85"
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 items-center relative z-10">
+          {/* Left Visual Collage of Original Product Bowl Photos */}
           <div className="lg:col-span-5 relative flex items-center justify-center">
-            <div className="grid grid-cols-2 gap-3 max-w-sm">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 max-w-[260px] sm:max-w-[300px]">
               <img
                 src={siteConfig.kremesanCategoryImage}
                 alt="Kremesan Bayi SobatBunda"
                 referrerPolicy="no-referrer"
                 loading="lazy"
                 decoding="async"
-                className="rounded-2xl object-cover aspect-square shadow-lg transform -rotate-3 border-4 border-[#FFFDF8]"
+                className="rounded-2xl object-cover aspect-square shadow-sm transform -rotate-3 border-3 border-[#FFFDF8]"
               />
               <img
                 src={siteConfig.abonCategoryImage}
@@ -49,34 +65,43 @@ export const ReadyToJoinCtaSection: React.FC<ReadyToJoinCtaSectionProps> = ({
                 referrerPolicy="no-referrer"
                 loading="lazy"
                 decoding="async"
-                className="rounded-2xl object-cover aspect-square shadow-lg transform rotate-3 mt-4 border-4 border-[#FFFDF8]"
+                className="rounded-2xl object-cover aspect-square shadow-sm transform rotate-3 mt-2.5 border-3 border-[#FFFDF8]"
               />
             </div>
             <Doodle
               name="broccoli"
-              size={68}
-              className="absolute -bottom-4 left-1/2 -translate-x-1/2"
+              size={50}
+              className="block scale-75 sm:scale-100 absolute -bottom-3 left-1/2 -translate-x-1/2"
             />
           </div>
 
-          {/* Right CTA Copy & Buttons */}
-          <div className="lg:col-span-7 space-y-3 sm:space-y-4 relative">
-            <Doodle
-              name="fish"
-              size={54}
-              className="block scale-75 sm:scale-100 absolute -top-5 right-2 sm:right-6 rotate-12 opacity-90"
-            />
-            <h2 className="heading-section text-white">
-              Siap menemani momen makan si kecil?
-            </h2>
-            <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
-              Jelajahi 10 varian Kremesan Bayi dan 2 varian Abon dari dapur
-              SobatBunda, atau temukan inspirasi menu dan tips harian di halaman
-              Blog kami.
+          {/* Right Compact Editorial Copy & Single Primary Yellow CTA */}
+          <div className="lg:col-span-7 space-y-2.5 sm:space-y-3 text-center lg:text-left">
+            <p
+              className={`text-xs font-bold ${
+                isNavy ? 'text-[#FFD84D]' : 'text-[#052C65]'
+              }`}
+            >
+              {eyebrow}
             </p>
-            <div className="pt-1 sm:pt-2 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2 min-[375px]:gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+            <h2
+              id="about-closing-cta-heading"
+              className={`font-display text-2xl sm:text-3xl font-bold leading-tight [text-wrap:balance] ${
+                isNavy ? 'text-white' : 'text-[#6B1F2B]'
+              }`}
+            >
+              {headline}
+            </h2>
+            <p
+              className={`text-sm sm:text-[15px] leading-relaxed max-w-xl mx-auto lg:mx-0 [text-wrap:pretty] ${
+                isNavy ? 'text-white/90' : 'text-[#4A2525]/90'
+              }`}
+            >
+              {description}
+            </p>
+            <div className="pt-1.5 flex justify-center lg:justify-start">
               <a
-                href="/shop"
+                href={ctaHref}
                 onClick={(e) => {
                   if (
                     e.metaKey ||
@@ -88,30 +113,12 @@ export const ReadyToJoinCtaSection: React.FC<ReadyToJoinCtaSectionProps> = ({
                     return;
                   }
                   e.preventDefault();
-                  onNavigate('/shop');
+                  onNavigate(ctaHref);
                 }}
-                className="h-[46px] min-h-[44px] px-3 sm:h-auto sm:px-7 sm:py-3 rounded-full sm:rounded-[16px_20px_18px_16px] bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-[13px] min-[375px]:text-[13.5px] min-[414px]:text-sm sm:text-base font-bold whitespace-nowrap flex items-center justify-center sm:inline-flex cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0"
+                className="btn-playful min-h-[44px] px-6 py-2.5 bg-[#FFD84D] hover:bg-[#6B1F2B] text-[#6B1F2B] hover:text-white font-display text-sm sm:text-[15px] font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
               >
-                Jelajahi Produk
-              </a>
-              <a
-                href="/artikel"
-                onClick={(e) => {
-                  if (
-                    e.metaKey ||
-                    e.ctrlKey ||
-                    e.shiftKey ||
-                    e.altKey ||
-                    e.button !== 0
-                  ) {
-                    return;
-                  }
-                  e.preventDefault();
-                  onNavigate('/artikel');
-                }}
-                className="h-[46px] min-h-[44px] px-2.5 sm:h-auto sm:px-6 sm:py-3 rounded-full sm:rounded-[16px_20px_18px_16px] bg-white/15 hover:bg-white/25 text-white font-display text-[13px] min-[375px]:text-[13.5px] min-[414px]:text-sm sm:text-base font-semibold whitespace-nowrap flex items-center justify-center sm:inline-flex cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0"
-              >
-                Baca Blog
+                <span>{ctaLabel}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </a>
             </div>
           </div>

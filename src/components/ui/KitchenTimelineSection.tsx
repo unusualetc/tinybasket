@@ -297,31 +297,29 @@ export const KitchenTimelineSection: React.FC = () => {
   return (
     <div
       ref={timelineRef}
-      className="pt-6 sm:pt-8 border-t border-[#FFD84D]/40 space-y-6 sm:space-y-8"
+      className="pt-5 sm:pt-7 border-t border-[#FFD84D]/40 space-y-5 sm:space-y-6"
     >
       {/* Editorial Section Copywriting */}
-      <div className="max-w-2xl space-y-1.5">
+      <div className="max-w-2xl space-y-1">
         <p className="text-xs font-bold text-[#D9008B]">
           di balik setiap toples
         </p>
-        <h3 className="heading-section text-[#6B1F2B] [text-wrap:balance]">
+        <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#6B1F2B] leading-tight [text-wrap:balance]">
           dari dapur kami, ke mangkuk si kecil.
         </h3>
-        <p className="text-sm text-[#4A2525]/85 leading-relaxed">
-          Kenali setiap langkah di balik pembuatan taburan SobatBunda.
+        <p className="text-xs sm:text-sm text-[#4A2525]/85 leading-relaxed">
+          Empat tahapan produksi dari dapur SobatBunda sebelum sampai ke tangan Bunda.
         </p>
       </div>
 
       {/* ===================================================================
-          MOBILE & TABLET (< lg): Vertical Illustrated Timeline
-          Left: Custom SVG illustration nodes + organic dashed vertical line
-          Right: Compact step information card
+          MOBILE & TABLET (< lg): Compact Vertical Illustrated Timeline
       =================================================================== */}
-      <div className="lg:hidden relative space-y-4">
+      <div className="lg:hidden relative">
         {/* Continuous vertical organic dashed backdrop path + progressive highlight line */}
         <div
           aria-hidden="true"
-          className="absolute left-[40px] min-[375px]:left-[44px] top-10 bottom-10 w-1 -translate-x-1/2 pointer-events-none"
+          className="absolute left-[36px] min-[375px]:left-[40px] top-9 bottom-9 w-1 -translate-x-1/2 pointer-events-none"
         >
           <div className="w-full h-full border-l-2 border-dashed border-[#6B1F2B]/25 mx-auto" />
           <div
@@ -333,11 +331,11 @@ export const KitchenTimelineSection: React.FC = () => {
           />
         </div>
 
-        <ol className="space-y-4 relative z-10">
+        <ol className="space-y-3 relative z-10">
           {KITCHEN_STEPS.map((step) => (
             <li
               key={step.stepNumber}
-              className="flex items-center gap-3 min-[375px]:gap-4"
+              className="flex items-center gap-3 min-[375px]:gap-3.5"
             >
               {/* Left Illustration Medallion Node */}
               <div
@@ -345,7 +343,7 @@ export const KitchenTimelineSection: React.FC = () => {
                   backgroundColor: step.nodeBg,
                   borderColor: step.borderColor,
                 }}
-                className="w-20 h-20 min-[375px]:w-[88px] min-[375px]:h-[88px] rounded-[24px] border-2 shrink-0 flex items-center justify-center shadow-xs relative z-10"
+                className="w-[72px] h-[72px] min-[375px]:w-20 min-[375px]:h-20 rounded-[22px] border-2 shrink-0 flex items-center justify-center shadow-xs relative z-10"
               >
                 {step.illustration}
               </div>
@@ -356,7 +354,7 @@ export const KitchenTimelineSection: React.FC = () => {
                   backgroundColor: step.cardBg,
                   borderColor: step.borderColor,
                 }}
-                className="flex-1 min-w-0 organic-card border p-3.5 min-[375px]:p-4 space-y-1 shadow-2xs"
+                className="flex-1 min-w-0 organic-card border p-3 min-[375px]:p-3.5 space-y-0.5 shadow-2xs"
               >
                 <span
                   style={{ color: step.badgeColor }}
@@ -383,7 +381,7 @@ export const KitchenTimelineSection: React.FC = () => {
         {/* Horizontal dashed connector line connecting the 4 illustrated step medallions */}
         <div
           aria-hidden="true"
-          className="absolute top-[52px] left-[12.5%] right-[12.5%] h-1 pointer-events-none z-0"
+          className="absolute top-[48px] left-[12.5%] right-[12.5%] h-1 pointer-events-none z-0"
         >
           <div className="w-full h-0.5 border-t-2 border-dashed border-[#6B1F2B]/25" />
           <div
@@ -395,7 +393,7 @@ export const KitchenTimelineSection: React.FC = () => {
           />
         </div>
 
-        <ol className="grid grid-cols-4 gap-5 relative z-10 items-stretch">
+        <ol className="grid grid-cols-4 gap-4 xl:gap-5 relative z-10 items-stretch">
           {KITCHEN_STEPS.map((step) => (
             <li
               key={step.stepNumber}
@@ -407,7 +405,7 @@ export const KitchenTimelineSection: React.FC = () => {
                   backgroundColor: step.nodeBg,
                   borderColor: step.borderColor,
                 }}
-                className="w-[104px] h-[104px] rounded-[30px] border-2 flex items-center justify-center shadow-sm mb-4 transition-transform duration-200 group-hover:-translate-y-1"
+                className="w-24 h-24 rounded-[28px] border-2 flex items-center justify-center shadow-sm mb-3.5 transition-transform duration-200 group-hover:-translate-y-1"
               >
                 {step.illustration}
               </div>
@@ -418,7 +416,7 @@ export const KitchenTimelineSection: React.FC = () => {
                   backgroundColor: step.cardBg,
                   borderColor: step.borderColor,
                 }}
-                className="w-full flex-1 organic-card border p-5 flex flex-col justify-start space-y-2 shadow-2xs transition-transform duration-200 group-hover:-translate-y-0.5"
+                className="w-full flex-1 organic-card border p-4 flex flex-col justify-start space-y-1.5 shadow-2xs transition-transform duration-200 group-hover:-translate-y-0.5"
               >
                 <span
                   style={{ color: step.badgeColor }}

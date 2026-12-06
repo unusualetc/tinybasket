@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { Doodle } from './Doodle';
 import { WaveDivider } from './WaveDivider';
@@ -7,8 +8,71 @@ interface FooterProps {
   onNavigate: (href: string) => void;
 }
 
+interface FooterLinkItem {
+  label: string;
+  href: string;
+}
+
+interface FooterNavGroup {
+  id: 'belanja' | 'blog' | 'bantuan';
+  title: string;
+  colSpanClass: string;
+  links: FooterLinkItem[];
+}
+
+const FOOTER_NAV_GROUPS: FooterNavGroup[] = [
+  {
+    id: 'belanja',
+    title: 'belanja',
+    colSpanClass: 'lg:col-span-3',
+    links: [
+      { label: 'Beranda', href: '/' },
+      { label: 'Semua Produk (12 Varian)', href: '/shop' },
+      { label: 'Kremesan Bayi (10 Varian)', href: '/shop/kremesan' },
+      { label: 'Abon SobatBunda (2 Varian)', href: '/shop/abon' },
+      { label: 'Paket Pilihan Bunda', href: '/shop/paket' },
+    ],
+  },
+  {
+    id: 'blog',
+    title: 'blog',
+    colSpanClass: 'lg:col-span-3',
+    links: [
+      { label: 'Semua Artikel Blog', href: '/artikel' },
+      { label: 'Ide Resep MPASI', href: '/artikel?kategori=Resep+MPASI' },
+      { label: 'Tips Makan Si Kecil', href: '/artikel?kategori=Tips+Bunda' },
+      { label: 'Filosofi SobatBunda', href: '/filosofi' },
+      { label: 'Yang Kami Lakukan Dengan Serius', href: '/yang-kami-lakukan' },
+    ],
+  },
+  {
+    id: 'bantuan',
+    title: 'bantuan',
+    colSpanClass: 'lg:col-span-2',
+    links: [
+      { label: 'Tanya Jawab (FAQ)', href: '/faq' },
+      { label: 'Hubungi Kami', href: '/kontak' },
+      { label: 'Info Pengiriman', href: '/faq#pengiriman' },
+      { label: 'Kebijakan Privasi', href: '/kebijakan-privasi' },
+    ],
+  },
+];
+
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+  // Default collapsed on mobile (< md); desktop always displays multi-column layout via md: utilities
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  const toggleGroup = (id: string) => {
+    setOpenGroups((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
   const linkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
     e.preventDefault();
     onNavigate(href);
   };
@@ -37,7 +101,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       </div>
 
       {/* Main Deep Purple Brand Footer */}
-      <div style={{ backgroundColor: 'var(--color-purple)' }} className="pt-14 pb-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      <div
+        style={{ backgroundColor: 'var(--color-purple)' }}
+        className="pt-9 pb-12 md:pt-14 md:pb-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
+      >
         {/* Well-spaced Floating Food Doodles in Footer (Far apart, diagonal balance) */}
         <Doodle
           name="fish"
@@ -50,179 +117,98 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           className="block scale-75 sm:scale-100 absolute bottom-4 left-4 lg:bottom-6 lg:left-12 -rotate-12 opacity-75"
         />
 
-        <div className="max-w-[1240px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 relative z-10">
-          {/* Column 1: SobatBunda Logo & Warm Brand Statement */}
-          <div className="lg:col-span-4 space-y-4">
+        <div className="max-w-[1240px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5 md:gap-10 relative z-10">
+          {/* Column 1: SobatBunda Logo & Warm Brand Statement (Always Visible) */}
+          <div className="lg:col-span-4 space-y-3 md:space-y-4">
             <a
               href="/"
               onClick={(e) => linkClick(e, '/')}
-              className="inline-flex items-center gap-2.5 font-display text-3xl font-bold text-white tracking-tight"
+              className="inline-flex items-center gap-2.5 font-display text-2xl sm:text-3xl font-bold text-white tracking-tight"
             >
               <Doodle name="baby-head" size={40} className="shrink-0" />
               <span>SobatBunda</span>
             </a>
-            <p className="text-sm sm:text-[15px] text-white/90 leading-relaxed max-w-sm">
+            <p className="text-xs sm:text-sm md:text-[15px] text-white/90 leading-relaxed max-w-sm">
               Di SobatBunda, kami ingin menemani Bunda di setiap perjalanan MPASI si kecil—agar waktu makan di rumah terasa lebih hangat, praktis, dan menyenangkan setiap harinya.
             </p>
           </div>
 
-          {/* Column 2: Belanja */}
-          <div className="lg:col-span-3 space-y-3">
-            <h2 className="font-display text-xl text-[#FFD84D]">belanja</h2>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <a
-                  href="/"
-                  onClick={(e) => linkClick(e, '/')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Beranda
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/shop"
-                  onClick={(e) => linkClick(e, '/shop')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Semua Produk (12 Varian)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/shop/kremesan"
-                  onClick={(e) => linkClick(e, '/shop/kremesan')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Kremesan Bayi (10 Varian)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/shop/abon"
-                  onClick={(e) => linkClick(e, '/shop/abon')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Abon SobatBunda (2 Varian)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/shop/paket"
-                  onClick={(e) => linkClick(e, '/shop/paket')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Paket Pilihan Bunda
-                </a>
-              </li>
-            </ul>
-          </div>
+          {/* Columns 2-4: Accessible Collapsed Accordion on Mobile (< md), Preserved Multi-Column Nav on Tablet/Desktop */}
+          <div className="md:contents divide-y divide-white/15 border-y border-white/15 md:border-y-0 md:divide-y-0">
+            {FOOTER_NAV_GROUPS.map((group) => {
+              const isOpen = Boolean(openGroups[group.id]);
+              const panelId = `footer-nav-panel-${group.id}`;
 
-          {/* Column 3: Blog */}
-          <div className="lg:col-span-3 space-y-3">
-            <h2 className="font-display text-xl text-[#FFD84D]">blog</h2>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <a
-                  href="/artikel"
-                  onClick={(e) => linkClick(e, '/artikel')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
+              return (
+                <nav
+                  key={group.id}
+                  aria-label={`Navigasi ${group.title}`}
+                  className={`${group.colSpanClass} md:space-y-3`}
                 >
-                  Semua Artikel Blog
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/artikel?kategori=Resep+MPASI"
-                  onClick={(e) => linkClick(e, '/artikel?kategori=Resep+MPASI')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Ide Resep MPASI
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/artikel?kategori=Tips+Bunda"
-                  onClick={(e) => linkClick(e, '/artikel?kategori=Tips+Bunda')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Tips Makan Si Kecil
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/filosofi"
-                  onClick={(e) => linkClick(e, '/filosofi')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Filosofi SobatBunda
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/yang-kami-lakukan"
-                  onClick={(e) => linkClick(e, '/yang-kami-lakukan')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Yang Kami Lakukan Dengan Serius
-                </a>
-              </li>
-            </ul>
-          </div>
+                  {/* Mobile Accordion Button */}
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => toggleGroup(group.id)}
+                    className="md:hidden w-full min-h-[46px] py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD84D] rounded-lg"
+                  >
+                    <span className="font-display text-lg font-bold text-[#FFD84D]">
+                      {group.title}
+                    </span>
+                    <ChevronDown
+                      className={`w-5 h-5 text-[#FFD84D] shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
 
-          {/* Column 4: Bantuan */}
-          <div className="lg:col-span-2 space-y-3">
-            <h2 className="font-display text-xl text-[#FFD84D]">bantuan</h2>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <a
-                  href="/faq"
-                  onClick={(e) => linkClick(e, '/faq')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Tanya Jawab (FAQ)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/kontak"
-                  onClick={(e) => linkClick(e, '/kontak')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Hubungi Kami
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/faq#pengiriman"
-                  onClick={(e) => linkClick(e, '/faq#pengiriman')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Info Pengiriman
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/kebijakan-privasi"
-                  onClick={(e) => linkClick(e, '/kebijakan-privasi')}
-                  className="text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
-                >
-                  Kebijakan Privasi
-                </a>
-              </li>
-            </ul>
+                  {/* Tablet / Desktop Heading */}
+                  <h2 className="hidden md:block font-display text-xl text-[#FFD84D]">
+                    {group.title}
+                  </h2>
+
+                  {/* Collapsible Links Container (Default collapsed on mobile, always open on md+) */}
+                  <div
+                    id={panelId}
+                    className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out md:grid-rows-[1fr] md:opacity-100 md:visible ${
+                      isOpen
+                        ? 'grid-rows-[1fr] opacity-100 visible pb-3.5 md:pb-0'
+                        : 'grid-rows-[0fr] opacity-0 invisible'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <ul className="space-y-2.5 text-sm pt-1 md:pt-0">
+                        {group.links.map((link) => (
+                          <li key={link.href}>
+                            <a
+                              href={link.href}
+                              onClick={(e) => linkClick(e, link.href)}
+                              className="inline-block py-0.5 text-white/90 hover:text-[#FFD84D] hover:underline transition-colors"
+                            >
+                              {link.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </nav>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Wavy Transition into Cream Bottom Legal & Social Strip (Just like the reference footer) */}
+      {/* Wavy Transition into Cream Bottom Legal & Social Strip */}
       <WaveDivider fill="#FFF7E8" bg="#8E00C8" variant="gentle" />
 
       <div
         style={{ backgroundColor: 'var(--color-cream)' }}
         className="text-[#4A2525] pt-4 pb-10 px-4 sm:px-6 lg:px-8"
       >
-        <div className="max-w-[1240px] mx-auto flex flex-col items-center gap-6">
+        <div className="max-w-[1240px] mx-auto flex flex-col items-center gap-5 sm:gap-6">
           {/* Playful Center Sticker Emblem */}
           <div className="-mt-12 sticker-badge bg-[#052C65] text-white px-6 py-4 text-center border-4 border-[#FCC4C4]">
             <div className="flex items-center justify-center gap-1.5 mb-0.5">
@@ -234,13 +220,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </p>
           </div>
 
-          {/* Social Links Row */}
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          {/* Social Links & WhatsApp Bunda Care (Always Visible) */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             <a
               href={siteConfig.socialLinks.tiktok}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-playful px-4 py-2 bg-[#052C65] text-white text-xs font-bold hover:bg-[#FF8A00] hover:text-white transition-all"
+              className="btn-playful min-h-[42px] px-4 py-2 bg-[#052C65] text-white text-xs font-bold hover:bg-[#FF8A00] hover:text-white transition-all inline-flex items-center"
             >
               TikTok: {siteConfig.contact.tiktok}
             </a>
@@ -248,13 +234,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               href={siteConfig.socialLinks.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-playful px-4 py-2 bg-[#25D366] text-[#052C65] text-xs font-bold hover:bg-[#128C7E] hover:text-white transition-all shadow-xs"
+              className="btn-playful min-h-[42px] px-4 py-2 bg-[#25D366] text-[#052C65] text-xs font-bold hover:bg-[#128C7E] hover:text-white transition-all shadow-xs inline-flex items-center"
             >
               WhatsApp Bunda Care: {siteConfig.contact.whatsapp}
             </a>
           </div>
 
-          {/* Bottom Legal Links */}
+          {/* Bottom Legal Links (Always Visible) */}
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-[#4A2525]/80">
             <a
               href="/syarat-ketentuan"
@@ -289,8 +275,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </a>
           </div>
 
-          <p className="text-xs text-[#4A2525]/65 text-center">
-            Hak Cipta &copy; {new Date().getFullYear()} {siteConfig.brandName}. Menemani Bunda di setiap perjalanan MPASI si kecil.
+          <p className="text-xs text-[#4A2525]/70 text-center">
+            Hak Cipta &copy; {new Date().getFullYear()} {siteConfig.brandName}.{' '}
+            {siteConfig.tagline}
           </p>
         </div>
       </div>
