@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { Doodle } from './Doodle';
 
@@ -306,66 +306,51 @@ export const CinematicStorytellingSection: React.FC<
               })}
             </div>
 
-            {/* Minimalist Pagination Strip + Integrated Accessible Pause/Resume Control */}
-            <div className="flex items-center justify-center gap-2 mt-3 relative z-20">
-              <div
-                role="tablist"
-                aria-label="Pilih foto cerita SobatBunda"
-                className="flex items-center justify-center gap-1"
-              >
-                {STORY_SLIDES.map((slide, idx) => {
-                  const isActive = idx === activeIndex;
-                  return (
-                    <button
-                      key={slide.src}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`Foto ${idx + 1} dari ${STORY_SLIDES.length}: ${slide.alt}`}
-                      onClick={() => handleManualGoToSlide(idx)}
-                      className="min-w-[30px] min-h-[32px] flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`h-2 rounded-full transition-all duration-300 ${
-                          isActive
-                            ? 'w-6 bg-[#6B1F2B]'
-                            : 'w-2 bg-[#6B1F2B]/30 hover:bg-[#6B1F2B]/55'
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Centered 4 Pagination Dots */}
+            <div
+              role="tablist"
+              aria-label="Pilih foto cerita SobatBunda"
+              className="flex items-center justify-center gap-1.5 mt-3 relative z-20"
+            >
+              {STORY_SLIDES.map((slide, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={slide.src}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Foto ${idx + 1} dari ${STORY_SLIDES.length}: ${slide.alt}`}
+                    onClick={() => handleManualGoToSlide(idx)}
+                    className="min-w-[30px] min-h-[32px] flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        isActive
+                          ? 'w-6 bg-[#6B1F2B]'
+                          : 'w-2 bg-[#6B1F2B]/30 hover:bg-[#6B1F2B]/55'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
 
-              {!prefersReducedMotion && (
+            {!prefersReducedMotion && (
+              <div className="flex justify-center">
                 <button
                   type="button"
                   onClick={() => setIsUserPaused((prev) => !prev)}
-                  aria-label={
-                    isUserPaused
-                      ? 'Lanjutkan pemutaran cerita foto otomatis'
-                      : 'Jeda pemutaran cerita foto otomatis'
-                  }
                   aria-pressed={isUserPaused}
-                  title={
-                    isUserPaused
-                      ? 'Lanjutkan cerita foto'
-                      : 'Jeda cerita foto'
-                  }
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#6B1F2B]/75 hover:text-[#6B1F2B] hover:bg-[#6B1F2B]/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
+                  className="sr-only focus:not-sr-only focus:mt-2 focus:inline-flex focus:items-center focus:justify-center focus:px-3.5 focus:py-1.5 focus:rounded-full focus:bg-[#FFFDF8] focus:text-[#6B1F2B] focus:text-xs focus:font-display focus:font-semibold focus:shadow-sm focus:border focus:border-[#6B1F2B]/25 cursor-pointer"
                 >
-                  {isUserPaused ? (
-                    <Play
-                      className="w-3.5 h-3.5 fill-current"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
+                  {isUserPaused
+                    ? 'Lanjutkan putar otomatis cerita foto'
+                    : 'Hentikan putar otomatis cerita foto'}
                 </button>
-              )}
-            </div>
+              </div>
+            )}
 
             <Doodle
               name="carrot"

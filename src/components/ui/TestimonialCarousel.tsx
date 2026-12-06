@@ -169,9 +169,9 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
           className="hidden md:block absolute top-4 left-1/3 rotate-6 opacity-75"
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center relative z-10">
-          {/* LEFT COLUMN: Expressive Title & Supporting Description */}
-          <div className="lg:col-span-4 space-y-3 sm:space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center relative z-10">
+          {/* LEFT COLUMN: Expressive Title & Eyebrow */}
+          <div className="lg:col-span-4 space-y-2.5 sm:space-y-3">
             <div className="inline-flex items-center gap-2">
               <Doodle name="heart" size={26} />
               <span className="font-display text-sm font-bold text-[#D9008B]">
@@ -191,12 +191,8 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
               </span>
             </h2>
 
-            <p className="text-sm text-[#4A2525]/85 leading-relaxed max-w-md lg:max-w-xs">
-              Cerita hangat tentang mangkuk tandas, si kecil lahap makan, dan tenangnya hati Bunda di setiap jam makan.
-            </p>
-
             {/* Desktop Interactive Controls: Prev/Next + Clickable Indicators */}
-            <div className="hidden lg:flex items-center gap-3 pt-1">
+            <div className="hidden lg:flex items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={handlePrev}
@@ -237,7 +233,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
 
           {/* RIGHT COLUMN: 1 Card on Mobile (Swipeable + Auto-Slide), 2 Cards on Desktop */}
           <div
-            className="lg:col-span-8 space-y-4 pt-2 lg:pt-0"
+            className="lg:col-span-8 space-y-4 pt-1 lg:pt-0"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
             onTouchStart={handleTouchStart}

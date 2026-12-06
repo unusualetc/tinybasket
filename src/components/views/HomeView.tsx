@@ -575,10 +575,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           className="block scale-75 sm:scale-100 absolute bottom-3 right-3 sm:bottom-6 sm:right-10 rotate-12 opacity-85"
         />
 
-        <div className="max-w-[1240px] mx-auto space-y-6 sm:space-y-10 relative z-10">
+        <div className="max-w-[1240px] mx-auto space-y-5 sm:space-y-8 relative z-10">
           {/* Split Brand Story */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            <div className="lg:col-span-6 space-y-3">
               <p className="text-xs font-bold text-[#D9008B]">
                 cerita SobatBunda
               </p>
@@ -587,7 +587,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </h2>
 
               {/* Mobile-only Photo Placement */}
-              <div className="block lg:hidden relative my-4">
+              <div className="block lg:hidden relative my-3">
                 <div className="organic-panel overflow-hidden bg-[#FFFDF8] p-2.5 shadow-sm">
                   <img
                     src={siteConfig.editorialKitchenImage}
@@ -610,12 +610,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 />
               </div>
 
-              <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
-                Kami percaya perjalanan MPASI bukan perlombaan menuju piring yang selalu bersih sempurna. Setiap hari adalah momen baru bagi si kecil untuk mengenal rasa, dan bagi Bunda untuk menemukan ritme yang paling nyaman di rumah.
-              </p>
-              <p className="text-sm sm:text-base text-[#4A2525]/80 leading-relaxed">
-                Itulah mengapa SobatBunda menghadirkan pilihan Kremesan Bayi dan Abon sebagai teman praktis di meja makan—lengkap dengan panduan hangat yang menemani Bunda tanpa menghakimi.
-              </p>
+              <div className="space-y-1.5 pt-0.5">
+                <p className="text-sm sm:text-base font-semibold text-[#4A2525] leading-relaxed">
+                  Setiap suapan punya ceritanya sendiri.
+                </p>
+                <p className="text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
+                  SobatBunda hadir menemani perjalanan MPASI si kecil lewat pilihan Kremesan Bayi dan Abon yang praktis, hangat, dan nyaman untuk meja makan di rumah.
+                </p>
+              </div>
             </div>
 
             {/* Desktop Photo Placement */}
