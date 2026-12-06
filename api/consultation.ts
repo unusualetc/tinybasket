@@ -4,7 +4,12 @@ let aiClient: GoogleGenAI | null = null;
 let cachedKey = '';
 
 function getGenAI(): { client: GoogleGenAI | null; keyStatus: 'missing' | 'invalid_prefix' | 'ready'; error?: string } {
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '').trim();
+  if ((process.env.VITE_GEMINI_API_KEY || '').trim()) {
+    console.warn(
+      '[SecurityNotice] VITE_GEMINI_API_KEY terdeteksi di environment. Kunci Gemini harus hanya menggunakan GEMINI_API_KEY server-side tanpa prefix VITE_.'
+    );
+  }
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     return { client: null, keyStatus: 'missing', error: 'GEMINI_API_KEY tidak ditemukan di environment variables' };
   }

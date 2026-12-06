@@ -8,6 +8,35 @@ export type ArticleCategory =
 
 export type ArticleStatus = 'Draft' | 'Published' | 'Done' | 'In progress' | 'Not started';
 
+export const EDITORIAL_STATUS_VALUES = [
+  'Draft - Manual Input',
+  'Ready for AI Edit',
+  'Editing in Progress',
+  'Pending Editorial Review',
+  'Ready to Publish',
+  'QC Failed / Revision Needed',
+  'Medical Hold',
+  'Published',
+  'Archived / Rejected',
+] as const;
+
+export type EditorialStatus = (typeof EDITORIAL_STATUS_VALUES)[number];
+
+export const PRIVATE_EDITORIAL_STATUSES: ReadonlySet<string> = new Set([
+  'draft - manual input',
+  'ready for ai edit',
+  'editing in progress',
+  'pending editorial review',
+  'ready to publish',
+  'qc failed / revision needed',
+  'medical hold',
+  'archived / rejected',
+]);
+
+export type ContentSource = 'AI Generated' | 'Human Written' | 'Human + AI Edited';
+export type MedicalRiskLevel = 'Low' | 'Medium' | 'High';
+export type EditorialQCStatus = 'Passed' | 'Failed' | 'Needs Review';
+
 export interface ArticleReference {
   title: string;
   organization: string;

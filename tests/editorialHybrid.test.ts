@@ -1,0 +1,1488 @@
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {
+  convertNotionBlocksToHtml,
+  isExpiringNotionFileUrl,
+  isNotionPagePubliclyEligible,
+  isPrivateNotionBlock,
+} from '../src/lib/notion.ts';
+import { redactSecrets } from '../server/editorial/articleGenerator.ts';
+import {
+  findMissedScheduleDates,
+  runDailyAutoPublish,
+  runEditorialWorkflowAction,
+} from '../server/editorial/dailyPublisher.ts';
+import {
+  processHumanManuscriptWithAI,
+  validateCoverImageSafely,
+} from '../server/editorial/editorialProcessor.ts';
+import {
+  buildVerifiedLinkCatalog,
+  validateAndSanitizeInternalLinks,
+} from '../server/editorial/internalLinkRegistry.ts';
+import {
+  acquireManuscriptProcessingLock,
+  buildChunkedNotionRichText,
+  buildPrivateNotionArchiveBlocks,
+  isManuscriptStaleEditing,
+  parseNotionPageToManuscript,
+  preserveOriginalManuscript,
+  releaseManuscriptProcessingLock,
+  restoreOriginalManuscript,
+  updateNotionManuscriptPage,
+} from '../server/editorial/manuscriptStore.ts';
+import {
+  countPublishedHumanArticles,
+  getScheduleOccupancy,
+  isHeldDraftBlockingSchedule,
+  isHybridAutoPublishEnabled,
+  isHybridEditorialEnabled,
+  isSummaryPubliclyPublished,
+  MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH,
+  type ExistingArticleSummary,
+} from '../server/editorial/persistenceStore.ts';
+import {
+  assessPediatricMedicalRisk,
+  evaluateHybridEditorialSafetyAndQC,
+} from '../server/editorial/qualityControl.ts';
+import {
+  isPrivateOrReservedIp,
+  validateReferenceUrlSafety,
+  verifyExternalReferencesSafely,
+} from '../server/editorial/referenceVerifier.ts';
+import { analyzeLegacyNotionPages } from '../scripts/auditLegacyNotionStatuses.ts';
+import {
+  buildSchemaMigrationPlan,
+  evaluateBackfillCandidate,
+} from '../scripts/migrateNotionEditorialSchema.ts';
+
+const LOCAL_STORE_PATH = path.resolve(process.cwd(), '.data', 'editorial-store.json');
+let localStoreBackup: string | null = null;
+let hadLocalStore = false;
+
+await fs
+  .readFile(LOCAL_STORE_PATH, 'utf-8')
+  .then((raw) => {
+    hadLocalStore = true;
+    localStoreBackup = raw;
+  })
+  .catch(() => {
+    hadLocalStore = false;
+  });
+
+after(async () => {
+  if (hadLocalStore && localStoreBackup !== null) {
+    await fs.mkdir(path.dirname(LOCAL_STORE_PATH), { recursive: true });
+    await fs.writeFile(LOCAL_STORE_PATH, localStoreBackup, 'utf-8');
+  } else {
+    await fs.rm(LOCAL_STORE_PATH, { force: true }).catch(() => undefined);
+  }
+});
+
+function makeLongParagraphs(wordTarget = 620): string[] {
+  const sentence =
+    'Pemberian MPASI bergizi seimbang untuk si kecil membantu memenuhi kebutuhan zat besi, protein hewani, asam lemak esensial, dan vitamin harian sesuai pedoman resmi IDAI serta WHO agar Bunda lebih tenang mendampingi tumbuh kembang optimal di rumah. ';
+  const paras: string[] = [];
+  let words = 0;
+  while (words < wordTarget) {
+    const chunk = sentence.repeat(3).trim();
+    paras.push(chunk);
+    words += chunk.split(/\s+/).length;
+  }
+  return paras;
+}
+
+function makeNotionPage(params: {
+  id: string;
+  title: string;
+  slug?: string;
+  status?: string;
+  editorialStatus?: string;
+  contentSource?: string;
+  author?: string;
+  coverUrl?: string;
+  targetPublishDate?: string;
+  scheduledDate?: string;
+  focusKeyword?: string;
+  lastEditedTime?: string;
+}) {
+  return {
+    id: params.id,
+    created_time: '2026-12-01T02:00:00.000Z',
+    last_edited_time: params.lastEditedTime || '2026-12-05T02:00:00.000Z',
+    properties: {
+      Title: { title: params.title ? [{ plain_text: params.title }] : [] },
+      Slug: { rich_text: params.slug ? [{ plain_text: params.slug }] : [] },
+      Category: { select: { name: 'Nutrisi Bayi' } },
+      Tags: { multi_select: [{ name: 'MPASI' }, { name: 'Protein Hewani' }] },
+      Status: params.status ? { select: { name: params.status } } : { select: null },
+      ...(params.editorialStatus
+        ? { 'Editorial Status': { select: { name: params.editorialStatus } } }
+        : {}),
+      ...(params.contentSource
+        ? { 'Content Source': { select: { name: params.contentSource } } }
+        : {}),
+      Author: { rich_text: params.author ? [{ plain_text: params.author }] : [] },
+      ...(params.coverUrl ? { 'Cover Image': { url: params.coverUrl } } : {}),
+      ...(params.targetPublishDate
+        ? { 'Target Publish Date': { date: { start: params.targetPublishDate } } }
+        : {}),
+      ...(params.scheduledDate
+        ? { 'Scheduled Date': { date: { start: params.scheduledDate } } }
+        : {}),
+      'Focus Keyword': {
+        rich_text: [{ plain_text: params.focusKeyword || 'mpasi protein hewani bayi' }],
+      },
+      'SEO Title': {
+        rich_text: [{ plain_text: `${params.title} — SobatBunda`.slice(0, 68) }],
+      },
+      'SEO Description': {
+        rich_text: [
+          {
+            plain_text:
+              'Panduan lengkap mpasi protein hewani bayi untuk Bunda agar asupan zat besi dan nutrisi harian si kecil terpenuhi optimal setiap hari.',
+          },
+        ],
+      },
+    },
+  };
+}
+
+function makeHealthyBlocks(includeRefs = true): Array<Record<string, any>> {
+  const paras = makeLongParagraphs(580);
+  const blocks: Array<Record<string, any>> = [
+    {
+      id: 'blk-h2-1',
+      type: 'heading_2',
+      heading_2: { rich_text: [{ type: 'text', plain_text: 'Pentingnya Protein Hewani untuk MPASI Si Kecil' }] },
+    },
+    ...paras.slice(0, 4).map((p, idx) => ({
+      id: `blk-p-1-${idx}`,
+      type: 'paragraph',
+      paragraph: { rich_text: [{ type: 'text', plain_text: p }] },
+    })),
+    {
+      id: 'blk-h2-2',
+      type: 'heading_2',
+      heading_2: { rich_text: [{ type: 'text', plain_text: 'Panduan Penyajian Aman Sesuai Usia Bayi' }] },
+    },
+    ...paras.slice(4).map((p, idx) => ({
+      id: `blk-p-2-${idx}`,
+      type: 'paragraph',
+      paragraph: {
+        rich_text: [
+          {
+            type: 'text',
+            plain_text:
+              idx === 0
+                ? `${p} Bunda juga bisa mengenalkan variasi rasa lewat `
+                : p,
+          },
+          ...(idx === 0
+            ? [
+                {
+                  type: 'text',
+                  plain_text: 'Abon Bayi Ayam Kampung SobatBunda',
+                  href: '/product/abon-ayam',
+                },
+              ]
+            : []),
+        ],
+      },
+    })),
+  ];
+
+  if (includeRefs) {
+    blocks.push({
+      id: 'blk-ref-1',
+      type: 'paragraph',
+      paragraph: {
+        rich_text: [
+          {
+            type: 'text',
+            plain_text: 'Referensi IDAI MPASI Resmi',
+            href: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+          },
+        ],
+      },
+    });
+  }
+  return blocks;
+}
+
+function makeMockEditedJson(overrides?: Record<string, any>): string {
+  const paras = makeLongParagraphs(650);
+  const firstHalf = paras.slice(0, Math.ceil(paras.length / 2));
+  const secondHalf = paras.slice(Math.ceil(paras.length / 2));
+  return JSON.stringify({
+    title: 'Panduan Protein Hewani Harian untuk MPASI Sehat Si Kecil',
+    slug: 'panduan-protein-hewani-harian-mpasi-sehat',
+    category: 'Nutrisi Bayi',
+    tags: ['Nutrisi Bayi', 'Protein Hewani', 'MPASI'],
+    focusKeyword: 'mpasi protein hewani bayi',
+    seoTitle: 'Panduan MPASI Protein Hewani Bayi Bergizi — SobatBunda',
+    seoDescription:
+      'Pelajari panduan mpasi protein hewani bayi yang aman dan bergizi untuk membantu Bunda memenuhi kebutuhan zat besi si kecil sejak usia 6 bulan.',
+    excerpt:
+      'Panduan praktis mpasi protein hewani bayi membantu Bunda menyajikan hidangan lezat kaya zat besi sejak hari pertama makan.',
+    coverImageKey: 'nutrisi_besi',
+    coverImageAlt: 'Semangkuk MPASI hangat bernutrisi dengan protein hewani untuk bayi',
+    highlightedTip:
+      'Sajikan sumber protein hewani sejak hari pertama MPASI agar cadangan zat besi bayi tetap terjaga dan dukung tumbuh kembang otak optimal.',
+    tagsCount: undefined,
+    sections: [
+      {
+        headingH2: 'Mengapa Protein Hewani Krusial Sejak Awal MPASI?',
+        paragraphs: firstHalf,
+      },
+      {
+        headingH2: 'Cara Praktis Menyajikan Lauk Tabur MPASI di Rumah',
+        paragraphs: [
+          `${secondHalf[0] || paras[0]} Bunda dapat memadukan menu hangat dengan <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a> atau membaca panduan <a href="/shop">katalog lauk tabur MPASI</a>.`,
+          ...secondHalf.slice(1),
+        ],
+      },
+    ],
+    closingQuote: 'Setiap suapan protein berkualitas adalah bekal tumbuh kembang terbaik bagi si kecil.',
+    references: [
+      {
+        title: 'Pemberian Makanan Pendamping Air Susu Ibu (MPASI)',
+        organization: 'Ikatan Dokter Anak Indonesia (IDAI)',
+        url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+      },
+    ],
+    aiEditSummary: 'Merapikan struktur heading H2, ejaan EYD, serta optimasi meta SEO dan internal link.',
+    medicalRiskLevel: 'Low',
+    medicalRiskReasons: [],
+    editorialConcerns: [],
+    ...overrides,
+  });
+}
+
+function makeMockAiFallbackFromPrompt(contents: string, slugOverride: string): string {
+  const kwMatch = contents.match(/Focus Keyword:\s*"([^"]+)"/i);
+  const focusKeyword = kwMatch?.[1] || 'mpasi protein hewani bayi';
+  const capitalizedKw = focusKeyword.charAt(0).toUpperCase() + focusKeyword.slice(1);
+  const paras = makeLongParagraphs(650);
+  return makeMockEditedJson({
+    title: `${capitalizedKw}: Panduan Praktis Bunda`,
+    slug: slugOverride,
+    focusKeyword,
+    seoTitle: `${capitalizedKw} — SobatBunda`.slice(0, 68),
+    seoDescription: `Pelajari ${focusKeyword} dengan aman dan bergizi seimbang agar tumbuh kembang si kecil berjalan optimal setiap hari bersama Bunda.`,
+    excerpt: `Panduan ${focusKeyword} membantu Bunda menyiapkan sajian harian penuh nutrisi tepercaya untuk si kecil.`,
+    sections: [
+      {
+        headingH2: `Memahami ${capitalizedKw} untuk Si Kecil`,
+        paragraphs: [
+          `Dalam membahas ${focusKeyword}, Bunda perlu memperhatikan keseimbangan nutrisi harian, variasi bahan segar, dan jadwal makan yang konsisten di meja makan keluarga.`,
+          ...paras.slice(0, 3),
+        ],
+      },
+      {
+        headingH2: 'Langkah Praktis Penyajian Harian di Rumah',
+        paragraphs: [
+          `${paras[3]} Bunda dapat memadukan menu hangat dengan <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a> atau mengunjungi <a href="/shop">katalog lauk tabur MPASI</a>.`,
+          ...paras.slice(4),
+        ],
+      },
+    ],
+  });
+}
+
+test('1 & 2. Fail-closed public filtering blocks empty Status, private Editorial Status, and strips private archive blocks', () => {
+  const emptyStatusPage = makeNotionPage({
+    id: 'page-empty-status',
+    title: 'Draft Tanpa Status',
+    slug: 'draft-tanpa-status',
+  });
+  assert.equal(isNotionPagePubliclyEligible(emptyStatusPage), false);
+
+  const privateStates = [
+    'Draft - Manual Input',
+    'Ready for AI Edit',
+    'Editing in Progress',
+    'Pending Editorial Review',
+    'Ready to Publish',
+    'QC Failed / Revision Needed',
+    'Medical Hold',
+    'Archived / Rejected',
+  ];
+
+  for (const edStatus of privateStates) {
+    const leakyPage = makeNotionPage({
+      id: `page-${edStatus}`,
+      title: `Artikel ${edStatus}`,
+      status: 'Published',
+      editorialStatus: edStatus,
+    });
+    assert.equal(
+      isNotionPagePubliclyEligible(leakyPage),
+      false,
+      `Editorial Status "${edStatus}" MUST NEVER be publicly eligible`
+    );
+  }
+
+  const trulyPublished = makeNotionPage({
+    id: 'page-pub',
+    title: 'Artikel Terbit Resmi',
+    status: 'Published',
+    editorialStatus: 'Published',
+  });
+  assert.equal(isNotionPagePubliclyEligible(trulyPublished), true);
+
+  const archiveBlock = {
+    type: 'callout',
+    callout: { rich_text: [{ plain_text: '[Arsip Naskah Asli — JANGAN UBAH] Konten rahasia' }] },
+  };
+  assert.equal(isPrivateNotionBlock(archiveBlock), true);
+
+  const rendered = convertNotionBlocksToHtml([
+    { type: 'paragraph', paragraph: { rich_text: [{ plain_text: 'Paragraf publik aman.' }] } },
+    archiveBlock,
+    { type: 'toggle', toggle: { rich_text: [{ plain_text: '[Editorial Archive] Catatan internal' }] } },
+  ]);
+  assert.ok(rendered.includes('Paragraf publik aman.'));
+  assert.equal(rendered.includes('Arsip Naskah Asli'), false);
+  assert.equal(rendered.includes('Editorial Archive'), false);
+});
+
+test('3. Occupancy hardening ensures unfinished human drafts, Medical Hold, and Target Publish Date never block daily slots or backlog catch-up', async () => {
+  const mockCatalog: ExistingArticleSummary[] = [
+    {
+      id: 'human-draft-1',
+      title: 'Draft Manual Bunda',
+      slug: 'draft-manual-bunda',
+      status: 'Draft',
+      editorialStatus: 'Draft - Manual Input',
+      contentSource: 'Human Written',
+      targetPublishDate: '2026-12-04',
+      publishedDate: '',
+      scheduledDate: '2026-12-04',
+      tags: ['Tips Bunda'],
+      plainExcerpt: 'Draft manual',
+      source: 'notion',
+    },
+    {
+      id: 'human-hold-1',
+      title: 'Artikel Medical Hold',
+      slug: 'artikel-medical-hold',
+      status: 'Draft',
+      editorialStatus: 'Medical Hold',
+      contentSource: 'Human + AI Edited',
+      publishedDate: '',
+      scheduledDate: '2026-12-05',
+      tags: ['Nutrisi Bayi'],
+      plainExcerpt: 'Hold',
+      source: 'notion',
+    },
+    {
+      id: 'pub-dec-3',
+      title: 'Artikel Terbit Resmi',
+      slug: 'artikel-terbit-resmi',
+      status: 'Published',
+      editorialStatus: 'Published',
+      publishedDate: '2026-12-03',
+      scheduledDate: '2026-12-03',
+      tags: ['Tips Bunda'],
+      plainExcerpt: 'Terbit',
+      source: 'notion',
+    },
+  ];
+
+  assert.equal(isSummaryPubliclyPublished(mockCatalog[0]), false);
+  assert.equal(isSummaryPubliclyPublished(mockCatalog[1]), false);
+  assert.equal(isHeldDraftBlockingSchedule(mockCatalog[0]), false);
+  assert.equal(isHeldDraftBlockingSchedule(mockCatalog[1]), false);
+
+  const occupancy = await getScheduleOccupancy({ catalog: mockCatalog, logs: [] });
+  assert.equal(occupancy.completed.has('2026-12-03'), true);
+  assert.equal(occupancy.completed.has('2026-12-04'), false);
+  assert.equal(occupancy.heldDrafts.has('2026-12-04'), false);
+  assert.equal(occupancy.heldDrafts.has('2026-12-05'), false);
+
+  const missed = findMissedScheduleDates({
+    todayWIB: '2026-12-06',
+    completedSchedules: occupancy.completed,
+    heldDrafts: occupancy.heldDrafts,
+    includeTodayIfAfter8WIB: false,
+  });
+  assert.ok(missed.includes('2026-12-04'));
+  assert.ok(missed.includes('2026-12-05'));
+});
+
+test('4. Priority 1 Ready to Publish human manuscript fills today slot, skips AI generation, and preserves Bidan Sari author', async () => {
+  const readyPage = makeNotionPage({
+    id: 'ms-ready-pub-1',
+    title: 'Pentingnya Protein Hewani Sejak MPASI Pertama Menurut Ahli Gizi',
+    slug: 'pentingnya-protein-hewani-mpasi-pertama',
+    status: 'Draft',
+    editorialStatus: 'Ready to Publish',
+    contentSource: 'Human Written',
+    author: 'Bidan Sari',
+    coverUrl: 'https://images.unsplash.com/photo-1766375888258-da3f1638009c',
+  });
+
+  let geminiCalledCount = 0;
+  let updatedProperties: Record<string, any> | null = null;
+  const snapshots = new Map();
+  const locks = new Map();
+
+  const res = await runDailyAutoPublish({
+    ignoreToggle: true,
+    ignoreDailyLock: true,
+    skipBacklogRecovery: true,
+    _testHooks: {
+      hybridEnabledOverride: true,
+      nowFn: () => new Date('2026-12-06T01:00:00.000Z'),
+      deployHookFn: async () => false,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => {
+          geminiCalledCount++;
+          return { text: '{}' };
+        },
+      },
+      editorialHooks: {
+        skipLiveNetworkChecks: true,
+      },
+      manuscriptHooks: {
+        fetchNotionPagesFn: async () => [readyPage],
+        fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+        fetchSchemaFn: async () => ({}),
+        updateNotionPageFn: async ({ properties }) => {
+          updatedProperties = properties;
+          return { ok: true, status: 200 };
+        },
+        snapshotStore: snapshots,
+        lockStore: locks,
+      },
+    },
+  });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.status, 'published');
+  assert.equal(res.editorialAction, 'publish_ready_manuscript');
+  assert.equal(res.contentSource, 'Human Written');
+  assert.equal(res.article?.author, 'Bidan Sari');
+  assert.equal(geminiCalledCount, 0, 'AI generation MUST be skipped when Ready to Publish fills today');
+  assert.equal(updatedProperties?.['Editorial Status']?.select?.name, 'Published');
+  assert.equal(updatedProperties?.['Scheduled Date']?.date?.start, '2026-12-06');
+  assert.equal(updatedProperties?.['Published Date']?.date?.start, '2026-12-06');
+});
+
+test('5. Ready for AI Edit routes to Pending Editorial Review in supervised mode and advances to Ready to Publish (no early publish) when auto-publish is unlocked', async () => {
+  const futureHumanPage = makeNotionPage({
+    id: 'ms-future-1',
+    title: 'Persiapan Menu MPASI Tinggi Zat Besi Minggu Depan',
+    slug: 'persiapan-menu-mpasi-tinggi-zat-besi',
+    status: 'Draft',
+    editorialStatus: 'Ready for AI Edit',
+    contentSource: 'Human Written',
+    author: 'Bidan Sari',
+    targetPublishDate: '2026-12-20',
+  });
+
+  // 5a. Supervised gate default: stops at Pending Editorial Review
+  const supervisedUpdates: Array<Record<string, any>> = [];
+  const resSupervised = await runDailyAutoPublish({
+    ignoreToggle: true,
+    ignoreDailyLock: true,
+    skipBacklogRecovery: true,
+    _testHooks: {
+      hybridEnabledOverride: true,
+      nowFn: () => new Date('2026-12-06T01:00:00.000Z'),
+      deployHookFn: async () => false,
+      persistFn: async (_article, targetStatus) => ({
+        success: true,
+        storageTarget: 'notion',
+        notionPageId: `ai-fallback-${targetStatus}`,
+      }),
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async ({ contents }) => {
+          if (contents.includes('ISI NASKAH ASLI')) {
+            return { text: makeMockEditedJson() };
+          }
+          return {
+            text: makeMockAiFallbackFromPrompt(contents, 'panduan-mpasi-harian-ai-fallback-seimbang'),
+          };
+        },
+      },
+      editorialHooks: {
+        skipLiveNetworkChecks: true,
+      },
+      manuscriptHooks: {
+        fetchNotionPagesFn: async () => [futureHumanPage],
+        fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+        fetchSchemaFn: async () => ({}),
+        updateNotionPageFn: async ({ properties }) => {
+          supervisedUpdates.push(properties);
+          return { ok: true, status: 200 };
+        },
+        appendNotionBlocksFn: async () => ({ ok: true, status: 200 }),
+        deleteNotionBlockFn: async () => ({ ok: true, status: 200 }),
+        snapshotStore: new Map(),
+        lockStore: new Map(),
+      },
+    },
+  });
+
+  const lastSupervisedPatch = supervisedUpdates[supervisedUpdates.length - 1];
+  assert.equal(lastSupervisedPatch?.['Editorial Status']?.select?.name, 'Pending Editorial Review');
+  assert.equal(lastSupervisedPatch?.['Status']?.select?.name, 'Draft');
+  assert.equal(lastSupervisedPatch?.['Scheduled Date'], undefined);
+  assert.equal(resSupervised.editorialAction, 'ai_fallback_generate', 'Open today slot falls through to Priority 3 AI article');
+
+  // 5b. Auto-publish unlocked (threshold >= 3 & flag enabled): future Target Publish Date advances to Ready to Publish without early publish
+  const autoUpdates: Array<Record<string, any>> = [];
+  const resAuto = await runDailyAutoPublish({
+    ignoreToggle: true,
+    ignoreDailyLock: true,
+    skipBacklogRecovery: true,
+    _testHooks: {
+      hybridEnabledOverride: true,
+      nowFn: () => new Date('2026-12-06T01:00:00.000Z'),
+      deployHookFn: async () => false,
+      persistFn: async (_article, targetStatus) => ({
+        success: true,
+        storageTarget: 'notion',
+        notionPageId: `ai-fallback-auto-${targetStatus}`,
+      }),
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async ({ contents }) => {
+          if (contents.includes('ISI NASKAH ASLI')) {
+            return { text: makeMockEditedJson() };
+          }
+          return {
+            text: makeMockAiFallbackFromPrompt(contents, 'panduan-mpasi-harian-ai-auto-seimbang'),
+          };
+        },
+      },
+      editorialHooks: {
+        skipLiveNetworkChecks: true,
+        allowAutoPublishOverride: true,
+      },
+      manuscriptHooks: {
+        fetchNotionPagesFn: async () => [futureHumanPage],
+        fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+        fetchSchemaFn: async () => ({}),
+        updateNotionPageFn: async ({ properties }) => {
+          autoUpdates.push(properties);
+          return { ok: true, status: 200 };
+        },
+        appendNotionBlocksFn: async () => ({ ok: true, status: 200 }),
+        deleteNotionBlockFn: async () => ({ ok: true, status: 200 }),
+        snapshotStore: new Map(),
+        lockStore: new Map(),
+      },
+    },
+  });
+
+  const finalAutoPatch = autoUpdates[autoUpdates.length - 1];
+  assert.equal(finalAutoPatch?.['Editorial Status']?.select?.name, 'Ready to Publish');
+  assert.equal(finalAutoPatch?.['Status']?.select?.name, 'Draft');
+  assert.equal(finalAutoPatch?.['Scheduled Date'], undefined, 'Future Ready to Publish MUST NOT get today Scheduled Date early');
+  assert.equal(resAuto.editorialAction, 'ai_fallback_generate');
+});
+
+test('6. Deterministic Pediatric Safety Gate always triggers Medical Hold even if AI returns Low risk', () => {
+  const baseParams = {
+    excerpt: 'Panduan makanan bayi 7 bulan di rumah.',
+    category: 'Nutrisi Bayi',
+    references: [
+      {
+        title: 'MPASI IDAI',
+        organization: 'IDAI',
+        url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+      },
+    ],
+    aiRiskAssessment: { level: 'Low' as const, reasons: [] },
+  };
+
+  // Honey < 12 months
+  const honeyRisk = assessPediatricMedicalRisk({
+    ...baseParams,
+    title: 'Cara Memberi Madu untuk Bayi 7 Bulan Penambah Nafsu Makan',
+    contentHtml: '<p>Untuk bayi usia 7 bulan yang sedang batuk, Bunda boleh memberikan satu sendok teh madu murni agar cepat pulih.</p>',
+  });
+  assert.equal(honeyRisk.requiresMedicalHold, true);
+  assert.equal(honeyRisk.level, 'High');
+
+  // Choking hazard unwarned
+  const chokeRisk = assessPediatricMedicalRisk({
+    ...baseParams,
+    title: 'Camilan Kacang Utuh dan Anggur Utuh untuk Bayi',
+    contentHtml: '<p>Berikan anggur utuh segar sebagai finger food praktis untuk bayi belajar menggenggam.</p>',
+  });
+  assert.equal(chokeRisk.requiresMedicalHold, true);
+
+  // Therapeutic cure claim
+  const cureRisk = assessPediatricMedicalRisk({
+    ...baseParams,
+    title: 'Menu Ajaib Menyembuhkan Stunting dalam Dua Minggu',
+    contentHtml: '<p>Resep sup spesial ini terbukti dapat menyembuhkan stunting serta menyembuhkan alergi susu secara permanen.</p>',
+  });
+  assert.equal(cureRisk.requiresMedicalHold, true);
+
+  // Supplement dosing
+  const dosingRisk = assessPediatricMedicalRisk({
+    ...baseParams,
+    title: 'Cara Mengatur Dosis Suplemen Zat Besi Harian Bayi',
+    contentHtml: '<p>Berikan dosis suplemen sebanyak 5 mg/kg berat badan setiap pagi tanpa perlu periksa dokter terlebih dahulu.</p>',
+  });
+  assert.equal(dosingRisk.requiresMedicalHold, true);
+});
+
+test('7. Incomplete manual draft (< 250 words) triggers QC Failed / Revision Needed without calling Gemini', async () => {
+  const shortPage = makeNotionPage({
+    id: 'ms-short-1',
+    title: 'Draft Singkat Belum Lengkap',
+    slug: 'draft-singkat-belum-lengkap',
+    editorialStatus: 'Ready for AI Edit',
+    author: '',
+  });
+  const shortBlocks = [
+    {
+      id: 'blk-short-1',
+      type: 'paragraph',
+      paragraph: { rich_text: [{ type: 'text', plain_text: 'Ini catatan singkat untuk MPASI 6 bulan.' }] },
+    },
+  ];
+  const ms = parseNotionPageToManuscript(shortPage, shortBlocks);
+  assert.equal(ms.author, 'Tim Editorial SobatBunda');
+
+  let aiInvoked = false;
+  const result = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: true,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      gemini: {
+        generateContentFn: async () => {
+          aiInvoked = true;
+          return { text: makeMockEditedJson() };
+        },
+      },
+    },
+  });
+
+  assert.equal(aiInvoked, false, 'Gemini MUST NOT be called to pad short incomplete manuscripts');
+  assert.equal(result.geminiCalled, false);
+  assert.equal(result.outcome, 'qc_failed_revision_needed');
+  assert.equal(result.targetEditorialStatus, 'QC Failed / Revision Needed');
+  assert.equal(result.qcStatus, 'Failed');
+  assert.ok(result.reviewNotes.some((n) => n.includes('terlalu pendek')));
+});
+
+test('8. Immutable manuscript preservation, >4,000-char lossless restoration, and non-destructive staged block update', async () => {
+  const longText = 'Isi asli naskah tim SobatBunda yang sangat panjang tentang gizi bayi. '.repeat(80);
+  assert.ok(longText.length > 4000);
+
+  const chunks = buildChunkedNotionRichText(longText);
+  assert.ok(chunks.length >= 3);
+  assert.ok(chunks.every((c) => c.text.content.length <= 1900));
+
+  const page = makeNotionPage({
+    id: 'ms-long-1',
+    title: 'Naskah Panjang Asli Bunda',
+    slug: 'naskah-panjang-asli-bunda',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Bidan Sari',
+  });
+  const blocks = [{ id: 'old-blk-1', type: 'paragraph', paragraph: { rich_text: [{ plain_text: longText }] } }];
+  const ms = parseNotionPageToManuscript(page, blocks);
+
+  const snapshots = new Map();
+  const preserved = await preserveOriginalManuscript(ms, {
+    _testHooks: { snapshotStore: snapshots },
+  });
+  assert.equal(preserved.preserved, true);
+  assert.equal(preserved.checksumVerified, true);
+
+  const restored = await restoreOriginalManuscript(ms.pageId, {
+    _testHooks: { snapshotStore: snapshots },
+  });
+  assert.equal(restored.restored, true);
+  assert.equal(restored.snapshot?.originalContentPlain, longText.trim());
+  assert.equal(restored.snapshot?.author, 'Bidan Sari');
+
+  // Non-destructive guard: if append fails, ZERO old blocks may be deleted!
+  let deletedCount = 0;
+  const failedStaged = await updateNotionManuscriptPage({
+    manuscript: ms,
+    editorialStatus: 'Pending Editorial Review',
+    preserveSnapshot: preserved.snapshot,
+    replacementBlocks: [{ object: 'block', type: 'paragraph', paragraph: { rich_text: [{ type: 'text', text: { content: 'Baru' } }] } }],
+    _testHooks: {
+      fetchSchemaFn: async () => ({}),
+      fetchNotionBlocksFn: async () => blocks,
+      appendNotionBlocksFn: async () => ({ ok: false, status: 503, error: 'Notion append outage' }),
+      deleteNotionBlockFn: async () => {
+        deletedCount++;
+        return { ok: true, status: 200 };
+      },
+      updateNotionPageFn: async () => ({ ok: true, status: 200 }),
+    },
+  });
+
+  assert.equal(failedStaged.ok, false);
+  assert.equal(deletedCount, 0, 'Original blocks MUST remain untouched when appending new blocks fails');
+});
+
+test('9. Per-manuscript lock prevents duplicate execution and stale Editing in Progress detection works cleanly', async () => {
+  const locks = new Map();
+  const l1 = await acquireManuscriptProcessingLock('page-concurrent-1', {
+    _testHooks: { lockStore: locks },
+  });
+  assert.equal(l1.locked, true);
+
+  const l2 = await acquireManuscriptProcessingLock('page-concurrent-1', {
+    _testHooks: { lockStore: locks },
+  });
+  assert.equal(l2.locked, false);
+
+  await releaseManuscriptProcessingLock('page-concurrent-1', l1.ownerToken, {
+    _testHooks: { lockStore: locks },
+  });
+  const l3 = await acquireManuscriptProcessingLock('page-concurrent-1', {
+    _testHooks: { lockStore: locks },
+  });
+  assert.equal(l3.locked, true);
+
+  const nowMs = Date.parse('2026-12-06T01:30:00.000Z');
+  assert.equal(
+    isManuscriptStaleEditing(
+      { editorialStatus: 'Editing in Progress', lastEditedTime: '2026-12-06T01:00:00.000Z' },
+      nowMs
+    ),
+    true
+  );
+  assert.equal(
+    isManuscriptStaleEditing(
+      { editorialStatus: 'Editing in Progress', lastEditedTime: '2026-12-06T01:25:00.000Z' },
+      nowMs
+    ),
+    false
+  );
+});
+
+test('10. Error isolation: Priority 2 Gemini failure rolls back manuscript status and leaves Priority 3 AI fallback unblocked', async () => {
+  const brokenHumanPage = makeNotionPage({
+    id: 'ms-err-iso-1',
+    title: 'Naskah Terdampak Gangguan Gemini Sementara',
+    slug: 'naskah-terdampak-gangguan',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Ahli Gizi Dina',
+  });
+
+  const patchedStatuses: string[] = [];
+  const snapshots = new Map();
+  const locks = new Map();
+  let callIdx = 0;
+
+  const res = await runDailyAutoPublish({
+    ignoreToggle: true,
+    ignoreDailyLock: true,
+    skipBacklogRecovery: true,
+    _testHooks: {
+      hybridEnabledOverride: true,
+      nowFn: () => new Date('2026-12-06T01:00:00.000Z'),
+      deployHookFn: async () => false,
+      persistFn: async () => ({ success: true, storageTarget: 'notion', notionPageId: 'fallback-ai-page' }),
+      gemini: {
+        skipLiveVerification: true,
+        sleepFn: async () => undefined,
+        generateContentFn: async ({ contents }) => {
+          callIdx++;
+          if (contents.includes('ISI NASKAH ASLI')) {
+            const err: any = new Error('HTTP 503 Unavailable');
+            err.status = 503;
+            throw err;
+          }
+          return {
+            text: makeMockAiFallbackFromPrompt(contents, 'panduan-mpasi-tinggi-zat-besi-ai-fallback'),
+          };
+        },
+      },
+      editorialHooks: { skipLiveNetworkChecks: true },
+      manuscriptHooks: {
+        fetchNotionPagesFn: async () => [brokenHumanPage],
+        fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+        fetchSchemaFn: async () => ({}),
+        updateNotionPageFn: async ({ properties }) => {
+          const st = properties?.['Editorial Status']?.select?.name;
+          if (st) patchedStatuses.push(st);
+          return { ok: true, status: 200 };
+        },
+        snapshotStore: snapshots,
+        lockStore: locks,
+      },
+    },
+  });
+
+  assert.ok(callIdx >= 2);
+  assert.deepEqual(patchedStatuses, ['Editing in Progress', 'Ready for AI Edit']);
+  assert.equal(res.ok, true);
+  assert.equal(res.status, 'published');
+  assert.equal(res.editorialAction, 'ai_fallback_generate');
+  assert.equal(res.contentSource, 'AI Generated');
+});
+
+test('11. Verified internal linking rejects broken, draft, self, hash, and <8M Kremesan links while preserving readable anchor text', () => {
+  const catalog = buildVerifiedLinkCatalog(
+    [
+      {
+        id: 'pub-1',
+        title: 'Panduan Zat Besi Bayi',
+        slug: 'panduan-zat-besi-bayi',
+        status: 'Published',
+        editorialStatus: 'Published',
+        publishedDate: '2026-12-01',
+        tags: ['Nutrisi Bayi'],
+        plainExcerpt: 'Ok',
+        source: 'notion',
+      },
+      {
+        id: 'draft-1',
+        title: 'Naskah Draft Hold',
+        slug: 'naskah-draft-hold',
+        status: 'Draft',
+        editorialStatus: 'Medical Hold',
+        publishedDate: '',
+        tags: ['Nutrisi Bayi'],
+        plainExcerpt: 'Hold',
+        source: 'notion',
+      },
+    ],
+    'artikel-usia-6-bulan'
+  );
+
+  const html = `
+    <p>Baca <a href="/artikel/panduan-zat-besi-bayi">panduan zat besi</a> dan <a href="/artikel/naskah-draft-hold">artikel draft tersembunyi</a>.</p>
+    <p>Coba <a href="/product/abon-ayam">Abon Ayam 6M+</a>, hindari <a href="/product/kremesan-ikan-kembung">Kremesan 8M+</a> pada bayi 6 bulan, jangan klik <a href="/product/produk-palsu">produk palsu</a> atau <a href="/artikel/artikel-usia-6-bulan">self link ini</a> maupun <a href="/shop#bagian-atas">hash link</a>.</p>
+    <p>Duplikat <a href="/artikel/panduan-zat-besi-bayi">link duplikat</a> dan <a href="/shop">katalog lengkap</a> dan <a href="/shop/paket">paket hemat</a>.</p>
+  `;
+
+  const checked = validateAndSanitizeInternalLinks({
+    html,
+    catalog,
+    currentSlug: 'artikel-usia-6-bulan',
+    targetAgeMonths: 6,
+    maxTotalLinks: 5,
+    maxCommercialLinks: 2,
+  });
+
+  assert.ok(checked.keptInternalLinks.includes('/artikel/panduan-zat-besi-bayi'));
+  assert.ok(checked.keptInternalLinks.includes('/product/abon-ayam'));
+  assert.ok(!checked.keptInternalLinks.includes('/product/kremesan-ikan-kembung'));
+  assert.ok(!checked.keptInternalLinks.includes('/artikel/naskah-draft-hold'));
+  assert.ok(!checked.keptInternalLinks.includes('/product/produk-palsu'));
+  assert.ok(!checked.keptInternalLinks.includes('/artikel/artikel-usia-6-bulan'));
+  assert.ok(checked.keptCommercialLinks.length <= 2);
+  assert.ok(checked.keptInternalLinks.length <= 5);
+  assert.ok(checked.sanitizedHtml.includes('artikel draft tersembunyi'));
+  assert.ok(checked.sanitizedHtml.includes('produk palsu'));
+  assert.ok(checked.sanitizedHtml.includes('Kremesan 8M+'));
+});
+
+test('13. Cover policy rejects expiring Notion S3 file URLs and broken images, while preserving valid external HTTPS images', async () => {
+  const expiring =
+    'https://prod-files-secure.s3.us-west-2.amazonaws.com/abc/cover.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=12345';
+  assert.equal(isExpiringNotionFileUrl(expiring), true);
+
+  const expiredRes = await validateCoverImageSafely({
+    rawUrl: expiring,
+    isExpiringNotionUrl: true,
+    suggestedCoverKey: 'nutrisi_besi',
+    title: 'Artikel Tes Cover',
+    category: 'Nutrisi Bayi',
+    slug: 'artikel-tes-cover',
+  });
+  assert.equal(expiredRes.fallbackUsed, true);
+  assert.equal(expiredRes.preservedOriginal, false);
+  assert.ok(expiredRes.url.startsWith('https://images.'));
+  assert.ok(expiredRes.altText.length >= 15);
+
+  const brokenRes = await validateCoverImageSafely({
+    rawUrl: 'https://images.unsplash.com/photo-broken-not-found',
+    title: 'Artikel Cover Rusak',
+    category: 'Tips Bunda',
+    slug: 'artikel-cover-rusak',
+    _testHooks: {
+      coverCheckFn: async () => ({ ok: false, contentType: 'text/html', reason: 'HTTP 404' }),
+    },
+  });
+  assert.equal(brokenRes.fallbackUsed, true);
+
+  const validRes = await validateCoverImageSafely({
+    rawUrl: 'https://cdn.example.com/mpasi-homemade.jpg',
+    title: 'Artikel Cover Valid',
+    category: 'Tips Bunda',
+    slug: 'artikel-cover-valid',
+    _testHooks: {
+      coverCheckFn: async () => ({ ok: true, contentType: 'image/jpeg' }),
+    },
+  });
+  assert.equal(validRes.preservedOriginal, true);
+  assert.equal(validRes.url, 'https://cdn.example.com/mpasi-homemade.jpg');
+});
+
+test('14. SSRF-safe external reference verifier blocks private IPs, untrusted domains, bad redirects, and mismatched topics', async () => {
+  assert.equal(isPrivateOrReservedIp('127.0.0.1'), true);
+  assert.equal(isPrivateOrReservedIp('169.254.169.254'), true);
+  assert.equal(isPrivateOrReservedIp('10.12.0.5'), true);
+  assert.equal(isPrivateOrReservedIp('192.168.0.1'), true);
+  assert.equal(isPrivateOrReservedIp('::1'), true);
+  assert.equal(isPrivateOrReservedIp('8.8.8.8'), false);
+
+  assert.equal(validateReferenceUrlSafety('http://www.idai.or.id/test').safe, false);
+  assert.equal(validateReferenceUrlSafety('https://localhost/test').safe, false);
+  assert.equal(validateReferenceUrlSafety('https://169.254.169.254/latest/meta-data').safe, false);
+  assert.equal(validateReferenceUrlSafety('https://untrusted-blog.example/mpasi').safe, false);
+  assert.equal(validateReferenceUrlSafety('https://www.idai.or.id/artikel/mpasi').safe, true);
+
+  const summary = await verifyExternalReferencesSafely({
+    manuscriptText: 'Kebutuhan zat besi heme dan protein hewani pada MPASI bayi mencegah anemia.',
+    references: [
+      {
+        title: 'Panduan Zat Besi Bayi IDAI',
+        organization: 'IDAI',
+        url: 'https://www.idai.or.id/artikel/zat-besi-bayi',
+      },
+      {
+        title: 'Halaman Redirect Berbahaya',
+        organization: 'WHO',
+        url: 'https://www.who.int/redirect-ssrf',
+      },
+    ],
+    _testHooks: {
+      dnsLookupFn: async () => ['104.18.12.34'],
+      fetchFn: async (url) => {
+        if (url.includes('redirect-ssrf')) {
+          return new Response('', {
+            status: 302,
+            headers: { location: 'http://127.0.0.1:8080/internal' },
+          });
+        }
+        return new Response(
+          '<html><head><title>Zat Besi Bayi & Pencegahan Anemia</title></head><body><p>Artikel mengenai asupan zat besi untuk mencegah anemia pada bayi MPASI.</p></body></html>',
+          { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }
+        );
+      },
+    },
+  });
+
+  assert.equal(summary.verifiedCount, 1);
+  assert.equal(summary.failedCount, 1);
+  assert.equal(summary.results[0].verified, true);
+  assert.equal(summary.results[1].verified, false);
+});
+
+test('15 & 16 & 17. Feature flag defaults disabled, editorial dry-run mutates zero records, migration/audit scripts & secret redaction work cleanly', async () => {
+  const prevFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  delete process.env.HYBRID_EDITORIAL_ENABLED;
+  assert.equal(isHybridEditorialEnabled(), false);
+  process.env.HYBRID_EDITORIAL_ENABLED = 'false';
+  assert.equal(isHybridEditorialEnabled(), false);
+  if (prevFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevFlag;
+  else delete process.env.HYBRID_EDITORIAL_ENABLED;
+
+  // Dry-run editorial workflow performs ZERO mutations
+  let mutationCount = 0;
+  const page = makeNotionPage({
+    id: 'ms-dryrun-1',
+    title: 'Uji Simulasi Editorial Tanpa Mutasi Notion',
+    slug: 'uji-simulasi-editorial-tanpa-mutasi',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Tim Gizi',
+  });
+  const snapshots = new Map();
+
+  const dryRes = await runEditorialWorkflowAction({
+    mode: 'editorial-dry-run',
+    pageId: 'ms-dryrun-1',
+    _testHooks: {
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => ({ text: makeMockEditedJson() }),
+      },
+      editorialHooks: { skipLiveNetworkChecks: true },
+      manuscriptHooks: {
+        fetchNotionPagesFn: async () => [page],
+        fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+        updateNotionPageFn: async () => {
+          mutationCount++;
+          return { ok: true, status: 200 };
+        },
+        appendNotionBlocksFn: async () => {
+          mutationCount++;
+          return { ok: true, status: 200 };
+        },
+        deleteNotionBlockFn: async () => {
+          mutationCount++;
+          return { ok: true, status: 200 };
+        },
+        snapshotStore: snapshots,
+      },
+    },
+  });
+
+  assert.equal(dryRes.ok, true);
+  assert.equal(mutationCount, 0, 'editorial-dry-run MUST NOT mutate Notion');
+  assert.equal(snapshots.size, 0, 'editorial-dry-run MUST NOT write snapshots');
+
+  // Legacy audit & additive schema migration plan
+  const audit = analyzeLegacyNotionPages([
+    makeNotionPage({ id: 'a1', title: 'Row Kosong Status' }),
+    makeNotionPage({
+      id: 'a2',
+      title: 'Row Expiring Cover',
+      status: 'Published',
+      coverUrl: 'https://prod-files-secure.s3.us-west-2.amazonaws.com/x/y.png?X-Amz-Signature=abc',
+    }),
+  ]);
+  assert.equal(audit.summary.emptyStatusCount, 1);
+  assert.equal(audit.summary.missingEditorialStatusCount, 2);
+  assert.equal(audit.summary.expiringCoverUrlCount, 1);
+
+  const plan = buildSchemaMigrationPlan({
+    Title: { type: 'title' },
+    Status: { type: 'select' },
+  });
+  assert.ok(plan.propertiesToAdd['Editorial Status']);
+  assert.ok(plan.propertiesToAdd['Original Content']);
+  assert.ok(plan.propertiesToAdd['Medical Risk Level']);
+  assert.equal(plan.propertiesToAdd['Status'], undefined, 'Existing Status property must NOT be overwritten');
+
+  // Secret redaction hygiene
+  const leaked = 'Error Bearer sk-test-secret-12345 key=AIzaSyDummySecretValue1234567890 ntn_DummySecretToken123456';
+  const cleaned = redactSecrets(leaked);
+  assert.equal(cleaned.includes('AIzaSyDummySecretValue1234567890'), false);
+  assert.equal(cleaned.includes('ntn_DummySecretToken123456'), false);
+  assert.equal(cleaned.includes('sk-test-secret-12345'), false);
+});
+
+test('18. Supervised editorial gate requires >= 3 approved human publications AND HYBRID_AUTO_PUBLISH_ENABLED=true before auto-publishing', async () => {
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  assert.equal(isHybridAutoPublishEnabled(), false);
+  if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+
+  const twoHumanCatalog: ExistingArticleSummary[] = [
+    {
+      id: 'h1',
+      title: 'Artikel Tim 1',
+      slug: 'artikel-tim-1',
+      status: 'Published',
+      editorialStatus: 'Published',
+      contentSource: 'Human + AI Edited',
+      publishedDate: '2026-12-02',
+      tags: ['Tips Bunda'],
+      plainExcerpt: 'Ok',
+      source: 'notion',
+    },
+    {
+      id: 'h2',
+      title: 'Artikel Tim 2',
+      slug: 'artikel-tim-2',
+      status: 'Published',
+      editorialStatus: 'Published',
+      contentSource: 'Human Written',
+      publishedDate: '2026-12-03',
+      tags: ['Tips Bunda'],
+      plainExcerpt: 'Ok',
+      source: 'notion',
+    },
+    {
+      id: 'h3-draft',
+      title: 'Artikel Tim Draft 3',
+      slug: 'artikel-tim-draft-3',
+      status: 'Draft',
+      editorialStatus: 'Pending Editorial Review',
+      contentSource: 'Human + AI Edited',
+      publishedDate: '',
+      tags: ['Tips Bunda'],
+      plainExcerpt: 'Draft',
+      source: 'notion',
+    },
+  ];
+  assert.equal(countPublishedHumanArticles(twoHumanCatalog), 2);
+  assert.ok(countPublishedHumanArticles(twoHumanCatalog) < MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH);
+
+  const msPage = makeNotionPage({
+    id: 'ms-supervised-1',
+    title: 'Panduan MPASI Protein Hewani Harian untuk Bayi Sehat',
+    slug: 'panduan-mpasi-protein-hewani-sehat',
+    status: 'Draft',
+    editorialStatus: 'Ready for AI Edit',
+    contentSource: 'Human Written',
+    author: 'Bidan Sari',
+  });
+  const ms = parseNotionPageToManuscript(msPage, makeHealthyBlocks(true));
+
+  // Even Low Risk + QC Passed MUST pause at Pending Editorial Review while allowAutoPublish is false
+  const supervisedRes = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog: twoHumanCatalog,
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: true,
+    allowAutoPublish: false,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => ({ text: makeMockEditedJson() }),
+      },
+    },
+  });
+  assert.equal(supervisedRes.qcOutput.qc.passed, true);
+  assert.equal(supervisedRes.targetEditorialStatus, 'Pending Editorial Review');
+  assert.equal(supervisedRes.legacyStatus, 'Draft');
+
+  // Once threshold & explicit flag allow auto-publish, Low Risk + QC Passed proceeds to Published
+  const unlockedRes = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog: twoHumanCatalog,
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: true,
+    allowAutoPublish: true,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => ({ text: makeMockEditedJson() }),
+      },
+    },
+  });
+  assert.equal(unlockedRes.targetEditorialStatus, 'Published');
+  assert.equal(unlockedRes.legacyStatus, 'Published');
+});
+
+test('19. Disabled HYBRID_EDITORIAL_ENABLED=false blocks process-human-queue strictly, and expiring Notion file URLs are stripped from inline blocks', async () => {
+  const prevFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'false';
+  let mutated = 0;
+
+  const queueBlocked = await runEditorialWorkflowAction({
+    mode: 'process-human-queue',
+    _testHooks: {
+      manuscriptHooks: {
+        fetchNotionPagesFn: async () => {
+          mutated++;
+          return [];
+        },
+      },
+    },
+  });
+  if (prevFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevFlag;
+  else delete process.env.HYBRID_EDITORIAL_ENABLED;
+
+  assert.equal(queueBlocked.status, 'skipped_disabled');
+  assert.equal(mutated, 0);
+
+  // Expiring AWS S3 signed image blocks MUST NOT appear in rendered article HTML
+  const renderedHtml = convertNotionBlocksToHtml([
+    {
+      type: 'paragraph',
+      paragraph: { rich_text: [{ plain_text: 'Paragraf aman untuk pembaca.' }] },
+    },
+    {
+      type: 'image',
+      image: {
+        type: 'file',
+        file: {
+          url: 'https://prod-files-secure.s3.us-west-2.amazonaws.com/bucket/temp.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=deadbeef',
+        },
+        caption: [{ plain_text: 'Gambar sementara' }],
+      },
+    },
+    {
+      type: 'image',
+      image: {
+        type: 'external',
+        external: { url: 'https://images.unsplash.com/photo-12345' },
+        caption: [{ plain_text: 'Gambar permanen' }],
+      },
+    },
+  ]);
+
+  assert.equal(renderedHtml.includes('prod-files-secure.s3'), false);
+  assert.equal(renderedHtml.includes('X-Amz-Signature'), false);
+  assert.ok(renderedHtml.includes('https://images.unsplash.com/photo-12345'));
+});
+
+test('20. Lossless >4,500-char inline Notion archive restores without KV, preserves archive blocks during Stage 2, aborts Published on Stage 2 failure, and detects concurrent edits', async () => {
+  const longText = 'Naskah panjang SobatBunda tanpa karakter terpotong sama sekali. '.repeat(90);
+  assert.ok(longText.length > 4500);
+
+  const page = makeNotionPage({
+    id: 'ms-notion-durable-1',
+    title: 'Naskah Panjang Tahan Gangguan KV',
+    slug: 'naskah-panjang-tahan-gangguan-kv',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Bidan Sari',
+    lastEditedTime: '2026-12-06T00:00:00.000Z',
+  });
+  const origBlocks = [
+    { id: 'orig-blk-1', type: 'paragraph', paragraph: { rich_text: [{ plain_text: longText }] } },
+  ];
+  const ms = parseNotionPageToManuscript(page, origBlocks);
+
+  const snapRes = await preserveOriginalManuscript(ms, { dryRun: true });
+  const archiveBlocks = buildPrivateNotionArchiveBlocks(snapRes.snapshot);
+  // Simulate empty KV / empty snapshotStore — restore strictly from Notion inline archive blocks!
+  const restoredFromNotionBlocks = await restoreOriginalManuscript(ms.pageId, {
+    _testHooks: {
+      fetchNotionPageFn: async () => ({ id: ms.pageId, properties: {} }),
+      fetchNotionBlocksFn: async () => archiveBlocks,
+    },
+  });
+  assert.equal(restoredFromNotionBlocks.restored, true);
+  assert.equal(restoredFromNotionBlocks.snapshot?.originalContentPlain, longText.trim());
+  assert.equal(restoredFromNotionBlocks.snapshot?.originalChecksum, snapRes.snapshot.originalChecksum);
+
+  // Stage 2 MUST NOT delete existing [Arsip Naskah Asli ...] blocks, and Stage 2 delete failure MUST abort property update!
+  const deletedIds: string[] = [];
+  let pageUpdatedOnPartialFailure = false;
+  const partialFailRes = await updateNotionManuscriptPage({
+    manuscript: ms,
+    editorialStatus: 'Published',
+    legacyStatus: 'Published',
+    preserveSnapshot: snapRes.snapshot,
+    replacementBlocks: [
+      { object: 'block', type: 'paragraph', paragraph: { rich_text: [{ type: 'text', text: { content: 'Konten baru.' } }] } },
+    ],
+    _testHooks: {
+      fetchSchemaFn: async () => ({}),
+      fetchNotionBlocksFn: async () => [
+        origBlocks[0],
+        {
+          id: 'archive-blk-keep',
+          type: 'callout',
+          callout: {
+            rich_text: [{ plain_text: `[Arsip Naskah Asli — JANGAN UBAH] Checksum: ${snapRes.snapshot.originalChecksum}` }],
+          },
+        },
+      ],
+      appendNotionBlocksFn: async () => ({ ok: true, status: 200 }),
+      deleteNotionBlockFn: async (id) => {
+        deletedIds.push(id);
+        return { ok: false, status: 500, error: 'Simulated delete error' };
+      },
+      updateNotionPageFn: async () => {
+        pageUpdatedOnPartialFailure = true;
+        return { ok: true, status: 200 };
+      },
+    },
+  });
+  assert.equal(partialFailRes.ok, false);
+  assert.equal(partialFailRes.partialDeleteFailure, true);
+  assert.deepEqual(deletedIds, ['orig-blk-1'], 'Private [Arsip Naskah Asli] block MUST NEVER be deleted');
+  assert.equal(pageUpdatedOnPartialFailure, false, 'Page MUST NOT be marked Published when Stage 2 delete fails');
+
+  // Optimistic concurrency guard aborts if human modified page concurrently
+  const conflictRes = await updateNotionManuscriptPage({
+    manuscript: ms,
+    editorialStatus: 'Pending Editorial Review',
+    expectedLastEditedTime: '2026-12-06T00:00:00.000Z',
+    _testHooks: {
+      fetchNotionPageFn: async () => ({
+        ...page,
+        last_edited_time: '2026-12-06T00:05:00.000Z',
+      }),
+      updateNotionPageFn: async () => ({ ok: true, status: 200 }),
+    },
+  });
+  assert.equal(conflictRes.ok, false);
+  assert.equal(conflictRes.conflictDetected, true);
+});
+
+test('21. Reference verification rejects 1-word generic overlap, rejects soft-404 thin pages, and escalates unreachable health refs', async () => {
+  const mismatchAndThin = await verifyExternalReferencesSafely({
+    manuscriptText: 'Panduan pencegahan anemia melalui zat besi heme hati ayam untuk MPASI bayi.',
+    references: [
+      {
+        title: 'Artikel Pajak Umum Indonesia',
+        organization: 'Kemenkes RI',
+        url: 'https://keslan.kemkes.go.id/artikel/umum-sekali',
+      },
+      {
+        title: 'Halaman Error Kosong',
+        organization: 'WHO',
+        url: 'https://www.who.int/soft-404',
+      },
+    ],
+    _testHooks: {
+      dnsLookupFn: async () => ['104.18.12.34'],
+      fetchFn: async (url) => {
+        if (url.includes('soft-404')) {
+          return new Response('<html><title>404 Not Found</title><body>Not found</body></html>', {
+            status: 200,
+            headers: { 'content-type': 'text/html' },
+          });
+        }
+        return new Response(
+          '<html><head><title>Informasi Administrasi Fasilitas Layanan Indonesia</title></head><body><p>Pengumuman jadwal administrasi kantor pusat kesehatan di Indonesia bulan depan untuk pegawai.</p></body></html>',
+          { status: 200, headers: { 'content-type': 'text/html' } }
+        );
+      },
+    },
+  });
+
+  assert.equal(mismatchAndThin.verifiedCount, 0);
+  assert.equal(mismatchAndThin.results[0].topicAligned, false);
+  assert.equal(mismatchAndThin.results[1].verified, false);
+
+  // Health article whose external references all failed verification MUST NOT auto-publish
+  const paras = makeLongParagraphs(620);
+  const articleHtml = `<h2>Pentingnya Zat Besi untuk Bayi</h2><p>${paras[0]}</p><h2>Cara Menyajikan Lauk Sehat</h2><p>${paras[1]} Pelajari <a href="/product/abon-ayam">Abon Ayam</a> dan <a href="https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi">IDAI</a>.</p><p>${paras[2]}</p><p>${paras[3]}</p>`;
+  const qc = evaluateHybridEditorialSafetyAndQC({
+    article: {
+      id: 'ref-fail-check',
+      title: 'Panduan Lengkap Asupan Zat Besi Harian Bayi Usia 6 Bulan',
+      slug: 'panduan-lengkap-asupan-zat-besi-bayi',
+      excerpt:
+        'Panduan praktis asupan zat besi harian bayi agar Bunda mudah menyajikan menu MPASI bergizi seimbang di meja makan keluarga.',
+      coverImage: 'https://images.unsplash.com/photo-1766375888258-da3f1638009c',
+      coverImageAlt: 'Mangkuk bubur MPASI bernutrisi tinggi zat besi untuk si kecil',
+      category: 'Nutrisi Bayi',
+      author: 'Bidan Sari',
+      publishedDate: '2026-12-06',
+      updatedDate: '2026-12-06',
+      status: 'Draft',
+      featured: true,
+      seoTitle: 'Panduan Asupan Zat Besi Harian Bayi — SobatBunda',
+      seoDescription:
+        'Pelajari panduan asupan zat besi harian bayi yang aman serta cara menyajikan menu MPASI bergizi seimbang untuk dukung tumbuh kembang optimal.',
+      focusKeyword: 'zat besi harian bayi',
+      tags: ['Nutrisi Bayi'],
+      contentHtml: articleHtml,
+      relatedProductSlugs: ['abon-ayam'],
+      source: 'notion',
+    },
+    references: [
+      {
+        title: 'MPASI IDAI',
+        organization: 'IDAI',
+        url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+      },
+    ],
+    existingCatalog: [],
+    referenceVerification: {
+      checkedCount: 1,
+      verifiedCount: 0,
+      failedCount: 1,
+      warningCount: 0,
+      results: [],
+      failures: ['https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi: HTTP 404'],
+      warnings: [],
+    },
+    allowAutoPublish: true,
+  });
+
+  assert.equal(qc.autoPublishEligible, false);
+  assert.ok(
+    qc.targetEditorialStatus === 'Medical Hold' ||
+      qc.targetEditorialStatus === 'Pending Editorial Review',
+    `Expected Medical Hold or Pending Editorial Review, got ${qc.targetEditorialStatus}`
+  );
+});
+
+test('22. Tightened pediatric safety gate catches infant herbal remedies, unwarned choking foods, and developmental/allergy escalations', () => {
+  const refs = [
+    {
+      title: 'MPASI IDAI',
+      organization: 'IDAI',
+      url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+    },
+  ];
+
+  const herbalInfant = assessPediatricMedicalRisk({
+    title: 'Ramuan Tradisional untuk Bayi 4 Bulan Saat Batuk',
+    contentHtml: '<p>Bunda bisa memberikan ramuan herbal kencur untuk bayi 4 bulan sebanyak dua sendok setiap pagi.</p>',
+    category: 'Tips Bunda',
+    references: refs,
+  });
+  assert.equal(herbalInfant.requiresMedicalHold, true);
+  assert.equal(herbalInfant.level, 'High');
+
+  const chokingUnwarned = assessPediatricMedicalRisk({
+    title: 'Ide Bekal Camilan Anak Batita Praktis di Rumah',
+    contentHtml: '<p>Siapkan potongan bakso sapi dan sosis gurih untuk camilan sore si kecil di rumah.</p>',
+    category: 'Resep MPASI',
+    references: refs,
+  });
+  assert.equal(chokingUnwarned.requiresEditorialReview, true);
+  assert.notEqual(chokingUnwarned.level, 'Low');
+
+  const devDelay = assessPediatricMedicalRisk({
+    title: 'Mengenal Tanda Speech Delay pada Anak Usia Dua Tahun',
+    contentHtml: '<p>Kenali ciri speech delay dan terapi wicara dini bagi buah hati Anda.</p>',
+    category: 'Parenting',
+    references: refs,
+  });
+  assert.equal(devDelay.requiresEditorialReview, true);
+});
+
+test('23. Legacy empty-Status audit classifies legacy rows vs unpublished drafts and backfill guard refuses private Editorial Status', () => {
+  const audit = analyzeLegacyNotionPages([
+    makeNotionPage({
+      id: 'legacy-match-1',
+      title: 'Jadwal Makan MPASI Bayi 6-12 Bulan Sesuai Feeding Rules IDAI',
+      slug: 'jadwal-makan-mpasi-bayi-6-12-bulan-sesuai-feeding-rules',
+      status: '',
+    }),
+    makeNotionPage({
+      id: 'private-empty-status-1',
+      title: 'Naskah Baru Belum Selesai',
+      slug: 'naskah-baru-belum-selesai',
+      status: '',
+      editorialStatus: 'Draft - Manual Input',
+      contentSource: 'Human Written',
+    }),
+  ]);
+
+  assert.equal(audit.summary.emptyStatusCount, 2);
+  assert.equal(audit.summary.emptyStatusLikelyLegacyCount, 1);
+  assert.equal(audit.summary.emptyStatusLikelyDraftCount, 1);
+  assert.equal(audit.emptyStatusRows[0].classification, 'likely_legacy_article');
+  assert.equal(audit.emptyStatusRows[1].classification, 'likely_unpublished_draft');
+
+  // Even if someone accidentally passes a private-status pageId into the allowlist, backfill MUST refuse it
+  const refused = evaluateBackfillCandidate({
+    page: makeNotionPage({
+      id: 'private-empty-status-1',
+      title: 'Naskah Baru Belum Selesai',
+      editorialStatus: 'Pending Editorial Review',
+    }),
+    schemaProps: { Status: { type: 'select' } },
+    allowlistedPageIds: new Set(['private-empty-status-1']),
+  });
+  assert.equal(refused.eligible, false);
+  assert.ok(refused.reason?.includes('Ditolak'));
+
+  const allowed = evaluateBackfillCandidate({
+    page: makeNotionPage({
+      id: 'legacy-match-1',
+      title: 'Artikel Lama Valid',
+      slug: 'artikel-lama-valid',
+      status: '',
+    }),
+    schemaProps: { Status: { type: 'select' } },
+    allowlistedPageIds: new Set(['legacy-match-1']),
+  });
+  assert.equal(allowed.eligible, true);
+  assert.equal(allowed.updateProps?.['Status']?.select?.name, 'Published');
+  assert.equal(allowed.updateProps?.['Editorial Status']?.select?.name, 'Published');
+  assert.equal(allowed.updateProps?.['Content Source']?.select?.name, 'AI Generated');
+});
+

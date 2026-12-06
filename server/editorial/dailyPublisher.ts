@@ -1,5 +1,13 @@
+import type {
+  Article,
+  ArticleCategory,
+  ArticleReference,
+  ContentSource,
+  EditorialStatus,
+  MedicalRiskLevel,
+} from '../../src/lib/articlesData.ts';
 import { getTodayDateWIB, toDateOnlyWIB } from '../../src/lib/articleSort.ts';
-import { contentProvider } from '../../src/lib/notion.ts';
+import { contentProvider, detectMentionedProductSlugs } from '../../src/lib/notion.ts';
 import {
   EDITORIAL_MODEL_CANDIDATES,
   FALLBACK_EDITORIAL_MODELS,
@@ -14,17 +22,43 @@ import {
   type ModelPerformanceStat,
   type RuntimeExecutionConfig,
 } from './articleGenerator.ts';
+import {
+  processHumanManuscriptWithAI,
+  validateCoverImageSafely,
+  type EditorialProcessingResult,
+  type EditorialProcessorTestHooks,
+} from './editorialProcessor.ts';
+import {
+  buildVerifiedLinkCatalog,
+  detectPrimaryTargetAgeMonths,
+  validateAndSanitizeInternalLinks,
+} from './internalLinkRegistry.ts';
 import { selectNextKeywordStrategy } from './keywordStrategy.ts';
+import {
+  acquireManuscriptProcessingLock,
+  fetchHumanManuscripts,
+  isManuscriptStaleEditing,
+  preserveOriginalManuscript,
+  releaseManuscriptProcessingLock,
+  updateNotionManuscriptPage,
+  type ManuscriptStoreTestHooks,
+  type NotionManuscript,
+} from './manuscriptStore.ts';
 import {
   appendRunLog,
   checkAndAcquireDailyPublishLock,
+  countPublishedHumanArticles,
   getAutomationSettings,
   getModelPerformanceStats,
   getRunLogs,
   getScheduleOccupancy,
   getUsedKeywords,
+  isHybridAutoPublishEnabled,
+  isHybridEditorialEnabled,
+  isSummaryPubliclyPublished,
   markDailyPublishCompleted,
   markKeywordUsed,
+  MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH,
   persistArticleToCMS,
   recordModelAttemptStats,
   releaseDailyPublishLock,
@@ -35,7 +69,13 @@ import {
   type HeldDraftScheduleRecord,
   type PersistArticleResult,
 } from './persistenceStore.ts';
-import { runArticleQualityControl, type QualityControlResult } from './qualityControl.ts';
+import {
+  evaluateHybridEditorialSafetyAndQC,
+  runArticleQualityControl,
+  sanitizeEditorialHtml,
+  type QualityControlResult,
+} from './qualityControl.ts';
+import { verifyExternalReferencesSafely } from './referenceVerifier.ts';
 
 export const MAX_CATCHUP_PER_RUN = 2;
 export const SCHEDULE_RECOVERY_FLOOR_DATE = '2026-12-02';
@@ -53,6 +93,9 @@ export interface DailyPublisherTestHooks {
   nowFn?: () => Date;
   deployHookFn?: () => Promise<boolean>;
   maxDurationOverrideSec?: number;
+  hybridEnabledOverride?: boolean;
+  manuscriptHooks?: ManuscriptStoreTestHooks;
+  editorialHooks?: EditorialProcessorTestHooks;
 }
 
 export interface DailyPublishOptions {
@@ -74,6 +117,13 @@ export interface CatchUpPublishOptions {
   _testHooks?: DailyPublisherTestHooks;
 }
 
+export interface EditorialWorkflowActionOptions {
+  mode: 'editorial-dry-run' | 'process-human-queue';
+  pageId?: string;
+  dryRun?: boolean;
+  _testHooks?: DailyPublisherTestHooks;
+}
+
 export interface DailyPublishResponse {
   ok: boolean;
   status: AutomationRunLog['status'];
@@ -82,6 +132,13 @@ export interface DailyPublishResponse {
   scheduledDate?: string;
   publishedDate?: string;
   pendingEditorialReview?: boolean;
+  contentSource?: ContentSource;
+  editorialAction?: 'publish_ready_manuscript' | 'process_ready_for_ai_edit' | 'ai_fallback_generate';
+  editorialStatus?: EditorialStatus | string;
+  medicalRiskLevel?: MedicalRiskLevel;
+  aiEditSummary?: string;
+  reviewNotes?: string[];
+  aiFallbackSkippedReason?: string;
   attempts: number;
   executionDurationMs: number;
   telemetry?: GenerationTelemetry;
@@ -96,6 +153,9 @@ export interface DailyPublishResponse {
     focusKeyword?: string;
     notionPageId?: string;
     storageTarget?: string;
+    author?: string;
+    contentSource?: ContentSource;
+    editorialStatus?: EditorialStatus | string;
   };
   qc?: Omit<QualityControlResult, 'sanitizedContentHtml'>;
   deployHookTriggered?: boolean;
@@ -1017,6 +1077,1079 @@ export async function runBacklogCatchUp(
   };
 }
 
+function extractReferencesFromHtml(html: string, fallbackText = ''): ArticleReference[] {
+  const refs: ArticleReference[] = [];
+  const seen = new Set<string>();
+  const refSectionMatch = html.match(
+    /<section\b[^>]*class=["'][^"']*article-references[^"']*["'][^>]*>([\s\S]*?)<\/section>/i
+  );
+  const scope = refSectionMatch ? refSectionMatch[1] : html;
+  const anchorRe = /<a\b[^>]*href=["'](https:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = anchorRe.exec(scope)) !== null) {
+    const url = match[1].trim();
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const title = match[2].replace(/<[^>]+>/g, '').trim() || 'Referensi Kesehatan Resmi';
+    let org = 'Sumber Resmi';
+    try {
+      org = new URL(url).hostname.replace(/^www\./i, '');
+    } catch {
+      // ignore
+    }
+    refs.push({ title, organization: org, url });
+  }
+  void fallbackText;
+  return refs;
+}
+
+function findPublishSlotOrSlugConflict(params: {
+  catalog: ExistingArticleSummary[];
+  excludePageId: string;
+  slug: string;
+  scheduledDateWIB: string;
+  ignoreDailyLock?: boolean;
+}): { kind: 'slug' | 'schedule'; reason: string } | null {
+  const normSlug = (params.slug || '').trim().toLowerCase();
+  for (const item of params.catalog) {
+    if (item.id === params.excludePageId) continue;
+    if (!isSummaryPubliclyPublished(item)) continue;
+    if (normSlug && (item.slug || '').trim().toLowerCase() === normSlug) {
+      return {
+        kind: 'slug',
+        reason: `Slug "/artikel/${params.slug}" sudah dipakai oleh artikel terbit "${item.title}".`,
+      };
+    }
+    if (!params.ignoreDailyLock) {
+      const itemSched = toDateOnlyWIB(item.scheduledDate || item.publishedDate || '');
+      if (itemSched && itemSched === params.scheduledDateWIB) {
+        return {
+          kind: 'schedule',
+          reason: `Slot tanggal edisi ${params.scheduledDateWIB} sudah diisi oleh artikel terbit "${item.title}".`,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+async function evaluateReadyToPublishManuscript(params: {
+  manuscript: NotionManuscript;
+  existingCatalog: ExistingArticleSummary[];
+  scheduledDateWIB: string;
+  publishedDateWIB: string;
+  dryRun?: boolean;
+  _testHooks?: DailyPublisherTestHooks;
+}): Promise<EditorialProcessingResult> {
+  const { manuscript, existingCatalog, scheduledDateWIB, publishedDateWIB, dryRun = false, _testHooks } = params;
+  const baseSlug = manuscript.slug || manuscript.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const linkCatalog = buildVerifiedLinkCatalog(existingCatalog, baseSlug);
+  const targetAgeMonths = detectPrimaryTargetAgeMonths(`${manuscript.title} ${manuscript.bodyPlain}`);
+  const sanitizedHtml = sanitizeEditorialHtml(
+    manuscript.bodyHtml || `<p>${manuscript.bodyPlain}</p>`
+  );
+  const linkValidation = validateAndSanitizeInternalLinks({
+    html: sanitizedHtml,
+    catalog: linkCatalog,
+    currentSlug: baseSlug,
+    targetAgeMonths,
+    maxTotalLinks: 5,
+    maxCommercialLinks: 2,
+  });
+
+  const coverResolution = await validateCoverImageSafely({
+    rawUrl: manuscript.coverImageRaw,
+    isExpiringNotionUrl: manuscript.coverImageIsExpiringNotionUrl,
+    suggestedAltText: manuscript.coverImageAlt,
+    title: manuscript.title,
+    category: manuscript.category,
+    slug: baseSlug,
+    skipLiveFetch: Boolean(dryRun || _testHooks?.editorialHooks?.skipLiveNetworkChecks),
+    _testHooks: _testHooks?.editorialHooks,
+  });
+
+  const extractedRefs = extractReferencesFromHtml(linkValidation.sanitizedHtml, manuscript.bodyPlain);
+  const referenceVerification = await verifyExternalReferencesSafely({
+    references: extractedRefs,
+    manuscriptText: `${manuscript.title} ${manuscript.bodyPlain}`,
+    skipLiveFetch: Boolean(dryRun || _testHooks?.editorialHooks?.skipLiveNetworkChecks),
+    _testHooks: _testHooks?.editorialHooks?.referenceVerifier,
+  });
+
+  const seoTitle = manuscript.seoTitle || `${manuscript.title} — SobatBunda`;
+  const seoDesc =
+    manuscript.seoDescription ||
+    manuscript.excerpt ||
+    manuscript.bodyPlain.slice(0, 155);
+
+  const candidateArticle: Article = {
+    id: manuscript.pageId,
+    title: manuscript.title,
+    slug: baseSlug,
+    excerpt: manuscript.excerpt || seoDesc,
+    coverImage: coverResolution.url,
+    coverImageAlt: coverResolution.altText,
+    category: (manuscript.category || 'Tips Bunda') as ArticleCategory,
+    author: manuscript.author,
+    publishedDate: publishedDateWIB,
+    updatedDate: publishedDateWIB,
+    scheduledDate: scheduledDateWIB,
+    status: 'Draft',
+    featured: true,
+    seoTitle: seoTitle.slice(0, 72),
+    seoDescription: seoDesc.slice(0, 165),
+    focusKeyword: manuscript.focusKeyword || manuscript.title.toLowerCase(),
+    tags: manuscript.tags.length > 0 ? manuscript.tags : [manuscript.category || 'Tips Bunda'],
+    contentHtml: linkValidation.sanitizedHtml,
+    relatedProductSlugs: detectMentionedProductSlugs(`${manuscript.title} ${linkValidation.sanitizedHtml}`),
+    references: extractedRefs,
+    source: 'notion',
+  };
+
+  // Explicit human status `Ready to Publish` represents manual editorial sign-off
+  const qcOutput = evaluateHybridEditorialSafetyAndQC({
+    article: candidateArticle,
+    references: extractedRefs,
+    existingCatalog,
+    excludePageId: manuscript.pageId,
+    linkValidation,
+    referenceVerification,
+    hasFutureTargetDate: Boolean(manuscript.targetPublishDate && manuscript.targetPublishDate > publishedDateWIB),
+    allowAutoPublish: true,
+  });
+
+  const contentSource: ContentSource =
+    manuscript.contentSource === 'Human + AI Edited' ? 'Human + AI Edited' : 'Human Written';
+
+  let outcome: EditorialProcessingResult['outcome'] = 'published';
+  if (qcOutput.targetEditorialStatus === 'Medical Hold') outcome = 'medical_hold';
+  else if (qcOutput.targetEditorialStatus === 'QC Failed / Revision Needed') outcome = 'qc_failed_revision_needed';
+  else if (qcOutput.targetEditorialStatus === 'Pending Editorial Review') outcome = 'pending_editorial_review';
+  else if (qcOutput.targetEditorialStatus === 'Ready to Publish') outcome = 'ready_to_publish';
+
+  const legacyStatus: 'Published' | 'Draft' = outcome === 'published' ? 'Published' : 'Draft';
+
+  return {
+    outcome,
+    targetEditorialStatus: qcOutput.targetEditorialStatus,
+    legacyStatus,
+    contentSource,
+    qcStatus: qcOutput.qcStatus,
+    medicalRiskLevel: qcOutput.medicalRisk.level,
+    geminiCalled: false,
+    aiEditSummary: manuscript.aiEditSummary || 'Pemeriksaan prasyarat publikasi Ready to Publish selesai.',
+    reviewNotes: qcOutput.reviewNotes,
+    article: {
+      ...candidateArticle,
+      status: legacyStatus,
+      wordCount: qcOutput.qc.wordCount,
+      scheduledDate: legacyStatus === 'Published' ? scheduledDateWIB : undefined,
+      qcStatus: legacyStatus === 'Published' ? 'passed' : 'draft_review',
+      qcNotes: qcOutput.reviewNotes,
+    },
+    references: extractedRefs,
+    replacementBlocks: [],
+    coverResolution,
+    linkValidation,
+    referenceVerification,
+    qcOutput,
+  };
+}
+
+function mapOutcomeToRunStatus(
+  outcome: EditorialProcessingResult['outcome']
+): AutomationRunLog['status'] {
+  if (outcome === 'published' || outcome === 'ready_to_publish') return 'published';
+  if (outcome === 'medical_hold') return 'medical_hold';
+  if (outcome === 'pending_editorial_review') return 'pending_editorial_review';
+  return 'qc_failed_revision_needed';
+}
+
+async function processSingleReadyToPublishCandidate(params: {
+  manuscript: NotionManuscript;
+  todayWIB: string;
+  mode: 'daily' | 'editorial' | 'editorial-dry-run';
+  dryRun?: boolean;
+  ignoreDailyLock?: boolean;
+  runtimeCfg: RuntimeExecutionConfig;
+  mutableCatalog: ExistingArticleSummary[];
+  _testHooks?: DailyPublisherTestHooks;
+}): Promise<{ filledTodaySlot: boolean; response: DailyPublishResponse }> {
+  const {
+    manuscript,
+    todayWIB,
+    mode,
+    dryRun = false,
+    ignoreDailyLock = false,
+    runtimeCfg,
+    mutableCatalog,
+    _testHooks,
+  } = params;
+  const startedAtMs = Date.now();
+  let pageLockOwner: string | undefined;
+  let dailyLockOwner: string | undefined;
+
+  try {
+    if (!dryRun) {
+      const pageLock = await acquireManuscriptProcessingLock(manuscript.pageId, {
+        ttlSeconds: runtimeCfg.lockTtlSeconds,
+        _testHooks: _testHooks?.manuscriptHooks,
+      });
+      if (!pageLock.locked) {
+        return {
+          filledTodaySlot: false,
+          response: {
+            ok: true,
+            status: 'skipped_already_published_today',
+            message: pageLock.reason || `Naskah ${manuscript.title} sedang dikunci worker lain.`,
+            dateWIB: todayWIB,
+            attempts: 0,
+            executionDurationMs: Date.now() - startedAtMs,
+          },
+        };
+      }
+      pageLockOwner = pageLock.ownerToken;
+    }
+
+    const evalRes = await evaluateReadyToPublishManuscript({
+      manuscript,
+      existingCatalog: mutableCatalog,
+      scheduledDateWIB: todayWIB,
+      publishedDateWIB: todayWIB,
+      dryRun,
+      _testHooks,
+    });
+
+    if (dryRun) {
+      const { sanitizedContentHtml: _omit, ...qcSummary } = evalRes.qcOutput.qc;
+      return {
+        filledTodaySlot: evalRes.outcome === 'published',
+        response: {
+          ok: true,
+          status: mapOutcomeToRunStatus(evalRes.outcome),
+          message: `[Dry Run] Evaluasi Ready to Publish "${evalRes.article.title}": ${evalRes.targetEditorialStatus}.`,
+          dateWIB: todayWIB,
+          scheduledDate: evalRes.outcome === 'published' ? todayWIB : undefined,
+          publishedDate: evalRes.outcome === 'published' ? todayWIB : undefined,
+          pendingEditorialReview: evalRes.outcome !== 'published',
+          contentSource: evalRes.contentSource,
+          editorialAction: 'publish_ready_manuscript',
+          editorialStatus: evalRes.targetEditorialStatus,
+          medicalRiskLevel: evalRes.medicalRiskLevel,
+          aiEditSummary: evalRes.aiEditSummary,
+          reviewNotes: evalRes.reviewNotes,
+          attempts: 0,
+          executionDurationMs: Date.now() - startedAtMs,
+          article: {
+            title: evalRes.article.title,
+            slug: evalRes.article.slug,
+            category: evalRes.article.category,
+            publishedDate: evalRes.article.publishedDate,
+            scheduledDate: evalRes.article.scheduledDate,
+            status: evalRes.legacyStatus,
+            wordCount: evalRes.qcOutput.qc.wordCount,
+            focusKeyword: evalRes.article.focusKeyword,
+            notionPageId: manuscript.pageId,
+            storageTarget: 'notion',
+            author: evalRes.article.author,
+            contentSource: evalRes.contentSource,
+            editorialStatus: evalRes.targetEditorialStatus,
+          },
+          qc: qcSummary,
+        },
+      };
+    }
+
+    // If evaluation flagged Medical Hold / QC Failed / Pending Review, demote safely from Ready to Publish
+    if (evalRes.outcome !== 'published') {
+      await updateNotionManuscriptPage({
+        manuscript,
+        editorialStatus: evalRes.targetEditorialStatus,
+        legacyStatus: 'Draft',
+        contentSource: evalRes.contentSource,
+        qcStatus: evalRes.qcStatus,
+        qcNotes: evalRes.reviewNotes,
+        medicalRiskLevel: evalRes.medicalRiskLevel,
+        reviewNotes: evalRes.reviewNotes,
+        coverImageUrl: evalRes.coverResolution.url,
+        coverImageAlt: evalRes.coverResolution.altText,
+        author: evalRes.article.author,
+        _testHooks: _testHooks?.manuscriptHooks,
+      });
+
+      const log = await appendRunLog({
+        mode,
+        status: mapOutcomeToRunStatus(evalRes.outcome),
+        contentSource: evalRes.contentSource,
+        editorialAction: 'publish_ready_manuscript',
+        manuscriptPageId: manuscript.pageId,
+        editorialStatus: evalRes.targetEditorialStatus,
+        medicalRiskLevel: evalRes.medicalRiskLevel,
+        slug: evalRes.article.slug,
+        wordCount: evalRes.qcOutput.qc.wordCount,
+        attempts: 0,
+        qcPassed: false,
+        qcFailures: evalRes.reviewNotes,
+        notionPageId: manuscript.pageId,
+        storageTarget: 'notion',
+        message: `Naskah "${evalRes.article.title}" ditahan ke status ${evalRes.targetEditorialStatus}: ${evalRes.reviewNotes.join('; ')}`,
+      });
+
+      const { sanitizedContentHtml: _omit, ...qcSummary } = evalRes.qcOutput.qc;
+      return {
+        filledTodaySlot: false,
+        response: {
+          ok: true,
+          status: log.status,
+          pendingEditorialReview: true,
+          message: log.message,
+          dateWIB: todayWIB,
+          contentSource: evalRes.contentSource,
+          editorialAction: 'publish_ready_manuscript',
+          editorialStatus: evalRes.targetEditorialStatus,
+          medicalRiskLevel: evalRes.medicalRiskLevel,
+          reviewNotes: evalRes.reviewNotes,
+          attempts: 0,
+          executionDurationMs: Date.now() - startedAtMs,
+          qc: qcSummary,
+          log,
+        },
+      };
+    }
+
+    // Enforce catalog-level duplicate slug & scheduledDate collision guard before acquiring lock / publishing
+    const p1Conflict = findPublishSlotOrSlugConflict({
+      catalog: mutableCatalog,
+      excludePageId: manuscript.pageId,
+      slug: evalRes.article.slug,
+      scheduledDateWIB: todayWIB,
+      ignoreDailyLock,
+    });
+    if (p1Conflict?.kind === 'slug') {
+      await updateNotionManuscriptPage({
+        manuscript,
+        editorialStatus: 'QC Failed / Revision Needed',
+        legacyStatus: 'Draft',
+        contentSource: evalRes.contentSource,
+        qcStatus: 'Failed',
+        reviewNotes: [p1Conflict.reason],
+        _testHooks: _testHooks?.manuscriptHooks,
+      });
+      return {
+        filledTodaySlot: false,
+        response: {
+          ok: true,
+          status: 'qc_failed_revision_needed',
+          pendingEditorialReview: true,
+          message: p1Conflict.reason,
+          dateWIB: todayWIB,
+          editorialAction: 'publish_ready_manuscript',
+          editorialStatus: 'QC Failed / Revision Needed',
+          reviewNotes: [p1Conflict.reason],
+          attempts: 0,
+          executionDurationMs: Date.now() - startedAtMs,
+        },
+      };
+    }
+    if (p1Conflict?.kind === 'schedule') {
+      return {
+        filledTodaySlot: false,
+        response: {
+          ok: true,
+          status: 'skipped_already_published_today',
+          message: p1Conflict.reason,
+          dateWIB: todayWIB,
+          scheduledDate: todayWIB,
+          attempts: 0,
+          executionDurationMs: Date.now() - startedAtMs,
+        },
+      };
+    }
+
+    // Acquire daily schedule lock before publishing today
+    if (!ignoreDailyLock) {
+      const dailyLock = await checkAndAcquireDailyPublishLock(todayWIB, {
+        ttlSeconds: runtimeCfg.lockTtlSeconds,
+      });
+      if (!dailyLock.locked) {
+        return {
+          filledTodaySlot: false,
+          response: {
+            ok: true,
+            status: 'skipped_already_published_today',
+            message: dailyLock.reason || `Slot publikasi ${todayWIB} sudah terisi.`,
+            dateWIB: todayWIB,
+            scheduledDate: todayWIB,
+            attempts: 0,
+            executionDurationMs: Date.now() - startedAtMs,
+          },
+        };
+      }
+      dailyLockOwner = dailyLock.ownerToken;
+    }
+
+    const snap = await preserveOriginalManuscript(manuscript, {
+      dryRun: false,
+      _testHooks: _testHooks?.manuscriptHooks,
+    });
+    if (!snap.checksumVerified) {
+      throw new Error('Verifikasi checksum arsip naskah asli gagal sebelum menerbitkan Ready to Publish.');
+    }
+
+    const upd = await updateNotionManuscriptPage({
+      manuscript,
+      editorialStatus: 'Published',
+      legacyStatus: 'Published',
+      contentSource: evalRes.contentSource,
+      slug: evalRes.article.slug,
+      seoTitle: evalRes.article.seoTitle,
+      seoDescription: evalRes.article.seoDescription,
+      focusKeyword: evalRes.article.focusKeyword,
+      coverImageUrl: evalRes.coverResolution.url,
+      coverImageAlt: evalRes.coverResolution.altText,
+      author: evalRes.article.author,
+      publishedDate: todayWIB,
+      scheduledDate: todayWIB,
+      qcStatus: 'Passed',
+      qcNotes: evalRes.reviewNotes,
+      medicalRiskLevel: evalRes.medicalRiskLevel,
+      reviewNotes: evalRes.reviewNotes,
+      expectedLastEditedTime: manuscript.lastEditedTime,
+      preserveSnapshot: snap.snapshot,
+      _testHooks: _testHooks?.manuscriptHooks,
+    });
+
+    if (!upd.ok) {
+      throw new Error(upd.error || 'Gagal memperbarui halaman Notion untuk Ready to Publish.');
+    }
+
+    await markDailyPublishCompleted(todayWIB, evalRes.article.slug, {
+      publishedDate: todayWIB,
+      title: evalRes.article.title,
+    });
+    await saveLastSuccessfulPublication({
+      title: evalRes.article.title,
+      slug: evalRes.article.slug,
+      category: evalRes.article.category,
+      publishedDate: todayWIB,
+      scheduledDate: todayWIB,
+      publishedAtIso: new Date().toISOString(),
+      contentSource: evalRes.contentSource,
+      notionPageId: manuscript.pageId,
+      storageTarget: 'notion',
+    });
+    mutableCatalog.unshift({
+      id: manuscript.pageId,
+      title: evalRes.article.title,
+      slug: evalRes.article.slug,
+      status: 'Published',
+      editorialStatus: 'Published',
+      contentSource: evalRes.contentSource,
+      author: evalRes.article.author,
+      publishedDate: todayWIB,
+      scheduledDate: todayWIB,
+      focusKeyword: evalRes.article.focusKeyword,
+      tags: evalRes.article.tags,
+      plainExcerpt: evalRes.article.excerpt,
+      source: 'notion',
+    });
+    contentProvider.clearCache();
+    const deployHookTriggered = await triggerOptionalDeployHook(_testHooks?.deployHookFn);
+
+    const log = await appendRunLog({
+      mode,
+      scheduledDate: todayWIB,
+      publishedDate: todayWIB,
+      status: 'published',
+      contentSource: evalRes.contentSource,
+      editorialAction: 'publish_ready_manuscript',
+      manuscriptPageId: manuscript.pageId,
+      editorialStatus: 'Published',
+      medicalRiskLevel: evalRes.medicalRiskLevel,
+      slug: evalRes.article.slug,
+      wordCount: evalRes.qcOutput.qc.wordCount,
+      attempts: 0,
+      executionDurationMs: Date.now() - startedAtMs,
+      qcPassed: true,
+      qcWarnings: evalRes.qcOutput.qc.warnings,
+      notionPageId: manuscript.pageId,
+      storageTarget: 'notion',
+      message: `Berhasil menerbitkan naskah tim "${evalRes.article.title}" (penulis: ${evalRes.article.author}, sumber: ${evalRes.contentSource}) untuk edisi ${todayWIB}.`,
+    });
+
+    const { sanitizedContentHtml: _omit, ...qcSummary } = evalRes.qcOutput.qc;
+    return {
+      filledTodaySlot: true,
+      response: {
+        ok: true,
+        status: 'published',
+        message: log.message,
+        dateWIB: todayWIB,
+        scheduledDate: todayWIB,
+        publishedDate: todayWIB,
+        contentSource: evalRes.contentSource,
+        editorialAction: 'publish_ready_manuscript',
+        editorialStatus: 'Published',
+        medicalRiskLevel: evalRes.medicalRiskLevel,
+        reviewNotes: evalRes.reviewNotes,
+        aiFallbackSkippedReason:
+          'Slot edisi harian telah diisi oleh naskah tim berstatus Ready to Publish.',
+        attempts: 0,
+        executionDurationMs: Date.now() - startedAtMs,
+        article: {
+          title: evalRes.article.title,
+          slug: evalRes.article.slug,
+          category: evalRes.article.category,
+          publishedDate: todayWIB,
+          scheduledDate: todayWIB,
+          status: 'Published',
+          wordCount: evalRes.qcOutput.qc.wordCount,
+          focusKeyword: evalRes.article.focusKeyword,
+          notionPageId: manuscript.pageId,
+          storageTarget: 'notion',
+          author: evalRes.article.author,
+          contentSource: evalRes.contentSource,
+          editorialStatus: 'Published',
+        },
+        qc: qcSummary,
+        deployHookTriggered,
+        log,
+      },
+    };
+  } finally {
+    if (dailyLockOwner) await releaseDailyPublishLock(todayWIB, dailyLockOwner);
+    if (pageLockOwner) {
+      await releaseManuscriptProcessingLock(manuscript.pageId, pageLockOwner, {
+        _testHooks: _testHooks?.manuscriptHooks,
+      });
+    }
+  }
+}
+
+async function processSingleReadyForAIEditCandidate(params: {
+  manuscript: NotionManuscript;
+  todayWIB: string;
+  mode: 'daily' | 'editorial' | 'editorial-dry-run';
+  dryRun?: boolean;
+  ignoreDailyLock?: boolean;
+  budgetMs: number;
+  runtimeCfg: RuntimeExecutionConfig;
+  mutableCatalog: ExistingArticleSummary[];
+  mutableModelStats: Record<string, ModelPerformanceStat>;
+  _testHooks?: DailyPublisherTestHooks;
+}): Promise<{ filledTodaySlot: boolean; response: DailyPublishResponse }> {
+  const {
+    manuscript,
+    todayWIB,
+    mode,
+    dryRun = false,
+    ignoreDailyLock = false,
+    budgetMs,
+    runtimeCfg,
+    mutableCatalog,
+    mutableModelStats,
+    _testHooks,
+  } = params;
+
+  const startedAtMs = Date.now();
+  let pageLockOwner: string | undefined;
+  let dailyLockOwner: string | undefined;
+  let markedEditingInProgress = false;
+
+  try {
+    if (!dryRun) {
+      const pageLock = await acquireManuscriptProcessingLock(manuscript.pageId, {
+        ttlSeconds: runtimeCfg.lockTtlSeconds,
+        _testHooks: _testHooks?.manuscriptHooks,
+      });
+      if (!pageLock.locked) {
+        return {
+          filledTodaySlot: false,
+          response: {
+            ok: true,
+            status: 'skipped_already_published_today',
+            message: pageLock.reason || `Naskah "${manuscript.title}" sedang dikunci worker lain.`,
+            dateWIB: todayWIB,
+            attempts: 0,
+            executionDurationMs: Date.now() - startedAtMs,
+          },
+        };
+      }
+      pageLockOwner = pageLock.ownerToken;
+    }
+
+    // 1. Always preserve immutable original manuscript BEFORE touching Notion page
+    const snapshotResult = await preserveOriginalManuscript(manuscript, {
+      dryRun,
+      _testHooks: _testHooks?.manuscriptHooks,
+    });
+    if (!dryRun && !snapshotResult.checksumVerified) {
+      throw new Error('Verifikasi checksum backup naskah asli gagal sebelum penyuntingan AI.');
+    }
+
+    let expectedLastEditedTime = manuscript.lastEditedTime;
+
+    // Mark Editing in Progress cleanly before calling Gemini
+    if (!dryRun) {
+      const editingUpd = await updateNotionManuscriptPage({
+        manuscript,
+        editorialStatus: 'Editing in Progress',
+        contentSource: 'Human Written',
+        expectedLastEditedTime,
+        preserveSnapshot: snapshotResult.snapshot,
+        _testHooks: _testHooks?.manuscriptHooks,
+      });
+      if (!editingUpd.ok) {
+        throw new Error(
+          editingUpd.error || 'Gagal mengunci status Editing in Progress di Notion.'
+        );
+      }
+      if (editingUpd.updatedLastEditedTime) {
+        expectedLastEditedTime = editingUpd.updatedLastEditedTime;
+      }
+      markedEditingInProgress = true;
+    }
+
+    const canAutoPublishHuman =
+      _testHooks?.editorialHooks?.allowAutoPublishOverride ??
+      (isHybridAutoPublishEnabled() &&
+        countPublishedHumanArticles(mutableCatalog) >=
+          MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH);
+
+    // 2. Run Hybrid AI Editorial Engine + Safety + QC (supervised until threshold + flag enabled)
+    const editRes = await processHumanManuscriptWithAI({
+      manuscript,
+      existingCatalog: mutableCatalog,
+      scheduledDateWIB: todayWIB,
+      publishedDateWIB: todayWIB,
+      budgetMs,
+      modelStats: mutableModelStats,
+      dryRun,
+      allowAutoPublish: canAutoPublishHuman,
+      _testHooks: {
+        ..._testHooks?.editorialHooks,
+        ...(_testHooks?.gemini ? { gemini: _testHooks.gemini } : {}),
+      },
+    });
+
+    if (!dryRun && editRes.telemetry?.attempts?.length) {
+      const updatedStats = await recordModelAttemptStats(editRes.telemetry.attempts).catch(
+        () => mutableModelStats
+      );
+      Object.assign(mutableModelStats, updatedStats);
+    }
+
+    const { sanitizedContentHtml: _omitHtml, ...qcSummary } = editRes.qcOutput.qc;
+
+    if (dryRun) {
+      return {
+        filledTodaySlot: editRes.outcome === 'published',
+        response: {
+          ok: true,
+          status: mapOutcomeToRunStatus(editRes.outcome),
+          message: `[Dry Run] Penyuntingan naskah "${editRes.article.title}" menghasilkan status ${editRes.targetEditorialStatus} (Risiko: ${editRes.medicalRiskLevel}).`,
+          dateWIB: todayWIB,
+          scheduledDate: editRes.outcome === 'published' ? todayWIB : undefined,
+          publishedDate: editRes.outcome === 'published' ? todayWIB : undefined,
+          pendingEditorialReview: editRes.outcome !== 'published',
+          contentSource: editRes.contentSource,
+          editorialAction: 'process_ready_for_ai_edit',
+          editorialStatus: editRes.targetEditorialStatus,
+          medicalRiskLevel: editRes.medicalRiskLevel,
+          aiEditSummary: editRes.aiEditSummary,
+          reviewNotes: editRes.reviewNotes,
+          attempts: editRes.telemetry?.attemptsOnGeneration ?? 0,
+          executionDurationMs: Date.now() - startedAtMs,
+          telemetry: editRes.telemetry,
+          article: {
+            title: editRes.article.title,
+            slug: editRes.article.slug,
+            category: editRes.article.category,
+            publishedDate: editRes.article.publishedDate,
+            scheduledDate: editRes.article.scheduledDate,
+            status: editRes.legacyStatus,
+            wordCount: editRes.qcOutput.qc.wordCount,
+            focusKeyword: editRes.article.focusKeyword,
+            notionPageId: manuscript.pageId,
+            storageTarget: 'notion',
+            author: editRes.article.author,
+            contentSource: editRes.contentSource,
+            editorialStatus: editRes.targetEditorialStatus,
+          },
+          qc: qcSummary,
+        },
+      };
+    }
+
+    // 3. Determine whether today's slot is actually available if outcome is auto-publish
+    let finalEditorialStatus = editRes.targetEditorialStatus;
+    let finalLegacyStatus = editRes.legacyStatus;
+    let finalOutcome = editRes.outcome;
+    let assignTodaySchedule = false;
+
+    if (finalOutcome === 'published') {
+      const p2Conflict = findPublishSlotOrSlugConflict({
+        catalog: mutableCatalog,
+        excludePageId: manuscript.pageId,
+        slug: editRes.article.slug,
+        scheduledDateWIB: todayWIB,
+        ignoreDailyLock,
+      });
+
+      if (p2Conflict?.kind === 'slug') {
+        finalEditorialStatus = 'QC Failed / Revision Needed';
+        finalLegacyStatus = 'Draft';
+        finalOutcome = 'qc_failed_revision_needed';
+        editRes.reviewNotes.push(p2Conflict.reason);
+      } else if (p2Conflict?.kind === 'schedule') {
+        finalEditorialStatus = canAutoPublishHuman
+          ? 'Ready to Publish'
+          : 'Pending Editorial Review';
+        finalLegacyStatus = 'Draft';
+        finalOutcome = canAutoPublishHuman ? 'ready_to_publish' : 'pending_editorial_review';
+      } else if (!ignoreDailyLock) {
+        const dailyLock = await checkAndAcquireDailyPublishLock(todayWIB, {
+          ttlSeconds: runtimeCfg.lockTtlSeconds,
+        });
+        if (!dailyLock.locked) {
+          finalEditorialStatus = canAutoPublishHuman
+            ? 'Ready to Publish'
+            : 'Pending Editorial Review';
+          finalLegacyStatus = 'Draft';
+          finalOutcome = canAutoPublishHuman ? 'ready_to_publish' : 'pending_editorial_review';
+        } else {
+          dailyLockOwner = dailyLock.ownerToken;
+          assignTodaySchedule = true;
+        }
+      } else {
+        assignTodaySchedule = true;
+      }
+    }
+
+    const upd = await updateNotionManuscriptPage({
+      manuscript,
+      editorialStatus: finalEditorialStatus,
+      legacyStatus: finalLegacyStatus,
+      contentSource: editRes.contentSource,
+      title: editRes.article.title,
+      slug: editRes.article.slug,
+      category: editRes.article.category,
+      tags: editRes.article.tags,
+      excerpt: editRes.article.excerpt,
+      seoTitle: editRes.article.seoTitle,
+      seoDescription: editRes.article.seoDescription,
+      focusKeyword: editRes.article.focusKeyword,
+      coverImageUrl: editRes.coverResolution.url,
+      coverImageAlt: editRes.coverResolution.altText,
+      author: editRes.article.author,
+      publishedDate: assignTodaySchedule ? todayWIB : undefined,
+      scheduledDate: assignTodaySchedule ? todayWIB : undefined,
+      qcStatus: finalOutcome === 'qc_failed_revision_needed' ? 'Failed' : editRes.qcStatus,
+      qcNotes: editRes.reviewNotes,
+      medicalRiskLevel: editRes.medicalRiskLevel,
+      reviewNotes: editRes.reviewNotes,
+      aiEditSummary: editRes.aiEditSummary,
+      expectedLastEditedTime,
+      preserveSnapshot: snapshotResult.snapshot,
+      replacementBlocks:
+        editRes.replacementBlocks.length > 0 ? editRes.replacementBlocks : undefined,
+      _testHooks: _testHooks?.manuscriptHooks,
+    });
+
+    if (!upd.ok) {
+      if (upd.partialDeleteFailure) {
+        // Hold manuscript cleanly for human cleanup rather than overwriting partial blocks or publishing duplicates
+        markedEditingInProgress = false;
+        await updateNotionManuscriptPage({
+          manuscript,
+          editorialStatus: 'Pending Editorial Review',
+          legacyStatus: 'Draft',
+          reviewNotes: [
+            `Stage 2 penghapusan blok lama tidak lengkap: ${upd.error}. Harap periksa blok duplikat di Notion sebelum menerbitkan ulang.`,
+          ],
+          _testHooks: _testHooks?.manuscriptHooks,
+        }).catch(() => undefined);
+      } else if (upd.conflictDetected) {
+        // Do not clobber concurrent manual edits on Notion
+        markedEditingInProgress = false;
+      }
+      throw new Error(upd.error || 'Gagal menyimpan hasil suntingan ke Notion.');
+    }
+
+    if (assignTodaySchedule) {
+      await markDailyPublishCompleted(todayWIB, editRes.article.slug, {
+        publishedDate: todayWIB,
+        title: editRes.article.title,
+      });
+      await saveLastSuccessfulPublication({
+        title: editRes.article.title,
+        slug: editRes.article.slug,
+        category: editRes.article.category,
+        publishedDate: todayWIB,
+        scheduledDate: todayWIB,
+        publishedAtIso: new Date().toISOString(),
+        modelUsed: editRes.telemetry?.modelUsed,
+        fallbackUsed: editRes.telemetry?.fallbackUsed,
+        contentSource: editRes.contentSource,
+        notionPageId: manuscript.pageId,
+        storageTarget: 'notion',
+      });
+      mutableCatalog.unshift({
+        id: manuscript.pageId,
+        title: editRes.article.title,
+        slug: editRes.article.slug,
+        status: 'Published',
+        editorialStatus: 'Published',
+        contentSource: editRes.contentSource,
+        author: editRes.article.author,
+        publishedDate: todayWIB,
+        scheduledDate: todayWIB,
+        focusKeyword: editRes.article.focusKeyword,
+        tags: editRes.article.tags,
+        plainExcerpt: editRes.article.excerpt,
+        source: 'notion',
+      });
+      contentProvider.clearCache();
+    }
+
+    const deployHookTriggered = assignTodaySchedule
+      ? await triggerOptionalDeployHook(_testHooks?.deployHookFn)
+      : false;
+
+    const runStatus = mapOutcomeToRunStatus(finalOutcome);
+    const log = await appendRunLog({
+      mode,
+      scheduledDate: assignTodaySchedule ? todayWIB : undefined,
+      publishedDate: assignTodaySchedule ? todayWIB : undefined,
+      status: runStatus,
+      contentSource: editRes.contentSource,
+      editorialAction: 'process_ready_for_ai_edit',
+      manuscriptPageId: manuscript.pageId,
+      editorialStatus: finalEditorialStatus,
+      medicalRiskLevel: editRes.medicalRiskLevel,
+      aiEditSummary: editRes.aiEditSummary,
+      slug: editRes.article.slug,
+      wordCount: editRes.qcOutput.qc.wordCount,
+      attempts: editRes.telemetry?.attemptsOnGeneration ?? 0,
+      retryCount: editRes.telemetry?.retryCount ?? 0,
+      primaryModel: editRes.telemetry?.primaryModel || PRIMARY_EDITORIAL_MODEL,
+      fallbackModels: editRes.telemetry?.fallbackModels || [...FALLBACK_EDITORIAL_MODELS],
+      prioritizedOrder: editRes.telemetry?.prioritizedOrder,
+      modelUsed: editRes.telemetry?.modelUsed,
+      lastAttemptedModel: editRes.telemetry?.lastAttemptedModel,
+      fallbackUsed: editRes.telemetry?.fallbackUsed,
+      fallbackReason: editRes.telemetry?.fallbackReason,
+      httpStatus: editRes.telemetry?.httpStatus,
+      executionDurationMs: Date.now() - startedAtMs,
+      runtimeBudgetMs: editRes.telemetry?.runtimeBudgetMs,
+      perModelTimeoutMs: editRes.telemetry?.perModelTimeoutMs,
+      modelAttempts: editRes.telemetry?.attempts,
+      qcPassed: finalLegacyStatus === 'Published' || finalEditorialStatus === 'Ready to Publish',
+      qcFailures: finalLegacyStatus === 'Published' ? undefined : editRes.reviewNotes,
+      qcWarnings: editRes.qcOutput.qc.warnings,
+      notionPageId: manuscript.pageId,
+      storageTarget: 'notion',
+      message: assignTodaySchedule
+        ? `Naskah "${editRes.article.title}" (${editRes.article.author}) disunting AI, lolos QC & keamanan anak (Low Risk), dan diterbitkan untuk edisi ${todayWIB}.`
+        : `Naskah "${editRes.article.title}" (${editRes.article.author}) selesai diproses dengan status ${finalEditorialStatus} (Risiko: ${editRes.medicalRiskLevel}).`,
+    });
+
+    return {
+      filledTodaySlot: assignTodaySchedule,
+      response: {
+        ok: true,
+        status: runStatus,
+        message: log.message,
+        dateWIB: todayWIB,
+        scheduledDate: assignTodaySchedule ? todayWIB : undefined,
+        publishedDate: assignTodaySchedule ? todayWIB : undefined,
+        pendingEditorialReview: !assignTodaySchedule,
+        contentSource: editRes.contentSource,
+        editorialAction: 'process_ready_for_ai_edit',
+        editorialStatus: finalEditorialStatus,
+        medicalRiskLevel: editRes.medicalRiskLevel,
+        aiEditSummary: editRes.aiEditSummary,
+        reviewNotes: editRes.reviewNotes,
+        ...(assignTodaySchedule
+          ? {
+              aiFallbackSkippedReason:
+                'Slot edisi harian telah diisi oleh naskah tim yang lolos suntingan AI & QC.',
+            }
+          : {}),
+        attempts: editRes.telemetry?.attemptsOnGeneration ?? 0,
+        executionDurationMs: Date.now() - startedAtMs,
+        telemetry: editRes.telemetry,
+        article: {
+          title: editRes.article.title,
+          slug: editRes.article.slug,
+          category: editRes.article.category,
+          publishedDate: assignTodaySchedule ? todayWIB : editRes.article.publishedDate,
+          scheduledDate: assignTodaySchedule ? todayWIB : undefined,
+          status: finalLegacyStatus,
+          wordCount: editRes.qcOutput.qc.wordCount,
+          focusKeyword: editRes.article.focusKeyword,
+          notionPageId: manuscript.pageId,
+          storageTarget: 'notion',
+          author: editRes.article.author,
+          contentSource: editRes.contentSource,
+          editorialStatus: finalEditorialStatus,
+        },
+        qc: qcSummary,
+        deployHookTriggered,
+        log,
+      },
+    };
+  } catch (err: any) {
+    const errMsg = redactSecrets(err?.message || String(err));
+    if (!dryRun && markedEditingInProgress) {
+      await updateNotionManuscriptPage({
+        manuscript,
+        editorialStatus: 'Ready for AI Edit',
+        legacyStatus: 'Draft',
+        reviewNotes: [`Penyuntingan AI tertunda karena gangguan sementara: ${errMsg}`],
+        _testHooks: _testHooks?.manuscriptHooks,
+      }).catch(() => undefined);
+    }
+
+    const log = !dryRun
+      ? await appendRunLog({
+          mode,
+          status: 'failed',
+          contentSource: 'Human Written',
+          editorialAction: 'process_ready_for_ai_edit',
+          manuscriptPageId: manuscript.pageId,
+          editorialStatus: 'Ready for AI Edit',
+          slug: manuscript.slug,
+          attempts: err instanceof GeminiEditorialError ? err.telemetry.attemptsOnGeneration : 1,
+          executionDurationMs: Date.now() - startedAtMs,
+          error: errMsg,
+          notionPageId: manuscript.pageId,
+          storageTarget: 'notion',
+          message: `Gagal memproses naskah "${manuscript.title}" (status dikembalikan ke Ready for AI Edit agar fallback AI tidak terblokir): ${errMsg}`,
+        })
+      : undefined;
+
+    return {
+      filledTodaySlot: false,
+      response: {
+        ok: false,
+        status: 'failed',
+        message: log?.message || `Gagal memproses naskah "${manuscript.title}": ${errMsg}`,
+        dateWIB: todayWIB,
+        contentSource: 'Human Written',
+        editorialAction: 'process_ready_for_ai_edit',
+        editorialStatus: 'Ready for AI Edit',
+        attempts: err instanceof GeminiEditorialError ? err.telemetry.attemptsOnGeneration : 1,
+        executionDurationMs: Date.now() - startedAtMs,
+        telemetry: err instanceof GeminiEditorialError ? err.telemetry : undefined,
+        log,
+      },
+    };
+  } finally {
+    if (dailyLockOwner) await releaseDailyPublishLock(todayWIB, dailyLockOwner);
+    if (pageLockOwner) {
+      await releaseManuscriptProcessingLock(manuscript.pageId, pageLockOwner, {
+        _testHooks: _testHooks?.manuscriptHooks,
+      });
+    }
+  }
+}
+
+export async function runEditorialWorkflowAction(
+  options: EditorialWorkflowActionOptions
+): Promise<DailyPublishResponse> {
+  const startedAtMs = Date.now();
+  const runtimeCfg = resolveRuntimeExecutionConfig(
+    options._testHooks?.maxDurationOverrideSec
+  );
+  const now = options._testHooks?.nowFn ? options._testHooks.nowFn() : new Date();
+  const todayWIB = getTodayDateWIB(now);
+  const dryRun = options.mode === 'editorial-dry-run' ? true : Boolean(options.dryRun);
+  const hybridActive =
+    options._testHooks?.hybridEnabledOverride ?? isHybridEditorialEnabled();
+
+  if (!hybridActive && !dryRun) {
+    return {
+      ok: true,
+      status: 'skipped_disabled',
+      message: 'Hybrid Editorial System nonaktif (HYBRID_EDITORIAL_ENABLED=false).',
+      dateWIB: todayWIB,
+      attempts: 0,
+      executionDurationMs: Date.now() - startedAtMs,
+    };
+  }
+
+  const [occupancy, modelStats, allManuscripts] = await Promise.all([
+    getScheduleOccupancy(),
+    getModelPerformanceStats().catch(() => ({})),
+    fetchHumanManuscripts({
+      includeStatuses: dryRun
+        ? ['Ready to Publish', 'Ready for AI Edit', 'Editing in Progress', 'Draft - Manual Input']
+        : ['Ready to Publish', 'Ready for AI Edit', 'Editing in Progress'],
+      _testHooks: options._testHooks?.manuscriptHooks,
+    }),
+  ]);
+
+  const mutableCatalog = [...occupancy.enrichedCatalog];
+  const mutableModelStats = { ...modelStats };
+
+  let target: NotionManuscript | undefined;
+  if (options.pageId) {
+    target = allManuscripts.find((m) => m.pageId === options.pageId);
+  } else {
+    target =
+      allManuscripts.find(
+        (m) =>
+          m.editorialStatus === 'Ready to Publish' &&
+          (!m.targetPublishDate || m.targetPublishDate <= todayWIB)
+      ) ||
+      allManuscripts.find(
+        (m) =>
+          m.editorialStatus === 'Ready for AI Edit' ||
+          isManuscriptStaleEditing(m, now.getTime())
+      ) ||
+      (dryRun ? allManuscripts[0] : undefined);
+  }
+
+  if (!target) {
+    return {
+      ok: true,
+      status: 'skipped_no_unique_keyword',
+      message: 'Tidak ada naskah manual yang memenuhi syarat antrean editorial saat ini.',
+      dateWIB: todayWIB,
+      attempts: 0,
+      executionDurationMs: Date.now() - startedAtMs,
+    };
+  }
+
+  const mode = dryRun ? 'editorial-dry-run' : 'editorial';
+  if (target.editorialStatus === 'Ready to Publish') {
+    const res = await processSingleReadyToPublishCandidate({
+      manuscript: target,
+      todayWIB,
+      mode,
+      dryRun,
+      runtimeCfg,
+      mutableCatalog,
+      _testHooks: options._testHooks,
+    });
+    return res.response;
+  }
+
+  const res = await processSingleReadyForAIEditCandidate({
+    manuscript: target,
+    todayWIB,
+    mode,
+    dryRun,
+    budgetMs: runtimeCfg.generationExecutionBudgetMs,
+    runtimeCfg,
+    mutableCatalog,
+    mutableModelStats,
+    _testHooks: options._testHooks,
+  });
+  return res.response;
+}
+
 export async function runDailyAutoPublish(
   options: DailyPublishOptions = {}
 ): Promise<DailyPublishResponse> {
@@ -1067,6 +2200,92 @@ export async function runDailyAutoPublish(
   const mutableUsedKeywords = [...usedKeywords];
   const mutableModelStats = { ...initialModelStats };
 
+  const hybridEnabled = options._testHooks?.hybridEnabledOverride ?? isHybridEditorialEnabled();
+  const totalGenBudgetMs = runtimeCfg.generationExecutionBudgetMs;
+
+  let primaryResult: DailyPublishResponse | null = null;
+  let editorialOutcomeNotes: string | undefined;
+
+  // Hybrid Phase 2 Priority Queue (ONLY active when feature flag HYBRID_EDITORIAL_ENABLED === 'true')
+  const todaySlotOpen =
+    Boolean(options.ignoreDailyLock) ||
+    (!occupancy.completed.has(todayWIB) && !occupancy.heldDrafts.has(todayWIB));
+
+  if (hybridEnabled && !options.forceKeyword && todaySlotOpen) {
+    try {
+      const candidates = await fetchHumanManuscripts({
+        includeStatuses: ['Ready to Publish', 'Ready for AI Edit', 'Editing in Progress'],
+        _testHooks: options._testHooks?.manuscriptHooks,
+      });
+
+      // Priority 1: Ready to Publish human-written/edited articles eligible for today
+      const readyToPublishCandidate = candidates.find(
+        (m) =>
+          m.editorialStatus === 'Ready to Publish' &&
+          (!m.targetPublishDate || m.targetPublishDate <= todayWIB)
+      );
+
+      if (readyToPublishCandidate) {
+        const p1 = await processSingleReadyToPublishCandidate({
+          manuscript: readyToPublishCandidate,
+          todayWIB,
+          mode: options.dryRun ? 'editorial-dry-run' : 'daily',
+          dryRun: options.dryRun,
+          ignoreDailyLock: options.ignoreDailyLock,
+          runtimeCfg,
+          mutableCatalog,
+          _testHooks: options._testHooks,
+        });
+        if (p1.filledTodaySlot) {
+          primaryResult = p1.response;
+        } else {
+          editorialOutcomeNotes = p1.response.message;
+        }
+      }
+
+      // Priority 2: Process up to 1 Ready for AI Edit manuscript if today's slot is still open
+      if (!primaryResult) {
+        const minEditBudget = options._testHooks?.gemini?.generateContentFn ? 5_000 : 35_000;
+        const remainingForEdit = totalGenBudgetMs - (Date.now() - overallStartedAt);
+        const readyForEditCandidate = candidates.find(
+          (m) =>
+            m.editorialStatus === 'Ready for AI Edit' ||
+            isManuscriptStaleEditing(m, now.getTime())
+        );
+
+        if (readyForEditCandidate && remainingForEdit >= minEditBudget) {
+          const p2Budget = Math.min(
+            remainingForEdit,
+            Math.max(15_000, Math.floor(totalGenBudgetMs * 0.55))
+          );
+          const p2 = await processSingleReadyForAIEditCandidate({
+            manuscript: readyForEditCandidate,
+            todayWIB,
+            mode: options.dryRun ? 'editorial-dry-run' : 'daily',
+            dryRun: options.dryRun,
+            ignoreDailyLock: options.ignoreDailyLock,
+            budgetMs: p2Budget,
+            runtimeCfg,
+            mutableCatalog,
+            mutableModelStats,
+            _testHooks: options._testHooks,
+          });
+          if (p2.filledTodaySlot) {
+            primaryResult = p2.response;
+          } else {
+            editorialOutcomeNotes = p2.response.message;
+          }
+        }
+      }
+    } catch (hybridErr: any) {
+      // Strict error isolation: Hybrid human manuscript failure MUST NOT block Priority 3 AI fallback
+      editorialOutcomeNotes = `Isolasi error antrean naskah manual: ${redactSecrets(
+        hybridErr?.message || String(hybridErr)
+      )}`;
+    }
+  }
+
+  // Priority 3: Standard Automated AI Generation for today (when not filled by human priority)
   const shouldAutoRecoverBacklog =
     !options.dryRun &&
     !options.forceKeyword &&
@@ -1083,26 +2302,33 @@ export async function runDailyAutoPublish(
       }).slice(0, MAX_CATCHUP_PER_RUN)
     : [];
 
-  const totalGenBudgetMs = runtimeCfg.generationExecutionBudgetMs;
-  const primaryBudgetMs =
-    anticipatedMissedDates.length > 0
-      ? Math.max(15_000, Math.floor(totalGenBudgetMs * 0.55))
-      : totalGenBudgetMs;
+  if (!primaryResult) {
+    const remainingBudget = Math.max(8_000, totalGenBudgetMs - (Date.now() - overallStartedAt));
+    const primaryBudgetMs =
+      anticipatedMissedDates.length > 0
+        ? Math.max(15_000, Math.floor(remainingBudget * 0.55))
+        : remainingBudget;
 
-  const primaryResult = await publishSingleScheduledArticle({
-    scheduledDateWIB: todayWIB,
-    publishedDateWIB: todayWIB,
-    mode: options.dryRun ? 'dry-run' : options.forceKeyword ? 'manual' : 'daily',
-    ignoreDailyLock: options.ignoreDailyLock,
-    dryRun: options.dryRun,
-    forceKeyword: options.forceKeyword,
-    budgetMs: primaryBudgetMs,
-    runtimeCfg,
-    sharedCatalog: mutableCatalog,
-    sharedUsedKeywords: mutableUsedKeywords,
-    sharedModelStats: mutableModelStats,
-    _testHooks: options._testHooks,
-  });
+    primaryResult = await publishSingleScheduledArticle({
+      scheduledDateWIB: todayWIB,
+      publishedDateWIB: todayWIB,
+      mode: options.dryRun ? 'dry-run' : options.forceKeyword ? 'manual' : 'daily',
+      ignoreDailyLock: options.ignoreDailyLock,
+      dryRun: options.dryRun,
+      forceKeyword: options.forceKeyword,
+      budgetMs: primaryBudgetMs,
+      runtimeCfg,
+      sharedCatalog: mutableCatalog,
+      sharedUsedKeywords: mutableUsedKeywords,
+      sharedModelStats: mutableModelStats,
+      _testHooks: options._testHooks,
+    });
+    primaryResult.contentSource = primaryResult.contentSource || 'AI Generated';
+    primaryResult.editorialAction = primaryResult.editorialAction || 'ai_fallback_generate';
+    if (editorialOutcomeNotes && !primaryResult.reviewNotes) {
+      primaryResult.reviewNotes = [editorialOutcomeNotes];
+    }
+  }
 
   // Automatic missed-schedule recovery (max 2 per execution) when dynamic budget permits
   if (shouldAutoRecoverBacklog) {
@@ -1176,3 +2402,4 @@ export async function runDailyAutoPublish(
     executionDurationMs: Date.now() - overallStartedAt,
   };
 }
+

@@ -6,6 +6,10 @@ import { articleStockImages } from '../../src/data/articleStockImages.ts';
 import type { KeywordBrief } from './keywordStrategy.ts';
 import type { ExistingArticleSummary } from './persistenceStore.ts';
 import { isTrustedReferenceUrl, sanitizeEditorialHtml } from './qualityControl.ts';
+import {
+  buildVerifiedLinkCatalog,
+  validateAndSanitizeInternalLinks,
+} from './internalLinkRegistry.ts';
 
 export interface EditorialModelSpec {
   model: string;
@@ -312,7 +316,7 @@ export function redactSecrets(raw?: string): string {
   return out;
 }
 
-const OFFICIAL_COVER_ASSETS: Record<
+export const OFFICIAL_COVER_ASSETS: Record<
   string,
   { path: string; description: string }
 > = {
@@ -409,8 +413,13 @@ interface GeneratedArticlePayload {
   internalLinksUsed?: string[];
 }
 
-function createServerGeminiClient(): GoogleGenAI {
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '').trim();
+export function createServerGeminiClient(): GoogleGenAI {
+  if ((process.env.VITE_GEMINI_API_KEY || '').trim()) {
+    console.warn(
+      '[SecurityNotice] VITE_GEMINI_API_KEY terdeteksi di environment. Pastikan kunci API Gemini hanya disimpan di GEMINI_API_KEY (tanpa prefix VITE_) agar tidak berisiko terekspos ke bundle client.'
+    );
+  }
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY belum dikonfigurasi di server-side environment variables.');
   }
@@ -765,7 +774,7 @@ function sanitizeInlineFormatting(text: string): string {
   return out;
 }
 
-function buildVerifiedReferenceSection(
+export function buildVerifiedReferenceSection(
   references: ArticleReference[]
 ): { html: string; cleanRefs: ArticleReference[] } {
   const validRefs = references
@@ -861,17 +870,25 @@ function buildEditorialHtmlFromPayload(
   }
 
   const refBlock = buildVerifiedReferenceSection(payload.references || []);
-  const fullHtml = sanitizeEditorialHtml(
+  const combinedHtml = sanitizeEditorialHtml(
     refBlock.html ? `${bodyHtml}\n\n${refBlock.html}` : bodyHtml
   );
+  const catalog = buildVerifiedLinkCatalog(existingArticles, payload.slug);
+  const linkChecked = validateAndSanitizeInternalLinks({
+    html: combinedHtml,
+    catalog,
+    currentSlug: payload.slug,
+    maxTotalLinks: 5,
+    maxCommercialLinks: 2,
+  });
 
   return {
-    contentHtml: fullHtml,
+    contentHtml: linkChecked.sanitizedHtml,
     cleanRefs: refBlock.cleanRefs,
   };
 }
 
-function normalizeSlug(rawSlug: string, fallbackTitle: string): string {
+export function normalizeSlug(rawSlug: string, fallbackTitle: string): string {
   const source = (rawSlug || fallbackTitle || 'artikel-sobatbunda')
     .toLowerCase()
     .normalize('NFKD')

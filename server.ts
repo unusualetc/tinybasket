@@ -20,10 +20,12 @@ import {
   findMissedScheduleDates,
   runBacklogCatchUp,
   runDailyAutoPublish,
+  runEditorialWorkflowAction,
 } from './server/editorial/dailyPublisher.ts';
 import { getKeywordQueuePreview } from './server/editorial/keywordStrategy.ts';
 import { getTodayDateWIB } from './src/lib/articleSort.ts';
 import {
+  buildHybridEditorialStatusSummary,
   enrichArticlesWithScheduleDates,
   getAutomationSettings,
   getExistingCatalogSummaries,
@@ -54,7 +56,12 @@ let aiClient: GoogleGenAI | null = null;
 let cachedKey = '';
 
 function getGenAI(): { client: GoogleGenAI | null; keyStatus: 'missing' | 'invalid_prefix' | 'ready'; error?: string } {
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '').trim();
+  if ((process.env.VITE_GEMINI_API_KEY || '').trim()) {
+    console.warn(
+      '[SecurityNotice] VITE_GEMINI_API_KEY terdeteksi di environment. Kunci Gemini harus hanya menggunakan GEMINI_API_KEY server-side tanpa prefix VITE_.'
+    );
+  }
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     return { client: null, keyStatus: 'missing', error: 'GEMINI_API_KEY tidak ditemukan di environment variables' };
   }
@@ -187,10 +194,15 @@ async function startServer() {
       const lastSuccessfulPublication = await getLastSuccessfulPublication(
         occupancy.enrichedCatalog
       );
+      const hybridEditorial = buildHybridEditorialStatusSummary(
+        occupancy.enrichedCatalog,
+        logs
+      );
       res.status(200).json({
         ok: true,
         settings,
         runtimeConfig,
+        hybridEditorial,
         models: {
           primary: PRIMARY_EDITORIAL_MODEL,
           fallbacks: [...FALLBACK_EDITORIAL_MODELS],
@@ -289,6 +301,24 @@ async function startServer() {
         forceKeywords: Array.isArray(body.forceKeywords) ? body.forceKeywords : undefined,
       });
       res.status(catchUpResult.ok ? 200 : 500).json(catchUpResult);
+      return;
+    }
+    if (body.action === 'editorial-dry-run') {
+      const editorialDryRunResult = await runEditorialWorkflowAction({
+        mode: 'editorial-dry-run',
+        pageId: typeof body.pageId === 'string' ? body.pageId : undefined,
+        dryRun: true,
+      });
+      res.status(editorialDryRunResult.ok ? 200 : 500).json(editorialDryRunResult);
+      return;
+    }
+    if (body.action === 'process-human-queue') {
+      const editorialQueueResult = await runEditorialWorkflowAction({
+        mode: 'process-human-queue',
+        pageId: typeof body.pageId === 'string' ? body.pageId : undefined,
+        dryRun: Boolean(body.dryRun),
+      });
+      res.status(editorialQueueResult.ok ? 200 : 500).json(editorialQueueResult);
       return;
     }
     const result = await runDailyAutoPublish({

@@ -2,7 +2,8 @@ import 'dotenv/config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { contentProvider } from '../src/lib/notion.ts';
+import { contentProvider, type Article } from '../src/lib/notion.ts';
+import { getLocalPublishedArticles } from '../server/editorial/persistenceStore.ts';
 import type { SEOData } from '../src/lib/sitemapCore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -165,7 +166,17 @@ async function writeRouteHtml(route: string, html: string) {
 async function runPrerender() {
   try {
     const templateHtml = await fs.readFile(path.join(distDir, 'index.html'), 'utf-8');
-    const articles = await contentProvider.getArticles();
+    const [cmsArticles, localArticles] = await Promise.all([
+      contentProvider.getArticles(),
+      getLocalPublishedArticles(),
+    ]);
+    const mergedMap = new Map<string, Article>();
+    for (const art of [...localArticles, ...cmsArticles]) {
+      if (art.slug && !mergedMap.has(art.slug)) {
+        mergedMap.set(art.slug, art);
+      }
+    }
+    const articles = Array.from(mergedMap.values());
     const ssrEntryUrl = pathToFileURL(path.join(ssrDir, 'entry-server.js')).href;
     const {
       render,

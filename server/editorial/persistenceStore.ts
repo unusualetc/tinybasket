@@ -1,8 +1,19 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fallbackArticlesData, type Article, type ArticleCategory } from '../../src/lib/articlesData.ts';
+import {
+  EDITORIAL_STATUS_VALUES,
+  fallbackArticlesData,
+  PRIVATE_EDITORIAL_STATUSES,
+  type Article,
+  type ArticleCategory,
+  type ContentSource,
+  type EditorialQCStatus,
+  type EditorialStatus,
+  type MedicalRiskLevel,
+} from '../../src/lib/articlesData.ts';
 import { getTodayDateWIB, parseDateJakartaMs, sortArticlesDescending, toDateOnlyWIB } from '../../src/lib/articleSort.ts';
+import { isExpiringNotionFileUrl } from '../../src/lib/notion.ts';
 import { htmlToNotionBlocks } from '../../src/lib/notionBlocks.ts';
 import { PRODUCTION_BASE_URL } from '../../src/lib/sitemapCore.ts';
 import {
@@ -14,12 +25,30 @@ import {
 
 export type PersistenceMode = 'notion+kv' | 'notion' | 'local-dev' | 'unconfigured';
 
+export const MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH = 3;
+
+export function isHybridEditorialEnabled(): boolean {
+  return (process.env.HYBRID_EDITORIAL_ENABLED || '').trim().toLowerCase() === 'true';
+}
+
+export function isHybridAutoPublishEnabled(): boolean {
+  return (process.env.HYBRID_AUTO_PUBLISH_ENABLED || '').trim().toLowerCase() === 'true';
+}
+
+export function countPublishedHumanArticles(catalog: ExistingArticleSummary[]): number {
+  return (catalog || []).filter((item) => {
+    if (!isSummaryPubliclyPublished(item)) return false;
+    const src = (item.contentSource || '').trim().toLowerCase();
+    return src === 'human written' || src === 'human + ai edited';
+  }).length;
+}
+
 export interface AutomationRunLog {
   id: string;
   timestampIso: string;
   dateWIB: string;
   timeWIB: string;
-  mode?: 'daily' | 'catch-up' | 'manual' | 'dry-run';
+  mode?: 'daily' | 'catch-up' | 'manual' | 'dry-run' | 'editorial' | 'editorial-dry-run';
   scheduledDate?: string;
   publishedDate?: string;
   status:
@@ -28,7 +57,16 @@ export interface AutomationRunLog {
     | 'skipped_disabled'
     | 'skipped_already_published_today'
     | 'skipped_no_unique_keyword'
-    | 'failed';
+    | 'failed'
+    | 'pending_editorial_review'
+    | 'medical_hold'
+    | 'qc_failed_revision_needed';
+  contentSource?: ContentSource;
+  editorialAction?: 'publish_ready_manuscript' | 'process_ready_for_ai_edit' | 'ai_fallback_generate';
+  manuscriptPageId?: string;
+  editorialStatus?: EditorialStatus | string;
+  medicalRiskLevel?: MedicalRiskLevel;
+  aiEditSummary?: string;
   topic?: string;
   focusKeyword?: string;
   keywordSource?: string;
@@ -67,12 +105,14 @@ export interface LastSuccessfulPublication {
   publishedAtIso: string;
   modelUsed?: string;
   fallbackUsed?: boolean;
+  contentSource?: ContentSource;
   notionPageId?: string;
   storageTarget?: 'notion' | 'local-dev';
 }
 
 export interface AutomationSettings {
   enabled: boolean;
+  hybridEditorialEnabled: boolean;
   scheduleCronUtc: string;
   scheduleLabelWIB: string;
   updatedAtIso: string;
@@ -86,6 +126,15 @@ export interface ExistingArticleSummary {
   title: string;
   slug: string;
   status: string;
+  editorialStatus?: EditorialStatus | string;
+  contentSource?: ContentSource | string;
+  medicalRiskLevel?: MedicalRiskLevel | string;
+  qcStatus?: EditorialQCStatus | string;
+  targetPublishDate?: string;
+  author?: string;
+  reviewNotes?: string;
+  aiEditSummary?: string;
+  lastEditedTime?: string;
   publishedDate: string;
   scheduledDate?: string;
   focusKeyword?: string;
@@ -117,15 +166,34 @@ export interface ScheduleOccupancyState {
   enrichedCatalog: ExistingArticleSummary[];
 }
 
+export interface ManuscriptSnapshotRecord {
+  pageId: string;
+  manuscriptId: string;
+  revisionId: string;
+  originalChecksum: string;
+  originalTitle: string;
+  originalContentPlain: string;
+  originalBlocks: Array<Record<string, any>>;
+  author: string;
+  preservedAtIso: string;
+}
+
 interface LocalEditorialStoreData {
   enabled?: boolean;
   updatedAtIso?: string;
   logs: AutomationRunLog[];
   usedKeywords: string[];
-  localArticles: Article[];
+  localArticles: Array<
+    Article & {
+      editorialStatus?: EditorialStatus | string;
+      contentSource?: ContentSource | string;
+      medicalRiskLevel?: MedicalRiskLevel | string;
+    }
+  >;
   completedSchedules?: Record<string, CompletedScheduleRecord>;
   modelStats?: Record<string, ModelPerformanceStat>;
   lastSuccessfulPublication?: LastSuccessfulPublication;
+  manuscriptSnapshots?: Record<string, ManuscriptSnapshotRecord>;
 }
 
 const SETTINGS_KEY = 'sobatbunda:autopublish:settings';
@@ -217,7 +285,7 @@ export function getEffectiveScheduleDate(summary: {
   return toDateOnlyWIB(summary.publishedDate);
 }
 
-async function kvCommand(args: Array<string | number>): Promise<any> {
+export async function kvCommand(args: Array<string | number>): Promise<any> {
   const kv = getKVCredentials();
   if (!kv.configured) return null;
   const response = await fetch(kv.url, {
@@ -238,9 +306,9 @@ async function kvCommand(args: Array<string | number>): Promise<any> {
   return data.result;
 }
 
-async function readLocalStore(): Promise<LocalEditorialStoreData> {
+export async function readLocalStore(): Promise<LocalEditorialStoreData> {
   if (isVercelRuntime()) {
-    return { logs: [], usedKeywords: [], localArticles: [], completedSchedules: {} };
+    return { logs: [], usedKeywords: [], localArticles: [], completedSchedules: {}, manuscriptSnapshots: {} };
   }
   try {
     if (!LOCAL_STORE_PATH.startsWith(LOCAL_DATA_DIR + path.sep)) {
@@ -263,6 +331,10 @@ async function readLocalStore(): Promise<LocalEditorialStoreData> {
           ? parsed.modelStats
           : {},
       lastSuccessfulPublication: parsed.lastSuccessfulPublication,
+      manuscriptSnapshots:
+        parsed.manuscriptSnapshots && typeof parsed.manuscriptSnapshots === 'object'
+          ? parsed.manuscriptSnapshots
+          : {},
     };
   } catch {
     return {
@@ -271,11 +343,12 @@ async function readLocalStore(): Promise<LocalEditorialStoreData> {
       localArticles: [],
       completedSchedules: {},
       modelStats: {},
+      manuscriptSnapshots: {},
     };
   }
 }
 
-async function writeLocalStore(data: LocalEditorialStoreData): Promise<void> {
+export async function writeLocalStore(data: LocalEditorialStoreData): Promise<void> {
   if (isVercelRuntime()) return;
   if (!LOCAL_STORE_PATH.startsWith(LOCAL_DATA_DIR + path.sep)) {
     throw new Error('Invalid local store path');
@@ -314,6 +387,7 @@ export async function getAutomationSettings(): Promise<AutomationSettings> {
 
   return {
     enabled,
+    hybridEditorialEnabled: isHybridEditorialEnabled(),
     scheduleCronUtc: '0 1 * * *',
     scheduleLabelWIB: 'Setiap hari pukul 08.00 WIB (01:00 UTC)',
     updatedAtIso,
@@ -683,7 +757,32 @@ export async function getAllNotionArticleSummaries(): Promise<ExistingArticleSum
       const status =
         props['Status']?.select?.name ||
         props['Status']?.status?.name ||
-        'Draft';
+        richTextToPlain(props['Status']?.rich_text) ||
+        '';
+      const editorialStatus =
+        props['Editorial Status']?.select?.name ||
+        props['Editorial Status']?.status?.name ||
+        richTextToPlain(props['Editorial Status']?.rich_text) ||
+        undefined;
+      const contentSource =
+        props['Content Source']?.select?.name ||
+        richTextToPlain(props['Content Source']?.rich_text) ||
+        undefined;
+      const medicalRiskLevel =
+        props['Medical Risk Level']?.select?.name ||
+        richTextToPlain(props['Medical Risk Level']?.rich_text) ||
+        undefined;
+      const qcStatus =
+        props['QC Status']?.select?.name ||
+        richTextToPlain(props['QC Status']?.rich_text) ||
+        undefined;
+      const targetPublishDate =
+        props['Target Publish Date']?.date?.start ||
+        richTextToPlain(props['Target Publish Date']?.rich_text) ||
+        undefined;
+      const author = richTextToPlain(props['Author']?.rich_text) || undefined;
+      const reviewNotes = richTextToPlain(props['Review Notes']?.rich_text) || undefined;
+      const aiEditSummary = richTextToPlain(props['AI Edit Summary']?.rich_text) || undefined;
       const publishedDate =
         props['Published Date']?.date?.start ||
         page.created_time?.slice(0, 10) ||
@@ -708,6 +807,15 @@ export async function getAllNotionArticleSummaries(): Promise<ExistingArticleSum
         title,
         slug,
         status,
+        ...(editorialStatus ? { editorialStatus } : {}),
+        ...(contentSource ? { contentSource } : {}),
+        ...(medicalRiskLevel ? { medicalRiskLevel } : {}),
+        ...(qcStatus ? { qcStatus } : {}),
+        ...(targetPublishDate ? { targetPublishDate: toDateOnlyWIB(targetPublishDate) || targetPublishDate } : {}),
+        ...(author ? { author } : {}),
+        ...(reviewNotes ? { reviewNotes } : {}),
+        ...(aiEditSummary ? { aiEditSummary } : {}),
+        ...(page.last_edited_time ? { lastEditedTime: page.last_edited_time } : {}),
         publishedDate,
         scheduledDate,
         focusKeyword,
@@ -924,18 +1032,60 @@ export async function getLocalPublishedArticles(): Promise<Article[]> {
   if (isVercelRuntime()) return [];
   const local = await readLocalStore();
   return sortArticlesDescending(
-    local.localArticles.filter((a) => a.status === 'Published' || a.status === 'Done')
+    local.localArticles.filter((a) => {
+      const s = (a.status || '').trim().toLowerCase();
+      if (s !== 'published' && s !== 'done') return false;
+      const ed = (a.editorialStatus || '').trim().toLowerCase();
+      if (ed && PRIVATE_EDITORIAL_STATUSES.has(ed)) return false;
+      return true;
+    })
   );
+}
+
+export function isSummaryPubliclyPublished(item: ExistingArticleSummary): boolean {
+  const statusLower = (item.status || '').trim().toLowerCase();
+  if (statusLower !== 'published' && statusLower !== 'done') return false;
+  const edLower = (item.editorialStatus || '').trim().toLowerCase();
+  if (edLower && PRIVATE_EDITORIAL_STATUSES.has(edLower)) return false;
+  return true;
+}
+
+/**
+ * Determines whether a non-published item should hold a scheduled daily edition slot.
+ * Hardened for Hybrid Editorial System:
+ * - Unfinished manual drafts ("Draft - Manual Input", empty status without scheduledDate),
+ *   queued human edits ("Ready for AI Edit", "Editing in Progress", "Pending Editorial Review",
+ *   "Ready to Publish"), human "Medical Hold", "QC Failed / Revision Needed", and
+ *   items with only "Target Publish Date" NEVER block daily slots or catch-up runs.
+ * - Preserves slot-holding ONLY for AI-generated fallback drafts ("saved_as_draft_qc_failed")
+ *   that already have an assigned `Scheduled Date` so AI retries do not duplicate them.
+ */
+export function isHeldDraftBlockingSchedule(item: ExistingArticleSummary): boolean {
+  if (!item.scheduledDate) return false;
+  if (isSummaryPubliclyPublished(item)) return false;
+  const statusLower = (item.status || '').trim().toLowerCase();
+  if (statusLower !== 'draft' && statusLower !== 'not started' && statusLower !== 'in progress') {
+    return false;
+  }
+  const sourceLower = (item.contentSource || '').trim().toLowerCase();
+  if (sourceLower === 'human written' || sourceLower === 'human + ai edited') {
+    return false;
+  }
+  const edLower = (item.editorialStatus || '').trim().toLowerCase();
+  if (edLower && PRIVATE_EDITORIAL_STATUSES.has(edLower)) {
+    return false;
+  }
+  return true;
 }
 
 /**
  * Authoritative resolution of BOTH:
  * - `completed`: schedules that have a Published/Done article assigned to that `scheduledDate`
- * - `heldDrafts`: schedules whose article was saved as `Draft` pending editorial/medical review
+ * - `heldDrafts`: schedules whose AI-generated fallback article was saved as `Draft` pending editorial/medical review
  *
  * CRITICAL: Uses `scheduledDate` (resolved via Notion property, KV `completed_schedules`,
  * and `logs.scheduledDate || logs.dateWIB`) before falling back to `publishedDate`.
- * Thus a Dec 2 catch-up published on Dec 3 resolves strictly to Dec 2 and NEVER blocks Dec 3!
+ * Never treats `Target Publish Date`, human `Medical Hold`, or unfinished human drafts as completed/blocking!
  */
 export async function getScheduleOccupancy(params?: {
   catalog?: ExistingArticleSummary[];
@@ -969,12 +1119,9 @@ export async function getScheduleOccupancy(params?: {
     const schedDate = toDateOnlyWIB(rec?.scheduleDate || dateKey);
     if (!schedDate || !rec?.slug) continue;
     const matchedSummary = summaryBySlug.get(rec.slug.trim().toLowerCase());
-    // If catalog has it marked non-Published (e.g. reverted to Draft manually), respect current status
-    if (matchedSummary) {
-      const s = matchedSummary.status.trim().toLowerCase();
-      if (s !== 'published' && s !== 'done') {
-        continue;
-      }
+    // If catalog has it marked non-Published (e.g. reverted to Draft / Medical Hold manually), respect current status
+    if (matchedSummary && !isSummaryPubliclyPublished(matchedSummary)) {
+      continue;
     }
     completed.set(schedDate, {
       ...rec,
@@ -985,11 +1132,10 @@ export async function getScheduleOccupancy(params?: {
 
   // 2. Scan enriched catalog using resolved `scheduledDate` (never double-counting catch-up articles!)
   for (const item of enrichedCatalog) {
-    const statusLower = item.status.trim().toLowerCase();
     const effectiveSchedule = getEffectiveScheduleDate(item);
     if (!effectiveSchedule) continue;
 
-    if (statusLower === 'published' || statusLower === 'done') {
+    if (isSummaryPubliclyPublished(item)) {
       if (!completed.has(effectiveSchedule)) {
         completed.set(effectiveSchedule, {
           scheduleDate: effectiveSchedule,
@@ -1000,8 +1146,7 @@ export async function getScheduleOccupancy(params?: {
         });
       }
     } else if (
-      (statusLower === 'draft' || statusLower === 'not started' || statusLower === 'in progress') &&
-      item.scheduledDate &&
+      isHeldDraftBlockingSchedule(item) &&
       !completed.has(effectiveSchedule) &&
       !heldDrafts.has(effectiveSchedule)
     ) {
@@ -1015,21 +1160,18 @@ export async function getScheduleOccupancy(params?: {
     }
   }
 
-  // 3. Also honor legacy/recent `published` and `saved_as_draft_qc_failed` logs
-  //    (using `log.scheduledDate || log.dateWIB` per requirement #5).
+  // 3. Also honor legacy/recent `published` and AI `saved_as_draft_qc_failed` logs
   for (const log of logs) {
     const logSched = toDateOnlyWIB(log.scheduledDate || log.dateWIB);
     if (!logSched) continue;
 
     if (log.status === 'published' && log.slug && !completed.has(logSched)) {
       const existingItem = summaryBySlug.get(log.slug.trim().toLowerCase());
-      // Only fill from log if item isn't explicitly reverted to Draft or deleted in live Notion
       if (!existingItem && getNotionCredentials().configured) {
         continue;
       }
-      if (existingItem) {
-        const s = existingItem.status.trim().toLowerCase();
-        if (s !== 'published' && s !== 'done') continue;
+      if (existingItem && !isSummaryPubliclyPublished(existingItem)) {
+        continue;
       }
       completed.set(logSched, {
         scheduleDate: logSched,
@@ -1039,23 +1181,21 @@ export async function getScheduleOccupancy(params?: {
       });
     } else if (
       log.status === 'saved_as_draft_qc_failed' &&
+      log.contentSource !== 'Human Written' &&
+      log.contentSource !== 'Human + AI Edited' &&
       log.slug &&
       !completed.has(logSched) &&
       !heldDrafts.has(logSched)
     ) {
       const existingItem = summaryBySlug.get(log.slug.trim().toLowerCase());
-      // If Draft still exists (not deleted from CMS and not yet Published), block duplicate creation
-      if (existingItem) {
-        const s = existingItem.status.trim().toLowerCase();
-        if (s !== 'published' && s !== 'done') {
-          heldDrafts.set(logSched, {
-            scheduleDate: logSched,
-            slug: log.slug,
-            publishedDate: toDateOnlyWIB(log.publishedDate || log.dateWIB) || logSched,
-            title: existingItem.title,
-            reason: `Artikel "${existingItem.title}" tersimpan sebagai Draft review medis; tidak membuat duplikat atau melewati persetujuan editorial.`,
-          });
-        }
+      if (existingItem && isHeldDraftBlockingSchedule(existingItem)) {
+        heldDrafts.set(logSched, {
+          scheduleDate: logSched,
+          slug: log.slug,
+          publishedDate: toDateOnlyWIB(log.publishedDate || log.dateWIB) || logSched,
+          title: existingItem.title,
+          reason: `Artikel "${existingItem.title}" tersimpan sebagai Draft review medis; tidak membuat duplikat atau melewati persetujuan editorial.`,
+        });
       }
     }
   }
@@ -1271,7 +1411,14 @@ export async function persistArticleToCMS(
   article: Article,
   targetStatus: 'Published' | 'Draft',
   qcNotes: string[] = [],
-  options?: { existingCatalog?: ExistingArticleSummary[] }
+  options?: {
+    existingCatalog?: ExistingArticleSummary[];
+    excludePageId?: string;
+    contentSource?: ContentSource;
+    editorialStatus?: EditorialStatus;
+    medicalRiskLevel?: MedicalRiskLevel;
+    qcStatus?: EditorialQCStatus;
+  }
 ): Promise<PersistArticleResult> {
   const notion = getNotionCredentials();
   const effectiveScheduledDate = article.scheduledDate || toDateOnlyWIB(article.publishedDate);
@@ -1293,7 +1440,9 @@ export async function persistArticleToCMS(
   const catalogCheckList = applyScheduleResolutionToSummaries(baseCatalog, slugToSchedule);
 
   const dupSlug = catalogCheckList.find(
-    (item) => item.slug.toLowerCase() === article.slug.toLowerCase()
+    (item) =>
+      item.id !== options?.excludePageId &&
+      item.slug.toLowerCase() === article.slug.toLowerCase()
   );
   if (dupSlug) {
     return {
@@ -1306,12 +1455,8 @@ export async function persistArticleToCMS(
 
   if (effectiveScheduledDate) {
     const dupSchedule = catalogCheckList.find((item) => {
-      const s = item.status.trim().toLowerCase();
-      const isActive =
-        s === 'published' ||
-        s === 'done' ||
-        (Boolean(item.scheduledDate) &&
-          (s === 'draft' || s === 'not started' || s === 'in progress'));
+      if (item.id === options?.excludePageId) return false;
+      const isActive = isSummaryPubliclyPublished(item) || isHeldDraftBlockingSchedule(item);
       return isActive && getEffectiveScheduleDate(item) === effectiveScheduledDate;
     });
     if (dupSchedule) {
@@ -1329,7 +1474,9 @@ export async function persistArticleToCMS(
       // Double-check live Notion right before page creation so concurrent requests cannot duplicate slugs
       const liveNotionSummaries = await getAllNotionArticleSummaries();
       const liveDupSlug = liveNotionSummaries.find(
-        (n) => n.slug.toLowerCase() === article.slug.toLowerCase()
+        (n) =>
+          n.id !== options?.excludePageId &&
+          n.slug.toLowerCase() === article.slug.toLowerCase()
       );
       if (liveDupSlug) {
         return {
@@ -1426,7 +1573,7 @@ export async function persistArticleToCMS(
         : schemaProps['Cover']
         ? 'Cover'
         : null;
-      if (coverPropName && schemaProps[coverPropName]?.type === 'url') {
+      if (coverPropName && schemaProps[coverPropName]?.type === 'url' && !isExpiringNotionFileUrl(fullCover)) {
         properties[coverPropName] = { url: fullCover };
       }
 
@@ -1448,6 +1595,44 @@ export async function persistArticleToCMS(
         properties['Updated Date'] = {
           date: { start: article.updatedDate || article.publishedDate },
         };
+      }
+
+      if (schemaProps['Content Source']) {
+        const srcVal = options?.contentSource || 'AI Generated';
+        if (schemaProps['Content Source'].type === 'select') {
+          properties['Content Source'] = { select: { name: srcVal } };
+        } else if (schemaProps['Content Source'].type === 'rich_text') {
+          setRichTextIfExists('Content Source', srcVal);
+        }
+      }
+
+      if (schemaProps['Editorial Status']) {
+        const edVal =
+          options?.editorialStatus ||
+          (targetStatus === 'Published' ? 'Published' : 'Pending Editorial Review');
+        if (schemaProps['Editorial Status'].type === 'select') {
+          properties['Editorial Status'] = { select: { name: edVal } };
+        } else if (schemaProps['Editorial Status'].type === 'status') {
+          properties['Editorial Status'] = { status: { name: edVal } };
+        } else if (schemaProps['Editorial Status'].type === 'rich_text') {
+          setRichTextIfExists('Editorial Status', edVal);
+        }
+      }
+
+      if (options?.medicalRiskLevel && schemaProps['Medical Risk Level']) {
+        if (schemaProps['Medical Risk Level'].type === 'select') {
+          properties['Medical Risk Level'] = { select: { name: options.medicalRiskLevel } };
+        } else if (schemaProps['Medical Risk Level'].type === 'rich_text') {
+          setRichTextIfExists('Medical Risk Level', options.medicalRiskLevel);
+        }
+      }
+
+      if (options?.qcStatus && schemaProps['QC Status']) {
+        if (schemaProps['QC Status'].type === 'select') {
+          properties['QC Status'] = { select: { name: options.qcStatus } };
+        } else if (schemaProps['QC Status'].type === 'rich_text') {
+          setRichTextIfExists('QC Status', options.qcStatus);
+        }
       }
 
       if (schemaProps['Status']) {
@@ -1599,3 +1784,97 @@ export async function persistArticleToCMS(
     notionPageId: persistedArticle.id,
   };
 }
+
+export function buildHybridEditorialStatusSummary(
+  catalog: ExistingArticleSummary[],
+  logs: AutomationRunLog[]
+) {
+  const queueCounts: Record<string, number> = {};
+  for (const statusName of EDITORIAL_STATUS_VALUES) {
+    queueCounts[statusName] = 0;
+  }
+
+  for (const item of catalog) {
+    const ed = (item.editorialStatus || '').trim();
+    if (ed) {
+      queueCounts[ed] = (queueCounts[ed] || 0) + 1;
+    } else if (isSummaryPubliclyPublished(item)) {
+      queueCounts['Published'] = (queueCounts['Published'] || 0) + 1;
+    }
+  }
+
+  const pendingHumanActions = catalog
+    .filter((item) => {
+      const ed = (item.editorialStatus || '').trim();
+      return (
+        ed === 'Medical Hold' ||
+        ed === 'Pending Editorial Review' ||
+        ed === 'QC Failed / Revision Needed' ||
+        ed === 'Ready to Publish' ||
+        ed === 'Ready for AI Edit' ||
+        ed === 'Editing in Progress'
+      );
+    })
+    .slice(0, 20)
+    .map((item) => ({
+      pageId: item.id,
+      title: item.title,
+      slug: item.slug,
+      editorialStatus: item.editorialStatus,
+      contentSource: item.contentSource,
+      medicalRiskLevel: item.medicalRiskLevel,
+      targetPublishDate: item.targetPublishDate,
+      author: item.author,
+      reviewNotes: item.reviewNotes,
+    }));
+
+  const recentlyProcessedManuscripts = logs
+    .filter(
+      (l) =>
+        Boolean(l.manuscriptPageId) ||
+        l.editorialAction === 'process_ready_for_ai_edit' ||
+        l.editorialAction === 'publish_ready_manuscript'
+    )
+    .slice(0, 15)
+    .map((l) => ({
+      timestampIso: l.timestampIso,
+      mode: l.mode,
+      status: l.status,
+      editorialAction: l.editorialAction,
+      editorialStatus: l.editorialStatus,
+      contentSource: l.contentSource,
+      medicalRiskLevel: l.medicalRiskLevel,
+      manuscriptPageId: l.manuscriptPageId,
+      slug: l.slug,
+      modelUsed: l.modelUsed,
+      aiEditSummary: l.aiEditSummary,
+      reviewNotes: l.qcFailures || l.qcWarnings,
+      message: l.message,
+    }));
+
+  const publishedHumanCount = countPublishedHumanArticles(catalog);
+  const autoPublishEnvEnabled = isHybridAutoPublishEnabled();
+  const supervisedApprovalRemaining = Math.max(
+    0,
+    MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH - publishedHumanCount
+  );
+  const supervisedGateActive =
+    !autoPublishEnvEnabled ||
+    publishedHumanCount < MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH;
+
+  return {
+    enabled: isHybridEditorialEnabled(),
+    autoPublishEnabled: autoPublishEnvEnabled && !supervisedGateActive,
+    autoPublishEnvEnabled,
+    supervisedGateActive,
+    publishedHumanCount,
+    supervisedApprovalThreshold: MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH,
+    supervisedApprovalRemaining,
+    archiveConfigured: Boolean((process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID || '').trim()),
+    queueCounts,
+    pendingHumanActions,
+    recentlyProcessedManuscripts,
+    latestEditorialResult: recentlyProcessedManuscripts[0] || null,
+  };
+}
+

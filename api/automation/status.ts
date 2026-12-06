@@ -9,6 +9,7 @@ import {
 import { findMissedScheduleDates } from '../../server/editorial/dailyPublisher.ts';
 import { getKeywordQueuePreview } from '../../server/editorial/keywordStrategy.ts';
 import {
+  buildHybridEditorialStatusSummary,
   getAutomationSettings,
   getExistingCatalogSummaries,
   getLastSuccessfulPublication,
@@ -62,10 +63,16 @@ export default async function handler(req: any, res: any) {
       occupancy.enrichedCatalog
     );
 
+    const hybridEditorial = buildHybridEditorialStatusSummary(
+      occupancy.enrichedCatalog,
+      logs
+    );
+
     return res.status(200).json({
       ok: true,
       settings,
       runtimeConfig,
+      hybridEditorial,
       models: {
         primary: PRIMARY_EDITORIAL_MODEL,
         fallbacks: [...FALLBACK_EDITORIAL_MODELS],

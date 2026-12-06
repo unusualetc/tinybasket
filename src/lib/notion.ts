@@ -1,5 +1,13 @@
-import { fallbackArticlesData } from './articlesData.ts';
-import type { Article, ArticleCategory, ArticleStatus } from './articlesData.ts';
+import { fallbackArticlesData, PRIVATE_EDITORIAL_STATUSES } from './articlesData.ts';
+import type {
+  Article,
+  ArticleCategory,
+  ArticleStatus,
+  ContentSource,
+  EditorialQCStatus,
+  EditorialStatus,
+  MedicalRiskLevel,
+} from './articlesData.ts';
 import { sortArticlesDescending, toDateOnlyWIB } from './articleSort.ts';
 import { htmlToNotionBlocks } from './notionBlocks.ts';
 import {
@@ -9,7 +17,15 @@ import {
   rewriteArticleHtmlImages,
 } from '../data/articleStockImages.ts';
 export { fallbackArticlesData };
-export type { Article, ArticleCategory, ArticleStatus };
+export type {
+  Article,
+  ArticleCategory,
+  ArticleStatus,
+  ContentSource,
+  EditorialQCStatus,
+  EditorialStatus,
+  MedicalRiskLevel,
+};
 
 export interface NotionStatus {
   connected: boolean;
@@ -378,9 +394,86 @@ function richTextToHtml(richText?: NotionRichTextItem[]): string {
     .join('');
 }
 
+const PRIVATE_BLOCK_PREFIXES = [
+  '[arsip naskah asli',
+  '[draft review',
+  '[editorial archive',
+  '[original manuscript archive',
+];
+
+export function isPrivateNotionBlock(block: Record<string, any>): boolean {
+  const type = block?.type;
+  const data = type ? block[type] : undefined;
+  const plain = richTextToPlain(data?.rich_text).trim().toLowerCase();
+  if (!plain) return false;
+  return PRIVATE_BLOCK_PREFIXES.some((prefix) => plain.startsWith(prefix));
+}
+
+export function isExpiringNotionFileUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const lower = rawUrl.trim().toLowerCase();
+  if (!lower) return false;
+  return (
+    lower.includes('prod-files-secure.s3') ||
+    lower.includes('secure.notion-static.com') ||
+    lower.includes('file.notion.so') ||
+    (lower.includes('amazonaws.com') &&
+      (lower.includes('x-amz-signature=') || lower.includes('x-amz-credential=')))
+  );
+}
+
+/**
+ * Fail-closed public eligibility check for Notion database pages.
+ * - Requires non-empty Title/Name
+ * - Requires explicit Status === 'Published' or 'Done' (empty Status returns FALSE)
+ * - If Editorial Status is present, it MUST be 'Published' (never Draft, Ready to Publish, Medical Hold, QC Failed, etc.)
+ */
+export function isNotionPagePubliclyEligible(page: Record<string, any>): boolean {
+  if (!page || typeof page !== 'object') return false;
+  const props = page.properties || {};
+  const rawTitle =
+    richTextToPlain(props['Title']?.title) ||
+    richTextToPlain(props['Name']?.title) ||
+    '';
+  if (!rawTitle.trim()) return false;
+
+  const statusName = (
+    props['Status']?.select?.name ||
+    props['Status']?.status?.name ||
+    richTextToPlain(props['Status']?.rich_text) ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+
+  // Fail-closed: empty or unknown Status MUST NOT auto-publish
+  if (statusName !== 'published' && statusName !== 'done') {
+    return false;
+  }
+
+  const editorialStatus = (
+    props['Editorial Status']?.select?.name ||
+    props['Editorial Status']?.status?.name ||
+    richTextToPlain(props['Editorial Status']?.rich_text) ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+
+  if (editorialStatus) {
+    if (PRIVATE_EDITORIAL_STATUSES.has(editorialStatus)) {
+      return false;
+    }
+    return editorialStatus === 'published' || editorialStatus === 'done';
+  }
+
+  return true;
+}
+
 /**
  * Converts Notion blocks into semantic HTML for the editorial article view,
- * grouping consecutive list items cleanly into single <ul> / <ol> elements.
+ * grouping consecutive list items cleanly into single <ul> / <ol> elements
+ * and stripping internal/private editorial review or manuscript archive blocks.
  */
 export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): string {
   if (!Array.isArray(blocks) || blocks.length === 0) return '';
@@ -396,6 +489,7 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
   };
 
   for (const block of blocks) {
+    if (isPrivateNotionBlock(block)) continue;
     const type = block.type;
     const data = block[type];
     if (!data) continue;
@@ -463,8 +557,10 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
         htmlParts.push('<hr />');
         break;
       case 'image': {
-        const rawImgUrl = data.external?.url || data.file?.url || '';
-        const imgUrl = normalizeAssetImageUrl(rawImgUrl);
+        const externalImgUrl = data.external?.url && !isExpiringNotionFileUrl(data.external.url)
+          ? data.external.url
+          : '';
+        const imgUrl = normalizeAssetImageUrl(externalImgUrl);
         const caption = richTextToPlain(data.caption);
         if (imgUrl && sanitizeSafeHref(imgUrl)) {
           htmlParts.push(
@@ -562,26 +658,8 @@ export class NotionContentProvider implements ContentProvider {
         nextCursor = payload.has_more && payload.next_cursor ? payload.next_cursor : undefined;
       } while (nextCursor);
 
-      // Filter rows that have a non-empty Title and Status is Published or Done
-      const validPages = rawResults.filter((page) => {
-        const props = page.properties || {};
-        const rawTitle =
-          richTextToPlain(props['Title']?.title) ||
-          richTextToPlain(props['Name']?.title) ||
-          '';
-        if (!rawTitle.trim()) return false;
-
-        const statusName = (
-          props['Status']?.select?.name ||
-          props['Status']?.status?.name ||
-          ''
-        )
-          .trim()
-          .toLowerCase();
-
-        if (!statusName) return true;
-        return statusName === 'published' || statusName === 'done';
-      });
+      // Fail-closed filter: non-empty Title AND explicit Published/Done status (never empty status or private workflow states)
+      const validPages = rawResults.filter((page) => isNotionPagePubliclyEligible(page));
 
       if (validPages.length === 0) {
         return sortArticlesDescending(
@@ -616,14 +694,16 @@ export class NotionContentProvider implements ContentProvider {
             ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
             : [category];
           const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur SobatBunda';
-          const rawCoverImage =
+          const rawUrlPropCover =
             props['Cover Image']?.url ||
             props['Cover']?.url ||
             props['Cover Image']?.files?.[0]?.external?.url ||
-            props['Cover Image']?.files?.[0]?.file?.url ||
             page.cover?.external?.url ||
-            page.cover?.file?.url ||
             '';
+          const rawCoverImage =
+            rawUrlPropCover && !isExpiringNotionFileUrl(rawUrlPropCover)
+              ? rawUrlPropCover
+              : '';
           const coverImage = resolveArticleCoverImage(rawCoverImage, category, slug);
           const coverImageAlt =
             richTextToPlain(props['Alt Text']?.rich_text) ||
@@ -688,18 +768,19 @@ export class NotionContentProvider implements ContentProvider {
                   : undefined;
             } while (blockCursor);
 
-            if (allBlocks.length > 0) {
-              const firstBlock = allBlocks[0];
+            const visibleBlocks = allBlocks.filter((blk) => !isPrivateNotionBlock(blk));
+            if (visibleBlocks.length > 0) {
+              const firstBlock = visibleBlocks[0];
               if (firstBlock?.type === 'callout' && firstBlock.callout?.rich_text) {
                 const calloutText = richTextToPlain(firstBlock.callout.rich_text).trim();
-                if (calloutText && allBlocks.length > 1) {
+                if (calloutText && visibleBlocks.length > 1) {
                   highlightedTip = calloutText;
-                  contentHtml = convertNotionBlocksToHtml(allBlocks.slice(1));
+                  contentHtml = convertNotionBlocksToHtml(visibleBlocks.slice(1));
                 } else {
-                  contentHtml = convertNotionBlocksToHtml(allBlocks);
+                  contentHtml = convertNotionBlocksToHtml(visibleBlocks);
                 }
               } else {
-                contentHtml = convertNotionBlocksToHtml(allBlocks);
+                contentHtml = convertNotionBlocksToHtml(visibleBlocks);
               }
             }
           } catch (blockErr) {

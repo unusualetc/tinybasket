@@ -2,6 +2,7 @@ import { verifyCronOrAdminAuth } from '../../server/editorial/auth.ts';
 import {
   runBacklogCatchUp,
   runDailyAutoPublish,
+  runEditorialWorkflowAction,
 } from '../../server/editorial/dailyPublisher.ts';
 import { contentProvider } from '../../src/lib/notion.ts';
 
@@ -38,6 +39,24 @@ export default async function handler(req: any, res: any) {
       forceKeywords: Array.isArray(body.forceKeywords) ? body.forceKeywords : undefined,
     });
     return res.status(catchUpResult.ok ? 200 : 500).json(catchUpResult);
+  }
+
+  if (body.action === 'editorial-dry-run') {
+    const editorialDryRunResult = await runEditorialWorkflowAction({
+      mode: 'editorial-dry-run',
+      pageId: typeof body.pageId === 'string' ? body.pageId : undefined,
+      dryRun: true,
+    });
+    return res.status(editorialDryRunResult.ok ? 200 : 500).json(editorialDryRunResult);
+  }
+
+  if (body.action === 'process-human-queue') {
+    const editorialQueueResult = await runEditorialWorkflowAction({
+      mode: 'process-human-queue',
+      pageId: typeof body.pageId === 'string' ? body.pageId : undefined,
+      dryRun: Boolean(body.dryRun),
+    });
+    return res.status(editorialQueueResult.ok ? 200 : 500).json(editorialQueueResult);
   }
 
   const result = await runDailyAutoPublish({
