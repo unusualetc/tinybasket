@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import type { Testimonial } from '../../data/testimonials';
 import { Doodle } from './Doodle';
@@ -82,61 +82,6 @@ const MamaAvatarIllustration: React.FC<{
   );
 };
 
-/**
- * Hand-drawn Highchair & Happy Bowl Illustration for the Left Column.
- */
-const HighchairDoodleBadge: React.FC = () => (
-  <svg
-    width={140}
-    height={110}
-    viewBox="0 0 160 120"
-    fill="none"
-    aria-hidden="true"
-    className="select-none pointer-events-none"
-  >
-    {/* Paper Sticker Backing */}
-    <path
-      d="M18 62C18 26 52 10 86 12C122 14 148 30 146 64C144 96 114 110 80 110C44 110 18 94 18 62Z"
-      fill="#FFFDF8"
-    />
-    {/* Highchair Tray & Bowl */}
-    <rect
-      x="34"
-      y="68"
-      width="92"
-      height="14"
-      rx="7"
-      fill="#BCE4F4"
-      stroke="#4A2525"
-      strokeWidth="2.6"
-    />
-    <path
-      d="M52 82L44 106M108 82L116 106"
-      stroke="#4A2525"
-      strokeWidth="3.2"
-      strokeLinecap="round"
-    />
-    {/* Baby Bowl on Tray */}
-    <path
-      d="M56 48H104C104 62 94 68 80 68C66 68 56 62 56 48Z"
-      fill="#FFD84D"
-      stroke="#4A2525"
-      strokeWidth="2.6"
-    />
-    {/* Spoon & Heart Steam */}
-    <path
-      d="M96 48L112 32"
-      stroke="#D9008B"
-      strokeWidth="3.5"
-      strokeLinecap="round"
-    />
-    <path
-      d="M78 36C78 36 68 29 68 23C68 19.5 71 17 74 17C76 17 78 18.5 78 20C78 18.5 80 17 82 17C85 17 88 19.5 88 23C88 29 78 36 78 36Z"
-      fill="#E94B35"
-    />
-  </svg>
-);
-
 export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
   testimonials,
   onNavigate,
@@ -144,6 +89,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
   const [startIndex, setStartIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const resumeTimerRef = useRef<number | null>(null);
 
   const list = testimonials;
 
@@ -156,7 +102,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
   };
 
   // Auto-slide every 4.8 seconds unless paused by touch/hover
-  React.useEffect(() => {
+  useEffect(() => {
     if (isPaused || list.length <= 1) return;
     const timer = window.setInterval(() => {
       setStartIndex((prev) => (prev + 1) % list.length);
@@ -164,8 +110,20 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
     return () => window.clearInterval(timer);
   }, [isPaused, list.length]);
 
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current !== null) {
+        window.clearTimeout(resumeTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleTouchStart = (e: React.TouchEvent) => {
     setIsPaused(true);
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
     setTouchStartX(e.touches[0].clientX);
   };
 
@@ -179,7 +137,10 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
       }
     }
     setTouchStartX(null);
-    setTimeout(() => setIsPaused(false), 2500);
+    resumeTimerRef.current = window.setTimeout(() => {
+      setIsPaused(false);
+      resumeTimerRef.current = null;
+    }, 2500);
   };
 
   const currentIdx = startIndex % list.length;
@@ -189,8 +150,8 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
   ];
 
   return (
-    <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      <div className="max-w-[1240px] mx-auto bg-[#F4ECE1] organic-panel p-6 sm:p-10 lg:p-12 relative overflow-hidden">
+    <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      <div className="max-w-[1240px] mx-auto bg-[#F4ECE1] organic-panel p-5 sm:p-8 lg:p-11 relative overflow-hidden">
         {/* Well-Spaced Decorative Food Doodles (3 total across wide container) */}
         <Doodle
           name="broccoli"
@@ -208,9 +169,9 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
           className="hidden md:block absolute top-4 left-1/3 rotate-6 opacity-75"
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center relative z-10">
-          {/* LEFT COLUMN: Expressive Title + Highchair Illustration + Interactive Avatar Switcher */}
-          <div className="lg:col-span-4 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center relative z-10">
+          {/* LEFT COLUMN: Expressive Title & Supporting Description */}
+          <div className="lg:col-span-4 space-y-3 sm:space-y-4">
             <div className="inline-flex items-center gap-2">
               <Doodle name="heart" size={26} />
               <span className="font-display text-sm font-bold text-[#D9008B]">
@@ -230,29 +191,9 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
               </span>
             </h2>
 
-            <p className="text-sm text-[#4A2525]/85 leading-relaxed max-w-xs">
+            <p className="text-sm text-[#4A2525]/85 leading-relaxed max-w-md lg:max-w-xs">
               Cerita hangat tentang mangkuk tandas, si kecil lahap makan, dan tenangnya hati Bunda di setiap jam makan.
             </p>
-
-            {/* Illustrated Highchair Visual Card */}
-            <div className="bg-[#FFF7E8] rounded-3xl p-4 flex items-center gap-3.5 border border-[#4A2525]/8 max-w-xs shadow-2xs">
-              <HighchairDoodleBadge />
-              <div className="space-y-1">
-                <div className="flex items-center gap-0.5">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Doodle key={star} name="star" size={16} />
-                  ))}
-                </div>
-                <p className="font-display text-sm font-bold text-[#6B1F2B] leading-snug">
-                  Teman setia MPASI di meja makan rumah
-                </p>
-                <p className="text-[11px] text-[#4A2525]/70">
-                  12 Pilihan Taburan Protein Hewani Asli (Mulai 6M+ &amp; 8M+)
-                </p>
-              </div>
-            </div>
-
-
 
             {/* Desktop Interactive Controls: Prev/Next + Clickable Indicators */}
             <div className="hidden lg:flex items-center gap-3 pt-1">
@@ -296,7 +237,7 @@ export const TestimonialCarousel: React.FC<TestimonialCarouselProps> = ({
 
           {/* RIGHT COLUMN: 1 Card on Mobile (Swipeable + Auto-Slide), 2 Cards on Desktop */}
           <div
-            className="lg:col-span-8 space-y-4"
+            className="lg:col-span-8 space-y-4 pt-2 lg:pt-0"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
             onTouchStart={handleTouchStart}

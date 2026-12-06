@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, Pause, Play } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { Doodle } from './Doodle';
 
 interface StorySlide {
   src: string;
   alt: string;
-  objectPosition?: string;
+  objectPositionClass: string;
+  originClass: string;
+  motionClass: string;
 }
 
 interface CinematicStorytellingSectionProps {
@@ -14,61 +16,102 @@ interface CinematicStorytellingSectionProps {
 }
 
 const STORY_INTERVAL_MS = 3000;
+const INTERACTION_PAUSE_MS = 4500;
 const SWIPE_THRESHOLD_PX = 40;
+
+const STORY_SLIDES: StorySlide[] = [
+  {
+    src: siteConfig.ugcGalleryImages[0],
+    alt: 'Momen si kecil lahap menyantap suapan pertama MPASI',
+    objectPositionClass: 'object-[50%_32%]',
+    originClass: 'origin-[50%_42%]',
+    motionClass: 'sobat-ken-burns-zoom-in',
+  },
+  {
+    src: siteConfig.ugcGalleryImages[1],
+    alt: 'Bunda dengan penuh kasih mendampingi si kecil di kursi makan',
+    objectPositionClass: 'object-[50%_40%]',
+    originClass: 'origin-[50%_44%]',
+    motionClass: 'sobat-ken-burns-pan-x',
+  },
+  {
+    src: siteConfig.ugcGalleryImages[2],
+    alt: 'Keceriaan si kecil makan sendiri dengan mangkuk makan',
+    objectPositionClass: 'object-[50%_44%]',
+    originClass: 'origin-[50%_45%]',
+    motionClass: 'sobat-ken-burns-zoom-out',
+  },
+  {
+    src: siteConfig.ugcGalleryImages[3],
+    alt: 'Suasana hangat keluarga berkumpul di meja makan saat jam MPASI',
+    objectPositionClass: 'object-[50%_42%]',
+    originClass: 'origin-[50%_45%]',
+    motionClass: 'sobat-ken-burns-pan-diagonal',
+  },
+];
 
 export const CinematicStorytellingSection: React.FC<
   CinematicStorytellingSectionProps
 > = ({ onNavigate }) => {
-  const slides: StorySlide[] = [
-    {
-      src: siteConfig.ugcGalleryImages[0],
-      alt: 'Momen si kecil lahap menyantap suapan pertama MPASI',
-      objectPosition: 'object-[center_35%]',
-    },
-    {
-      src: siteConfig.ugcGalleryImages[1],
-      alt: 'Bunda dengan penuh kasih mendampingi si kecil di kursi makan',
-      objectPosition: 'object-[center_30%]',
-    },
-    {
-      src: siteConfig.ugcGalleryImages[2],
-      alt: 'Keceriaan si kecil makan sendiri dengan mangkuk makan',
-      objectPosition: 'object-[center_35%]',
-    },
-    {
-      src: siteConfig.ugcGalleryImages[3],
-      alt: 'Suasana hangat keluarga berkumpul di meja makan saat jam MPASI',
-      objectPosition: 'object-[center_35%]',
-    },
-  ];
-
   const sectionRef = useRef<HTMLElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const interactionTimerRef = useRef<number | null>(null);
 
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [prevIndex, setPrevIndex] = useState<number | null>(null);
+  const [{ activeIndex, prevIndex }, setSlideState] = useState<{
+    activeIndex: number;
+    prevIndex: number | null;
+  }>({
+    activeIndex: 0,
+    prevIndex: null,
+  });
+
   const [isUserPaused, setIsUserPaused] = useState(false);
+  const [isInteractionPaused, setIsInteractionPaused] = useState(false);
+  const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [isInViewport, setIsInViewport] = useState(false);
   const [isTabVisible, setIsTabVisible] = useState(() =>
     typeof document === 'undefined' ? true : document.visibilityState === 'visible'
   );
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  const shouldAutoplay =
-    !isUserPaused && isInViewport && isTabVisible && !prefersReducedMotion;
+  const isMotionActive =
+    !prefersReducedMotion && isInViewport && isTabVisible && !isUserPaused;
 
-  const goToSlide = useCallback(
+  const shouldAutoplay =
+    isMotionActive && !isInteractionPaused && !isHoverPaused;
+
+  const pauseTemporarilyAfterInteraction = useCallback(() => {
+    setIsInteractionPaused(true);
+    if (interactionTimerRef.current !== null) {
+      window.clearTimeout(interactionTimerRef.current);
+    }
+    interactionTimerRef.current = window.setTimeout(() => {
+      setIsInteractionPaused(false);
+      interactionTimerRef.current = null;
+    }, INTERACTION_PAUSE_MS);
+  }, []);
+
+  const goToSlide = useCallback((nextIndex: number) => {
+    setSlideState((curr) => {
+      const normalized =
+        ((nextIndex % STORY_SLIDES.length) + STORY_SLIDES.length) %
+        STORY_SLIDES.length;
+      if (normalized === curr.activeIndex) {
+        return curr;
+      }
+      return {
+        activeIndex: normalized,
+        prevIndex: curr.activeIndex,
+      };
+    });
+  }, []);
+
+  const handleManualGoToSlide = useCallback(
     (nextIndex: number) => {
-      setActiveIndex((current) => {
-        const normalized =
-          ((nextIndex % slides.length) + slides.length) % slides.length;
-        if (normalized !== current) {
-          setPrevIndex(current);
-        }
-        return normalized;
-      });
+      goToSlide(nextIndex);
+      pauseTemporarilyAfterInteraction();
     },
-    [slides.length]
+    [goToSlide, pauseTemporarilyAfterInteraction]
   );
 
   // Detect prefers-reduced-motion dynamically
@@ -84,7 +127,7 @@ export const CinematicStorytellingSection: React.FC<
     return () => mq.removeEventListener('change', handleChange);
   }, []);
 
-  // Pause autoplay cleanly when section scrolls out of viewport
+  // Pause autoplay & camera animation cleanly when section leaves viewport
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined' || !sectionRef.current) {
       return;
@@ -93,13 +136,13 @@ export const CinematicStorytellingSection: React.FC<
       ([entry]) => {
         setIsInViewport(entry.isIntersecting);
       },
-      { threshold: 0.25 }
+      { threshold: 0.2 }
     );
     observer.observe(sectionRef.current);
     return () => observer.disconnect();
   }, []);
 
-  // Pause autoplay when browser tab becomes inactive
+  // Pause autoplay & camera animation when browser tab becomes inactive
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const handleVisibilityChange = () => {
@@ -110,7 +153,16 @@ export const CinematicStorytellingSection: React.FC<
       document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, []);
 
-  // Seamless infinite loop strictly on a 3,000 ms interval
+  // Clean up interaction pause timer on unmount
+  useEffect(() => {
+    return () => {
+      if (interactionTimerRef.current !== null) {
+        window.clearTimeout(interactionTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Seamless infinite loop on a 3,000 ms interval
   useEffect(() => {
     if (!shouldAutoplay) return;
     const timer = window.setInterval(() => {
@@ -123,14 +175,15 @@ export const CinematicStorytellingSection: React.FC<
   // Preload upcoming photo once section enters viewport without burdening initial load
   useEffect(() => {
     if (!isInViewport || typeof window === 'undefined') return;
-    const nextIdx = (activeIndex + 1) % slides.length;
+    const nextIdx = (activeIndex + 1) % STORY_SLIDES.length;
     const preloadImg = new window.Image();
     preloadImg.referrerPolicy = 'no-referrer';
-    preloadImg.src = slides[nextIdx].src;
-  }, [isInViewport, activeIndex, slides]);
+    preloadImg.src = STORY_SLIDES[nextIdx].src;
+  }, [isInViewport, activeIndex]);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length !== 1) return;
+    pauseTemporarilyAfterInteraction();
     touchStartRef.current = {
       x: e.touches[0].clientX,
       y: e.touches[0].clientY,
@@ -146,11 +199,14 @@ export const CinematicStorytellingSection: React.FC<
     const deltaY = e.changedTouches[0].clientY - start.y;
 
     // Require clear horizontal gesture so vertical scrolling never triggers unintended swipes
-    if (Math.abs(deltaX) >= SWIPE_THRESHOLD_PX && Math.abs(deltaX) > Math.abs(deltaY)) {
+    if (
+      Math.abs(deltaX) >= SWIPE_THRESHOLD_PX &&
+      Math.abs(deltaX) > Math.abs(deltaY)
+    ) {
       if (deltaX < 0) {
-        goToSlide(activeIndex + 1);
+        handleManualGoToSlide(activeIndex + 1);
       } else {
-        goToSlide(activeIndex - 1);
+        handleManualGoToSlide(activeIndex - 1);
       }
     }
   };
@@ -158,10 +214,13 @@ export const CinematicStorytellingSection: React.FC<
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowRight') {
       e.preventDefault();
-      goToSlide(activeIndex + 1);
+      handleManualGoToSlide(activeIndex + 1);
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      goToSlide(activeIndex - 1);
+      handleManualGoToSlide(activeIndex - 1);
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      setIsUserPaused((prev) => !prev);
     }
   };
 
@@ -173,7 +232,7 @@ export const CinematicStorytellingSection: React.FC<
     >
       <div className="max-w-[1240px] mx-auto bg-[#FFFDF8] organic-panel p-3.5 sm:p-6 shadow-xs relative">
         <div className="bg-[#FCC4C4] rounded-3xl p-4 min-[375px]:p-5 sm:p-8 lg:p-10 relative overflow-hidden">
-          {/* 1. Static Headline */}
+          {/* 1. Static Editorial Headline */}
           <div className="max-w-xl mx-auto text-center">
             <h2
               id="cinematic-story-heading"
@@ -193,8 +252,12 @@ export const CinematicStorytellingSection: React.FC<
             </h2>
           </div>
 
-          {/* 2. Cinematic Single-Frame Storytelling Stage */}
-          <div className="my-5 sm:my-7 relative max-w-2xl lg:max-w-[720px] mx-auto">
+          {/* 2. Unobstructed Cinematic Single-Frame Storytelling Stage */}
+          <div
+            className="my-5 sm:my-7 relative max-w-2xl lg:max-w-[720px] mx-auto"
+            onMouseEnter={() => setIsHoverPaused(true)}
+            onMouseLeave={() => setIsHoverPaused(false)}
+          >
             <div
               role="region"
               aria-roledescription="carousel"
@@ -203,11 +266,14 @@ export const CinematicStorytellingSection: React.FC<
               onKeyDown={handleKeyDown}
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              className="relative w-full aspect-[4/3] sm:aspect-[16/10] sm:max-h-[420px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#FFF7E8] border-4 border-[#FFFDF8] shadow-md focus:outline-none focus-visible:ring-3 focus-visible:ring-[#6B1F2B]"
+              className="relative w-full aspect-[4/3] sm:aspect-[16/10] sm:max-h-[420px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#4A2525] border-4 border-[#FFFDF8] shadow-md focus:outline-none focus-visible:ring-3 focus-visible:ring-[#6B1F2B]"
             >
-              {slides.map((slide, idx) => {
+              {STORY_SLIDES.map((slide, idx) => {
                 const isActive = idx === activeIndex;
                 const isPrevious = idx === prevIndex && idx !== activeIndex;
+                const hasAnimatedMotion =
+                  (isActive || isPrevious) && !prefersReducedMotion;
+                const shouldPauseKeyframe = !isMotionActive;
 
                 return (
                   <div
@@ -215,7 +281,7 @@ export const CinematicStorytellingSection: React.FC<
                     aria-hidden={!isActive}
                     className={`absolute inset-0 overflow-hidden ${
                       isActive
-                        ? 'z-20 opacity-100 sobat-story-crossfade'
+                        ? `z-20 opacity-100 ${prevIndex !== null ? 'sobat-story-crossfade' : ''}`
                         : isPrevious
                         ? 'z-10 opacity-100 pointer-events-none'
                         : 'z-0 opacity-0 pointer-events-none'
@@ -227,79 +293,78 @@ export const CinematicStorytellingSection: React.FC<
                       referrerPolicy="no-referrer"
                       loading={idx === 0 || isInViewport ? 'eager' : 'lazy'}
                       decoding="async"
-                      className={`w-full h-full object-cover ${slide.objectPosition || 'object-center'} ${
-                        isActive && !isUserPaused && !prefersReducedMotion
-                          ? 'sobat-ken-burns'
-                          : isPrevious && !prefersReducedMotion
-                          ? 'scale-[1.04]'
+                      className={`w-full h-full object-cover ${slide.objectPositionClass} ${slide.originClass} ${
+                        hasAnimatedMotion
+                          ? `${slide.motionClass} ${
+                              shouldPauseKeyframe ? 'sobat-motion-paused' : ''
+                            }`
                           : 'scale-100'
                       }`}
                     />
                   </div>
                 );
               })}
-
-              {/* Subtle bottom gradient scrim purely for control legibility */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#4A2525]/35 via-[#4A2525]/10 to-transparent z-30"
-              />
-
-              {/* Minimalist Pause / Play Control */}
-              <button
-                type="button"
-                onClick={() => setIsUserPaused((prev) => !prev)}
-                aria-label={
-                  isUserPaused
-                    ? 'Putar pergantian foto otomatis'
-                    : 'Jeda pergantian foto otomatis'
-                }
-                aria-pressed={isUserPaused}
-                className="absolute bottom-2.5 right-2.5 sm:bottom-3.5 sm:right-3.5 z-40 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] px-2.5 rounded-full bg-[#4A2525]/70 hover:bg-[#6B1F2B] text-white backdrop-blur-xs border border-white/35 flex items-center justify-center gap-1.5 text-[11px] font-display font-semibold cursor-pointer transition-colors duration-150 shadow-sm"
-              >
-                {isUserPaused ? (
-                  <>
-                    <Play className="w-3.5 h-3.5 fill-white shrink-0" />
-                    <span className="hidden sm:inline">Putar</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Jeda</span>
-                  </>
-                )}
-              </button>
             </div>
 
-            {/* Minimalist 4 Pagination Dots */}
-            <div
-              role="tablist"
-              aria-label="Pilih foto cerita SobatBunda"
-              className="flex items-center justify-center gap-1.5 mt-3 relative z-20"
-            >
-              {slides.map((slide, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={slide.src}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Foto ${idx + 1} dari ${slides.length}: ${slide.alt}`}
-                    onClick={() => goToSlide(idx)}
-                    className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
-                  >
-                    <span
+            {/* Minimalist Pagination Strip + Integrated Accessible Pause/Resume Control */}
+            <div className="flex items-center justify-center gap-2 mt-3 relative z-20">
+              <div
+                role="tablist"
+                aria-label="Pilih foto cerita SobatBunda"
+                className="flex items-center justify-center gap-1"
+              >
+                {STORY_SLIDES.map((slide, idx) => {
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={slide.src}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={`Foto ${idx + 1} dari ${STORY_SLIDES.length}: ${slide.alt}`}
+                      onClick={() => handleManualGoToSlide(idx)}
+                      className="min-w-[30px] min-h-[32px] flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          isActive
+                            ? 'w-6 bg-[#6B1F2B]'
+                            : 'w-2 bg-[#6B1F2B]/30 hover:bg-[#6B1F2B]/55'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!prefersReducedMotion && (
+                <button
+                  type="button"
+                  onClick={() => setIsUserPaused((prev) => !prev)}
+                  aria-label={
+                    isUserPaused
+                      ? 'Lanjutkan pemutaran cerita foto otomatis'
+                      : 'Jeda pemutaran cerita foto otomatis'
+                  }
+                  aria-pressed={isUserPaused}
+                  title={
+                    isUserPaused
+                      ? 'Lanjutkan cerita foto'
+                      : 'Jeda cerita foto'
+                  }
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#6B1F2B]/75 hover:text-[#6B1F2B] hover:bg-[#6B1F2B]/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
+                >
+                  {isUserPaused ? (
+                    <Play
+                      className="w-3.5 h-3.5 fill-current"
                       aria-hidden="true"
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        isActive
-                          ? 'w-6 bg-[#6B1F2B]'
-                          : 'w-2 bg-[#6B1F2B]/30 hover:bg-[#6B1F2B]/55'
-                      }`}
                     />
-                  </button>
-                );
-              })}
+                  ) : (
+                    <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              )}
             </div>
 
             <Doodle
@@ -314,21 +379,23 @@ export const CinematicStorytellingSection: React.FC<
             />
           </div>
 
-          {/* 3. Refined Concise Warm Copywriting */}
+          {/* 3. Static Warm Editorial Copywriting */}
           <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-xl mx-auto text-center [text-wrap:pretty]">
             Dari suapan Abon halus usia 6 bulan hingga tekstur renyah lembut Kremesan di usia 8 bulan, setiap taburan SobatBunda hadir menemani momen makan hangat bersama si kecil.
           </p>
 
-          {/* 4. Static CTA Button */}
-          <div className="pt-5 relative z-10 flex flex-col items-center justify-center">
-            <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#6B1F2B] mb-2.5 font-display bg-white/70 px-3.5 py-1.5 rounded-full shadow-2xs">
-              <span>Yuk ngobrol bareng kami di sosial media</span>
-              <ArrowDown className="w-4 h-4 text-[#FF8A00] animate-bounce shrink-0" />
-            </div>
+          {/* 4. Single Static Yellow Primary CTA */}
+          <div className="pt-5 sm:pt-6 relative z-10 flex items-center justify-center">
             <a
               href="/kontak"
               onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                if (
+                  e.metaKey ||
+                  e.ctrlKey ||
+                  e.shiftKey ||
+                  e.altKey ||
+                  e.button !== 0
+                ) {
                   return;
                 }
                 e.preventDefault();

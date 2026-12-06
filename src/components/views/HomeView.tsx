@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { ArrowRight, ChevronRight, Heart, ShieldCheck } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { sectionImages } from '../../data/sectionImages';
@@ -115,106 +115,30 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const benefitFeatures = [
     {
-      title: 'kaya protein hewani asli',
-      desc: '10 varian Kremesan & 2 varian Abon (Ayam Kampung & Ikan Lele) dari aneka ikan segar, unggas, hati, otak, serta daging sapi asli.',
+      title: 'protein hewani asli',
+      desc: `${totalCount} varian dari aneka sumber protein hewani.`,
       bg: '#E3F5FC',
       doodle: 'bowl' as const,
     },
     {
-      title: 'pilihan kemasan praktis',
-      desc: 'Tersedia ukuran ringkas untuk travelling & coba varian, serta ukuran lebih besar yang hemat untuk stok di meja makan.',
+      title: 'kemasan praktis',
+      desc: 'Praktis dibawa, mudah disimpan.',
       bg: '#FFE8D6',
       doodle: 'spoon' as const,
     },
     {
       title: 'tanpa pengawet & MSG',
-      desc: 'Diolah segar dengan kaldu asli, rempah aromatik alami, dan minyak kelapa sehingga gurih dan tidak amis.',
+      desc: 'Gurih alami dari kaldu dan rempah.',
       bg: '#F3E8FF',
       doodle: 'carrot' as const,
     },
     {
-      title: 'mudah lumer & disajikan',
-      desc: 'Cukup taburkan 1–2 sendok makan di atas nasi tim hangat atau bubur bertekstur si kecil (Abon mulai usia 6 bulan+, Kremesan mulai 8 bulan+).',
+      title: 'mudah disajikan',
+      desc: 'Tinggal taburkan di mangkuk si kecil.',
       bg: '#E2F7E1',
       doodle: 'star' as const,
     },
   ];
-
-  const benefitsTrackRef = useRef<HTMLDivElement | null>(null);
-  const benefitsRafRef = useRef<number | null>(null);
-  const [activeBenefitIndex, setActiveBenefitIndex] = useState(0);
-
-  useEffect(() => {
-    return () => {
-      if (benefitsRafRef.current !== null) {
-        window.cancelAnimationFrame(benefitsRafRef.current);
-      }
-    };
-  }, []);
-
-  const handleBenefitsScroll = () => {
-    if (benefitsRafRef.current !== null) {
-      window.cancelAnimationFrame(benefitsRafRef.current);
-    }
-    benefitsRafRef.current = window.requestAnimationFrame(() => {
-      const container = benefitsTrackRef.current;
-      if (!container) return;
-      const cards = Array.from(container.children) as HTMLElement[];
-      if (cards.length === 0) return;
-
-      const { scrollLeft, clientWidth, scrollWidth } = container;
-      if (scrollWidth <= clientWidth + 2) {
-        setActiveBenefitIndex(0);
-        return;
-      }
-      if (scrollLeft + clientWidth >= scrollWidth - 12) {
-        setActiveBenefitIndex(cards.length - 1);
-        return;
-      }
-
-      const padLeft = parseFloat(window.getComputedStyle(container).paddingLeft) || 0;
-      let closestIdx = 0;
-      let smallestDist = Infinity;
-      cards.forEach((card, idx) => {
-        const dist = Math.abs(card.offsetLeft - padLeft - scrollLeft);
-        if (dist < smallestDist) {
-          smallestDist = dist;
-          closestIdx = idx;
-        }
-      });
-      setActiveBenefitIndex(closestIdx);
-    });
-  };
-
-  const scrollToBenefit = (index: number) => {
-    const clamped = Math.max(0, Math.min(benefitFeatures.length - 1, index));
-    setActiveBenefitIndex(clamped);
-    const container = benefitsTrackRef.current;
-    if (!container) return;
-    const targetCard = container.children[clamped] as HTMLElement | undefined;
-    if (!targetCard) return;
-
-    const padLeft = parseFloat(window.getComputedStyle(container).paddingLeft) || 0;
-    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-    const nextLeft = Math.min(maxScroll, Math.max(0, targetCard.offsetLeft - padLeft));
-    container.scrollTo({ left: nextLeft, behavior: 'smooth' });
-  };
-
-  const handleBenefitsKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      scrollToBenefit(activeBenefitIndex + 1);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      scrollToBenefit(activeBenefitIndex - 1);
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      scrollToBenefit(0);
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      scrollToBenefit(benefitFeatures.length - 1);
-    }
-  };
 
   return (
     <div>
@@ -651,7 +575,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           className="block scale-75 sm:scale-100 absolute bottom-3 right-3 sm:bottom-6 sm:right-10 rotate-12 opacity-85"
         />
 
-        <div className="max-w-[1240px] mx-auto space-y-6 sm:space-y-12 relative z-10">
+        <div className="max-w-[1240px] mx-auto space-y-6 sm:space-y-10 relative z-10">
           {/* Split Brand Story */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-6 space-y-4">
@@ -719,74 +643,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           </div>
 
-          {/* 4 Positioning Feature Cards ("Why SobatBunda" — Mobile Peek Carousel, Desktop/Tablet Grid) */}
-          <div className="relative">
-            <div
-              ref={benefitsTrackRef}
-              onScroll={handleBenefitsScroll}
-              onKeyDown={handleBenefitsKeyDown}
-              tabIndex={0}
-              role="region"
-              aria-roledescription="carousel"
-              aria-label="Keunggulan produk SobatBunda"
-              className="relative flex items-stretch gap-3.5 overflow-x-auto snap-x snap-mandatory scroll-pl-4 no-scrollbar -mx-4 px-4 pt-1.5 pb-2 overscroll-x-contain focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]/60 rounded-3xl sm:mx-0 sm:px-0 sm:pt-0 sm:pb-0 sm:scroll-pl-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5"
-            >
-              {benefitFeatures.map((feat) => (
-                <div
-                  key={feat.title}
-                  style={{ backgroundColor: feat.bg }}
-                  className="w-[82%] max-w-[380px] shrink-0 snap-start snap-always sm:w-auto sm:max-w-none sm:shrink organic-card p-5 sm:p-6 flex flex-col justify-between gap-4 bg-white/80 shadow-2xs"
-                >
-                  <div className="w-12 h-12 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs shrink-0">
-                    <Doodle name={feat.doodle} size={32} />
-                  </div>
-                  <div>
-                    <h3 className="heading-card text-[#6B1F2B] mb-1.5">
-                      {feat.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
-                      {feat.desc}
-                    </p>
-                  </div>
+          {/* 4 Positioning Feature Cards ("Why SobatBunda" — Compact 2x2 Grid on Mobile/Tablet, 4-Column Grid on Desktop) */}
+          <div className="grid grid-cols-1 min-[300px]:grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-2.5 min-[375px]:gap-3 lg:gap-5 items-stretch">
+            {benefitFeatures.map((feat) => (
+              <div
+                key={feat.title}
+                style={{ backgroundColor: feat.bg }}
+                className="organic-card p-3.5 min-[375px]:p-4 lg:p-5 flex flex-col justify-start gap-2.5 sm:gap-3 shadow-2xs h-full"
+              >
+                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#FFFDF8] flex items-center justify-center shadow-2xs shrink-0">
+                  <Doodle name={feat.doodle} size={28} />
                 </div>
-              ))}
-            </div>
-
-            {/* Minimalist Mobile Pagination Indicator */}
-            <div
-              className="flex sm:hidden items-center justify-center gap-1 mt-2"
-              role="tablist"
-              aria-label="Pilih kartu keunggulan produk"
-              onKeyDown={handleBenefitsKeyDown}
-            >
-              {benefitFeatures.map((feat, idx) => {
-                const isActive = idx === activeBenefitIndex;
-                return (
-                  <button
-                    key={feat.title}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Keunggulan ${idx + 1} dari ${benefitFeatures.length}: ${feat.title}`}
-                    onClick={() => scrollToBenefit(idx)}
-                    className="min-w-[32px] min-h-[32px] flex items-center justify-center cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-2 rounded-full transition-all duration-200 ${
-                        isActive
-                          ? 'w-6 bg-[#D9008B]'
-                          : 'w-2 bg-[#4A2525]/25 hover:bg-[#4A2525]/45'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
+                <div>
+                  <h3 className="font-display font-bold text-[15px] min-[375px]:text-base sm:text-lg leading-snug text-[#6B1F2B] mb-1">
+                    {feat.title}
+                  </h3>
+                  <p className="text-[12px] min-[375px]:text-[13px] sm:text-sm text-[#4A2525]/80 leading-relaxed">
+                    {feat.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* Two Secondary Navigation Pill Buttons on Mobile (50:50), Bold Feature Cards on Tablet/Desktop */}
-          <div className="grid grid-cols-1 min-[300px]:grid-cols-2 gap-2 min-[375px]:gap-2.5 md:gap-6 text-left pt-0.5 md:pt-2 items-stretch">
+          <div className="grid grid-cols-1 min-[300px]:grid-cols-2 gap-2 min-[375px]:gap-2.5 md:gap-6 text-left items-stretch">
             <a
               href="/filosofi"
               onClick={(e) => {

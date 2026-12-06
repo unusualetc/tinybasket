@@ -141,7 +141,7 @@ svg {
   animation: sobat-panel-enter 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Cinematic Photo Storytelling crossfade (600ms) + subtle Ken Burns (1.00 -> 1.04) */
+/* Cinematic Photo Storytelling dissolve (1000ms) + individual Ken Burns movements */
 @keyframes sobat-story-crossfade-in {
   from {
     opacity: 0;
@@ -151,22 +151,73 @@ svg {
   }
 }
 
-@keyframes sobat-ken-burns-zoom {
+@keyframes sobat-ken-burns-zoom-in {
   from {
-    transform: scale3d(1, 1, 1);
+    transform: scale3d(1, 1, 1) translate3d(0%, 0%, 0);
   }
   to {
-    transform: scale3d(1.04, 1.04, 1);
+    transform: scale3d(1.09, 1.09, 1) translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes sobat-ken-burns-pan-x {
+  from {
+    transform: scale3d(1.05, 1.05, 1) translate3d(1.6%, 0%, 0);
+  }
+  to {
+    transform: scale3d(1.085, 1.085, 1) translate3d(-1.8%, 0%, 0);
+  }
+}
+
+@keyframes sobat-ken-burns-zoom-out {
+  from {
+    transform: scale3d(1.1, 1.1, 1) translate3d(0%, 0%, 0);
+  }
+  to {
+    transform: scale3d(1, 1, 1) translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes sobat-ken-burns-pan-diagonal {
+  from {
+    transform: scale3d(1.055, 1.055, 1) translate3d(1.4%, -1%, 0);
+  }
+  to {
+    transform: scale3d(1.09, 1.09, 1) translate3d(-1.6%, 1.2%, 0);
   }
 }
 
 .sobat-story-crossfade {
-  animation: sobat-story-crossfade-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sobat-story-crossfade-in 1000ms cubic-bezier(0.37, 0, 0.63, 1) both;
+  will-change: opacity;
 }
 
-.sobat-ken-burns {
-  animation: sobat-ken-burns-zoom 3600ms linear forwards;
+.sobat-ken-burns-zoom-in {
+  transform-origin: 50% 42%;
+  animation: sobat-ken-burns-zoom-in 4000ms linear forwards;
   will-change: transform;
+}
+
+.sobat-ken-burns-pan-x {
+  transform-origin: 50% 44%;
+  animation: sobat-ken-burns-pan-x 4000ms linear forwards;
+  will-change: transform;
+}
+
+.sobat-ken-burns-zoom-out {
+  transform-origin: 50% 45%;
+  animation: sobat-ken-burns-zoom-out 4000ms linear forwards;
+  will-change: transform;
+}
+
+.sobat-ken-burns-pan-diagonal {
+  transform-origin: 50% 45%;
+  animation: sobat-ken-burns-pan-diagonal 4000ms linear forwards;
+  will-change: transform;
+}
+
+.sobat-motion-paused {
+  animation-play-state: paused !important;
 }
 
 /* Focus states for accessibility */
@@ -187,5 +238,13 @@ select:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .sobat-ken-burns-zoom-in,
+  .sobat-ken-burns-pan-x,
+  .sobat-ken-burns-zoom-out,
+  .sobat-ken-burns-pan-diagonal {
+    animation: none !important;
+    transform: none !important;
   }
 }
