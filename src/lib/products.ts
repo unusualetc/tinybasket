@@ -10,10 +10,46 @@ export function getProductBySlug(slug: string): Product | undefined {
   return productsData.find((item) => item.slug === slug);
 }
 
+export const featuredProductIds: string[] = [
+  'kremesan-ikan-gabus',
+  'kremesan-otak-sapi',
+  'kremesan-ikan-kembung',
+  'abon-ayam',
+];
+
 export function getFeaturedProducts(limit = 6): Product[] {
   return getAllProducts()
     .filter((item) => item.featured)
     .slice(0, limit);
+}
+
+export function getHomepageFeaturedProducts(
+  catalog: Product[] = getAllProducts(),
+  ids: string[] = featuredProductIds
+): Product[] {
+  const byId = new Map<string, Product>();
+  catalog.forEach((item) => {
+    byId.set(item.id, item);
+  });
+  return ids
+    .map((id) => byId.get(id))
+    .filter((item): item is Product => Boolean(item && item.available));
+}
+
+export function getProductMinPriceInfo(product: Product): {
+  minPrice: number;
+  hasPriceRange: boolean;
+} {
+  const validPrices =
+    product.weightOptions && product.weightOptions.length > 0
+      ? product.weightOptions.map((opt) => opt.price).filter((p) => p > 0)
+      : [product.price].filter((p) => p > 0);
+  const uniquePrices = new Set(validPrices);
+  const minPrice = validPrices.length > 0 ? Math.min(...validPrices) : product.price;
+  return {
+    minPrice,
+    hasPriceRange: uniquePrices.size > 1,
+  };
 }
 
 export function getProductsByCategory(category: ProductCategory): Product[] {

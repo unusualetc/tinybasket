@@ -10,13 +10,13 @@ import type { Testimonial } from '../../data/testimonials';
 import { Doodle } from '../ui/Doodle';
 import { InteractiveHubSection } from '../ui/InteractiveHubSection';
 import { NutritionExplorerSection } from '../ui/NutritionExplorerSection';
+import { FeaturedProductsSection } from '../ui/FeaturedProductsSection';
 import { CinematicStorytellingSection } from '../ui/CinematicStorytellingSection';
 import { WaveDivider } from '../ui/WaveDivider';
 import {
   ProductCategoryCard,
   type DiscoveryCategoryItem,
 } from '../ui/ProductCategoryCard';
-import { ProductCard } from '../ui/ProductCard';
 import { ArticleCard } from '../ui/ArticleCard';
 import { TestimonialCarousel } from '../ui/TestimonialCarousel';
 
@@ -37,11 +37,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   articles,
   testimonials,
   onNavigate,
-  onAddToCart,
+  onAddToCart: _onAddToCart,
   onOpenQuiz,
   onOpenCalculator,
-  favorites = [],
-  onToggleFavorite,
+  favorites: _favorites = [],
+  onToggleFavorite: _onToggleFavorite,
 }) => {
   const kremesanCount =
     products.filter((p) => p.category === 'kremesan').length || 10;
@@ -108,7 +108,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     },
   ];
 
-  const featuredProducts = products.filter((p) => p.featured).slice(0, 4);
   const sortedArticles = sortArticlesDescending(articles);
   const leadArticle = sortedArticles[0];
   const supportingArticles = sortedArticles.slice(1, 4);
@@ -475,7 +474,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* =====================================================================
-          2.5 SOBATBUNDA INTERACTIVE HUB (Product Matchmaker & Nutrition Calculator)
+          03. SOBATBUNDA INTERACTIVE HUB (Product Matchmaker & Nutrition Calculator)
       ===================================================================== */}
       <InteractiveHubSection
         onOpenQuiz={onOpenQuiz}
@@ -483,66 +482,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       />
 
       {/* =====================================================================
-          3. FEATURED PRODUCTS ("favorit untuk si kecil")
-      ===================================================================== */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
-        {/* Well-Spaced Falling Food Doodles in Section 3 */}
-        <Doodle
-          name="chicken"
-          size={56}
-          className="block scale-75 sm:scale-100 absolute top-3 right-4 lg:top-6 lg:left-1/2 lg:right-auto -rotate-12 opacity-85"
-        />
-        <Doodle
-          name="fish"
-          size={56}
-          className="block scale-75 sm:scale-100 absolute bottom-3 left-4 lg:bottom-5 lg:left-10 rotate-12 opacity-85"
-        />
-
-        <div className="max-w-[1240px] mx-auto relative z-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <h2 className="heading-section text-[#6B1F2B]">
-                favorit untuk si kecil
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A2525]/80 mt-2">
-                Temukan pilihan kremesan dan abon SobatBunda untuk menemani waktu makan di rumah.
-              </p>
-            </div>
-            <a
-              href="/shop"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/shop');
-              }}
-              className="btn-playful self-start sm:self-auto px-5 py-2.5 bg-[#FCC4C4] hover:bg-[#6B1F2B] hover:text-white text-[#6B1F2B] font-display text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              <span>Lihat Semua 12 Produk</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
-            {featuredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onNavigate={onNavigate}
-                onAddToCart={onAddToCart}
-                isFavorite={favorites.includes(product.slug)}
-                onToggleFavorite={onToggleFavorite}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          4. INTERACTIVE NUTRITION EXPLORER ("Beda kebutuhan, beda pilihan.")
+          04. INTERACTIVE NUTRITION EXPLORER ("Beda kebutuhan, beda pilihan.")
       ===================================================================== */}
       <NutritionExplorerSection onNavigate={onNavigate} />
 
       {/* =====================================================================
-          5. SOCIAL PROOF ("kata para Bunda" — Highchair Reviews Carousel)
+          05. FEATURED PRODUCTS ("kenalan sama isi mangkuk si kecil!")
+      ===================================================================== */}
+      <FeaturedProductsSection products={products} onNavigate={onNavigate} />
+
+      {/* =====================================================================
+          06. KATA PARA BUNDA (Social Proof — Highchair Reviews Carousel)
       ===================================================================== */}
       <TestimonialCarousel
         testimonials={testimonials}
@@ -550,12 +500,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       />
 
       {/* =====================================================================
-          6. CINEMATIC PHOTO STORYTELLING ("momen kecil, berarti besar")
-      ===================================================================== */}
-      <CinematicStorytellingSection onNavigate={onNavigate} />
-
-      {/* =====================================================================
-          7. BRAND STORY & KOMITMEN KUALITAS ("cara kami menemani Bunda — lebih dari sekadar makanan")
+          07. CERITA SOBATBUNDA ("lebih dari sekadar makanan" + 2x2 Benefits)
       ===================================================================== */}
       <WaveDivider fill="#FFF6CC" bg="#FFF7E8" variant="organic" />
 
@@ -928,6 +873,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* =====================================================================
+          09. CINEMATIC PHOTO STORYTELLING (Emotional Closing Before Footer)
+      ===================================================================== */}
+      <CinematicStorytellingSection onNavigate={onNavigate} />
     </div>
   );
 };
