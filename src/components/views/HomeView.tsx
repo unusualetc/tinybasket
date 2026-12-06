@@ -2,16 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, ArrowDown, Heart, ShieldCheck } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { sectionImages } from '../../data/sectionImages';
-import { getProductMainImage } from '../../data/productImages';
 import type { Product } from '../../data/products';
 import type { Article } from '../../lib/notion';
 import { sortArticlesDescending } from '../../lib/articleSort';
 import type { Testimonial } from '../../data/testimonials';
 import { Doodle } from '../ui/Doodle';
-import {
-  NutritionIllustration,
-  type NutritionIllustrationType,
-} from '../ui/NutritionIllustration';
+import { InteractiveHubSection } from '../ui/InteractiveHubSection';
+import { NutritionExplorerSection } from '../ui/NutritionExplorerSection';
 import { WaveDivider } from '../ui/WaveDivider';
 import {
   ProductCategoryCard,
@@ -359,78 +356,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* =====================================================================
-          2.5 INTERACTIVE MPASI TOOLS BANNER (Kuis Pas & Kalkulator Gizi)
+          2.5 SOBATBUNDA INTERACTIVE HUB (Product Matchmaker & Nutrition Calculator)
       ===================================================================== */}
-      <section className="py-6 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
-        <div className="max-w-[1240px] mx-auto bg-gradient-to-br from-[#FFFDF8] via-[#FFF7E8] to-[#FCEFEB] rounded-3xl p-6 sm:p-8 lg:p-9 border-2 border-[#6B1F2B]/12 shadow-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-            <div className="lg:col-span-5 space-y-2.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFD84D]/70 text-[#6B1F2B] text-xs font-bold">
-                <span>✦</span>
-                <span>Pusat Solusi Meja Makan</span>
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl text-[#6B1F2B] leading-tight">
-                Bingung Pilih Varian atau Si Kecil Sedang GTM?
-              </h2>
-              <p className="text-xs sm:text-sm text-[#4A2525]/80 leading-relaxed">
-                Gunakan dua alat interaktif kami untuk menemukan varian paling tepat atau hitung tambahan nutrisi harian si kecil.
-              </p>
-            </div>
-
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Tool 1: Quiz Card */}
-              <div className="bg-white p-5 rounded-2xl border border-[#4A2525]/10 flex flex-col justify-between shadow-2xs hover:shadow-xs transition-shadow">
-                <div>
-                  <div className="w-10 h-10 rounded-xl bg-[#FCC4C4] text-[#D9008B] flex items-center justify-center mb-3">
-                    <Doodle name="star" size={24} />
-                  </div>
-                  <h3 className="font-display text-base font-bold text-[#6B1F2B] mb-1">
-                    Kuis Cari Varian Pas
-                  </h3>
-                  <p className="text-xs text-[#4A2525]/75 leading-relaxed">
-                    3 pertanyaan singkat (usia, tantangan makan, preferensi lauk) untuk temukan 3 varian paling pas.
-                  </p>
-                </div>
-                <div className="pt-4">
-                  <button
-                    type="button"
-                    onClick={onOpenQuiz}
-                    className="btn-playful w-full py-2.5 px-4 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>Mulai Kuis 30 Detik</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Tool 2: Nutrition Calculator Card */}
-              <div className="bg-white p-5 rounded-2xl border border-[#4A2525]/10 flex flex-col justify-between shadow-2xs hover:shadow-xs transition-shadow">
-                <div>
-                  <div className="w-10 h-10 rounded-xl bg-[#BCE4F4] text-[#052C65] flex items-center justify-center mb-3">
-                    <Doodle name="bowl" size={24} />
-                  </div>
-                  <h3 className="font-display text-base font-bold text-[#6B1F2B] mb-1">
-                    Kalkulator Nutrisi Mangkuk
-                  </h3>
-                  <p className="text-xs text-[#4A2525]/75 leading-relaxed">
-                    Hitung tambahan asupan Protein, Zat Besi, Kalsium &amp; Omega-3 dari 1 sdm taburan pilihan Bunda.
-                  </p>
-                </div>
-                <div className="pt-4">
-                  <button
-                    type="button"
-                    onClick={onOpenCalculator}
-                    className="btn-playful w-full py-2.5 px-4 bg-[#BCE4F4] hover:bg-[#052C65] hover:text-white text-[#052C65] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>Hitung Gizi Mangkuk</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <InteractiveHubSection
+        onOpenQuiz={onOpenQuiz}
+        onOpenCalculator={onOpenCalculator}
+      />
 
       {/* =====================================================================
           3. FEATURED PRODUCTS ("favorit untuk si kecil")
@@ -487,257 +418,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </section>
 
       {/* =====================================================================
-          4. NUTRITIONAL GUIDE ("manfaat protein hewani untuk si kecil" — TKPI Kemenkes RI)
+          4. INTERACTIVE NUTRITION EXPLORER ("Beda kebutuhan, beda pilihan.")
       ===================================================================== */}
-      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
-        {/* Well-Spaced Falling Food Doodles */}
-        <Doodle
-          name="carrot"
-          size={56}
-          className="block scale-75 sm:scale-100 absolute top-3 right-3 lg:top-6 lg:right-64 -rotate-12 opacity-85"
-        />
-        <Doodle
-          name="beef"
-          size={54}
-          className="block scale-75 sm:scale-100 absolute bottom-2 left-3 md:bottom-3 md:left-10 rotate-12 opacity-80"
-        />
-
-        <div className="max-w-[1240px] mx-auto">
-          {/* Nutritional Guide for SobatBunda's 12 Variants — Rich Visual Cards with Illustrations, Photos & Nutrient Bars */}
-          <div className="bg-[#FFFDF8] organic-panel p-6 sm:p-10 shadow-2xs space-y-8 relative overflow-hidden">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 relative z-10">
-              <div>
-                <p className="text-xs font-bold text-[#D9008B] mb-1">
-                  nutrisi di setiap taburan
-                </p>
-                <h2 className="heading-section text-[#6B1F2B]">
-                  manfaat protein hewani untuk si kecil
-                </h2>
-                <p className="text-sm text-[#4A2525]/80 mt-1.5 max-w-xl">
-                  Setiap bahan protein hewani punya keunggulan zat gizi unik untuk mendampingi tahapan tumbuh kembang si kecil.
-                </p>
-              </div>
-              <a
-                href="/bandingkan"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate('/bandingkan');
-                }}
-                className="btn-playful self-start md:self-auto px-5 py-2.5 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-bold cursor-pointer inline-block"
-              >
-                Bandingkan Semua Varian
-              </a>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 relative z-10">
-              {[
-                {
-                  benefit: 'Perkembangan Otak & Saraf',
-                  variants: 'Kremesan Ikan Kembung & Tenggiri',
-                  shortDesc: 'Kaya DHA & EPA alami dari ikan laut segar untuk dukung kecerdasan dan fokus si kecil.',
-                  slug: 'kremesan-ikan-kembung',
-                  bg: '#E3F5FC',
-                  accentBg: '#BCE4F4',
-                  badgeText: 'Omega-3',
-                  badgeColor: '#052C65',
-                  illustration: 'fish-omega' as NutritionIllustrationType,
-                  photo: getProductMainImage('kremesan-ikan-kembung'),
-                  stats: [
-                    { val: '52 kkal', label: 'Energi' },
-                    { val: '2,8 g', label: 'Protein' },
-                    { val: '220 mg', label: 'Omega-3' },
-                  ],
-                },
-                {
-                  benefit: 'Cegah Anemia & Tambah Darah',
-                  variants: 'Kremesan Hati Ayam & Daging Sapi',
-                  shortDesc: 'Sumber zat besi heme dan zinc yang paling mudah diserap tubuh bayi.',
-                  slug: 'kremesan-hati-ayam',
-                  bg: '#FFE8D6',
-                  accentBg: '#FCC4C4',
-                  badgeText: 'Tinggi Fe',
-                  badgeColor: '#D9008B',
-                  illustration: 'iron-meat' as NutritionIllustrationType,
-                  photo: getProductMainImage('kremesan-hati-ayam'),
-                  stats: [
-                    { val: '54 kkal', label: 'Energi' },
-                    { val: '3,1 g', label: 'Protein' },
-                    { val: '1,6 mg', label: 'Zat Besi' },
-                  ],
-                },
-                {
-                  benefit: 'BB Booster & Lemak Baik',
-                  variants: 'Kremesan Otak Sapi & Bebek',
-                  shortDesc: 'Padat kalori sehat dan kolin alami untuk bantu kejar berat badan si kecil.',
-                  slug: 'kremesan-otak-sapi',
-                  bg: '#FFF6CC',
-                  accentBg: '#FFE985',
-                  badgeText: 'BB Booster',
-                  badgeColor: '#FF8A00',
-                  illustration: 'bb-booster' as NutritionIllustrationType,
-                  photo: getProductMainImage('kremesan-otak-sapi'),
-                  stats: [
-                    { val: '60 kkal', label: 'Energi' },
-                    { val: '4,1 g', label: 'Lemak Baik' },
-                    { val: '39 mg', label: 'Kolin' },
-                  ],
-                },
-                {
-                  benefit: 'Kekuatan Tulang & Gigi',
-                  variants: 'Kremesan Teri Nasi Segar',
-                  shortDesc: 'Dari teri nasi basah tawar (tidak asin) yang tinggi kalsium dan fosfor alami.',
-                  slug: 'kremesan-teri-nasi',
-                  bg: '#E2F7E1',
-                  accentBg: '#C5EFC3',
-                  badgeText: 'Tinggi Ca',
-                  badgeColor: '#55A64B',
-                  illustration: 'calcium-anchovy' as NutritionIllustrationType,
-                  photo: getProductMainImage('kremesan-teri-nasi'),
-                  stats: [
-                    { val: '51 kkal', label: 'Energi' },
-                    { val: '3,2 g', label: 'Protein' },
-                    { val: '68 mg', label: 'Kalsium' },
-                  ],
-                },
-                {
-                  benefit: 'Imunitas & Pemulihan Tubuh',
-                  variants: 'Kremesan Gabus, Lele & Ayam',
-                  shortDesc: 'Kaya albumin alami untuk bantu daya tahan tubuh dan penyerapan nutrisi.',
-                  slug: 'kremesan-ikan-gabus',
-                  bg: '#F3E8FF',
-                  accentBg: '#E4CCFF',
-                  badgeText: 'Albumin',
-                  badgeColor: '#8E00C8',
-                  illustration: 'albumin-broth' as NutritionIllustrationType,
-                  photo: getProductMainImage('kremesan-ikan-gabus'),
-                  stats: [
-                    { val: '53 kkal', label: 'Energi' },
-                    { val: '3,3 g', label: 'Protein' },
-                    { val: '0,5 g', label: 'Albumin' },
-                  ],
-                },
-                {
-                  benefit: 'Protein Padat Serat Halus',
-                  variants: 'Abon Ayam Kampung & Ikan Lele',
-                  shortDesc: '100% daging asli bertekstur sehalus kapas untuk pelengkap bubur & nasi tim.',
-                  slug: 'abon-ikan-lele',
-                  bg: '#FFE8EE',
-                  accentBg: '#FCC4C4',
-                  badgeText: 'Ekstra Halus',
-                  badgeColor: '#6B1F2B',
-                  illustration: 'fluffy-abon' as NutritionIllustrationType,
-                  photo: getProductMainImage('abon-ikan-lele'),
-                  stats: [
-                    { val: '48 kkal', label: 'Energi' },
-                    { val: '4,6 g', label: 'Protein' },
-                    { val: '14%', label: 'Zinc' },
-                  ],
-                },
-              ].map((card) => (
-                <article
-                  key={card.benefit}
-                  onClick={() => onNavigate(`/product/${card.slug}`)}
-                  style={{ backgroundColor: card.bg }}
-                  className="organic-card p-4 sm:p-5 cursor-pointer flex flex-col justify-between gap-3.5 relative group shadow-2xs hover:shadow-md"
-                >
-                  {/* Top-Right Sticker Badge */}
-                  <div
-                    style={{ backgroundColor: card.badgeColor }}
-                    className="sticker-badge absolute -top-2.5 -right-2 z-20 px-3 py-2 text-white font-display text-[11px] font-bold transform rotate-6"
-                  >
-                    {card.badgeText}
-                  </div>
-
-                  <div>
-                    {/* Visual Header Canvas: Framed Photo + Custom Hand-Drawn SVG Illustration */}
-                    <div
-                      style={{ backgroundColor: card.accentBg }}
-                      className="rounded-2xl p-3 mb-3.5 relative overflow-hidden h-32 flex items-center justify-between gap-2"
-                    >
-                      <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border-3 border-[#FFFDF8] shadow-xs shrink-0 transform -rotate-3 group-hover:rotate-0 transition-transform duration-200 bg-[#FFFDF8]">
-                        <img
-                          src={card.photo}
-                          alt={card.variants}
-                          referrerPolicy="no-referrer"
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-
-                      <div className="flex-1 flex items-center justify-center transform group-hover:scale-105 transition-transform duration-200">
-                        <NutritionIllustration
-                          type={card.illustration}
-                          className="w-28 h-22 drop-shadow-2xs"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Scannable Title & Variant Subtitle */}
-                    <h3 className="font-display text-base sm:text-lg font-bold text-[#6B1F2B] leading-snug">
-                      <a
-                        href={`/product/${card.slug}`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          onNavigate(`/product/${card.slug}`);
-                        }}
-                        className="hover:text-[#D9008B] transition-colors"
-                      >
-                        {card.benefit}
-                      </a>
-                    </h3>
-                    <p className="text-xs font-bold text-[#D9008B] mb-2.5">
-                      {card.variants}
-                    </p>
-
-                    {/* 3 Clean Mini Stat Boxes (Per 10g Serving) */}
-                    <div className="grid grid-cols-3 gap-1.5 mb-2.5">
-                      {card.stats.map((st) => (
-                        <div
-                          key={st.label}
-                          className="bg-[#FFFDF8]/90 rounded-xl py-2 px-1.5 text-center border border-[#4A2525]/6"
-                        >
-                          <span className="block font-display text-xs sm:text-sm font-bold text-[#052C65] tabular-nums leading-tight">
-                            {st.val}
-                          </span>
-                          <span className="block text-[10px] text-[#4A2525]/70 mt-0.5">
-                            {st.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Short 1-Sentence Benefit Summary */}
-                    <p className="text-xs text-[#4A2525]/85 leading-relaxed">
-                      {card.shortDesc}
-                    </p>
-                  </div>
-
-                  {/* Simple Clean Footer Link */}
-                  <a
-                    href={`/product/${card.slug}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onNavigate(`/product/${card.slug}`);
-                    }}
-                    className="pt-2 border-t border-[#4A2525]/8 flex items-center justify-between text-xs font-bold text-[#6B1F2B] group-hover:text-[#D9008B]"
-                  >
-                    <span>Lihat Produk</span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                  </a>
-                </article>
-              ))}
-            </div>
-
-            {/* Concise Scientific Data Source & AKG Reference Note */}
-            <p className="text-[11px] text-[#4A2525]/65 leading-relaxed pt-1 relative z-10">
-              *Estimasi gizi per 1 takaran saji (10g / ±1,5 sdm) berdasarkan acuan <strong>TKPI Kemenkes RI &amp; USDA</strong>.
-            </p>
-          </div>
-        </div>
-      </section>
+      <NutritionExplorerSection onNavigate={onNavigate} />
 
       {/* =====================================================================
           5. SOCIAL PROOF ("kata para Bunda" — Highchair Reviews Carousel)
