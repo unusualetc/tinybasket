@@ -783,3 +783,99 @@ export async function verifyExternalReferencesSafely(params: {
     failures,
   };
 }
+
+export interface CuratedReferenceEntry extends ArticleReference {
+  topicTags: string[];
+}
+
+/**
+ * Closed pool of real, clinically verified authoritative URLs already used across SobatBunda's
+ * medical/nutrition articles (zero fabricated URLs).
+ */
+export const CURATED_AUTHORITATIVE_REFERENCES: readonly CuratedReferenceEntry[] = [
+  {
+    organization: 'Ikatan Dokter Anak Indonesia (IDAI)',
+    title: 'Pemberian Makanan Pendamping Air Susu Ibu (MPASI)',
+    url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+    topicTags: ['mpasi', 'makanan pendamping', 'protein hewani', 'tekstur', 'jadwal', 'bayi', 'feeding rules'],
+  },
+  {
+    organization: 'World Health Organization (WHO)',
+    title: 'Infant and Young Child Feeding',
+    url: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+    topicTags: ['mpasi', 'complementary feeding', 'infant', 'protein', 'iron', 'zat besi', 'bayi', 'nutrisi'],
+  },
+  {
+    organization: 'World Health Organization (WHO)',
+    title: 'Guideline for Complementary Feeding of Infants and Young Children 6–23 Months of Age',
+    url: 'https://www.who.int/publications/i/item/9789240081864',
+    topicTags: ['complementary feeding', 'mpasi', 'protein hewani', 'stunting', 'gizi', 'zat besi', 'bayi'],
+  },
+  {
+    organization: 'World Health Organization (WHO)',
+    title: 'Anaemia Fact Sheet',
+    url: 'https://www.who.int/news-room/fact-sheets/detail/anaemia',
+    topicTags: ['zat besi', 'anemia', 'iron', 'hemoglobin', 'ferritin', 'hati ayam', 'daging'],
+  },
+  {
+    organization: 'Ikatan Dokter Anak Indonesia (IDAI)',
+    title: 'Gerakan Tutup Mulut (GTM) pada Batita',
+    url: 'https://www.idai.or.id/artikel/klinik/asi/gerakan-tutup-mulut-gtm-pada-batita',
+    topicTags: ['gtm', 'gerakan tutup mulut', 'feeding rules', 'nafsu makan', 'susah makan', 'batita'],
+  },
+  {
+    organization: 'Ikatan Dokter Anak Indonesia (IDAI)',
+    title: 'Pilih-pilih Makanan (Picky Eater)',
+    url: 'https://www.idai.or.id/artikel/seputar-kesehatan-anak/pilih-pilih-makanan',
+    topicTags: ['picky eater', 'pilih makanan', 'variasi', 'gtm', 'tekstur', 'responsive feeding'],
+  },
+  {
+    organization: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Tastes and Textures — Infant and Toddler Nutrition',
+    url: 'https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/tastes-and-textures.html',
+    topicTags: ['tekstur', 'naik tekstur', 'tersedak', 'choking', 'finger food', 'renyah', 'genggam'],
+  },
+  {
+    organization: 'American Academy of Pediatrics (HealthyChildren.org)',
+    title: 'Starting Solid Foods',
+    url: 'https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx',
+    topicTags: ['mpasi pertama', '6 bulan', 'alergi', 'alergen', 'madu', 'botulisme', 'tersedak', 'garam', 'gula'],
+  },
+  {
+    organization: 'UNICEF',
+    title: 'Early Childhood Nutrition',
+    url: 'https://www.unicef.org/nutrition/early-childhood-nutrition',
+    topicTags: ['stunting', 'pertumbuhan', 'gizi', 'nutrisi', 'zat besi', 'protein', 'bb booster'],
+  },
+] as const;
+
+export function selectCuratedReplacementReferences(params: {
+  manuscriptText: string;
+  excludeUrls?: string[];
+  maxCount?: number;
+}): ArticleReference[] {
+  const { manuscriptText, excludeUrls = [], maxCount = 2 } = params;
+  const lowerText = (manuscriptText || '').toLowerCase();
+  const excluded = new Set(excludeUrls.map((u) => u.trim().toLowerCase()));
+
+  const scored = CURATED_AUTHORITATIVE_REFERENCES.filter(
+    (entry) => !excluded.has(entry.url.toLowerCase())
+  )
+    .map((entry) => {
+      let score = 0;
+      for (const tag of entry.topicTags) {
+        if (lowerText.includes(tag)) score += 2;
+      }
+      if (entry.url.includes('idai.or.id/artikel/klinik/asi/pemberian-makanan')) score += 1;
+      if (entry.url.includes('who.int/news-room/fact-sheets/detail/infant')) score += 1;
+      return { entry, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  return scored.slice(0, maxCount).map(({ entry }) => ({
+    title: entry.title,
+    organization: entry.organization,
+    url: entry.url,
+  }));
+}
+

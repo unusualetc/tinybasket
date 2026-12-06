@@ -25,7 +25,7 @@ import {
 
 export type PersistenceMode = 'notion+kv' | 'notion' | 'local-dev' | 'unconfigured';
 
-export const MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH = 3;
+export const MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH = 0;
 
 export function isHybridEditorialEnabled(): boolean {
   return (process.env.HYBRID_EDITORIAL_ENABLED || '').trim().toLowerCase() === 'true';
@@ -67,6 +67,9 @@ export interface AutomationRunLog {
   editorialStatus?: EditorialStatus | string;
   medicalRiskLevel?: MedicalRiskLevel;
   aiEditSummary?: string;
+  selfCorrectionAttempts?: number;
+  repairedIssues?: string[];
+  cannibalizationResolved?: boolean;
   topic?: string;
   focusKeyword?: string;
   keywordSource?: string;
@@ -1853,23 +1856,20 @@ export function buildHybridEditorialStatusSummary(
     }));
 
   const publishedHumanCount = countPublishedHumanArticles(catalog);
+  const hybridEnabled = isHybridEditorialEnabled();
   const autoPublishEnvEnabled = isHybridAutoPublishEnabled();
-  const supervisedApprovalRemaining = Math.max(
-    0,
-    MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH - publishedHumanCount
-  );
-  const supervisedGateActive =
-    !autoPublishEnvEnabled ||
-    publishedHumanCount < MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH;
+  const zeroTouchEnabled = hybridEnabled && autoPublishEnvEnabled;
+  const supervisedGateActive = !autoPublishEnvEnabled;
 
   return {
-    enabled: isHybridEditorialEnabled(),
-    autoPublishEnabled: autoPublishEnvEnabled && !supervisedGateActive,
+    enabled: hybridEnabled,
+    autoPublishEnabled: zeroTouchEnabled,
+    zeroTouchEnabled,
     autoPublishEnvEnabled,
     supervisedGateActive,
     publishedHumanCount,
     supervisedApprovalThreshold: MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH,
-    supervisedApprovalRemaining,
+    supervisedApprovalRemaining: 0,
     archiveConfigured: Boolean((process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID || '').trim()),
     queueCounts,
     pendingHumanActions,

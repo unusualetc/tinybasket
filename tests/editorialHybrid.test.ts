@@ -473,7 +473,7 @@ test('4. Priority 1 Ready to Publish human manuscript fills today slot, skips AI
   assert.equal(updatedProperties?.['Published Date']?.date?.start, '2026-12-06');
 });
 
-test('5. Ready for AI Edit routes to Pending Editorial Review in supervised mode and advances to Ready to Publish (no early publish) when auto-publish is unlocked', async () => {
+test('5. Ready for AI Edit routes to Pending Editorial Review when HYBRID_AUTO_PUBLISH_ENABLED=false and advances to Ready to Publish (no early publish) when zero-touch is active for a future date', async () => {
   const futureHumanPage = makeNotionPage({
     id: 'ms-future-1',
     title: 'Persiapan Menu MPASI Tinggi Zat Besi Minggu Depan',
@@ -485,7 +485,9 @@ test('5. Ready for AI Edit routes to Pending Editorial Review in supervised mode
     targetPublishDate: '2026-12-20',
   });
 
-  // 5a. Supervised gate default: stops at Pending Editorial Review
+  // 5a. Manual approval mode (HYBRID_AUTO_PUBLISH_ENABLED=false): stops at Pending Editorial Review
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'false';
   const supervisedUpdates: Array<Record<string, any>> = [];
   const resSupervised = await runDailyAutoPublish({
     ignoreToggle: true,
@@ -536,7 +538,8 @@ test('5. Ready for AI Edit routes to Pending Editorial Review in supervised mode
   assert.equal(lastSupervisedPatch?.['Scheduled Date'], undefined);
   assert.equal(resSupervised.editorialAction, 'ai_fallback_generate', 'Open today slot falls through to Priority 3 AI article');
 
-  // 5b. Auto-publish unlocked (threshold >= 3 & flag enabled): future Target Publish Date advances to Ready to Publish without early publish
+  // 5b. Zero-touch active (HYBRID_AUTO_PUBLISH_ENABLED=true): future Target Publish Date advances to Ready to Publish without early publish
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
   const autoUpdates: Array<Record<string, any>> = [];
   const resAuto = await runDailyAutoPublish({
     ignoreToggle: true,
@@ -564,7 +567,6 @@ test('5. Ready for AI Edit routes to Pending Editorial Review in supervised mode
       },
       editorialHooks: {
         skipLiveNetworkChecks: true,
-        allowAutoPublishOverride: true,
       },
       manuscriptHooks: {
         fetchNotionPagesFn: async () => [futureHumanPage],
@@ -581,6 +583,9 @@ test('5. Ready for AI Edit routes to Pending Editorial Review in supervised mode
       },
     },
   });
+
+  if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+  else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
 
   const finalAutoPatch = autoUpdates[autoUpdates.length - 1];
   assert.equal(finalAutoPatch?.['Editorial Status']?.select?.name, 'Ready to Publish');
@@ -1069,55 +1074,17 @@ test('15 & 16 & 17. Feature flag defaults disabled, editorial dry-run mutates ze
   assert.equal(cleaned.includes('sk-test-secret-12345'), false);
 });
 
-test('18. Supervised editorial gate requires >= 3 approved human publications AND HYBRID_AUTO_PUBLISH_ENABLED=true before auto-publishing', async () => {
+test('18. Zero-touch policy removes 3-manuscript threshold: auto-publishes immediately when HYBRID_AUTO_PUBLISH_ENABLED=true even with 0 prior human publications', async () => {
   const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
   delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
   assert.equal(isHybridAutoPublishEnabled(), false);
-  if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+  assert.equal(MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH, 0);
 
-  const twoHumanCatalog: ExistingArticleSummary[] = [
-    {
-      id: 'h1',
-      title: 'Artikel Tim 1',
-      slug: 'artikel-tim-1',
-      status: 'Published',
-      editorialStatus: 'Published',
-      contentSource: 'Human + AI Edited',
-      publishedDate: '2026-12-02',
-      tags: ['Tips Bunda'],
-      plainExcerpt: 'Ok',
-      source: 'notion',
-    },
-    {
-      id: 'h2',
-      title: 'Artikel Tim 2',
-      slug: 'artikel-tim-2',
-      status: 'Published',
-      editorialStatus: 'Published',
-      contentSource: 'Human Written',
-      publishedDate: '2026-12-03',
-      tags: ['Tips Bunda'],
-      plainExcerpt: 'Ok',
-      source: 'notion',
-    },
-    {
-      id: 'h3-draft',
-      title: 'Artikel Tim Draft 3',
-      slug: 'artikel-tim-draft-3',
-      status: 'Draft',
-      editorialStatus: 'Pending Editorial Review',
-      contentSource: 'Human + AI Edited',
-      publishedDate: '',
-      tags: ['Tips Bunda'],
-      plainExcerpt: 'Draft',
-      source: 'notion',
-    },
-  ];
-  assert.equal(countPublishedHumanArticles(twoHumanCatalog), 2);
-  assert.ok(countPublishedHumanArticles(twoHumanCatalog) < MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH);
+  const emptyHumanCatalog: ExistingArticleSummary[] = [];
+  assert.equal(countPublishedHumanArticles(emptyHumanCatalog), 0);
 
   const msPage = makeNotionPage({
-    id: 'ms-supervised-1',
+    id: 'ms-zero-touch-1',
     title: 'Panduan MPASI Protein Hewani Harian untuk Bayi Sehat',
     slug: 'panduan-mpasi-protein-hewani-sehat',
     status: 'Draft',
@@ -1127,14 +1094,13 @@ test('18. Supervised editorial gate requires >= 3 approved human publications AN
   });
   const ms = parseNotionPageToManuscript(msPage, makeHealthyBlocks(true));
 
-  // Even Low Risk + QC Passed MUST pause at Pending Editorial Review while allowAutoPublish is false
-  const supervisedRes = await processHumanManuscriptWithAI({
+  // When HYBRID_AUTO_PUBLISH_ENABLED=false, Low Risk + QC Passed holds at Pending Editorial Review
+  const manualGateRes = await processHumanManuscriptWithAI({
     manuscript: ms,
-    existingCatalog: twoHumanCatalog,
+    existingCatalog: emptyHumanCatalog,
     scheduledDateWIB: '2026-12-06',
     publishedDateWIB: '2026-12-06',
     dryRun: true,
-    allowAutoPublish: false,
     _testHooks: {
       skipLiveNetworkChecks: true,
       gemini: {
@@ -1143,18 +1109,18 @@ test('18. Supervised editorial gate requires >= 3 approved human publications AN
       },
     },
   });
-  assert.equal(supervisedRes.qcOutput.qc.passed, true);
-  assert.equal(supervisedRes.targetEditorialStatus, 'Pending Editorial Review');
-  assert.equal(supervisedRes.legacyStatus, 'Draft');
+  assert.equal(manualGateRes.qcOutput.qc.passed, true);
+  assert.equal(manualGateRes.targetEditorialStatus, 'Pending Editorial Review');
+  assert.equal(manualGateRes.legacyStatus, 'Draft');
 
-  // Once threshold & explicit flag allow auto-publish, Low Risk + QC Passed proceeds to Published
-  const unlockedRes = await processHumanManuscriptWithAI({
+  // Once HYBRID_AUTO_PUBLISH_ENABLED=true, ZERO prior human articles are required -> immediate Published!
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+  const zeroTouchRes = await processHumanManuscriptWithAI({
     manuscript: ms,
-    existingCatalog: twoHumanCatalog,
+    existingCatalog: emptyHumanCatalog,
     scheduledDateWIB: '2026-12-06',
     publishedDateWIB: '2026-12-06',
     dryRun: true,
-    allowAutoPublish: true,
     _testHooks: {
       skipLiveNetworkChecks: true,
       gemini: {
@@ -1163,8 +1129,13 @@ test('18. Supervised editorial gate requires >= 3 approved human publications AN
       },
     },
   });
-  assert.equal(unlockedRes.targetEditorialStatus, 'Published');
-  assert.equal(unlockedRes.legacyStatus, 'Published');
+
+  if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+  else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+
+  assert.equal(zeroTouchRes.targetEditorialStatus, 'Published');
+  assert.equal(zeroTouchRes.legacyStatus, 'Published');
+  assert.equal(zeroTouchRes.article.author, 'Bidan Sari');
 });
 
 test('19. Disabled HYBRID_EDITORIAL_ENABLED=false blocks process-human-queue strictly, and expiring Notion file URLs are stripped from inline blocks', async () => {
@@ -1485,4 +1456,620 @@ test('23. Legacy empty-Status audit classifies legacy rows vs unpublished drafts
   assert.equal(allowed.updateProps?.['Editorial Status']?.select?.name, 'Published');
   assert.equal(allowed.updateProps?.['Content Source']?.select?.name, 'AI Generated');
 });
+
+test('24. Bounded self-correction loop autonomously fixes short word count, missing internal links, incomplete SEO metadata, Mama tone, promo hype, and inaccurate catalog terminology', async () => {
+  const msPage = makeNotionPage({
+    id: 'ms-self-correct-1',
+    title: 'Tips Menyajikan Lauk Tabur MPASI 6 Bulan di Rumah',
+    slug: 'tips-menyajikan-lauk-tabur-mpasi-6-bulan',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Bidan Sari',
+    focusKeyword: '',
+  });
+  // Clear SEO fields to force autonomous detection & correction
+  msPage.properties['Focus Keyword'] = { rich_text: [] };
+  msPage.properties['SEO Title'] = { rich_text: [] };
+  msPage.properties['SEO Description'] = { rich_text: [] };
+
+  const ms = parseNotionPageToManuscript(msPage, makeHealthyBlocks(true));
+  const promptsSeen: string[] = [];
+
+  const res = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: true,
+    allowAutoPublish: true,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async ({ contents }) => {
+          promptsSeen.push(contents);
+          if (promptsSeen.length === 1) {
+            // Pass 0 simulates flawed draft: <500 words, no internal link, incomplete SEO, "Mama", promo hype, inaccurate product name
+            return {
+              text: makeMockEditedJson({
+                focusKeyword: '',
+                seoTitle: 'Singkat',
+                seoDescription: 'Pendek sekali.',
+                sections: [
+                  {
+                    headingH2: 'Tips Untuk Mama di Rumah',
+                    paragraphs: [
+                      'Halo Mama, buruan checkout produk kami Abon Sapi SobatBunda terbaik nomor 1 untuk bayi 6 bulan. Berikan makanan bergizi setiap pagi.',
+                      'Variasi lauk membantu selera makan si kecil tetap terjaga.',
+                    ],
+                  },
+                ],
+              }),
+            };
+          }
+          // Correction Pass 1 fixes ALL diagnostic failures cleanly
+          return {
+            text: makeMockEditedJson({
+              title: 'Tips Menyajikan Lauk Tabur MPASI 6 Bulan Bergizi untuk Bayi',
+              slug: 'tips-menyajikan-lauk-tabur-mpasi-6-bulan',
+              focusKeyword: 'lauk tabur mpasi 6 bulan',
+              seoTitle: 'Tips Lauk Tabur MPASI 6 Bulan Bergizi — SobatBunda',
+              seoDescription:
+                'Panduan menyajikan lauk tabur mpasi 6 bulan yang lembut, tanpa MSG, dan kaya protein hewani untuk mendukung gizi harian si kecil bersama Bunda.',
+              sections: [
+                {
+                  headingH2: 'Memilih Tekstur Lauk Tabur MPASI Usia 6 Bulan',
+                  paragraphs: makeLongParagraphs(340),
+                },
+                {
+                  headingH2: 'Padu Padan Praktis Abon Bayi 6M+ Tanpa MSG',
+                  paragraphs: [
+                    `${makeLongParagraphs(280)[0]} Untuk awal MPASI usia 6 bulan+, Bunda dapat memilih <a href="/product/abon-ayam">Abon Bayi — Ayam Kampung</a> atau <a href="/shop/abon">koleksi Abon Bayi 6M+ SobatBunda</a> yang berserat halus.`,
+                    makeLongParagraphs(120)[0],
+                  ],
+                },
+              ],
+            }),
+          };
+        },
+      },
+    },
+  });
+
+  assert.equal(promptsSeen.length, 2, 'Should run initial enhancement + 1 targeted self-correction pass');
+  assert.ok(promptsSeen[1].includes('PERBAIKAN OTONOM'));
+  assert.ok(promptsSeen[1].includes('Mama'));
+  assert.equal(res.selfCorrectionAttempts, 1);
+  assert.ok((res.repairedIssues?.length || 0) >= 3);
+  assert.equal(res.targetEditorialStatus, 'Published');
+  assert.equal(res.legacyStatus, 'Published');
+  assert.equal(res.article.author, 'Bidan Sari');
+});
+
+test('25. Automated keyword cannibalization resolution pivots overlapping angle & links to existing article, while blocking stubborn duplicates', async () => {
+  const existingCatalog: ExistingArticleSummary[] = [
+    {
+      id: 'existing-protein-1',
+      title: 'Panduan MPASI Protein Hewani untuk Bayi 6 Bulan Pertama',
+      slug: 'panduan-mpasi-protein-hewani-bayi-6-bulan',
+      status: 'Published',
+      editorialStatus: 'Published',
+      contentSource: 'AI Generated',
+      publishedDate: '2026-12-01',
+      focusKeyword: 'mpasi protein hewani bayi 6 bulan',
+      tags: ['Nutrisi Bayi', 'Protein Hewani'],
+      plainExcerpt: 'Panduan dasar protein hewani untuk bayi.',
+      source: 'notion',
+    },
+  ];
+
+  const overlapPage = makeNotionPage({
+    id: 'ms-overlap-1',
+    title: 'Panduan MPASI Protein Hewani untuk Bayi 6 Bulan Pertama',
+    slug: 'panduan-mpasi-protein-hewani-bayi-6-bulan',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Ahli Gizi Dina',
+    focusKeyword: 'mpasi protein hewani bayi 6 bulan',
+  });
+  const ms = parseNotionPageToManuscript(overlapPage, makeHealthyBlocks(true));
+  const promptsSeen: string[] = [];
+
+  // 25a. Proactive cannibalization guidance pivots Pass 0 to distinct intent + links existing article
+  const resolved = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog,
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: true,
+    allowAutoPublish: true,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async ({ contents }) => {
+          promptsSeen.push(contents);
+          const paras = makeLongParagraphs(620);
+          return {
+            text: makeMockEditedJson({
+              title: 'Kesalahan Umum Pemberian Sumber Protein Hewani Awal MPASI dan Solusinya',
+              slug: 'kesalahan-umum-protein-hewani-mpasi-dan-solusi',
+              focusKeyword: 'kesalahan pemberian protein hewani mpasi',
+              seoTitle: 'Kesalahan Umum Protein Hewani MPASI & Solusi — SobatBunda',
+              seoDescription:
+                'Pelajari kesalahan pemberian protein hewani mpasi yang sering terjadi serta cara praktis mengatasinya bersama panduan aman SobatBunda.',
+              sections: [
+                {
+                  headingH2: 'Kekeliruan Tekstur dan Takaran Protein Hewani Harian',
+                  paragraphs: [
+                    `${paras[0]} Bila Bunda ingin mempelajari dasar jadwal awalnya, simak juga <a href="/artikel/panduan-mpasi-protein-hewani-bayi-6-bulan">Panduan MPASI Protein Hewani untuk Bayi 6 Bulan Pertama</a>.`,
+                    ...paras.slice(1, 4),
+                  ],
+                },
+                {
+                  headingH2: 'Langkah Koreksi Praktis di Meja Makan Keluarga',
+                  paragraphs: [
+                    `${paras[4] || paras[0]} Bunda dapat memadukan menu dengan <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a> yang lembut sesuai usia.`,
+                  ],
+                },
+              ],
+            }),
+          };
+        },
+      },
+    },
+  });
+
+  assert.ok(promptsSeen[0].includes('PERINGATAN KEYWORD CANNIBALIZATION'));
+  assert.ok(promptsSeen[0].includes('/artikel/panduan-mpasi-protein-hewani-bayi-6-bulan'));
+  assert.equal(resolved.targetEditorialStatus, 'Published');
+  assert.equal(resolved.linkValidation.keptInternalLinks.includes('/artikel/panduan-mpasi-protein-hewani-bayi-6-bulan'), true);
+
+  // 25b. Stubborn near-duplicate across retries MUST stay blocked (Draft)
+  let duplicateCalls = 0;
+  const blockedDuplicate = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog,
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: true,
+    allowAutoPublish: true,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => {
+          duplicateCalls++;
+          return {
+            text: makeMockEditedJson({
+              title: 'Panduan MPASI Protein Hewani untuk Bayi 6 Bulan Pertama',
+              slug: 'panduan-mpasi-protein-hewani-bayi-6-bulan',
+              focusKeyword: 'mpasi protein hewani bayi 6 bulan',
+            }),
+          };
+        },
+      },
+    },
+  });
+
+  assert.equal(duplicateCalls, 3, 'Should attempt initial + up to 2 bounded correction tries before blocking');
+  assert.equal(blockedDuplicate.targetEditorialStatus, 'QC Failed / Revision Needed');
+  assert.equal(blockedDuplicate.legacyStatus, 'Draft');
+});
+
+test('26. Broken external reference is autonomously replaced with verified WHO/IDAI source when reachable, while unverified clinical claims still hold in Medical Hold', async () => {
+  const msPage = makeNotionPage({
+    id: 'ms-ref-recover-1',
+    title: 'Pentingnya Zat Besi Harian dalam Menu MPASI Pertama',
+    slug: 'pentingnya-zat-besi-harian-menu-mpasi',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Bidan Sari',
+    focusKeyword: 'zat besi mpasi bayi',
+  });
+  const ms = parseNotionPageToManuscript(msPage, makeHealthyBlocks(false));
+
+  // 26a. Pass 0 cites 404 reference -> replaced cleanly by curated reachable WHO/IDAI ref & publishes
+  let refCalls = 0;
+  const recovered = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: false,
+    allowAutoPublish: true,
+    _testHooks: {
+      referenceVerifier: {
+        dnsLookupFn: async () => ['104.18.12.34'],
+        fetchFn: async (url) => {
+          if (url.includes('broken-old-link')) {
+            return new Response('Not Found', { status: 404, headers: { 'content-type': 'text/html' } });
+          }
+          return new Response(
+            '<html><head><title>Complementary Feeding & Iron Nutrition for Infants</title></head><body><p>WHO guidance on complementary feeding, protein hewani, and iron intake for infants 6-23 months to prevent anaemia.</p></body></html>',
+            { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }
+          );
+        },
+      },
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => {
+          refCalls++;
+          return {
+            text: makeMockEditedJson({
+              title: 'Pentingnya Zat Besi Harian dalam Menu MPASI Pertama Si Kecil',
+              slug: 'pentingnya-zat-besi-harian-menu-mpasi',
+              focusKeyword: 'zat besi mpasi bayi',
+              references:
+                refCalls === 1
+                  ? [
+                      {
+                        title: 'Tautan Lama Putus',
+                        organization: 'IDAI',
+                        url: 'https://www.idai.or.id/artikel/broken-old-link',
+                      },
+                    ]
+                  : [
+                      {
+                        title: 'Infant and Young Child Feeding',
+                        organization: 'World Health Organization (WHO)',
+                        url: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+                      },
+                    ],
+            }),
+          };
+        },
+      },
+    },
+  });
+
+  assert.equal(refCalls, 2);
+  assert.equal(recovered.referenceVerification.verifiedCount, 1);
+  assert.equal(recovered.targetEditorialStatus, 'Published');
+  assert.equal(recovered.legacyStatus, 'Published');
+
+  // 26b. Clinical statistic claim where ALL verification HTTP calls fail 404 MUST remain held (Draft / Medical Hold)
+  const unverifiedHold = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: false,
+    allowAutoPublish: true,
+    _testHooks: {
+      referenceVerifier: {
+        dnsLookupFn: async () => ['104.18.12.34'],
+        fetchFn: async () =>
+          new Response('Server Error', { status: 503, headers: { 'content-type': 'text/html' } }),
+      },
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => ({
+          text: makeMockEditedJson({
+            title: 'Uji Klinis Zat Besi Menurunkan 90% Anemia Bayi',
+            slug: 'uji-klinis-zat-besi-anemia-bayi',
+            focusKeyword: 'zat besi anemia bayi',
+            sections: [
+              {
+                headingH2: 'Temuan Penelitian Zat Besi pada Bayi',
+                paragraphs: [
+                  `Menurut penelitian terbaru membuktikan asupan ini menurunkan 90% bayi mengalami anemia dalam satu bulan. ${makeLongParagraphs(320)[0]}`,
+                  ...makeLongParagraphs(320),
+                ],
+              },
+              {
+                headingH2: 'Penerapan Harian Aman di Rumah',
+                paragraphs: [
+                  `Bunda bisa mengeksplorasi <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a> sebagai variasi lauk harian.`,
+                ],
+              },
+            ],
+          }),
+        }),
+      },
+    },
+  });
+
+  assert.equal(unverifiedHold.referenceVerification.verifiedCount, 0);
+  assert.equal(unverifiedHold.targetEditorialStatus, 'Medical Hold');
+  assert.equal(unverifiedHold.legacyStatus, 'Draft');
+});
+
+test('27. Medical safety self-correction qualifies correctable choking hazards cleanly while unresolvable dosing/herbal claims stay Medical Hold', async () => {
+  // 27a. Choking food without safe prep on Pass 0 -> Pass 1 adds explicit safe preparation -> Low risk -> Published
+  const chokePage = makeNotionPage({
+    id: 'ms-choke-fix-1',
+    title: 'Menyajikan Finger Food Buah dan Kacang Halus untuk Anak',
+    slug: 'finger-food-buah-aman-untuk-anak',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Bidan Sari',
+    focusKeyword: 'finger food buah aman',
+  });
+  const msChoke = parseNotionPageToManuscript(chokePage, makeHealthyBlocks(true));
+  let chokePass = 0;
+
+  const correctedSafe = await processHumanManuscriptWithAI({
+    manuscript: msChoke,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: true,
+    allowAutoPublish: true,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => {
+          chokePass++;
+          const paras = makeLongParagraphs(620);
+          return {
+            text: makeMockEditedJson({
+              title: 'Panduan Menyajikan Finger Food Buah Aman Sesuai Tekstur Usia',
+              slug: 'finger-food-buah-aman-untuk-anak',
+              focusKeyword: 'finger food buah aman',
+              sections: [
+                {
+                  headingH2:
+                    chokePass === 1
+                      ? 'Menu Camilan Siang Praktis Untuk Si Kecil'
+                      : 'Persiapan Finger Food Buah Aman Tanpa Bahaya Tersedak',
+                  paragraphs:
+                    chokePass === 1
+                      ? [
+                          `Siapkan anggur utuh dan kacang utuh sebagai menu camilan siang agar anak senang mencoba finger food buah aman di meja makan. ${paras[0]}`,
+                          ...paras.slice(1, 3),
+                        ]
+                      : [
+                          `Untuk menyajikan finger food buah aman, hindari memberikan kacang utuh dan selalu belah empat memanjang buah anggur agar terhindar dari bahaya tersedak sesuai pedoman IDAI. ${paras[0]}`,
+                          ...paras.slice(1, 3),
+                        ],
+                },
+                {
+                  headingH2: 'Kombinasi Protein Pendamping Harian',
+                  paragraphs: [
+                    `${paras[3] || paras[0]} Bunda dapat memadukan menu lunak dengan <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a>.`,
+                    ...paras.slice(4),
+                  ],
+                },
+              ],
+            }),
+          };
+        },
+      },
+    },
+  });
+
+  assert.equal(chokePass, 2);
+  assert.equal(correctedSafe.medicalRiskLevel, 'Low');
+  assert.equal(correctedSafe.targetEditorialStatus, 'Published');
+  assert.equal(correctedSafe.legacyStatus, 'Published');
+
+  // 27b. Persist dosing / herbal remedy claims MUST NOT bypass safety -> remains Medical Hold (Draft)
+  const unsafePage = makeNotionPage({
+    id: 'ms-unsafe-hold-1',
+    title: 'Dosis Suplemen dan Ramuan Herbal Bayi 4 Bulan',
+    slug: 'dosis-suplemen-ramuan-herbal-bayi',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Penulis Tamu',
+    focusKeyword: 'dosis suplemen bayi',
+  });
+  const msUnsafe = parseNotionPageToManuscript(unsafePage, makeHealthyBlocks(true));
+
+  const heldResult = await processHumanManuscriptWithAI({
+    manuscript: msUnsafe,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-06',
+    publishedDateWIB: '2026-12-06',
+    dryRun: true,
+    allowAutoPublish: true,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => ({
+          text: makeMockEditedJson({
+            title: 'Dosis Suplemen Harian dan Ramuan Herbal untuk Bayi',
+            slug: 'dosis-suplemen-ramuan-herbal-bayi',
+            focusKeyword: 'dosis suplemen bayi',
+            sections: [
+              {
+                headingH2: 'Pemberian Dosis Suplemen Khusus Bayi',
+                paragraphs: [
+                  `Berikan dosis suplemen 5 mg/kg serta ramuan herbal untuk bayi setiap pagi tanpa perlu pemeriksaan dokter. ${makeLongParagraphs(580)[0]}`,
+                  ...makeLongParagraphs(320),
+                ],
+              },
+              {
+                headingH2: 'Catatan Tambahan',
+                paragraphs: [
+                  `Baca informasi nutrisi di <a href="/shop/abon">katalog Abon Bayi SobatBunda</a>.`,
+                ],
+              },
+            ],
+            medicalRiskLevel: 'High',
+            medicalRiskReasons: ['Mengandung anjuran dosis spesifik dan ramuan herbal pada bayi.'],
+          }),
+        }),
+      },
+    },
+  });
+
+  assert.equal(heldResult.medicalRiskLevel, 'High');
+  assert.equal(heldResult.targetEditorialStatus, 'Medical Hold');
+  assert.equal(heldResult.legacyStatus, 'Draft');
+});
+
+test('28. Zero-touch end-to-end daily cron publishes self-corrected human manuscript immediately when both flags are true, and falls back to Priority 3 AI if manuscript stays Medical Hold', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  try {
+    // 28a. Self-corrected manuscript auto-publishes immediately with 0 prior human posts -> skips AI fallback
+    const queuePage = makeNotionPage({
+      id: 'ms-e2e-zero-1',
+      title: 'Panduan MPASI Protein Hewani Harian Si Kecil',
+      slug: 'panduan-mpasi-protein-hewani-harian-si-kecil',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      contentSource: 'Human Written',
+      author: 'Bidan Sari',
+    });
+
+    let humanPass = 0;
+    let fallbackCalled = false;
+    const snapshots28a = new Map();
+    const locks28a = new Map();
+    const patchedStates: Array<string | undefined> = [];
+
+    const pubRes = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-06T01:00:00.000Z'),
+        deployHookFn: async () => false,
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async ({ contents }) => {
+            if (!contents.includes('ISI NASKAH ASLI')) {
+              fallbackCalled = true;
+              return { text: makeMockAiFallbackFromPrompt(contents, 'fallback-not-expected') };
+            }
+            humanPass++;
+            if (humanPass === 1) {
+              // First attempt misses internal link -> auto-corrected in Attempt 1!
+              return {
+                text: makeMockEditedJson({
+                  title: 'Panduan MPASI Protein Hewani Harian Si Kecil untuk Bunda',
+                  slug: 'panduan-mpasi-protein-hewani-harian-si-kecil',
+                  sections: [
+                    {
+                      headingH2: 'Peran Protein Hewani Awal MPASI',
+                      paragraphs: makeLongParagraphs(340),
+                    },
+                    {
+                      headingH2: 'Cara Penyajian Hangat di Rumah',
+                      paragraphs: makeLongParagraphs(300),
+                    },
+                  ],
+                }),
+              };
+            }
+            return {
+              text: makeMockEditedJson({
+                title: 'Panduan MPASI Protein Hewani Harian Si Kecil untuk Bunda',
+                slug: 'panduan-mpasi-protein-hewani-harian-si-kecil',
+              }),
+            };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [queuePage],
+          fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+          fetchSchemaFn: async () => ({}),
+          updateNotionPageFn: async ({ properties }) => {
+            patchedStates.push(properties?.['Editorial Status']?.select?.name);
+            return { ok: true, status: 200 };
+          },
+          appendNotionBlocksFn: async () => ({ ok: true, status: 200 }),
+          deleteNotionBlockFn: async () => ({ ok: true, status: 200 }),
+          snapshotStore: snapshots28a,
+          lockStore: locks28a,
+        },
+      },
+    });
+
+    assert.equal(pubRes.ok, true);
+    assert.equal(pubRes.status, 'published');
+    assert.equal(pubRes.editorialAction, 'process_ready_for_ai_edit');
+    assert.equal(pubRes.contentSource, 'Human + AI Edited');
+    assert.equal(pubRes.selfCorrectionAttempts, 1);
+    assert.equal(pubRes.article?.author, 'Bidan Sari');
+    assert.equal(fallbackCalled, false, 'AI fallback MUST be skipped when zero-touch human article publishes');
+    assert.equal(patchedStates[patchedStates.length - 1], 'Published');
+
+    // 28b. If manuscript stays Medical Hold after retries -> today slot falls through cleanly to Priority 3 AI!
+    const unsafeQueuePage = makeNotionPage({
+      id: 'ms-e2e-hold-1',
+      title: 'Anjuran Madu Bayi 7 Bulan yang Tidak Aman',
+      slug: 'anjuran-madu-bayi-7-bulan',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      contentSource: 'Human Written',
+      author: 'Penulis Tamu',
+    });
+    const heldPatches: Array<string | undefined> = [];
+
+    const fallbackRunRes = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-06T01:00:00.000Z'),
+        deployHookFn: async () => false,
+        persistFn: async (_article, targetStatus) => ({
+          success: true,
+          storageTarget: 'notion',
+          notionPageId: `ai-fallback-ok-${targetStatus}`,
+        }),
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async ({ contents }) => {
+            if (contents.includes('ISI NASKAH ASLI')) {
+              return {
+                text: makeMockEditedJson({
+                  title: 'Memberikan Madu Murni untuk Bayi 7 Bulan Setiap Hari',
+                  slug: 'anjuran-madu-bayi-7-bulan',
+                  sections: [
+                    {
+                      headingH2: 'Pemberian Madu pada Bayi 7 Bulan',
+                      paragraphs: [
+                        `Bunda dapat memberikan satu sendok madu murni untuk bayi 7 bulan agar batuk mereda. ${makeLongParagraphs(600)[0]}`,
+                        ...makeLongParagraphs(320),
+                      ],
+                    },
+                    {
+                      headingH2: 'Variasi Menu',
+                      paragraphs: [`Coba <a href="/product/abon-ayam">Abon Ayam Kampung</a>.`],
+                    },
+                  ],
+                  medicalRiskLevel: 'High',
+                }),
+              };
+            }
+            return {
+              text: makeMockAiFallbackFromPrompt(contents, 'artikel-ai-cadangan-aman-mpasi'),
+            };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [unsafeQueuePage],
+          fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+          fetchSchemaFn: async () => ({}),
+          updateNotionPageFn: async ({ properties }) => {
+            heldPatches.push(properties?.['Editorial Status']?.select?.name);
+            return { ok: true, status: 200 };
+          },
+          appendNotionBlocksFn: async () => ({ ok: true, status: 200 }),
+          deleteNotionBlockFn: async () => ({ ok: true, status: 200 }),
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(heldPatches[heldPatches.length - 1], 'Medical Hold');
+    assert.equal(fallbackRunRes.ok, true);
+    assert.equal(fallbackRunRes.status, 'published');
+    assert.equal(fallbackRunRes.editorialAction, 'ai_fallback_generate');
+    assert.equal(fallbackRunRes.contentSource, 'AI Generated');
+  } finally {
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
 

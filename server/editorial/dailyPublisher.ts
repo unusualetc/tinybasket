@@ -47,7 +47,6 @@ import {
 import {
   appendRunLog,
   checkAndAcquireDailyPublishLock,
-  countPublishedHumanArticles,
   getAutomationSettings,
   getModelPerformanceStats,
   getRunLogs,
@@ -58,7 +57,6 @@ import {
   isSummaryPubliclyPublished,
   markDailyPublishCompleted,
   markKeywordUsed,
-  MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH,
   persistArticleToCMS,
   recordModelAttemptStats,
   releaseDailyPublishLock,
@@ -137,6 +135,9 @@ export interface DailyPublishResponse {
   editorialStatus?: EditorialStatus | string;
   medicalRiskLevel?: MedicalRiskLevel;
   aiEditSummary?: string;
+  selfCorrectionAttempts?: number;
+  repairedIssues?: string[];
+  cannibalizationResolved?: boolean;
   reviewNotes?: string[];
   aiFallbackSkippedReason?: string;
   attempts: number;
@@ -1711,12 +1712,9 @@ async function processSingleReadyForAIEditCandidate(params: {
     }
 
     const canAutoPublishHuman =
-      _testHooks?.editorialHooks?.allowAutoPublishOverride ??
-      (isHybridAutoPublishEnabled() &&
-        countPublishedHumanArticles(mutableCatalog) >=
-          MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH);
+      _testHooks?.editorialHooks?.allowAutoPublishOverride ?? isHybridAutoPublishEnabled();
 
-    // 2. Run Hybrid AI Editorial Engine + Safety + QC (supervised until threshold + flag enabled)
+    // 2. Run Autonomous Hybrid AI Editorial Engine + Bounded Self-Correction + Safety & QC
     const editRes = await processHumanManuscriptWithAI({
       manuscript,
       existingCatalog: mutableCatalog,
@@ -1757,6 +1755,11 @@ async function processSingleReadyForAIEditCandidate(params: {
           editorialStatus: editRes.targetEditorialStatus,
           medicalRiskLevel: editRes.medicalRiskLevel,
           aiEditSummary: editRes.aiEditSummary,
+          selfCorrectionAttempts: editRes.selfCorrectionAttempts,
+          repairedIssues: editRes.repairedIssues,
+          cannibalizationResolved: Boolean(
+            editRes.cannibalizationAnalysis?.hasConflict && editRes.outcome === 'published'
+          ),
           reviewNotes: editRes.reviewNotes,
           attempts: editRes.telemetry?.attemptsOnGeneration ?? 0,
           executionDurationMs: Date.now() - startedAtMs,
@@ -1928,6 +1931,11 @@ async function processSingleReadyForAIEditCandidate(params: {
       editorialStatus: finalEditorialStatus,
       medicalRiskLevel: editRes.medicalRiskLevel,
       aiEditSummary: editRes.aiEditSummary,
+      selfCorrectionAttempts: editRes.selfCorrectionAttempts,
+      repairedIssues: editRes.repairedIssues,
+      cannibalizationResolved: Boolean(
+        editRes.cannibalizationAnalysis?.hasConflict && assignTodaySchedule
+      ),
       slug: editRes.article.slug,
       wordCount: editRes.qcOutput.qc.wordCount,
       attempts: editRes.telemetry?.attemptsOnGeneration ?? 0,
@@ -1969,6 +1977,11 @@ async function processSingleReadyForAIEditCandidate(params: {
         editorialStatus: finalEditorialStatus,
         medicalRiskLevel: editRes.medicalRiskLevel,
         aiEditSummary: editRes.aiEditSummary,
+        selfCorrectionAttempts: editRes.selfCorrectionAttempts,
+        repairedIssues: editRes.repairedIssues,
+        cannibalizationResolved: Boolean(
+          editRes.cannibalizationAnalysis?.hasConflict && assignTodaySchedule
+        ),
         reviewNotes: editRes.reviewNotes,
         ...(assignTodaySchedule
           ? {
@@ -2256,7 +2269,7 @@ export async function runDailyAutoPublish(
         if (readyForEditCandidate && remainingForEdit >= minEditBudget) {
           const p2Budget = Math.min(
             remainingForEdit,
-            Math.max(15_000, Math.floor(totalGenBudgetMs * 0.55))
+            Math.max(15_000, Math.floor(totalGenBudgetMs * 0.45))
           );
           const p2 = await processSingleReadyForAIEditCandidate({
             manuscript: readyForEditCandidate,

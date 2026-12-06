@@ -6,7 +6,10 @@ import type {
   MedicalRiskLevel,
 } from '../../src/lib/articlesData.ts';
 import type { ExistingArticleSummary } from './persistenceStore.ts';
-import type { InternalLinkValidationResult } from './internalLinkRegistry.ts';
+import {
+  auditCatalogProductTerminology,
+  type InternalLinkValidationResult,
+} from './internalLinkRegistry.ts';
 import type { ExternalReferenceVerificationSummary } from './referenceVerifier.ts';
 
 export interface QualityControlResult {
@@ -63,6 +66,14 @@ const BANNED_FABRICATED_EXPERIENCE = [
   'menurut testimoni',
   'survei internal kami membuktikan',
   'uji klinis produk kami membuktikan',
+];
+
+const EXCESSIVE_PROMO_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
+  {
+    pattern:
+      /\b(buruan\s+checkout|wajib\s+beli\s+sekarang|klik\s+beli\s+sekarang|promo\s+terbatas\s+hari\s+ini|diskon\s+gila|harga\s+termurah\s+se-?indonesia|produk\s+terbaik\s+nomor\s*1)\b/i,
+    reason: 'Artikel bernada promosi/hard-selling berlebihan yang tidak selaras dengan gaya editorial edukatif SobatBunda.',
+  },
 ];
 
 const UNVERIFIED_MEDICAL_PATTERNS: Array<{ id: string; pattern: RegExp; reason: string }> = [
@@ -463,6 +474,15 @@ export function runArticleQualityControl(params: {
       failures.push(`Mengandung indikasi pengalaman/testimoni rekayasa: "${fake}".`);
     }
   }
+  for (const promoRule of EXCESSIVE_PROMO_PATTERNS) {
+    if (promoRule.pattern.test(lowerAll)) {
+      failures.push(promoRule.reason);
+    }
+  }
+  const catalogAudit = auditCatalogProductTerminology(`${article.title} ${article.excerpt} ${plainBody}`);
+  if (!catalogAudit.passed) {
+    failures.push(...catalogAudit.issues);
+  }
 
   // 3. Shared Pediatric Safety & Credible Reference Verification
   const safetyAssessment = assessPediatricMedicalRisk({
@@ -621,8 +641,8 @@ export function evaluateHybridEditorialSafetyAndQC(params: {
   };
   hasFutureTargetDate?: boolean;
   /**
-   * Supervised approval gate: defaults to false. Only true when explicit
-   * HYBRID_AUTO_PUBLISH_ENABLED=true AND >= 3 human manuscripts have already been published.
+   * Zero-touch auto-publish toggle: defaults to false unless both
+   * HYBRID_EDITORIAL_ENABLED=true and HYBRID_AUTO_PUBLISH_ENABLED=true.
    */
   allowAutoPublish?: boolean;
 }): HybridEditorialQCOutput {
