@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ShoppingBag, ArrowRight, Scale, Heart } from 'lucide-react';
+import { ShoppingBag, Scale, Heart } from 'lucide-react';
 import type { Product } from '../../data/products';
 import { formatPrice } from '../../lib/utils';
 import { Doodle } from './Doodle';
+import { ProductCtaButton } from './ProductCtaButton';
 
 interface ProductCardProps {
   product: Product;
@@ -192,28 +193,31 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <a
+          <ProductCtaButton
             href={`/product/${product.slug}`}
+            label="Lihat Gizi & Detail"
+            disabled={!product.available}
             onClick={(e) => {
+              if (
+                e.metaKey ||
+                e.ctrlKey ||
+                e.shiftKey ||
+                e.altKey ||
+                e.button !== 0
+              ) {
+                return;
+              }
               e.preventDefault();
               handleCardClick();
             }}
-            style={{
-              backgroundColor: product.colors.buttonBg,
-              color: product.colors.buttonText,
-            }}
-            className="btn-playful flex-1 py-2.5 px-3 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-          >
-            <span>Lihat Gizi &amp; Detail</span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-          </a>
+          />
 
           <button
             type="button"
             onClick={() => onAddToCart(product, 1, selectedSize)}
             aria-label={`Tambah ${product.name} kemasan ${selectedSize} ke Tas Bunda`}
             title={`Tambah kemasan ${selectedSize} (${formatPrice(activeWeightOption.price)})`}
-            className="btn-playful p-2.5 bg-[#FFF7E8] hover:bg-[#FCC4C4] text-[#6B1F2B] shrink-0 cursor-pointer"
+            className="btn-playful min-h-[42px] min-w-[42px] p-2.5 bg-[#FFF7E8] hover:bg-[#FCC4C4] text-[#6B1F2B] shrink-0 inline-flex items-center justify-center cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4" />
           </button>

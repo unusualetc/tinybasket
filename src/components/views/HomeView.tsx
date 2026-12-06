@@ -613,8 +613,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             ))}
           </div>
 
-          {/* Two Secondary Navigation Pill Buttons on Mobile (50:50), Bold Feature Cards on Tablet/Desktop */}
-          <div className="grid grid-cols-1 min-[300px]:grid-cols-2 gap-2 min-[375px]:gap-2.5 md:gap-6 text-left items-stretch">
+          {/* Two Secondary Navigation Pill Buttons on Mobile (50:50), Compact Horizontal Editorial Cards on Tablet/Desktop */}
+          <div className="grid grid-cols-1 min-[300px]:grid-cols-2 gap-2 min-[375px]:gap-2.5 md:gap-4 text-left items-stretch">
             <a
               href="/filosofi"
               onClick={(e) => {
@@ -625,7 +625,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onNavigate('/filosofi');
               }}
               style={{ backgroundColor: 'var(--color-orange)' }}
-              className="rounded-full md:rounded-[24px_28px_26px_24px] h-[46px] min-h-[44px] md:h-full px-2.5 min-[360px]:px-3.5 md:p-7 text-[#4A2525] md:text-white flex items-center justify-between md:shadow-sm cursor-pointer group transition-all duration-150 hover:-translate-y-0.5 md:hover:-translate-y-1 md:hover:scale-[1.01]"
+              className="rounded-full md:rounded-[22px] h-[46px] min-h-[44px] md:h-auto md:min-h-[84px] px-2.5 min-[360px]:px-3.5 md:px-5 md:py-4 text-[#4A2525] md:text-white flex items-center justify-between md:shadow-sm cursor-pointer group transition-all duration-150 hover:-translate-y-0.5 md:hover:-translate-y-1 md:hover:scale-[1.01]"
             >
               {/* Mobile Compact Horizontal Pill Button */}
               <span className="flex md:hidden items-center justify-between gap-1 min-[360px]:gap-1.5 w-full min-w-0">
@@ -639,24 +639,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 />
               </span>
 
-              {/* Desktop / Tablet Preserved Horizontal Card Layout */}
-              <div className="hidden md:flex md:items-center md:justify-between md:gap-4 md:w-full">
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-full bg-[#FFF7E8]/25 flex items-center justify-center shrink-0">
-                    <Doodle name="heart" size={40} />
+              {/* Desktop / Tablet Compact Editorial Card Layout */}
+              <div className="hidden md:flex md:items-center md:justify-between md:gap-4 md:w-full min-w-0">
+                <div className="flex items-center gap-3.5 lg:gap-4 min-w-0">
+                  <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-full bg-[#FFF7E8]/25 flex items-center justify-center shrink-0">
+                    <Doodle name="heart" size={26} />
                   </div>
-                  <div>
-                    <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
-                      filosofi
-                      <br />
-                      SobatBunda
+                  <div className="min-w-0">
+                    <h3 className="font-display md:text-[20px] lg:text-[22px] font-bold leading-tight truncate">
+                      filosofi SobatBunda
                     </h3>
-                    <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
-                      Nilai hangat &amp; cerita di balik meja makan
+                    <p className="text-sm text-white/95 font-medium mt-0.5 leading-snug truncate">
+                      Nilai &amp; cerita kami
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
+                <ChevronRight
+                  className="w-5 h-5 text-white/90 shrink-0 group-hover:translate-x-1 transition-transform"
+                  aria-hidden="true"
+                />
               </div>
             </a>
 
@@ -670,7 +671,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 onNavigate('/yang-kami-lakukan');
               }}
               style={{ backgroundColor: 'var(--color-magenta)' }}
-              className="rounded-full md:rounded-[24px_28px_26px_24px] h-[46px] min-h-[44px] md:h-full px-2.5 min-[360px]:px-3.5 md:p-7 text-white flex items-center justify-between md:shadow-sm cursor-pointer group transition-all duration-150 hover:-translate-y-0.5 md:hover:-translate-y-1 md:hover:scale-[1.01]"
+              className="rounded-full md:rounded-[22px] h-[46px] min-h-[44px] md:h-auto md:min-h-[84px] px-2.5 min-[360px]:px-3.5 md:px-5 md:py-4 text-white flex items-center justify-between md:shadow-sm cursor-pointer group transition-all duration-150 hover:-translate-y-0.5 md:hover:-translate-y-1 md:hover:scale-[1.01]"
             >
               {/* Mobile Compact Horizontal Pill Button */}
               <span className="flex md:hidden items-center justify-between gap-1 min-[360px]:gap-1.5 w-full min-w-0">
@@ -684,24 +685,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 />
               </span>
 
-              {/* Desktop / Tablet Preserved Horizontal Card Layout */}
-              <div className="hidden md:flex md:items-center md:justify-between md:gap-4 md:w-full">
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-full bg-[#BCE4F4]/30 flex items-center justify-center shrink-0">
-                    <Doodle name="bowl" size={40} />
+              {/* Desktop / Tablet Compact Editorial Card Layout */}
+              <div className="hidden md:flex md:items-center md:justify-between md:gap-4 md:w-full min-w-0">
+                <div className="flex items-center gap-3.5 lg:gap-4 min-w-0">
+                  <div className="w-11 h-11 lg:w-12 lg:h-12 rounded-full bg-[#BCE4F4]/30 flex items-center justify-center shrink-0">
+                    <Doodle name="bowl" size={26} />
                   </div>
-                  <div>
-                    <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
-                      yang kami lakukan
-                      <br />
-                      dengan serius
+                  <div className="min-w-0">
+                    <h3 className="font-display md:text-[20px] lg:text-[22px] font-bold leading-tight truncate">
+                      komitmen kami
                     </h3>
-                    <p className="text-xs sm:text-sm text-white/85 font-medium mt-1">
-                      Standar dapur, higienitas &amp; formulasi usia
+                    <p className="text-sm text-white/95 font-medium mt-0.5 leading-snug truncate">
+                      Kualitas &amp; standar dapur
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-7 h-7 text-white/90 shrink-0 group-hover:translate-x-1.5 transition-transform" />
+                <ChevronRight
+                  className="w-5 h-5 text-white/90 shrink-0 group-hover:translate-x-1 transition-transform"
+                  aria-hidden="true"
+                />
               </div>
             </a>
           </div>
@@ -713,7 +715,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* =====================================================================
           8. EDUCATIONAL CONTENT ("cerita dari dapur SobatBunda" — Notion CMS)
       ===================================================================== */}
-      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
+      <section className="pt-10 pb-6 sm:pt-12 sm:pb-8 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] relative overflow-hidden">
         {/* Well-Spaced Falling Food Doodles in Blog Section */}
         <Doodle
           name="egg"
@@ -775,102 +777,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             </div>
           )}
-        </div>
-      </section>
-
-      {/* =====================================================================
-          9. STRONG COLORFUL CTA SECTION (Modeled on Reference's Deep Navy
-             "join the tastebuddies club" Panel with Cyan Sticker & Doodles)
-      ===================================================================== */}
-      <section className="py-8 pb-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
-        <div
-          style={{ backgroundColor: 'var(--color-navy)' }}
-          className="max-w-[1240px] mx-auto organic-panel p-5 pb-6 sm:p-10 lg:p-12 text-white relative"
-        >
-          {/* Top-Left Cyan Sticker Badge */}
-          <div
-            style={{ backgroundColor: '#0095FF' }}
-            className="sticker-badge absolute -top-6 left-6 sm:left-10 z-20 w-22 h-22 flex flex-col items-center justify-center text-center p-2 transform -rotate-12"
-          >
-            <span className="font-display text-lg font-bold leading-none">
-              TEMAN
-            </span>
-            <span className="font-display text-xs leading-tight">
-              MPASI
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center pt-5 sm:pt-4">
-            {/* Left Visual Collage of Products & Guide */}
-            <div className="lg:col-span-5 relative flex items-center justify-center">
-              <div className="grid grid-cols-2 gap-3 max-w-sm">
-                <img
-                  src={siteConfig.kremesanCategoryImage}
-                  alt="Kremesan Bayi SobatBunda"
-                  referrerPolicy="no-referrer"
-                  loading="lazy"
-                  decoding="async"
-                  className="rounded-2xl object-cover aspect-square shadow-lg transform -rotate-3 border-4 border-[#FFFDF8]"
-                />
-                <img
-                  src={siteConfig.abonCategoryImage}
-                  alt="Abon SobatBunda"
-                  referrerPolicy="no-referrer"
-                  loading="lazy"
-                  decoding="async"
-                  className="rounded-2xl object-cover aspect-square shadow-lg transform rotate-3 mt-4 border-4 border-[#FFFDF8]"
-                />
-              </div>
-              <Doodle
-                name="broccoli"
-                size={68}
-                className="absolute -bottom-4 left-1/2 -translate-x-1/2"
-              />
-            </div>
-
-            {/* Right CTA Copy & Buttons */}
-            <div className="lg:col-span-7 space-y-3 sm:space-y-4 relative">
-              <Doodle
-                name="fish"
-                size={54}
-                className="block scale-75 sm:scale-100 absolute -top-5 right-2 sm:right-6 rotate-12 opacity-90"
-              />
-              <h2 className="heading-section text-white">
-                Siap menemani momen makan si kecil?
-              </h2>
-              <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
-                Jelajahi 10 varian Kremesan Bayi dan 2 varian Abon dari dapur SobatBunda, atau temukan inspirasi menu dan tips harian di halaman Blog kami.
-              </p>
-              <div className="pt-1 sm:pt-2 grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2 min-[375px]:gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                <a
-                  href="/shop"
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-                      return;
-                    }
-                    e.preventDefault();
-                    onNavigate('/shop');
-                  }}
-                  className="h-[46px] min-h-[44px] px-3 sm:h-auto sm:px-7 sm:py-3 rounded-full sm:rounded-[16px_20px_18px_16px] bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-[13px] min-[375px]:text-[13.5px] min-[414px]:text-sm sm:text-base font-bold whitespace-nowrap flex items-center justify-center sm:inline-flex cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  Jelajahi Produk
-                </a>
-                <a
-                  href="/artikel"
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-                      return;
-                    }
-                    e.preventDefault();
-                    onNavigate('/artikel');
-                  }}
-                  className="h-[46px] min-h-[44px] px-2.5 sm:h-auto sm:px-6 sm:py-3 rounded-full sm:rounded-[16px_20px_18px_16px] bg-white/15 hover:bg-white/25 text-white font-display text-[13px] min-[375px]:text-[13.5px] min-[414px]:text-sm sm:text-base font-semibold whitespace-nowrap flex items-center justify-center sm:inline-flex cursor-pointer transition-all duration-150 hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  Baca Blog
-                </a>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 

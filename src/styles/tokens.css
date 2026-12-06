@@ -7,6 +7,7 @@
   --color-cream: #FFF7E8;
   --color-off-white: #FFFDF8;
   --color-burgundy: #6B1F2B;
+  --color-burgundy-dark: #4E151E;
   --color-dark-brown: #4A2525;
   --color-orange: #FF8A00;
   --color-yellow: #FFD84D;
@@ -16,6 +17,8 @@
   --color-cyan: #55C9E8;
   --color-tomato: #E94B35;
   --color-green: #55A64B;
+  --color-disabled-bg: #E7DFD3;
+  --color-disabled-text: rgba(74, 37, 37, 0.45);
 
   /* Soft Section Tints */
   --color-soft-lavender: #F3E8FF;

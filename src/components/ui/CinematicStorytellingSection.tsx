@@ -228,175 +228,180 @@ export const CinematicStorytellingSection: React.FC<
     <section
       ref={sectionRef}
       aria-labelledby="cinematic-story-heading"
-      className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]"
+      className="pt-4 pb-8 sm:pt-5 sm:pb-10 lg:py-6 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]"
     >
-      <div className="max-w-[1240px] mx-auto bg-[#FFFDF8] organic-panel p-3.5 sm:p-6 shadow-xs relative">
-        <div className="bg-[#FCC4C4] rounded-3xl p-4 min-[375px]:p-5 sm:p-8 lg:p-10 relative overflow-hidden">
-          {/* 1. Static Editorial Headline */}
-          <div className="max-w-xl mx-auto text-center">
-            <h2
-              id="cinematic-story-heading"
-              className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#6B1F2B] leading-tight transform -rotate-1 inline-block"
-            >
-              <span>momen kecil,</span>
-              <span className="inline-flex items-center gap-1.5 ml-1.5">
-                berarti
-                <Doodle name="heart" size={32} />
-              </span>
-              <span className="block">besar setiap</span>
-              <span className="inline-flex items-center gap-1">
-                h
-                <Doodle name="star" size={30} />
-                rinya!
-              </span>
-            </h2>
-          </div>
-
-          {/* 2. Unobstructed Cinematic Single-Frame Storytelling Stage */}
-          <div
-            className="my-5 sm:my-7 relative max-w-2xl lg:max-w-[720px] mx-auto"
-            onMouseEnter={() => setIsHoverPaused(true)}
-            onMouseLeave={() => setIsHoverPaused(false)}
-          >
-            <div
-              role="region"
-              aria-roledescription="carousel"
-              aria-label="Cerita momen makan hangat SobatBunda"
-              tabIndex={0}
-              onKeyDown={handleKeyDown}
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              className="relative w-full aspect-[4/3] sm:aspect-[16/10] sm:max-h-[420px] rounded-[24px] sm:rounded-[28px] overflow-hidden bg-[#4A2525] border-4 border-[#FFFDF8] shadow-md focus:outline-none focus-visible:ring-3 focus-visible:ring-[#6B1F2B]"
-            >
-              {STORY_SLIDES.map((slide, idx) => {
-                const isActive = idx === activeIndex;
-                const isPrevious = idx === prevIndex && idx !== activeIndex;
-                const hasAnimatedMotion =
-                  (isActive || isPrevious) && !prefersReducedMotion;
-                const shouldPauseKeyframe = !isMotionActive;
-
-                return (
-                  <div
-                    key={slide.src}
-                    aria-hidden={!isActive}
-                    className={`absolute inset-0 overflow-hidden ${
-                      isActive
-                        ? `z-20 opacity-100 ${prevIndex !== null ? 'sobat-story-crossfade' : ''}`
-                        : isPrevious
-                        ? 'z-10 opacity-100 pointer-events-none'
-                        : 'z-0 opacity-0 pointer-events-none'
-                    }`}
-                  >
-                    <img
-                      src={slide.src}
-                      alt={slide.alt}
-                      referrerPolicy="no-referrer"
-                      loading={idx === 0 || isInViewport ? 'eager' : 'lazy'}
-                      decoding="async"
-                      className={`w-full h-full object-cover ${slide.objectPositionClass} ${slide.originClass} ${
-                        hasAnimatedMotion
-                          ? `${slide.motionClass} ${
-                              shouldPauseKeyframe ? 'sobat-motion-paused' : ''
-                            }`
-                          : 'scale-100'
-                      }`}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Centered 4 Pagination Dots */}
-            <div
-              role="tablist"
-              aria-label="Pilih foto cerita SobatBunda"
-              className="flex items-center justify-center gap-1.5 mt-3 relative z-20"
-            >
-              {STORY_SLIDES.map((slide, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={slide.src}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Foto ${idx + 1} dari ${STORY_SLIDES.length}: ${slide.alt}`}
-                    onClick={() => handleManualGoToSlide(idx)}
-                    className="min-w-[30px] min-h-[32px] flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        isActive
-                          ? 'w-6 bg-[#6B1F2B]'
-                          : 'w-2 bg-[#6B1F2B]/30 hover:bg-[#6B1F2B]/55'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {!prefersReducedMotion && (
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setIsUserPaused((prev) => !prev)}
-                  aria-pressed={isUserPaused}
-                  className="sr-only focus:not-sr-only focus:mt-2 focus:inline-flex focus:items-center focus:justify-center focus:px-3.5 focus:py-1.5 focus:rounded-full focus:bg-[#FFFDF8] focus:text-[#6B1F2B] focus:text-xs focus:font-display focus:font-semibold focus:shadow-sm focus:border focus:border-[#6B1F2B]/25 cursor-pointer"
+      <div className="max-w-[1240px] mx-auto bg-[#FFFDF8] organic-panel p-3.5 sm:p-5 lg:p-3.5 shadow-xs relative">
+        <div className="bg-[#FCC4C4] rounded-3xl p-4 min-[375px]:p-5 sm:p-7 lg:p-6 xl:p-7 relative overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] lg:items-center gap-5 sm:gap-6 lg:gap-7 xl:gap-10 relative z-10">
+            {/* Kolom Kiri (Desktop 45%): Headline, Deskripsi & Compact CTA (Mobile uses display:contents to preserve stacked visual order) */}
+            <div className="contents lg:block lg:space-y-4">
+              {/* 1. Static Editorial Headline */}
+              <div className="order-1 max-w-xl mx-auto lg:mx-0 lg:max-w-none text-center lg:text-left">
+                <h2
+                  id="cinematic-story-heading"
+                  className="font-display text-3xl sm:text-4xl lg:text-[2.1rem] xl:text-[2.45rem] font-bold text-[#6B1F2B] leading-[1.12] transform -rotate-1 inline-block [text-wrap:balance]"
                 >
-                  {isUserPaused
-                    ? 'Lanjutkan putar otomatis cerita foto'
-                    : 'Hentikan putar otomatis cerita foto'}
-                </button>
+                  <span>momen kecil,</span>{' '}
+                  <span className="inline-flex items-center gap-1.5">
+                    berarti
+                    <Doodle name="heart" size={30} />
+                  </span>
+                  <span className="block">besar setiap</span>
+                  <span className="inline-flex items-center gap-1">
+                    h
+                    <Doodle name="star" size={28} />
+                    rinya!
+                  </span>
+                </h2>
               </div>
-            )}
 
-            <Doodle
-              name="carrot"
-              size={48}
-              className="block scale-75 sm:scale-100 absolute -top-3 -left-2 sm:-left-4 -rotate-12 z-30"
-            />
-            <Doodle
-              name="banana"
-              size={52}
-              className="block scale-75 sm:scale-100 absolute bottom-7 -right-2 sm:bottom-8 sm:-right-4 z-30"
-            />
-          </div>
+              {/* 3. Static Warm Editorial Copywriting */}
+              <p className="order-3 text-sm sm:text-base lg:text-[15px] text-[#4A2525]/90 leading-relaxed max-w-xl lg:max-w-md mx-auto lg:mx-0 text-center lg:text-left [text-wrap:pretty]">
+                Dari suapan Abon halus usia 6 bulan hingga tekstur renyah lembut Kremesan di usia 8 bulan, setiap taburan SobatBunda hadir menemani momen makan hangat bersama si kecil.
+              </p>
 
-          {/* 3. Static Warm Editorial Copywriting */}
-          <p className="text-sm sm:text-base text-[#4A2525]/90 leading-relaxed max-w-xl mx-auto text-center [text-wrap:pretty]">
-            Dari suapan Abon halus usia 6 bulan hingga tekstur renyah lembut Kremesan di usia 8 bulan, setiap taburan SobatBunda hadir menemani momen makan hangat bersama si kecil.
-          </p>
+              {/* 4. Single Static Yellow Primary CTA (Compact on Desktop) */}
+              <div className="order-4 pt-1 sm:pt-2 lg:pt-1 relative z-10 flex items-center justify-center lg:justify-start">
+                <a
+                  href="/kontak"
+                  onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    onNavigate('/kontak');
+                  }}
+                  className="btn-playful inline-flex items-center gap-2 px-6 py-3 sm:px-7 sm:py-3.5 lg:px-6 lg:py-2.5 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base lg:text-sm font-bold cursor-pointer shadow-md group transition-all whitespace-nowrap"
+                >
+                  <span>Sapa Kami di Sosial Media</span>
+                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 lg:w-4 lg:h-4 transition-transform group-hover:translate-x-1" />
+                </a>
+              </div>
+            </div>
 
-          {/* 4. Single Static Yellow Primary CTA */}
-          <div className="pt-5 sm:pt-6 relative z-10 flex items-center justify-center">
-            <a
-              href="/kontak"
-              onClick={(e) => {
-                if (
-                  e.metaKey ||
-                  e.ctrlKey ||
-                  e.shiftKey ||
-                  e.altKey ||
-                  e.button !== 0
-                ) {
-                  return;
-                }
-                e.preventDefault();
-                onNavigate('/kontak');
-              }}
-              className="btn-playful inline-flex items-center gap-2.5 px-6 sm:px-8 py-3.5 bg-[#FFB81C] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] font-display text-sm sm:text-base font-bold cursor-pointer shadow-md group transition-all"
+            {/* Kolom Kanan (Desktop 55%): 2. Cinematic Photo (4:3) + 4 Pagination Indicators */}
+            <div
+              className="order-2 w-full max-w-2xl lg:max-w-none mx-auto relative"
+              onMouseEnter={() => setIsHoverPaused(true)}
+              onMouseLeave={() => setIsHoverPaused(false)}
             >
-              <span>Sapa Kami di Sosial Media</span>
-              <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-            </a>
+              <div
+                role="region"
+                aria-roledescription="carousel"
+                aria-label="Cerita momen makan hangat SobatBunda"
+                tabIndex={0}
+                onKeyDown={handleKeyDown}
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+                className="relative w-full aspect-[4/3] sm:aspect-[16/10] sm:max-h-[420px] lg:aspect-[4/3] lg:max-h-[355px] xl:max-h-[375px] rounded-[24px] sm:rounded-[26px] overflow-hidden bg-[#4A2525] border-4 border-[#FFFDF8] shadow-md focus:outline-none focus-visible:ring-3 focus-visible:ring-[#6B1F2B]"
+              >
+                {STORY_SLIDES.map((slide, idx) => {
+                  const isActive = idx === activeIndex;
+                  const isPrevious = idx === prevIndex && idx !== activeIndex;
+                  const hasAnimatedMotion =
+                    (isActive || isPrevious) && !prefersReducedMotion;
+                  const shouldPauseKeyframe = !isMotionActive;
+
+                  return (
+                    <div
+                      key={slide.src}
+                      aria-hidden={!isActive}
+                      className={`absolute inset-0 overflow-hidden ${
+                        isActive
+                          ? `z-20 opacity-100 ${prevIndex !== null ? 'sobat-story-crossfade' : ''}`
+                          : isPrevious
+                          ? 'z-10 opacity-100 pointer-events-none'
+                          : 'z-0 opacity-0 pointer-events-none'
+                      }`}
+                    >
+                      <img
+                        src={slide.src}
+                        alt={slide.alt}
+                        referrerPolicy="no-referrer"
+                        loading={idx === 0 || isInViewport ? 'eager' : 'lazy'}
+                        decoding="async"
+                        className={`w-full h-full object-cover ${slide.objectPositionClass} ${slide.originClass} ${
+                          hasAnimatedMotion
+                            ? `${slide.motionClass} ${
+                                shouldPauseKeyframe ? 'sobat-motion-paused' : ''
+                              }`
+                            : 'scale-100'
+                        }`}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Centered 4 Pagination Dots */}
+              <div
+                role="tablist"
+                aria-label="Pilih foto cerita SobatBunda"
+                className="flex items-center justify-center gap-1.5 mt-2.5 lg:mt-3 relative z-20"
+              >
+                {STORY_SLIDES.map((slide, idx) => {
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={slide.src}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={`Foto ${idx + 1} dari ${STORY_SLIDES.length}: ${slide.alt}`}
+                      onClick={() => handleManualGoToSlide(idx)}
+                      className="min-w-[30px] min-h-[32px] flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6B1F2B]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          isActive
+                            ? 'w-6 bg-[#6B1F2B]'
+                            : 'w-2 bg-[#6B1F2B]/30 hover:bg-[#6B1F2B]/55'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!prefersReducedMotion && (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setIsUserPaused((prev) => !prev)}
+                    aria-pressed={isUserPaused}
+                    className="sr-only focus:not-sr-only focus:mt-2 focus:inline-flex focus:items-center focus:justify-center focus:px-3.5 focus:py-1.5 focus:rounded-full focus:bg-[#FFFDF8] focus:text-[#6B1F2B] focus:text-xs focus:font-display focus:font-semibold focus:shadow-sm focus:border focus:border-[#6B1F2B]/25 cursor-pointer"
+                  >
+                    {isUserPaused
+                      ? 'Lanjutkan putar otomatis cerita foto'
+                      : 'Hentikan putar otomatis cerita foto'}
+                  </button>
+                </div>
+              )}
+
+              <Doodle
+                name="carrot"
+                size={46}
+                className="block scale-75 sm:scale-100 absolute -top-3 -left-2 sm:-left-3 -rotate-12 z-30"
+              />
+              <Doodle
+                name="banana"
+                size={48}
+                className="block scale-75 sm:scale-100 absolute bottom-7 -right-2 sm:bottom-8 sm:-right-3 z-30"
+              />
+            </div>
           </div>
 
           <Doodle
             name="strawberry"
-            size={56}
-            className="block scale-75 sm:scale-100 absolute -bottom-2 -right-2 opacity-90"
+            size={52}
+            className="block scale-75 sm:scale-100 absolute -bottom-2 -right-2 lg:-bottom-3 lg:left-[40%] lg:right-auto opacity-90"
           />
         </div>
       </div>

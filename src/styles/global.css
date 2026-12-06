@@ -71,15 +71,51 @@ svg {
   font-weight: 600;
   border-radius: 16px 20px 18px 16px;
   transition: transform var(--duration-fast) var(--ease-playful),
-              background-color var(--duration-fast) var(--ease-playful);
+              background-color var(--duration-fast) var(--ease-playful),
+              color var(--duration-fast) var(--ease-playful);
 }
 
-.btn-playful:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .btn-playful:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .btn-playful:active {
   transform: translateY(0);
+}
+
+/* Standardized Product Detail CTA (Catalog & Related Products) */
+.btn-product-cta {
+  background-color: var(--color-yellow);
+  color: var(--color-burgundy);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-product-cta:not(:disabled):not([aria-disabled="true"]):hover {
+    background-color: var(--color-burgundy);
+    color: #ffffff;
+  }
+}
+
+.btn-product-cta:not(:disabled):not([aria-disabled="true"]):active {
+  background-color: var(--color-burgundy-dark);
+  color: #ffffff;
+}
+
+.btn-product-cta:focus-visible {
+  outline: 3px solid var(--color-burgundy);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(255, 216, 77, 0.45);
+}
+
+.btn-product-cta:disabled,
+.btn-product-cta[aria-disabled="true"] {
+  background-color: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
 }
 
 /* Continuous Marquee Running Text Animation */
