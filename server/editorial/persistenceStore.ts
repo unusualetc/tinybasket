@@ -43,6 +43,38 @@ export function countPublishedHumanArticles(catalog: ExistingArticleSummary[]): 
   }).length;
 }
 
+export type EditorialFailureCategory =
+  | 'technical_error'
+  | 'concurrency_conflict'
+  | 'qc_failed'
+  | 'medical_hold'
+  | 'pending_review'
+  | 'lock_contention'
+  | 'slug_conflict';
+
+export type EditorialFailureStage =
+  | 'manuscript_lock'
+  | 'archive_preservation'
+  | 'editing_lock_transition'
+  | 'ai_editorial_processing'
+  | 'concurrency_guard'
+  | 'notion_staged_publish'
+  | 'qc_hold'
+  | 'medical_hold'
+  | 'queue_budget_guard';
+
+export interface EditorialQueueAttemptRecord {
+  pageId: string;
+  title: string;
+  editorialAction: 'publish_ready_manuscript' | 'process_ready_for_ai_edit';
+  outcome: string;
+  failureCategory?: EditorialFailureCategory;
+  failureStage?: EditorialFailureStage;
+  recoverableError?: boolean;
+  recoveredViaRetry?: boolean;
+  message?: string;
+}
+
 export interface AutomationRunLog {
   id: string;
   timestampIso: string;
@@ -70,6 +102,11 @@ export interface AutomationRunLog {
   selfCorrectionAttempts?: number;
   repairedIssues?: string[];
   cannibalizationResolved?: boolean;
+  failureCategory?: EditorialFailureCategory;
+  failureStage?: EditorialFailureStage;
+  recoverableError?: boolean;
+  recoveryAttempts?: number;
+  queueAttempts?: EditorialQueueAttemptRecord[];
   topic?: string;
   focusKeyword?: string;
   keywordSource?: string;
@@ -430,6 +467,12 @@ function sanitizeRunLogEntry(entry: AutomationRunLog): AutomationRunLog {
       ? entry.modelAttempts.map((a) => ({
           ...a,
           error: a.error ? redactSecrets(a.error) : undefined,
+        }))
+      : undefined,
+    queueAttempts: Array.isArray(entry.queueAttempts)
+      ? entry.queueAttempts.map((q) => ({
+          ...q,
+          message: q.message ? redactSecrets(q.message) : undefined,
         }))
       : undefined,
   };

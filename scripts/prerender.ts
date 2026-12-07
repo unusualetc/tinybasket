@@ -211,6 +211,7 @@ async function runPrerender() {
         ...articles.filter((a) => Boolean(a.slug)).map((a) => `/artikel/${a.slug}`),
         '/tentang-kami',
         '/standar-kualitas',
+        '/portfolio',
         '/404',
       ])
     );

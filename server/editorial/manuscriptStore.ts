@@ -87,6 +87,7 @@ export interface ManuscriptStoreTestHooks {
   archiveCreateFn?: (record: ManuscriptSnapshotRecord) => Promise<{ ok: boolean; archivePageId?: string; error?: string }>;
   snapshotStore?: Map<string, ManuscriptSnapshotRecord>;
   lockStore?: Map<string, { ownerToken: string; expiresAtMs: number }>;
+  requireNotionDurableVerification?: boolean;
 }
 
 export function computeManuscriptId(pageId: string): string {
@@ -169,10 +170,24 @@ export function countPlainWords(plainText: string): number {
   return trimmed.split(/\s+/).filter((w) => /[a-zA-Z0-9\u00C0-\u024F]/.test(w)).length;
 }
 
+function isPrivateManuscriptBlock(block: Record<string, any>): boolean {
+  if (isPrivateNotionBlock(block)) return true;
+  const type = block?.type;
+  const data = type ? block[type] : undefined;
+  const plain = richTextToPlain(data?.rich_text).trim().toLowerCase();
+  if (!plain) return false;
+  return (
+    plain.startsWith('[arsip naskah asli') ||
+    plain.startsWith('[draft review') ||
+    plain.startsWith('[editorial archive') ||
+    plain.startsWith('[original manuscript archive')
+  );
+}
+
 export function extractBlocksPlainText(blocks: Array<Record<string, any>>): string {
   const lines: string[] = [];
   for (const blk of blocks || []) {
-    if (isPrivateNotionBlock(blk)) continue;
+    if (isPrivateManuscriptBlock(blk)) continue;
     const type = blk?.type;
     const data = type ? blk[type] : undefined;
     const text = richTextToPlain(data?.rich_text).trim();
@@ -267,7 +282,7 @@ export function parseNotionPageToManuscript(
     '';
   const publishedDateRaw = props['Published Date']?.date?.start || '';
 
-  const visibleBlocks = (blocks || []).filter((blk) => !isPrivateNotionBlock(blk));
+  const visibleBlocks = (blocks || []).filter((blk) => !isPrivateManuscriptBlock(blk));
   const bodyHtml = convertNotionBlocksToHtml(visibleBlocks);
   const bodyPlain = extractBlocksPlainText(visibleBlocks) || htmlToPlainText(bodyHtml);
 
@@ -738,14 +753,73 @@ function archiveBlocksAlreadyMatchChecksum(
   });
 }
 
+interface NonArchivePageFingerprint {
+  title: string;
+  bodyPlain: string;
+  contentChecksum: string;
+  author: string;
+  slug: string;
+  category: string;
+  focusKeyword: string;
+  targetPublishDate: string;
+  editorialStatus: string;
+  status: string;
+}
+
+export function buildNonArchivePageFingerprint(ms: {
+  title: string;
+  bodyPlain: string;
+  author: string;
+  slug: string;
+  category: string;
+  focusKeyword?: string;
+  targetPublishDate?: string;
+  editorialStatus?: string;
+  status?: string;
+}): NonArchivePageFingerprint {
+  const title = (ms.title || '').trim();
+  const bodyPlain = (ms.bodyPlain || '').trim();
+  return {
+    title,
+    bodyPlain,
+    contentChecksum: computeContentChecksum(title, bodyPlain),
+    author: (ms.author || '').trim(),
+    slug: (ms.slug || '').trim(),
+    category: (ms.category || '').trim(),
+    focusKeyword: (ms.focusKeyword || '').trim(),
+    targetPublishDate: (ms.targetPublishDate || '').trim(),
+    editorialStatus: (ms.editorialStatus || '').trim(),
+    status: (ms.status || '').trim(),
+  };
+}
+
+export function diffNonArchivePageFingerprint(
+  before: NonArchivePageFingerprint,
+  after: NonArchivePageFingerprint
+): string[] {
+  const diffs: string[] = [];
+  if (before.title !== after.title) diffs.push('Title');
+  if (before.contentChecksum !== after.contentChecksum || before.bodyPlain !== after.bodyPlain) {
+    diffs.push('Konten blok');
+  }
+  if (before.author !== after.author) diffs.push('Author');
+  if (before.slug !== after.slug) diffs.push('Slug');
+  if (before.category !== after.category) diffs.push('Category');
+  if (before.focusKeyword !== after.focusKeyword) diffs.push('Focus Keyword');
+  if (before.targetPublishDate !== after.targetPublishDate) diffs.push('Target Publish Date');
+  if (before.editorialStatus !== after.editorialStatus) diffs.push('Editorial Status');
+  if (before.status !== after.status) diffs.push('Status');
+  return diffs;
+}
+
 async function ensureInlineNotionArchiveBlocks(
   pageId: string,
   snapshot: ManuscriptSnapshotRecord,
-  options?: { _testHooks?: ManuscriptStoreTestHooks }
-): Promise<{ ok: boolean; error?: string }> {
-  const existingBlocks = await fetchPageBlocks(pageId, options?._testHooks);
+  options?: { _testHooks?: ManuscriptStoreTestHooks; existingBlocks?: Array<Record<string, any>> }
+): Promise<{ ok: boolean; appended: boolean; error?: string }> {
+  const existingBlocks = options?.existingBlocks || (await fetchPageBlocks(pageId, options?._testHooks));
   if (archiveBlocksAlreadyMatchChecksum(existingBlocks, snapshot.originalChecksum)) {
-    return { ok: true };
+    return { ok: true, appended: false };
   }
   const archiveBlocks = buildPrivateNotionArchiveBlocks(snapshot);
   if (options?._testHooks?.appendNotionBlocksFn) {
@@ -754,14 +828,20 @@ async function ensureInlineNotionArchiveBlocks(
         pageId,
         archiveBlocks.slice(i, i + 95)
       );
-      if (!res.ok) return { ok: false, error: res.error || `Append archive failed (${res.status})` };
+      if (!res.ok) {
+        return {
+          ok: false,
+          appended: false,
+          error: res.error || `Append archive failed (${res.status})`,
+        };
+      }
     }
-    return { ok: true };
+    return { ok: true, appended: true };
   }
 
   const notion = getNotionCredentials();
   if (!notion.configured) {
-    return { ok: false, error: 'Notion credentials not configured' };
+    return { ok: false, appended: false, error: 'Notion credentials not configured' };
   }
 
   for (let i = 0; i < archiveBlocks.length; i += 95) {
@@ -776,18 +856,22 @@ async function ensureInlineNotionArchiveBlocks(
     });
     if (!res.ok) {
       const txt = await res.text();
-      return { ok: false, error: redactSecrets(`Append inline archive failed (${res.status}): ${txt}`) };
+      return {
+        ok: false,
+        appended: false,
+        error: redactSecrets(`Append inline archive failed (${res.status}): ${txt}`),
+      };
     }
   }
-  return { ok: true };
+  return { ok: true, appended: true };
 }
 
 /**
  * Preserves the human author's original manuscript immutably BEFORE AI editing replaces blocks.
- * - Never relies solely on Redis/KV or ephemeral local storage when Notion is active.
- * - Persists archive in Notion (dedicated Archive DB if configured, or inline private Notion archive blocks + properties)
- *   AND caches snapshot in KV/local store.
- * - Verifies lossless read-back SHA-256 checksum integrity before returning `checksumVerified: true`.
+ * - Verifies durable Notion archive presence EVEN when KV/local cache already holds a snapshot.
+ * - Tracks system-owned `last_edited_time` updates after inline Notion archive appends ONLY after
+ *   verifying non-archive title, content blocks, metadata, and Editorial Status remained unchanged.
+ * - Detects genuine concurrent human edits cleanly before/during archival.
  */
 export async function preserveOriginalManuscript(
   manuscript: NotionManuscript,
@@ -798,18 +882,205 @@ export async function preserveOriginalManuscript(
   alreadyPreserved: boolean;
   snapshot: ManuscriptSnapshotRecord;
   archivePageId?: string;
+  verifiedLastEditedTime?: string;
+  inlineArchiveAppended?: boolean;
+  conflictDetected?: boolean;
+  conflictError?: string;
+  error?: string;
 }> {
+  const _testHooks = options?._testHooks;
+  const notionActive = getNotionCredentials().configured;
+  const archiveDbConfigured = Boolean((process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID || '').trim());
+  const canReadBackPage =
+    Boolean(_testHooks?.fetchNotionPageFn) || (notionActive && !_testHooks?.updateNotionPageFn);
+  const notionPersistenceActive =
+    (!_testHooks?.snapshotStore && notionActive) ||
+    Boolean(_testHooks?.appendNotionBlocksFn) ||
+    Boolean(_testHooks?.archiveCreateFn) ||
+    (notionActive && !_testHooks?.updateNotionPageFn);
+  const requireStrictNotionDurable = Boolean(
+    _testHooks?.requireNotionDurableVerification || (notionActive && !_testHooks?.snapshotStore)
+  );
+
+  const preFingerprint = buildNonArchivePageFingerprint(manuscript);
+
+  const checkPreAppendConcurrency = async (): Promise<{
+    conflict: boolean;
+    error?: string;
+  }> => {
+    if (!canReadBackPage) return { conflict: false };
+    const latestPage = await fetchSingleNotionPage(manuscript.pageId, _testHooks);
+    if (!latestPage) return { conflict: false };
+    const latestProps = latestPage.properties || {};
+    const latestEd = (
+      latestProps['Editorial Status']?.select?.name ||
+      latestProps['Editorial Status']?.status?.name ||
+      richTextToPlain(latestProps['Editorial Status']?.rich_text) ||
+      ''
+    ).trim();
+    if (
+      latestEd === 'Archived / Rejected' ||
+      latestEd === 'Draft - Manual Input' ||
+      (latestEd && preFingerprint.editorialStatus && latestEd !== preFingerprint.editorialStatus) ||
+      (manuscript.lastEditedTime &&
+        latestPage.last_edited_time &&
+        latestPage.last_edited_time !== manuscript.lastEditedTime)
+    ) {
+      return {
+        conflict: true,
+        error: `Konflik penyuntingan manual terdeteksi di Notion (${latestEd || 'modified'}) sebelum pengarsipan. Pembaruan dibatalkan agar revisi manusia tidak tertimpa.`,
+      };
+    }
+    return { conflict: false };
+  };
+
+  const verifyPostAppendAndRefreshTimestamp = async (): Promise<{
+    ok: boolean;
+    verifiedLastEditedTime?: string;
+    conflictDetected?: boolean;
+    error?: string;
+  }> => {
+    if (!canReadBackPage) {
+      return {
+        ok: true,
+        verifiedLastEditedTime: manuscript.lastEditedTime,
+      };
+    }
+    const [postPage, postBlocks] = await Promise.all([
+      fetchSingleNotionPage(manuscript.pageId, _testHooks),
+      fetchPageBlocks(manuscript.pageId, _testHooks),
+    ]);
+    if (!postPage) {
+      return {
+        ok: false,
+        error: 'Gagal memverifikasi halaman Notion setelah append arsip inline.',
+      };
+    }
+    const postManuscript = parseNotionPageToManuscript(postPage, postBlocks);
+    const postFingerprint = buildNonArchivePageFingerprint(postManuscript);
+    const diffs = diffNonArchivePageFingerprint(preFingerprint, postFingerprint);
+    if (diffs.length > 0) {
+      return {
+        ok: false,
+        conflictDetected: true,
+        error: `Konflik penyuntingan manual terdeteksi di Notion (${postFingerprint.editorialStatus || 'modified'}: ${diffs.join(', ')} berubah saat pengarsipan). Pembaruan dibatalkan agar revisi manusia tidak tertimpa.`,
+      };
+    }
+    return {
+      ok: true,
+      verifiedLastEditedTime: postPage.last_edited_time || manuscript.lastEditedTime,
+    };
+  };
+
   const existingSnapshot = await getManuscriptSnapshot(manuscript.pageId, options);
   if (existingSnapshot) {
     const valid =
       computeContentChecksum(existingSnapshot.originalTitle, existingSnapshot.originalContentPlain) ===
       existingSnapshot.originalChecksum;
     if (valid) {
+      let verifiedLastEditedTime = manuscript.lastEditedTime;
+      let inlineArchiveAppended = false;
+      let notionDurableVerified = !requireStrictNotionDurable;
+      let archivePageId: string | undefined;
+
+      if (!options?.dryRun && notionPersistenceActive) {
+        if (archiveDbConfigured || _testHooks?.archiveCreateFn) {
+          const existingArchiveDb = await findNotionArchiveRecord(manuscript.pageId, _testHooks);
+          if (existingArchiveDb) {
+            notionDurableVerified =
+              computeContentChecksum(
+                existingArchiveDb.originalTitle,
+                existingArchiveDb.originalContentPlain
+              ) === existingSnapshot.originalChecksum;
+          } else {
+            const created = await createNotionArchiveRecord(existingSnapshot, options).catch((e: any) => ({
+              ok: false,
+              archivePageId: undefined,
+              error: e?.message || String(e),
+            }));
+            notionDurableVerified = Boolean(created.ok);
+            archivePageId = created.archivePageId;
+          }
+        } else {
+          const existingBlocks = await fetchPageBlocks(manuscript.pageId, _testHooks);
+          if (archiveBlocksAlreadyMatchChecksum(existingBlocks, existingSnapshot.originalChecksum)) {
+            notionDurableVerified = true;
+          } else {
+            // Cached snapshot existed in KV/local store, but Notion durable inline archive was missing!
+            const preCheck = await checkPreAppendConcurrency();
+            if (preCheck.conflict) {
+              return {
+                preserved: false,
+                checksumVerified: false,
+                alreadyPreserved: true,
+                snapshot: existingSnapshot,
+                conflictDetected: true,
+                conflictError: preCheck.error,
+                error: preCheck.error,
+              };
+            }
+
+            const inlineRes = await ensureInlineNotionArchiveBlocks(
+              manuscript.pageId,
+              existingSnapshot,
+              { _testHooks, existingBlocks }
+            );
+            if (!inlineRes.ok) {
+              return {
+                preserved: false,
+                checksumVerified: false,
+                alreadyPreserved: true,
+                snapshot: existingSnapshot,
+                error: inlineRes.error || 'Gagal melengkapi arsip inline Notion yang hilang.',
+              };
+            }
+            inlineArchiveAppended = inlineRes.appended;
+
+            const readBackBlocks = await fetchPageBlocks(manuscript.pageId, _testHooks);
+            const parsedFromNotion = extractSnapshotFromNotionBlocks(manuscript.pageId, readBackBlocks);
+            notionDurableVerified = Boolean(
+              parsedFromNotion &&
+                parsedFromNotion.originalChecksum === existingSnapshot.originalChecksum &&
+                computeContentChecksum(
+                  parsedFromNotion.originalTitle,
+                  parsedFromNotion.originalContentPlain
+                ) === existingSnapshot.originalChecksum
+            );
+
+            if (inlineArchiveAppended) {
+              const postVerify = await verifyPostAppendAndRefreshTimestamp();
+              if (!postVerify.ok) {
+                return {
+                  preserved: false,
+                  checksumVerified: false,
+                  alreadyPreserved: true,
+                  snapshot: existingSnapshot,
+                  inlineArchiveAppended: true,
+                  conflictDetected: postVerify.conflictDetected,
+                  conflictError: postVerify.conflictDetected ? postVerify.error : undefined,
+                  error: postVerify.error,
+                };
+              }
+              if (postVerify.verifiedLastEditedTime) {
+                verifiedLastEditedTime = postVerify.verifiedLastEditedTime;
+              }
+            }
+          }
+        }
+      }
+
+      const finalChecksumVerified = requireStrictNotionDurable
+        ? notionDurableVerified
+        : Boolean(notionDurableVerified || true);
+
       return {
-        preserved: true,
-        checksumVerified: true,
+        preserved: finalChecksumVerified,
+        checksumVerified: finalChecksumVerified,
         alreadyPreserved: true,
         snapshot: existingSnapshot,
+        ...(archivePageId ? { archivePageId } : {}),
+        verifiedLastEditedTime,
+        inlineArchiveAppended,
       };
     }
   }
@@ -838,12 +1109,89 @@ export async function preserveOriginalManuscript(
         snapshot.originalChecksum,
       alreadyPreserved: false,
       snapshot,
+      verifiedLastEditedTime: manuscript.lastEditedTime,
+      inlineArchiveAppended: false,
     };
   }
 
-  // 1. Best-effort cache in test snapshotStore, KV, or Local Dev JSON store
-  if (options?._testHooks?.snapshotStore) {
-    options._testHooks.snapshotStore.set(manuscript.pageId, snapshot);
+  // 1. Pre-append concurrency guard BEFORE writing Notion archive
+  if (notionPersistenceActive && !archiveDbConfigured && !_testHooks?.archiveCreateFn) {
+    const preCheck = await checkPreAppendConcurrency();
+    if (preCheck.conflict) {
+      return {
+        preserved: false,
+        checksumVerified: false,
+        alreadyPreserved: false,
+        snapshot,
+        conflictDetected: true,
+        conflictError: preCheck.error,
+        error: preCheck.error,
+      };
+    }
+  }
+
+  // 2. Durable authoritative persistence in Notion BEFORE any AI edit / block deletion
+  const archiveRes = await createNotionArchiveRecord(snapshot, options).catch(() => ({
+    ok: false,
+    archivePageId: undefined,
+  }));
+
+  let notionDurableVerified = Boolean(archiveRes.ok);
+  let inlineArchiveAppended = false;
+  let verifiedLastEditedTime = manuscript.lastEditedTime;
+
+  const shouldPersistInlineToNotion =
+    !archiveRes.ok &&
+    (!archiveDbConfigured || notionActive) &&
+    (Boolean(_testHooks?.appendNotionBlocksFn) || (notionActive && !_testHooks?.snapshotStore));
+
+  if (shouldPersistInlineToNotion) {
+    const inlineRes = await ensureInlineNotionArchiveBlocks(manuscript.pageId, snapshot, {
+      _testHooks,
+    });
+    if (!inlineRes.ok) {
+      return {
+        preserved: false,
+        checksumVerified: false,
+        alreadyPreserved: false,
+        snapshot,
+        error: inlineRes.error || 'Gagal menulis blok arsip inline ke Notion.',
+      };
+    }
+    inlineArchiveAppended = inlineRes.appended;
+
+    const readBackBlocks = await fetchPageBlocks(manuscript.pageId, _testHooks);
+    const parsedFromNotion = extractSnapshotFromNotionBlocks(manuscript.pageId, readBackBlocks);
+    notionDurableVerified = Boolean(
+      parsedFromNotion &&
+        parsedFromNotion.originalChecksum === checksum &&
+        computeContentChecksum(parsedFromNotion.originalTitle, parsedFromNotion.originalContentPlain) ===
+          checksum
+    );
+
+    if (inlineArchiveAppended) {
+      const postVerify = await verifyPostAppendAndRefreshTimestamp();
+      if (!postVerify.ok) {
+        return {
+          preserved: false,
+          checksumVerified: false,
+          alreadyPreserved: false,
+          snapshot,
+          inlineArchiveAppended: true,
+          conflictDetected: postVerify.conflictDetected,
+          conflictError: postVerify.conflictDetected ? postVerify.error : undefined,
+          error: postVerify.error,
+        };
+      }
+      if (postVerify.verifiedLastEditedTime) {
+        verifiedLastEditedTime = postVerify.verifiedLastEditedTime;
+      }
+    }
+  }
+
+  // 3. Best-effort cache in test snapshotStore, KV, or Local Dev JSON store AFTER pre-append conflict checks pass
+  if (_testHooks?.snapshotStore) {
+    _testHooks.snapshotStore.set(manuscript.pageId, snapshot);
   } else {
     const kv = getKVCredentials();
     if (kv.configured) {
@@ -860,37 +1208,9 @@ export async function preserveOriginalManuscript(
     }
   }
 
-  // 2. Durable authoritative persistence in Notion BEFORE any AI edit / block deletion
-  const archiveDbConfigured = Boolean((process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID || '').trim());
-  const archiveRes = await createNotionArchiveRecord(snapshot, options).catch(() => ({
-    ok: false,
-    archivePageId: undefined,
-  }));
-
-  let notionDurableVerified = Boolean(archiveRes.ok);
-  const notionActive = getNotionCredentials().configured;
-  const shouldPersistInlineToNotion =
-    !archiveRes.ok &&
-    (!archiveDbConfigured || notionActive) &&
-    (Boolean(options?._testHooks?.appendNotionBlocksFn) || (notionActive && !options?._testHooks?.snapshotStore));
-
-  if (shouldPersistInlineToNotion) {
-    const inlineRes = await ensureInlineNotionArchiveBlocks(manuscript.pageId, snapshot, options);
-    if (inlineRes.ok) {
-      const readBackBlocks = await fetchPageBlocks(manuscript.pageId, options?._testHooks);
-      const parsedFromNotion = extractSnapshotFromNotionBlocks(manuscript.pageId, readBackBlocks);
-      notionDurableVerified = Boolean(
-        parsedFromNotion &&
-          parsedFromNotion.originalChecksum === checksum &&
-          computeContentChecksum(parsedFromNotion.originalTitle, parsedFromNotion.originalContentPlain) ===
-            checksum
-      );
-    }
-  }
-
-  // 3. Verify read-back integrity
+  // 4. Verify cache read-back integrity
   let cacheVerified = false;
-  if (options?._testHooks?.snapshotStore || getKVCredentials().configured || !isVercelRuntime()) {
+  if (_testHooks?.snapshotStore || getKVCredentials().configured || !isVercelRuntime()) {
     const readBack = await getManuscriptSnapshot(manuscript.pageId, options);
     cacheVerified = Boolean(
       readBack &&
@@ -900,10 +1220,9 @@ export async function preserveOriginalManuscript(
   }
 
   // When running with real Notion (without test snapshotStore mock), require durable Notion verification
-  const checksumVerified =
-    notionActive && !options?._testHooks?.snapshotStore
-      ? notionDurableVerified
-      : Boolean(notionDurableVerified || cacheVerified);
+  const checksumVerified = requireStrictNotionDurable
+    ? notionDurableVerified
+    : Boolean(notionDurableVerified || cacheVerified);
 
   return {
     preserved: checksumVerified,
@@ -911,6 +1230,8 @@ export async function preserveOriginalManuscript(
     alreadyPreserved: false,
     snapshot,
     archivePageId: archiveRes.archivePageId,
+    verifiedLastEditedTime,
+    inlineArchiveAppended,
   };
 }
 
@@ -1189,6 +1510,7 @@ export interface UpdateManuscriptParams {
   reviewNotes?: string[];
   aiEditSummary?: string;
   expectedLastEditedTime?: string;
+  expectedCurrentEditorialStatuses?: string[];
   preserveSnapshot?: ManuscriptSnapshotRecord;
   replacementBlocks?: Array<Record<string, any>>;
   _testHooks?: ManuscriptStoreTestHooks;
@@ -1197,7 +1519,7 @@ export interface UpdateManuscriptParams {
 /**
  * Safely updates a human manuscript page in Notion in-place:
  * - Preserves `Original Title` / `Original Content` without overwriting if already populated.
- * - Guards against concurrent human edits via `expectedLastEditedTime`.
+ * - Guards against concurrent human edits via `expectedLastEditedTime` and `expectedCurrentEditorialStatuses`.
  * - Never writes expiring Notion signed `file.url` URLs into permanent `Cover Image` property.
  * - Performs staged non-destructive block replacement: verifies snapshot checksum & appends new blocks BEFORE deleting non-archive old blocks, and aborts `Published` if any Stage 2 delete fails.
  */
@@ -1208,6 +1530,9 @@ export async function updateNotionManuscriptPage(
   updatedLastEditedTime?: string;
   partialDeleteFailure?: boolean;
   conflictDetected?: boolean;
+  httpStatus?: number;
+  stage1And2Completed?: boolean;
+  postBlockMutationLastEditedTime?: string;
   error?: string;
 }> {
   const { manuscript, _testHooks } = params;
@@ -1215,10 +1540,14 @@ export async function updateNotionManuscriptPage(
   if (!_testHooks?.updateNotionPageFn && !notion.configured) {
     return { ok: false, error: 'NOTION_API_KEY / NOTION_DATABASE_ID belum dikonfigurasi.' };
   }
+  const canReadBackPage =
+    Boolean(_testHooks?.fetchNotionPageFn) || (notion.configured && !_testHooks?.updateNotionPageFn);
+  let stage1And2Completed = false;
+  let postBlockMutationLastEditedTime: string | undefined;
 
   try {
     if (
-      params.expectedLastEditedTime &&
+      (params.expectedLastEditedTime || params.expectedCurrentEditorialStatuses?.length) &&
       (Boolean(_testHooks?.fetchNotionPageFn) || (notion.configured && !_testHooks?.updateNotionPageFn))
     ) {
       const latestPage = await fetchSingleNotionPage(manuscript.pageId, _testHooks);
@@ -1230,10 +1559,20 @@ export async function updateNotionManuscriptPage(
           richTextToPlain(latestProps['Editorial Status']?.rich_text) ||
           ''
         ).trim();
+        const statusChangedUnexpectedly = Boolean(
+          params.expectedCurrentEditorialStatuses?.length &&
+            latestEd &&
+            !params.expectedCurrentEditorialStatuses.some(
+              (allowed) => allowed.trim().toLowerCase() === latestEd.toLowerCase()
+            )
+        );
         if (
           latestEd === 'Archived / Rejected' ||
           latestEd === 'Draft - Manual Input' ||
-          (latestPage.last_edited_time && latestPage.last_edited_time !== params.expectedLastEditedTime)
+          statusChangedUnexpectedly ||
+          (params.expectedLastEditedTime &&
+            latestPage.last_edited_time &&
+            latestPage.last_edited_time !== params.expectedLastEditedTime)
         ) {
           return {
             ok: false,
@@ -1398,7 +1737,7 @@ export async function updateNotionManuscriptPage(
       const existingBlocks = await fetchPageBlocks(manuscript.pageId, _testHooks);
       // NEVER delete private [Arsip Naskah Asli ...] / [Editorial Archive] blocks during Stage 2 cleanup
       const oldBlockIds = existingBlocks
-        .filter((blk) => !isPrivateNotionBlock(blk))
+        .filter((blk) => !isPrivateManuscriptBlock(blk))
         .map((blk) => blk.id)
         .filter((id): id is string => Boolean(id));
 
@@ -1415,7 +1754,11 @@ export async function updateNotionManuscriptPage(
         if (_testHooks?.appendNotionBlocksFn) {
           const appendRes = await _testHooks.appendNotionBlocksFn(manuscript.pageId, chunk);
           if (!appendRes.ok) {
-            return { ok: false, error: appendRes.error || `Append blocks gagal (${appendRes.status})` };
+            return {
+              ok: false,
+              httpStatus: appendRes.status,
+              error: appendRes.error || `Append blocks gagal (${appendRes.status})`,
+            };
           }
         } else {
           const appendRes = await fetch(
@@ -1434,6 +1777,7 @@ export async function updateNotionManuscriptPage(
             const errTxt = await appendRes.text();
             return {
               ok: false,
+              httpStatus: appendRes.status,
               error: redactSecrets(`Append blocks Notion gagal (${appendRes.status}): ${errTxt}`),
             };
           }
@@ -1475,6 +1819,13 @@ export async function updateNotionManuscriptPage(
           error: `Penghapusan ${failedDeletes.length} blok lama gagal pada Stage 2 (${failedDeletes.slice(0, 3).join(', ')}). Publikasi ditahan untuk mencegah konten duplikat.`,
         };
       }
+      stage1And2Completed = true;
+      if (canReadBackPage) {
+        const postBlockPage = await fetchSingleNotionPage(manuscript.pageId, _testHooks).catch(
+          () => null
+        );
+        postBlockMutationLastEditedTime = postBlockPage?.last_edited_time;
+      }
     }
 
     // Finally update page properties & status
@@ -1485,7 +1836,13 @@ export async function updateNotionManuscriptPage(
         cover: pageCoverPayload,
       });
       if (!updRes.ok) {
-        return { ok: false, error: updRes.error || `Update page gagal (${updRes.status})` };
+        return {
+          ok: false,
+          httpStatus: updRes.status,
+          stage1And2Completed,
+          postBlockMutationLastEditedTime,
+          error: updRes.error || `Update page gagal (${updRes.status})`,
+        };
       }
       return { ok: true, updatedLastEditedTime: updRes.lastEditedTime };
     }
@@ -1507,6 +1864,9 @@ export async function updateNotionManuscriptPage(
       const errTxt = await patchRes.text();
       return {
         ok: false,
+        httpStatus: patchRes.status,
+        stage1And2Completed,
+        postBlockMutationLastEditedTime,
         error: redactSecrets(`Update halaman Notion gagal (${patchRes.status}): ${errTxt}`),
       };
     }
@@ -1514,6 +1874,11 @@ export async function updateNotionManuscriptPage(
     const patchedJson = (await patchRes.json().catch(() => null)) as { last_edited_time?: string } | null;
     return { ok: true, updatedLastEditedTime: patchedJson?.last_edited_time };
   } catch (err: any) {
-    return { ok: false, error: redactSecrets(err?.message || String(err)) };
+    return {
+      ok: false,
+      stage1And2Completed,
+      postBlockMutationLastEditedTime,
+      error: redactSecrets(err?.message || String(err)),
+    };
   }
 }

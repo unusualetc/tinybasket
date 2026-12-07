@@ -260,7 +260,8 @@ export function resolveRouteSEO(params: {
   products?: Product[];
   articles?: Article[];
 }): SEOData {
-  const cleanPathname = params.pathname.replace(/\/+$/, '') || '/';
+  const [pathnameWithoutHash = '/'] = params.pathname.split('#');
+  const cleanPathname = pathnameWithoutHash.replace(/\/+$/, '') || '/';
   const searchParams = new URLSearchParams(params.search || '');
   const products = params.products || productsData;
   const articles = params.articles || [];
@@ -595,7 +596,23 @@ export function resolveRouteSEO(params: {
     };
   }
 
-  // 8. 404 Not Found
+  // 8. Isolated Academic Project Portfolio (noindex, nofollow)
+  if (cleanPathname === '/portfolio') {
+    return {
+      title: `SobatBunda — Interactive Academic Project Portfolio (STIE Surakarta)`,
+      description:
+        'Portofolio Proyek Terintegrasi Semester 5 (9 SKS) STIE Surakarta: Studi kasus Momacy MPASI dan ekosistem digital SobatBunda.',
+      canonicalUrl: buildCanonicalUrl('/portfolio'),
+      ogImage: defaultOgImage,
+      ogType: 'website',
+      robots: 'noindex, nofollow',
+      isNotFound: false,
+      breadcrumbs: [{ name: 'Portfolio', href: '/portfolio' }],
+      jsonLd: orgAndSite,
+    };
+  }
+
+  // 9. 404 Not Found
   return buildNotFoundSEO(cleanPathname, orgAndSite, defaultOgImage);
 }
 

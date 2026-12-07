@@ -99,6 +99,7 @@ const KNOWN_STATIC_PATHS = new Set([
   '/kontak',
   '/kebijakan-privasi',
   '/syarat-ketentuan',
+  '/portfolio',
 ]);
 
 export function isKnownNotFoundRoute(

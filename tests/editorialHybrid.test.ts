@@ -2072,4 +2072,1020 @@ test('28. Zero-touch end-to-end daily cron publishes self-corrected human manusc
   }
 });
 
+test('29. Reproduces Dec 7 2026 incident: inline archive append advances last_edited_time without human edit and succeeds autonomously', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  const prevArchiveDb = process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+  delete process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID;
+
+  try {
+    const pages = new Map<string, any>([
+      [
+        'ms-dec7-1',
+        makeNotionPage({
+          id: 'ms-dec7-1',
+          title: 'Panduan MPASI Protein Hewani Pertama Bayi',
+          slug: 'panduan-mpasi-protein-hewani-pertama-bayi',
+          status: 'Draft',
+          editorialStatus: 'Ready for AI Edit',
+          contentSource: 'Human Written',
+          author: 'Bidan Sari',
+          lastEditedTime: '2026-12-07T01:16:34.000Z',
+        }),
+      ],
+      [
+        'ms-dec7-2',
+        makeNotionPage({
+          id: 'ms-dec7-2',
+          title: 'Jadwal Makan Anak 9 Bulan Anti GTM',
+          slug: 'jadwal-makan-anak-9-bulan-anti-gtm',
+          status: 'Draft',
+          editorialStatus: 'Ready for AI Edit',
+          contentSource: 'Human Written',
+          author: 'Ahli Gizi Dina',
+          lastEditedTime: '2026-12-07T01:10:00.000Z',
+        }),
+      ],
+    ]);
+
+    const blocksByPage = new Map<string, Array<Record<string, any>>>([
+      ['ms-dec7-1', makeHealthyBlocks(true)],
+      ['ms-dec7-2', makeHealthyBlocks(true)],
+    ]);
+
+    let tick = 35;
+    let fallbackCalled = false;
+    const snapshots = new Map();
+
+    const res = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-07T01:16:34.000Z'),
+        deployHookFn: async () => false,
+        persistFn: async (_article, targetStatus) => ({
+          success: true,
+          storageTarget: 'notion',
+          notionPageId: `ai-fallback-${targetStatus}`,
+        }),
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async ({ contents }) => {
+            if (!contents.includes('ISI NASKAH ASLI')) {
+              fallbackCalled = true;
+              return { text: makeMockAiFallbackFromPrompt(contents, 'ai-fallback-not-expected') };
+            }
+            return {
+              text: makeMockEditedJson({
+                title: 'Panduan MPASI Protein Hewani Pertama Bayi Sesuai IDAI',
+                slug: 'panduan-mpasi-protein-hewani-pertama-bayi',
+              }),
+            };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => Array.from(pages.values()),
+          fetchNotionPageFn: async (pageId) => pages.get(pageId) || null,
+          fetchNotionBlocksFn: async (pageId) => blocksByPage.get(pageId) || [],
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (pageId, children) => {
+            const existing = blocksByPage.get(pageId) || [];
+            const appended = children.map((c, idx) => {
+              const t = c.type;
+              const inner = t && c[t] ? { ...c[t] } : undefined;
+              if (inner && Array.isArray(inner.rich_text)) {
+                inner.rich_text = inner.rich_text.map((rt: any) => ({
+                  ...rt,
+                  plain_text: rt.plain_text ?? rt.text?.content ?? '',
+                }));
+              }
+              return { ...c, ...(t && inner ? { [t]: inner } : {}), id: `blk-appended-${tick}-${idx}` };
+            });
+            blocksByPage.set(pageId, [...existing, ...appended]);
+            const page = pages.get(pageId);
+            if (page) {
+              pages.set(pageId, {
+                ...page,
+                last_edited_time: `2026-12-07T01:16:${String(tick++).padStart(2, '0')}.000Z`,
+              });
+            }
+            return { ok: true, status: 200 };
+          },
+          deleteNotionBlockFn: async (blockId) => {
+            for (const [pid, blks] of blocksByPage.entries()) {
+              const filtered = blks.filter((b) => b.id !== blockId);
+              if (filtered.length !== blks.length) {
+                blocksByPage.set(pid, filtered);
+                const page = pages.get(pid);
+                if (page) {
+                  pages.set(pid, {
+                    ...page,
+                    last_edited_time: `2026-12-07T01:16:${String(tick++).padStart(2, '0')}.000Z`,
+                  });
+                }
+              }
+            }
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async ({ pageId, properties }) => {
+            const page = pages.get(pageId);
+            const nextEdTime = `2026-12-07T01:16:${String(tick++).padStart(2, '0')}.000Z`;
+            if (page) {
+              pages.set(pageId, {
+                ...page,
+                last_edited_time: nextEdTime,
+                properties: {
+                  ...page.properties,
+                  ...properties,
+                },
+              });
+            }
+            return { ok: true, status: 200, lastEditedTime: nextEdTime };
+          },
+          snapshotStore: snapshots,
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 'published');
+    assert.equal(res.editorialAction, 'process_ready_for_ai_edit');
+    assert.equal(res.contentSource, 'Human + AI Edited');
+    assert.equal(res.article?.author, 'Bidan Sari');
+    assert.equal(fallbackCalled, false, 'AI fallback must NOT run when inline archival succeeds');
+    const updatedPage = pages.get('ms-dec7-1');
+    assert.equal(updatedPage.properties['Editorial Status']?.select?.name, 'Published');
+    assert.ok(
+      (blocksByPage.get('ms-dec7-1') || []).some((b) => isPrivateNotionBlock(b)),
+      'Inline private archive block must be preserved on the page'
+    );
+  } finally {
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+    if (prevArchiveDb !== undefined) process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID = prevArchiveDb;
+    else delete process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID;
+  }
+});
+
+function hydrateMockNotionChildren(children: Array<Record<string, any>>, prefix: string) {
+  return children.map((c, idx) => {
+    const t = c.type;
+    const inner = t && c[t] ? { ...c[t] } : undefined;
+    if (inner && Array.isArray(inner.rich_text)) {
+      inner.rich_text = inner.rich_text.map((rt: any) => ({
+        ...rt,
+        plain_text: rt.plain_text ?? rt.text?.content ?? '',
+      }));
+    }
+    return { ...c, ...(t && inner ? { [t]: inner } : {}), id: `${prefix}-${idx}` };
+  });
+}
+
+test('30. Durable Notion archive verification repairs missing inline archive on KV cache hit without false conflict, and skips redundant appends when archive already exists', async () => {
+  const prevArchiveDb = process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID;
+  delete process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID;
+
+  try {
+    const pageA = makeNotionPage({
+      id: 'ms-cache-verified-a',
+      title: 'Panduan MPASI Dengan Arsip Sudah Lengkap',
+      slug: 'panduan-mpasi-arsip-lengkap',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Bidan Sari',
+      lastEditedTime: '2026-12-07T02:00:00.000Z',
+    });
+    const baseBlocksA = makeHealthyBlocks(true);
+    const msA = parseNotionPageToManuscript(pageA, baseBlocksA);
+
+    // Build genuine matching inline archive blocks for A
+    const preSnapA = await preserveOriginalManuscript(msA, { dryRun: true });
+    const inlineArchiveBlocksA = hydrateMockNotionChildren(
+      buildPrivateNotionArchiveBlocks(preSnapA.snapshot),
+      'arch-a'
+    );
+    const blocksWithArchiveA = [...baseBlocksA, ...inlineArchiveBlocksA];
+    const snapshotsA = new Map([[msA.pageId, preSnapA.snapshot]]);
+
+    let appendCountA = 0;
+    const resA = await preserveOriginalManuscript(msA, {
+      _testHooks: {
+        snapshotStore: snapshotsA,
+        fetchNotionPageFn: async () => pageA,
+        fetchNotionBlocksFn: async () => blocksWithArchiveA,
+        appendNotionBlocksFn: async () => {
+          appendCountA++;
+          return { ok: true, status: 200 };
+        },
+        requireNotionDurableVerification: true,
+      },
+    });
+    assert.equal(resA.preserved, true);
+    assert.equal(resA.checksumVerified, true);
+    assert.equal(resA.alreadyPreserved, true);
+    assert.equal(resA.inlineArchiveAppended, false);
+    assert.equal(appendCountA, 0, 'Already-archived Notion page MUST NOT trigger extra append');
+    assert.equal(resA.verifiedLastEditedTime, '2026-12-07T02:00:00.000Z');
+
+    // 30b: Cache has snapshot, Notion lacks inline archive blocks -> repairs Notion archive & refreshes timestamp
+    let pageB = makeNotionPage({
+      id: 'ms-cache-repair-b',
+      title: 'Panduan MPASI Perlu Perbaikan Arsip Notion',
+      slug: 'panduan-mpasi-repair-arsip',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Ahli Gizi Dina',
+      lastEditedTime: '2026-12-07T03:00:00.000Z',
+    });
+    let blocksB = makeHealthyBlocks(true);
+    const msB = parseNotionPageToManuscript(pageB, blocksB);
+    const preSnapB = await preserveOriginalManuscript(msB, { dryRun: true });
+    const snapshotsB = new Map([[msB.pageId, preSnapB.snapshot]]);
+
+    let appendCountB = 0;
+    const resB = await preserveOriginalManuscript(msB, {
+      _testHooks: {
+        snapshotStore: snapshotsB,
+        fetchNotionPageFn: async () => pageB,
+        fetchNotionBlocksFn: async () => blocksB,
+        appendNotionBlocksFn: async (_pid, children) => {
+          appendCountB++;
+          blocksB = [...blocksB, ...hydrateMockNotionChildren(children, `repair-${appendCountB}`)];
+          pageB = { ...pageB, last_edited_time: '2026-12-07T03:00:02.000Z' };
+          return { ok: true, status: 200 };
+        },
+        requireNotionDurableVerification: true,
+      },
+    });
+
+    assert.equal(appendCountB, 1, 'Missing Notion inline archive MUST be repaired even on cache hit');
+    assert.equal(resB.preserved, true);
+    assert.equal(resB.checksumVerified, true);
+    assert.equal(resB.inlineArchiveAppended, true);
+    assert.equal(resB.verifiedLastEditedTime, '2026-12-07T03:00:02.000Z');
+    assert.equal(Boolean(resB.conflictDetected), false);
+
+    // 30c: Fail closed when durable Notion archive fails while strict Notion verification is required
+    const resFail = await preserveOriginalManuscript(msB, {
+      _testHooks: {
+        snapshotStore: new Map([[msB.pageId, preSnapB.snapshot]]),
+        fetchNotionPageFn: async () => pageB,
+        fetchNotionBlocksFn: async () => makeHealthyBlocks(true), // Still missing in Notion
+        appendNotionBlocksFn: async () => ({ ok: false, status: 500, error: 'Notion append outage' }),
+        requireNotionDurableVerification: true,
+      },
+    });
+    assert.equal(resFail.preserved, false);
+    assert.equal(resFail.checksumVerified, false);
+  } finally {
+    if (prevArchiveDb !== undefined) process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID = prevArchiveDb;
+    else delete process.env.NOTION_MANUSCRIPT_ARCHIVE_DB_ID;
+  }
+});
+
+test('31. Genuine concurrent human content and title edits are detected before/during archive and after AI edit without overwriting human work', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  try {
+    // 31a: Human edits title/content right during inline archive append -> conflict detected cleanly
+    let pageDuringArchive = makeNotionPage({
+      id: 'ms-human-race-1',
+      title: 'Judul Awal Sebelum Revisi Manusia',
+      slug: 'judul-awal-sebelum-revisi',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Bidan Sari',
+      lastEditedTime: '2026-12-07T04:00:00.000Z',
+    });
+    let blocksDuringArchive = makeHealthyBlocks(true);
+    let updateCallsA = 0;
+
+    const raceRes = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-07T04:00:00.000Z'),
+        deployHookFn: async () => false,
+        persistFn: async () => ({ success: true, storageTarget: 'notion', notionPageId: 'ai-fb-31a' }),
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async ({ contents }) => ({
+            text: makeMockAiFallbackFromPrompt(contents, 'fallback-31a-after-conflict'),
+          }),
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [pageDuringArchive],
+          fetchNotionPageFn: async () => pageDuringArchive,
+          fetchNotionBlocksFn: async () => blocksDuringArchive,
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (_pid, children) => {
+            blocksDuringArchive = [
+              ...blocksDuringArchive,
+              ...hydrateMockNotionChildren(children, 'race-arch'),
+            ];
+            // Simulate concurrent human edit to page Title & content right during archival!
+            pageDuringArchive = {
+              ...pageDuringArchive,
+              last_edited_time: '2026-12-07T04:00:05.000Z',
+              properties: {
+                ...pageDuringArchive.properties,
+                Title: { title: [{ plain_text: 'Judul Baru Hasil Revisi Manusia Mendadak' }] },
+              },
+            };
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async () => {
+            updateCallsA++;
+            return { ok: true, status: 200 };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(updateCallsA, 0, 'Must NEVER overwrite Notion page after detecting concurrent human edit during archival');
+    assert.equal(raceRes.failureCategory, 'concurrency_conflict');
+    assert.equal(raceRes.failureStage, 'archive_preservation');
+
+    // 31b: Human edits block content while AI is editing -> final save detects conflict & preserves human blocks
+    let pageMidAi = makeNotionPage({
+      id: 'ms-human-race-2',
+      title: 'Artikel Direvisi Manusia Saat AI Bekerja',
+      slug: 'artikel-direvisi-saat-ai-bekerja',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Ahli Gizi Dina',
+      lastEditedTime: '2026-12-07T05:00:00.000Z',
+    });
+    let blocksMidAi = makeHealthyBlocks(true);
+    let tick31b = 1;
+    let deletedBlocksMidAi = 0;
+
+    const midAiRes = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-07T05:00:00.000Z'),
+        deployHookFn: async () => false,
+        persistFn: async () => ({ success: true, storageTarget: 'notion', notionPageId: 'ai-fb-31b' }),
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async ({ contents }) => {
+            if (contents.includes('ISI NASKAH ASLI')) {
+              // Human modifies Notion page while AI is generating!
+              pageMidAi = {
+                ...pageMidAi,
+                last_edited_time: '2026-12-07T05:01:30.000Z',
+              };
+              return { text: makeMockEditedJson({ slug: 'artikel-direvisi-saat-ai-bekerja' }) };
+            }
+            return { text: makeMockAiFallbackFromPrompt(contents, 'fallback-31b') };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [pageMidAi],
+          fetchNotionPageFn: async () => pageMidAi,
+          fetchNotionBlocksFn: async () => blocksMidAi,
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (_pid, children) => {
+            blocksMidAi = [...blocksMidAi, ...hydrateMockNotionChildren(children, `b-${tick31b}`)];
+            pageMidAi = { ...pageMidAi, last_edited_time: `2026-12-07T05:00:0${tick31b++}.000Z` };
+            return { ok: true, status: 200 };
+          },
+          deleteNotionBlockFn: async () => {
+            deletedBlocksMidAi++;
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async ({ properties }) => {
+            const nextTs = `2026-12-07T05:00:1${tick31b++}.000Z`;
+            pageMidAi = {
+              ...pageMidAi,
+              last_edited_time: nextTs,
+              properties: { ...pageMidAi.properties, ...properties },
+            };
+            return { ok: true, status: 200, lastEditedTime: nextTs };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(deletedBlocksMidAi, 0, 'Must NEVER delete human blocks when final save hits concurrency conflict');
+    assert.equal(midAiRes.failureCategory, 'concurrency_conflict');
+    assert.equal(midAiRes.failureStage, 'concurrency_guard');
+    assert.equal(
+      pageMidAi.properties['Editorial Status']?.select?.name,
+      'Editing in Progress',
+      'Must NOT overwrite human concurrent edit during rollback'
+    );
+  } finally {
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
+test('32. Failure recovery refuses to overwrite newer human Editorial Status decision, and Ready to Publish works cleanly after inline archive append', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  try {
+    // 32a: Human changes status to 'Draft - Manual Input' while AI fails -> rollback MUST NOT overwrite to 'Ready for AI Edit'
+    let pageStatusRace = makeNotionPage({
+      id: 'ms-status-race-1',
+      title: 'Naskah Diubah Status Manual Saat AI Gagal',
+      slug: 'naskah-diubah-status-manual',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Bidan Sari',
+      lastEditedTime: '2026-12-07T06:00:00.000Z',
+    });
+    let blocksStatusRace = makeHealthyBlocks(true);
+    let tick32 = 1;
+
+    const statusRaceRes = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-07T06:00:00.000Z'),
+        deployHookFn: async () => false,
+        persistFn: async () => ({ success: true, storageTarget: 'notion', notionPageId: 'ai-fb-32a' }),
+        gemini: {
+          skipLiveVerification: true,
+          sleepFn: async () => undefined,
+          generateContentFn: async ({ contents }) => {
+            if (contents.includes('ISI NASKAH ASLI')) {
+              // Human decides to pull manuscript back to Draft - Manual Input!
+              pageStatusRace = {
+                ...pageStatusRace,
+                last_edited_time: '2026-12-07T06:01:00.000Z',
+                properties: {
+                  ...pageStatusRace.properties,
+                  'Editorial Status': { select: { name: 'Draft - Manual Input' } },
+                },
+              };
+              const err: any = new Error('HTTP 503 Unavailable');
+              err.status = 503;
+              throw err;
+            }
+            return { text: makeMockAiFallbackFromPrompt(contents, 'fallback-32a') };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [pageStatusRace],
+          fetchNotionPageFn: async () => pageStatusRace,
+          fetchNotionBlocksFn: async () => blocksStatusRace,
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (_pid, children) => {
+            blocksStatusRace = [...blocksStatusRace, ...hydrateMockNotionChildren(children, `r32-${tick32}`)];
+            pageStatusRace = { ...pageStatusRace, last_edited_time: `2026-12-07T06:00:0${tick32++}.000Z` };
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async ({ properties }) => {
+            const nextTs = `2026-12-07T06:00:1${tick32++}.000Z`;
+            pageStatusRace = {
+              ...pageStatusRace,
+              last_edited_time: nextTs,
+              properties: { ...pageStatusRace.properties, ...properties },
+            };
+            return { ok: true, status: 200, lastEditedTime: nextTs };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(
+      pageStatusRace.properties['Editorial Status']?.select?.name,
+      'Draft - Manual Input',
+      'Rollback MUST preserve newer human Draft - Manual Input decision!'
+    );
+    assert.equal(statusRaceRes.failureCategory, 'concurrency_conflict');
+    assert.equal(statusRaceRes.failureStage, 'concurrency_guard');
+
+    // 32b: Ready to Publish manuscript with inline archive timestamp bump publishes cleanly without false conflict
+    let readyPage = makeNotionPage({
+      id: 'ms-rtp-inline-1',
+      title: 'Panduan Lengkap MPASI Gizi Seimbang Untuk Bayi',
+      slug: 'panduan-lengkap-mpasi-gizi-seimbang',
+      status: 'Draft',
+      editorialStatus: 'Ready to Publish',
+      contentSource: 'Human Written',
+      author: 'Bidan Sari',
+      coverUrl: 'https://images.unsplash.com/photo-1766375888258-da3f1638009c',
+      lastEditedTime: '2026-12-07T07:00:00.000Z',
+    });
+    let readyBlocks = makeHealthyBlocks(true);
+    let rtpTick = 1;
+
+    const rtpRes = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-07T07:00:00.000Z'),
+        deployHookFn: async () => false,
+        gemini: { skipLiveVerification: true },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [readyPage],
+          fetchNotionPageFn: async () => readyPage,
+          fetchNotionBlocksFn: async () => readyBlocks,
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (_pid, children) => {
+            readyBlocks = [...readyBlocks, ...hydrateMockNotionChildren(children, `rtp-${rtpTick}`)];
+            readyPage = { ...readyPage, last_edited_time: `2026-12-07T07:00:0${rtpTick++}.000Z` };
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async ({ properties }) => {
+            const nextTs = `2026-12-07T07:00:1${rtpTick++}.000Z`;
+            readyPage = {
+              ...readyPage,
+              last_edited_time: nextTs,
+              properties: { ...readyPage.properties, ...properties },
+            };
+            return { ok: true, status: 200, lastEditedTime: nextTs };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(rtpRes.ok, true);
+    assert.equal(rtpRes.status, 'published');
+    assert.equal(rtpRes.editorialAction, 'publish_ready_manuscript');
+    assert.equal(readyPage.properties['Editorial Status']?.select?.name, 'Published');
+  } finally {
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
+test('33. Bounded recovery retries transient Notion 503 failure on first manuscript and publishes without falling back to AI', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  try {
+    let page = makeNotionPage({
+      id: 'ms-transient-recover-1',
+      title: 'Menu MPASI Harian Kaya Zat Besi',
+      slug: 'menu-mpasi-harian-kaya-zat-besi',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      contentSource: 'Human Written',
+      author: 'Bidan Sari',
+      lastEditedTime: '2026-12-07T08:00:00.000Z',
+    });
+    let blocks = makeHealthyBlocks(true);
+    let tick = 1;
+    let publishWriteCalls = 0;
+    let fallbackCalled = false;
+
+    const res = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-07T08:00:00.000Z'),
+        deployHookFn: async () => false,
+        gemini: {
+          skipLiveVerification: true,
+          sleepFn: async () => undefined,
+          generateContentFn: async ({ contents }) => {
+            if (!contents.includes('ISI NASKAH ASLI')) {
+              fallbackCalled = true;
+              return { text: makeMockAiFallbackFromPrompt(contents, 'fallback-not-expected-33') };
+            }
+            return {
+              text: makeMockEditedJson({
+                title: 'Menu MPASI Harian Kaya Zat Besi untuk Si Kecil',
+                slug: 'menu-mpasi-harian-kaya-zat-besi',
+              }),
+            };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [page],
+          fetchNotionPageFn: async () => page,
+          fetchNotionBlocksFn: async () => blocks,
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (_pid, children) => {
+            blocks = [...blocks, ...hydrateMockNotionChildren(children, `rec-${tick}`)];
+            page = { ...page, last_edited_time: `2026-12-07T08:00:0${tick++}.000Z` };
+            return { ok: true, status: 200 };
+          },
+          deleteNotionBlockFn: async (blockId) => {
+            blocks = blocks.filter((b) => b.id !== blockId);
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async ({ properties }) => {
+            const targetEd = properties?.['Editorial Status']?.select?.name;
+            if (targetEd === 'Published') {
+              publishWriteCalls++;
+              if (publishWriteCalls === 1) {
+                return { ok: false, status: 503, error: 'HTTP 503 Notion temporary unavailable' };
+              }
+            }
+            const nextTs = `2026-12-07T08:00:1${tick++}.000Z`;
+            page = {
+              ...page,
+              last_edited_time: nextTs,
+              properties: { ...page.properties, ...properties },
+            };
+            return { ok: true, status: 200, lastEditedTime: nextTs };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(publishWriteCalls, 2, 'Should retry transient 503 Notion publish once');
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 'published');
+    assert.equal(res.editorialAction, 'process_ready_for_ai_edit');
+    assert.equal(res.recoveryAttempts, 1);
+    assert.equal(res.queueAttempts?.[0]?.recoveredViaRetry, true);
+    assert.equal(fallbackCalled, false);
+    assert.equal(page.properties['Editorial Status']?.select?.name, 'Published');
+  } finally {
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
+test('34. Queue resilience: bad first manuscript progresses safely to second eligible human manuscript with no duplicate publication and skips AI fallback', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  try {
+    const pages = new Map<string, any>([
+      [
+        'ms-q-bad-1',
+        makeNotionPage({
+          id: 'ms-q-bad-1',
+          title: 'Naskah Pertama Terkendala Error Model',
+          slug: 'naskah-pertama-terkendala',
+          status: 'Draft',
+          editorialStatus: 'Ready for AI Edit',
+          author: 'Penulis Satu',
+          lastEditedTime: '2026-12-07T09:00:00.000Z',
+        }),
+      ],
+      [
+        'ms-q-good-2',
+        makeNotionPage({
+          id: 'ms-q-good-2',
+          title: 'Naskah Kedua Lolos Antrean Editorial',
+          slug: 'naskah-kedua-lolos-antrean',
+          status: 'Draft',
+          editorialStatus: 'Ready for AI Edit',
+          author: 'Bidan Sari',
+          lastEditedTime: '2026-12-07T09:05:00.000Z',
+        }),
+      ],
+      [
+        'ms-q-waiting-3',
+        makeNotionPage({
+          id: 'ms-q-waiting-3',
+          title: 'Naskah Ketiga Tetap Menunggu Besok',
+          slug: 'naskah-ketiga-menunggu',
+          status: 'Draft',
+          editorialStatus: 'Ready for AI Edit',
+          author: 'Ahli Gizi Dina',
+          lastEditedTime: '2026-12-07T09:10:00.000Z',
+        }),
+      ],
+    ]);
+    const blocks = new Map<string, Array<Record<string, any>>>([
+      ['ms-q-bad-1', makeHealthyBlocks(true)],
+      ['ms-q-good-2', makeHealthyBlocks(true)],
+      ['ms-q-waiting-3', makeHealthyBlocks(true)],
+    ]);
+    let tick = 10;
+    let fallbackCalled = false;
+
+    const res = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-07T09:00:00.000Z'),
+        deployHookFn: async () => false,
+        gemini: {
+          skipLiveVerification: true,
+          sleepFn: async () => undefined,
+          generateContentFn: async ({ contents }) => {
+            if (!contents.includes('ISI NASKAH ASLI')) {
+              fallbackCalled = true;
+              return { text: makeMockAiFallbackFromPrompt(contents, 'fallback-not-expected-34') };
+            }
+            if (contents.includes('Naskah Pertama Terkendala Error Model')) {
+              const err: any = new Error('HTTP 503 Unavailable');
+              err.status = 503;
+              throw err;
+            }
+            return {
+              text: makeMockEditedJson({
+                title: 'Naskah Kedua Lolos Antrean Editorial Dengan Baik',
+                slug: 'naskah-kedua-lolos-antrean',
+              }),
+            };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => Array.from(pages.values()),
+          fetchNotionPageFn: async (pid) => pages.get(pid) || null,
+          fetchNotionBlocksFn: async (pid) => blocks.get(pid) || [],
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (pid, children) => {
+            blocks.set(pid, [...(blocks.get(pid) || []), ...hydrateMockNotionChildren(children, `q34-${tick}`)]);
+            const p = pages.get(pid);
+            if (p) pages.set(pid, { ...p, last_edited_time: `2026-12-07T09:00:${tick++}.000Z` });
+            return { ok: true, status: 200 };
+          },
+          deleteNotionBlockFn: async (blockId) => {
+            for (const [pid, blks] of blocks.entries()) {
+              const filtered = blks.filter((b) => b.id !== blockId);
+              if (filtered.length !== blks.length) blocks.set(pid, filtered);
+            }
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async ({ pageId, properties }) => {
+            const p = pages.get(pageId);
+            const nextTs = `2026-12-07T09:00:${tick++}.000Z`;
+            if (p) {
+              pages.set(pageId, {
+                ...p,
+                last_edited_time: nextTs,
+                properties: { ...p.properties, ...properties },
+              });
+            }
+            return { ok: true, status: 200, lastEditedTime: nextTs };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 'published');
+    assert.equal(res.editorialAction, 'process_ready_for_ai_edit');
+    assert.equal(res.article?.notionPageId, 'ms-q-good-2');
+    assert.equal(res.article?.author, 'Bidan Sari');
+    assert.equal(fallbackCalled, false, 'Priority 3 AI fallback must NOT run after second manuscript publishes');
+    assert.equal(res.queueAttempts?.length, 2, 'Should stop immediately after ms-q-good-2 fills today slot');
+    assert.equal(res.queueAttempts?.[0]?.pageId, 'ms-q-bad-1');
+    assert.equal(res.queueAttempts?.[0]?.failureCategory, 'technical_error');
+    assert.equal(res.queueAttempts?.[0]?.failureStage, 'ai_editorial_processing');
+    assert.equal(res.queueAttempts?.[1]?.pageId, 'ms-q-good-2');
+    assert.equal(res.queueAttempts?.[1]?.outcome, 'published');
+    assert.equal(pages.get('ms-q-bad-1').properties['Editorial Status']?.select?.name, 'Ready for AI Edit');
+    assert.equal(pages.get('ms-q-good-2').properties['Editorial Status']?.select?.name, 'Published');
+    assert.equal(pages.get('ms-q-waiting-3').properties['Editorial Status']?.select?.name, 'Ready for AI Edit');
+  } finally {
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
+test('35. Queue budget guard reserves execution budget for Priority 3 AI fallback when remaining time cannot cover another human edit', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  try {
+    // Constrained 45s maxDurationOverrideSec -> totalGenBudgetMs = 31_000ms (with 14s postGen reserve),
+    // minAiFallbackReserveMs = 12_000ms, minEditBudget = 15_000ms:
+    // First slow/held manuscript takes ~4.6s -> remaining total ~26.4s ->
+    // remainingForHumanQueue ~14.4s < 15s -> skips ms-budget-2 and runs AI fallback using reserved budget!
+    const page1 = makeNotionPage({
+      id: 'ms-budget-1',
+      title: 'Naskah Pertama Lambat Tertahan Medis',
+      slug: 'naskah-pertama-lambat',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Penulis Satu',
+    });
+    const page2 = makeNotionPage({
+      id: 'ms-budget-2',
+      title: 'Naskah Kedua Tidak Sempat Karena Budget Cadangan',
+      slug: 'naskah-kedua-terlewati',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Penulis Dua',
+    });
+
+    let humanEditedIds: string[] = [];
+    let ms1Delayed = false;
+    let aiFallbackRan = false;
+
+    const res = await runDailyAutoPublish({
+      ignoreToggle: true,
+      ignoreDailyLock: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        maxDurationOverrideSec: 45,
+        nowFn: () => new Date('2026-12-07T10:00:00.000Z'),
+        deployHookFn: async () => false,
+        persistFn: async (_a, targetStatus) => ({
+          success: true,
+          storageTarget: 'notion',
+          notionPageId: `ai-budget-fallback-${targetStatus}`,
+        }),
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async ({ contents }) => {
+            if (!contents.includes('ISI NASKAH ASLI')) {
+              aiFallbackRan = true;
+              return { text: makeMockAiFallbackFromPrompt(contents, 'artikel-ai-budget-reserved') };
+            }
+            if (
+              contents.includes('Naskah Kedua Tidak Sempat Karena Budget Cadangan') ||
+              contents.includes('naskah-kedua-terlewati')
+            ) {
+              humanEditedIds.push('ms-budget-2');
+              return { text: makeMockEditedJson({ slug: 'naskah-kedua-terlewati' }) };
+            }
+            if (!humanEditedIds.includes('ms-budget-1')) {
+              humanEditedIds.push('ms-budget-1');
+            }
+            if (!ms1Delayed) {
+              ms1Delayed = true;
+              await new Promise((r) => setTimeout(r, 4600));
+            }
+            return {
+              text: makeMockEditedJson({
+                title: 'Memberikan Madu Bayi 7 Bulan',
+                slug: 'naskah-pertama-lambat',
+                sections: [
+                  {
+                    headingH2: 'Pemberian Madu pada Bayi 7 Bulan',
+                    paragraphs: [
+                      `Berikan satu sendok madu murni untuk bayi 7 bulan setiap pagi. ${makeLongParagraphs(600)[0]}`,
+                      ...makeLongParagraphs(250),
+                    ],
+                  },
+                ],
+                medicalRiskLevel: 'High',
+              }),
+            };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [page1, page2],
+          fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+          fetchSchemaFn: async () => ({}),
+          updateNotionPageFn: async () => ({ ok: true, status: 200 }),
+          appendNotionBlocksFn: async () => ({ ok: true, status: 200 }),
+          deleteNotionBlockFn: async () => ({ ok: true, status: 200 }),
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.deepEqual(humanEditedIds, ['ms-budget-1'], 'Should reserve budget and skip ms-budget-2 before hitting hard timeout');
+    assert.equal(aiFallbackRan, true, 'Priority 3 AI fallback MUST still execute using reserved budget');
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 'published');
+    assert.equal(res.editorialAction, 'ai_fallback_generate');
+    assert.equal(res.failureStage, 'queue_budget_guard');
+  } finally {
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
+test('36. Occupied daily slot skips human manuscript processing and prevents duplicate publication', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  const priorStore = await fs.readFile(LOCAL_STORE_PATH, 'utf-8').catch(() => null);
+  try {
+    // Seed an already-completed schedule for 2026-12-08 in local store
+    await fs.mkdir(path.dirname(LOCAL_STORE_PATH), { recursive: true });
+    await fs.writeFile(
+      LOCAL_STORE_PATH,
+      JSON.stringify(
+        {
+          logs: [],
+          usedKeywords: [],
+          localArticles: [],
+          completedSchedules: {
+            '2026-12-08': {
+              scheduleDate: '2026-12-08',
+              slug: 'edisi-sudah-terbit-hari-ini',
+              publishedDate: '2026-12-08',
+              title: 'Edisi Sudah Terbit Hari Ini',
+              completedAtIso: '2026-12-08T01:05:00.000Z',
+            },
+          },
+          manuscriptSnapshots: {},
+        },
+        null,
+        2
+      ),
+      'utf-8'
+    );
+
+    const queuedPage = makeNotionPage({
+      id: 'ms-slot-taken-1',
+      title: 'Naskah Antrean Saat Slot Sudah Terisi',
+      slug: 'naskah-antrean-slot-terisi',
+      status: 'Draft',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Bidan Sari',
+    });
+
+    let geminiCalls = 0;
+    let notionUpdateCalls = 0;
+
+    const res = await runDailyAutoPublish({
+      ignoreToggle: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-08T02:00:00.000Z'),
+        deployHookFn: async () => false,
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async () => {
+            geminiCalls++;
+            return { text: makeMockEditedJson() };
+          },
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [queuedPage],
+          fetchNotionBlocksFn: async () => makeHealthyBlocks(true),
+          updateNotionPageFn: async () => {
+            notionUpdateCalls++;
+            return { ok: true, status: 200 };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 'skipped_already_published_today');
+    assert.equal(geminiCalls, 0, 'Must NEVER invoke Gemini when today schedule slot is already filled');
+    assert.equal(notionUpdateCalls, 0, 'Must NEVER mutate queued human manuscripts when today slot is filled');
+  } finally {
+    if (priorStore !== null) {
+      await fs.writeFile(LOCAL_STORE_PATH, priorStore, 'utf-8');
+    } else {
+      await fs.rm(LOCAL_STORE_PATH, { force: true }).catch(() => undefined);
+    }
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
+
 

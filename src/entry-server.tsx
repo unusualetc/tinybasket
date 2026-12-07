@@ -26,7 +26,8 @@ export interface RenderResult {
 }
 
 export function render(url: string, initialArticles: Article[] = []): RenderResult {
-  const [pathOnly = '/', search = ''] = url.split('?');
+  const [pathAndQuery = '/'] = url.split('#');
+  const [pathOnly = '/', search = ''] = pathAndQuery.split('?');
   const html = renderToString(
     <App initialRoute={url} initialArticles={initialArticles} />
   );

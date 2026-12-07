@@ -1,0 +1,132 @@
+/* Isolated styles for /portfolio academic keynote presentation */
+
+.portfolio-shell {
+  --pf-blue: #bce4f4;
+  --pf-blue-soft: #eaf7fc;
+  --pf-pink: #fcc4c4;
+  --pf-pink-soft: #fff0f0;
+  --pf-cream: #fff7e8;
+  --pf-paper: #fffdf8;
+  --pf-sand: #f6efe2;
+  --pf-burgundy: #6b1f2b;
+  --pf-burgundy-deep: #4e151e;
+  --pf-navy: #052c65;
+  --pf-navy-deep: #031d44;
+  --pf-ink: #2b1b1b;
+  --pf-ink-muted: rgba(43, 27, 27, 0.72);
+  --pf-yellow: #ffd84d;
+  --pf-green: #3f8a36;
+  --pf-font-display: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --pf-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  font-family: var(--pf-font-body);
+  color: var(--pf-ink);
+  background-color: var(--pf-paper);
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.portfolio-display {
+  font-family: var(--pf-font-display);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+.portfolio-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth slide transition using compositor properties only */
+@keyframes pf-slide-enter-next {
+  from {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pf-slide-enter-prev {
+  from {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pf-slide-enter-next {
+  animation: pf-slide-enter-next 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.pf-slide-enter-prev {
+  animation: pf-slide-enter-prev 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Custom subtle scrollbars inside dense desktop slide panels or mobile slides */
+.pf-scroll-subtle::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.pf-scroll-subtle::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pf-scroll-subtle::-webkit-scrollbar-thumb {
+  background: rgba(43, 27, 27, 0.16);
+  border-radius: 3px;
+}
+
+.pf-scroll-subtle-dark::-webkit-scrollbar-thumb {
+  background: rgba(255, 253, 248, 0.25);
+}
+
+/* Accessible focus outlines scoped to portfolio */
+.portfolio-shell button:focus-visible,
+.portfolio-shell a:focus-visible,
+.portfolio-shell input:focus-visible,
+.portfolio-shell select:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-slide-enter-next,
+  .pf-slide-enter-prev {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* Override global.css print block ONLY while inside /portfolio so Slide 23 Approval Sheet is printable */
+@media print {
+  html.portfolio-route,
+  html.portfolio-route body {
+    display: block !important;
+    visibility: visible !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .pf-no-print {
+    display: none !important;
+  }
+
+  .pf-print-canvas {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

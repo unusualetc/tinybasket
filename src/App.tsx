@@ -30,6 +30,7 @@ import { ArticleDetailView } from './components/views/ArticleDetailView';
 import { StaticPagesView } from './components/views/StaticPagesView';
 import { CompareView } from './components/views/CompareView';
 import { NotFoundView } from './components/views/NotFoundView';
+import { PortfolioPresentation } from './portfolio/PortfolioPresentation';
 
 export interface AppProps {
   initialRoute?: string;
@@ -334,6 +335,10 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
   }, [cleanPathname, rawSearch, products, articles]);
 
   const totalCartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
+
+  if (cleanPathname === '/portfolio') {
+    return <PortfolioPresentation initialRoute={currentRoute} />;
+  }
 
   // Route Resolver
   const renderMainView = () => {
