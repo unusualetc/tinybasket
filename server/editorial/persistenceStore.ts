@@ -72,6 +72,7 @@ export interface EditorialQueueAttemptRecord {
   failureStage?: EditorialFailureStage;
   recoverableError?: boolean;
   recoveredViaRetry?: boolean;
+  infraRecoveryAttempt?: boolean;
   message?: string;
 }
 
@@ -106,6 +107,7 @@ export interface AutomationRunLog {
   failureStage?: EditorialFailureStage;
   recoverableError?: boolean;
   recoveryAttempts?: number;
+  infraRecoveryAttempt?: boolean;
   queueAttempts?: EditorialQueueAttemptRecord[];
   topic?: string;
   focusKeyword?: string;

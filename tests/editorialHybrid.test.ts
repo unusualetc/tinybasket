@@ -22,13 +22,17 @@ import {
   buildVerifiedLinkCatalog,
   validateAndSanitizeInternalLinks,
 } from '../server/editorial/internalLinkRegistry.ts';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import {
   acquireManuscriptProcessingLock,
+  assessManuscriptInfraRecoveryEligibility,
   buildChunkedNotionRichText,
   buildPrivateNotionArchiveBlocks,
   isManuscriptStaleEditing,
   parseNotionPageToManuscript,
   preserveOriginalManuscript,
+  PRIORITY_INFRA_RECOVERY_PAGE_IDS,
   releaseManuscriptProcessingLock,
   restoreOriginalManuscript,
   updateNotionManuscriptPage,
@@ -41,14 +45,20 @@ import {
   isHybridEditorialEnabled,
   isSummaryPubliclyPublished,
   MIN_APPROVED_HUMAN_PUBLICATIONS_FOR_AUTO_PUBLISH,
+  type AutomationRunLog,
   type ExistingArticleSummary,
 } from '../server/editorial/persistenceStore.ts';
 import {
   assessPediatricMedicalRisk,
+  countEditorialBodyWords,
   evaluateHybridEditorialSafetyAndQC,
 } from '../server/editorial/qualityControl.ts';
 import {
+  classifyReferenceFetchFailure,
+  fetchHttpsWithPinnedDns,
   isPrivateOrReservedIp,
+  resolvePinnedDnsLookupCallback,
+  runReadOnlyReferenceVerifierDiagnostic,
   validateReferenceUrlSafety,
   verifyExternalReferencesSafely,
 } from '../server/editorial/referenceVerifier.ts';
@@ -2242,6 +2252,7 @@ function hydrateMockNotionChildren(children: Array<Record<string, any>>, prefix:
       inner.rich_text = inner.rich_text.map((rt: any) => ({
         ...rt,
         plain_text: rt.plain_text ?? rt.text?.content ?? '',
+        ...(rt.href || rt.text?.link?.url ? { href: rt.href ?? rt.text?.link?.url } : {}),
       }));
     }
     return { ...c, ...(t && inner ? { [t]: inner } : {}), id: `${prefix}-${idx}` };
@@ -3086,6 +3097,1166 @@ test('36. Occupied daily slot skips human manuscript processing and prevents dup
     else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
   }
 });
+
+function createMockHttpsRequestFactory(params: {
+  simulateAutoSelectFamilyAllTrue: boolean;
+  responder: (
+    url: URL,
+    opts: any
+  ) => { statusCode: number; headers?: Record<string, string>; body?: string; error?: Error };
+}) {
+  const capturedCalls: Array<{
+    hostname: string;
+    servername?: string;
+    lookupResult?: any;
+  }> = [];
+
+  const httpsRequestFn = ((urlOrString: any, optionsOrCb: any, maybeCb?: any) => {
+    const parsed = urlOrString instanceof URL ? urlOrString : new URL(String(urlOrString));
+    const opts = typeof optionsOrCb === 'function' ? {} : optionsOrCb || {};
+    const cb = typeof optionsOrCb === 'function' ? optionsOrCb : maybeCb;
+
+    const req = new EventEmitter() as any;
+    req.destroyed = false;
+    req.destroy = () => {
+      req.destroyed = true;
+    };
+    req.end = () => {
+      queueMicrotask(() => {
+        // Simulate Node 20/24 net.connect calling custom opts.lookup
+        let lookupErr: any = null;
+        let lookupVal: any = undefined;
+        let lookupFamily: any = undefined;
+        if (typeof opts.lookup === 'function') {
+          if (params.simulateAutoSelectFamilyAllTrue) {
+            opts.lookup(parsed.hostname, { all: true }, (err: any, entries: any) => {
+              lookupErr = err;
+              lookupVal = entries;
+            });
+            // Exactly reproduces Node v24.22.3 net/autoSelectFamily crash if lookup ignores options.all === true
+            if (!Array.isArray(lookupVal) || !lookupVal[0]?.address) {
+              const typeErr: any = new TypeError(`Invalid IP address: ${String(lookupVal?.[0]?.address)}`);
+              typeErr.code = 'ERR_INVALID_IP_ADDRESS';
+              req.emit('error', typeErr);
+              return;
+            }
+          } else {
+            opts.lookup(parsed.hostname, { all: false }, (err: any, addr: any, fam: any) => {
+              lookupErr = err;
+              lookupVal = addr;
+              lookupFamily = fam;
+            });
+            if (typeof lookupVal !== 'string' || !lookupVal) {
+              const typeErr: any = new TypeError(`Invalid IP address: ${String(lookupVal)}`);
+              typeErr.code = 'ERR_INVALID_IP_ADDRESS';
+              req.emit('error', typeErr);
+              return;
+            }
+          }
+        }
+        if (lookupErr) {
+          req.emit('error', lookupErr);
+          return;
+        }
+
+        capturedCalls.push({
+          hostname: parsed.hostname,
+          servername: opts.servername,
+          lookupResult: params.simulateAutoSelectFamilyAllTrue ? lookupVal : { address: lookupVal, family: lookupFamily },
+        });
+
+        const outcome = params.responder(parsed, opts);
+        if (outcome.error) {
+          req.emit('error', outcome.error);
+          return;
+        }
+
+        const resStream = new PassThrough() as any;
+        resStream.statusCode = outcome.statusCode;
+        resStream.headers = outcome.headers || { 'content-type': 'text/html; charset=utf-8' };
+        if (typeof cb === 'function') cb(resStream);
+        if (outcome.body) resStream.write(Buffer.from(outcome.body, 'utf8'));
+        resStream.end();
+      });
+    };
+    return req;
+  }) as any;
+
+  return { httpsRequestFn, capturedCalls };
+}
+
+test('37. DNS lookup callback handles Node v24 autoSelectFamily options.all = true by returning array of { address, family }', async () => {
+  let cbErr: unknown;
+  let cbEntries: unknown;
+  resolvePinnedDnsLookupCallback(
+    '104.18.12.34',
+    4,
+    'www.idai.or.id',
+    { all: true },
+    (err: unknown, entries: unknown) => {
+      cbErr = err;
+      cbEntries = entries;
+    }
+  );
+  assert.equal(cbErr, null);
+  assert.deepEqual(cbEntries, [{ address: '104.18.12.34', family: 4 }]);
+
+  // Simulate Node 24 autoSelectFamily calling https.request -> opts.lookup(host, { all: true }, cb)
+  const mockHttps = createMockHttpsRequestFactory({
+    simulateAutoSelectFamilyAllTrue: true,
+    responder: () => ({
+      statusCode: 200,
+      body: '<html><head><title>IDAI MPASI</title></head><body><p>Pedoman resmi pemberian makanan pendamping ASI (MPASI) protein hewani sesuai usia bayi menurut IDAI.</p></body></html>',
+    }),
+  });
+
+  const summary = await verifyExternalReferencesSafely({
+    references: [
+      {
+        organization: 'IDAI',
+        title: 'Pemberian MPASI',
+        url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+      },
+    ],
+    manuscriptText: 'Panduan MPASI protein hewani untuk bayi.',
+    _testHooks: {
+      dnsLookupFn: async () => ['104.18.12.34'],
+      httpsRequestFn: mockHttps.httpsRequestFn,
+      sleepFn: async () => undefined,
+    },
+  });
+
+  assert.equal(summary.verifiedCount, 1);
+  assert.equal(summary.hasInfrastructureError, false);
+  assert.deepEqual(mockHttps.capturedCalls[0]?.lookupResult, [{ address: '104.18.12.34', family: 4 }]);
+});
+
+test('38. DNS lookup callback handles options.all = false and omitted options with (null, address, family)', async () => {
+  let errFalse: unknown;
+  let addrFalse: unknown;
+  let famFalse: unknown;
+  resolvePinnedDnsLookupCallback(
+    '2606:4700:4700::1111',
+    6,
+    'www.who.int',
+    { all: false },
+    (err: unknown, address: unknown, family: unknown) => {
+      errFalse = err;
+      addrFalse = address;
+      famFalse = family;
+    }
+  );
+  assert.equal(errFalse, null);
+  assert.equal(addrFalse, '2606:4700:4700::1111');
+  assert.equal(famFalse, 6);
+
+  let errOmitted: unknown;
+  let addrOmitted: unknown;
+  let famOmitted: unknown;
+  resolvePinnedDnsLookupCallback(
+    '104.18.12.34',
+    4,
+    'www.who.int',
+    ((err: unknown, address: unknown, family: unknown) => {
+      errOmitted = err;
+      addrOmitted = address;
+      famOmitted = family;
+    }) as any
+  );
+  assert.equal(errOmitted, null);
+  assert.equal(addrOmitted, '104.18.12.34');
+  assert.equal(famOmitted, 4);
+
+  const mockHttps = createMockHttpsRequestFactory({
+    simulateAutoSelectFamilyAllTrue: false,
+    responder: () => ({
+      statusCode: 200,
+      body: '<html><head><title>WHO Infant Feeding</title></head><body><p>WHO complementary feeding recommendations and iron-rich animal-source foods for infants 6-23 months.</p></body></html>',
+    }),
+  });
+
+  const pinnedRes = await fetchHttpsWithPinnedDns({
+    initialUrl: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+    validateUrlFn: validateReferenceUrlSafety,
+    dnsLookupFn: async () => ['104.18.12.34'],
+    httpsRequestFn: mockHttps.httpsRequestFn,
+  });
+
+  assert.equal(pinnedRes.ok, true);
+  assert.deepEqual(mockHttps.capturedCalls[0]?.lookupResult, { address: '104.18.12.34', family: 4 });
+});
+
+test('39. DNS pinning, SNI servername preservation, and SSRF protection block private IPs, untrusted domains, and unsafe redirects', async () => {
+  assert.equal(isPrivateOrReservedIp('127.0.0.1'), true);
+  assert.equal(isPrivateOrReservedIp('169.254.169.254'), true);
+  assert.equal(isPrivateOrReservedIp('::1'), true);
+  assert.equal(isPrivateOrReservedIp('104.18.12.34'), false);
+
+  const privateDns = await fetchHttpsWithPinnedDns({
+    initialUrl: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+    validateUrlFn: validateReferenceUrlSafety,
+    dnsLookupFn: async () => ['127.0.0.1'],
+  });
+  assert.equal(privateDns.ok, false);
+  assert.equal(privateDns.failureCategory, 'untrusted_or_unsafe_url');
+
+  const untrustedDomain = await fetchHttpsWithPinnedDns({
+    initialUrl: 'https://evil-untrusted-site.example/mpasi',
+    validateUrlFn: validateReferenceUrlSafety,
+    dnsLookupFn: async () => ['104.18.12.34'],
+  });
+  assert.equal(untrustedDomain.ok, false);
+  assert.equal(untrustedDomain.failureCategory, 'untrusted_or_unsafe_url');
+
+  const redirectMock = createMockHttpsRequestFactory({
+    simulateAutoSelectFamilyAllTrue: true,
+    responder: () => ({
+      statusCode: 302,
+      headers: { location: 'http://169.254.169.254/latest/meta-data/' },
+    }),
+  });
+
+  const redirectBlocked = await fetchHttpsWithPinnedDns({
+    initialUrl: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+    validateUrlFn: validateReferenceUrlSafety,
+    dnsLookupFn: async () => ['104.18.12.34'],
+    httpsRequestFn: redirectMock.httpsRequestFn,
+  });
+  assert.equal(redirectBlocked.ok, false);
+  assert.equal(redirectBlocked.failureCategory, 'untrusted_or_unsafe_url');
+  assert.equal(redirectMock.capturedCalls[0]?.servername, 'www.idai.or.id');
+});
+
+test('40. Reference failure classification separates infrastructure errors from topic mismatch and retries transient/infra glitches boundedly', async () => {
+  assert.equal(
+    classifyReferenceFetchFailure({ reason: '[ERR_INVALID_IP_ADDRESS] Invalid IP address: undefined' }),
+    'internal_infrastructure_error'
+  );
+  assert.equal(
+    classifyReferenceFetchFailure({ httpStatus: 503, reason: 'Referensi mengembalikan HTTP 503.' }),
+    'transient_network_error'
+  );
+  assert.equal(
+    classifyReferenceFetchFailure({ httpStatus: 404, reason: 'Referensi mengembalikan HTTP 404.' }),
+    'broken_or_unavailable_url'
+  );
+  assert.equal(
+    classifyReferenceFetchFailure({ reason: 'Domain tidak trusted', isSafetyRejected: true }),
+    'untrusted_or_unsafe_url'
+  );
+
+  // Bounded retry: 1st attempt fails with transient 503, 2nd fails with TypeError ERR_INVALID_IP_ADDRESS, 3rd succeeds!
+  let attempt = 0;
+  const retryHttps = createMockHttpsRequestFactory({
+    simulateAutoSelectFamilyAllTrue: true,
+    responder: () => {
+      attempt++;
+      if (attempt === 1) {
+        return { statusCode: 503, body: 'Temporarily Unavailable' };
+      }
+      if (attempt === 2) {
+        const err: any = new TypeError('Invalid IP address: undefined');
+        err.code = 'ERR_INVALID_IP_ADDRESS';
+        return { statusCode: 0, error: err };
+      }
+      return {
+        statusCode: 200,
+        body: '<html><head><title>WHO Complementary Feeding</title></head><body><p>WHO guidelines for infant complementary feeding, iron, and protein hewani MPASI.</p></body></html>',
+      };
+    },
+  });
+
+  const recoveredSummary = await verifyExternalReferencesSafely({
+    references: [
+      {
+        organization: 'WHO',
+        title: 'Infant and Young Child Feeding',
+        url: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+      },
+    ],
+    manuscriptText: 'Panduan MPASI zat besi dan protein hewani.',
+    _testHooks: {
+      dnsLookupFn: async () => ['104.18.12.34'],
+      httpsRequestFn: retryHttps.httpsRequestFn,
+      sleepFn: async () => undefined,
+    },
+  });
+
+  assert.equal(attempt, 3);
+  assert.equal(recoveredSummary.verifiedCount, 1);
+  assert.equal(recoveredSummary.hasInfrastructureError, false);
+  assert.equal(recoveredSummary.results[0]?.retryCount, 2);
+
+  // Persistent infra error must classify into internal_infrastructure_error & warnings (NOT source_relevance_mismatch or reference_topic_mismatch!)
+  const persistentInfraHttps = createMockHttpsRequestFactory({
+    simulateAutoSelectFamilyAllTrue: true,
+    responder: () => {
+      const err: any = new TypeError('Invalid IP address: undefined');
+      err.code = 'ERR_INVALID_IP_ADDRESS';
+      return { statusCode: 0, error: err };
+    },
+  });
+
+  const persistentInfraSummary = await verifyExternalReferencesSafely({
+    references: [
+      {
+        organization: 'WHO',
+        title: 'Infant and Young Child Feeding',
+        url: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+      },
+    ],
+    manuscriptText: 'Manfaat protein hewani untuk MPASI bayi.',
+    _testHooks: {
+      dnsLookupFn: async () => ['104.18.12.34'],
+      httpsRequestFn: persistentInfraHttps.httpsRequestFn,
+      sleepFn: async () => undefined,
+    },
+  });
+
+  assert.equal(persistentInfraSummary.verifiedCount, 0);
+  assert.equal(persistentInfraSummary.infrastructureErrorCount, 1);
+  assert.equal(persistentInfraSummary.hasInfrastructureError, true);
+  assert.equal(persistentInfraSummary.failures.length, 0);
+  assert.equal(persistentInfraSummary.results[0]?.failureCategory, 'internal_infrastructure_error');
+
+  const qcRisk = assessPediatricMedicalRisk({
+    title: 'Manfaat Otak Sapi untuk MPASI & Tips Mengolahnya yang Aman',
+    excerpt: 'Panduan mengolah otak sapi untuk MPASI si kecil dengan aman.',
+    contentHtml: '<p>Panduan MPASI protein hewani.</p>',
+    category: 'Nutrisi Bayi',
+    references: [
+      {
+        organization: 'WHO',
+        title: 'Infant and Young Child Feeding',
+        url: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+      },
+    ],
+    referenceVerification: persistentInfraSummary,
+  });
+  assert.ok(qcRisk.matchedRules.includes('reference_verifier_infra_error'));
+  assert.equal(qcRisk.matchedRules.includes('reference_topic_mismatch'), false);
+});
+
+test('41. Automatic recovery processes Cindy Dec 8 incident manuscripts, preserves Notion Page ID/Author/Archive, fills Dec 9 before AI fallback, and bounds retries', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  const priorStore = await fs.readFile(LOCAL_STORE_PATH, 'utf-8').catch(() => null);
+  try {
+    const cindyPage1Id = PRIORITY_INFRA_RECOVERY_PAGE_IDS[0]; // 42e34334-c650-8037-be94-c08c7109e517
+    const cindyPage2Id = PRIORITY_INFRA_RECOVERY_PAGE_IDS[1]; // 42834334-c650-80c6-bd6b-f8e2ab5ff3b2
+
+    await fs.mkdir(path.dirname(LOCAL_STORE_PATH), { recursive: true });
+    await fs.writeFile(
+      LOCAL_STORE_PATH,
+      JSON.stringify(
+        {
+          logs: [
+            {
+              id: 'log-dec8-cindy-1',
+              timestampIso: '2026-12-08T01:02:00.000Z',
+              dateWIB: '2026-12-08',
+              timeWIB: '08.02.00',
+              mode: 'daily',
+              status: 'qc_failed_revision_needed',
+              contentSource: 'Human + AI Edited',
+              editorialAction: 'process_ready_for_ai_edit',
+              manuscriptPageId: cindyPage1Id,
+              notionPageId: cindyPage1Id,
+              attempts: 1,
+              qcFailures: [
+                'Jumlah kata artikel terlalu pendek (488 kata).',
+                'Seluruh URL referensi kesehatan gagal diakses: Invalid IP address: undefined',
+              ],
+              message: 'Gagal memproses naskah Cindy: Invalid IP address: undefined',
+            },
+            {
+              id: 'log-dec8-cindy-2',
+              timestampIso: '2026-12-08T01:03:00.000Z',
+              dateWIB: '2026-12-08',
+              timeWIB: '08.03.00',
+              mode: 'daily',
+              status: 'pending_editorial_review',
+              contentSource: 'Human + AI Edited',
+              editorialAction: 'process_ready_for_ai_edit',
+              manuscriptPageId: cindyPage2Id,
+              notionPageId: cindyPage2Id,
+              attempts: 1,
+              qcFailures: [
+                'Seluruh URL referensi kesehatan gagal diakses/diverifikasi live oleh server dan memerlukan tinjauan editor.',
+              ],
+              message: 'Hold referensi Cindy 2: Invalid IP address: undefined',
+            },
+          ],
+          usedKeywords: [],
+          localArticles: [],
+          completedSchedules: {
+            '2026-12-08': {
+              scheduleDate: '2026-12-08',
+              slug: 'edisi-ai-fallback-8-desember',
+              publishedDate: '2026-12-08',
+              title: 'Edisi Reguler 8 Desember 2026',
+              completedAtIso: '2026-12-08T01:05:00.000Z',
+            },
+          },
+          manuscriptSnapshots: {},
+        },
+        null,
+        2
+      ),
+      'utf-8'
+    );
+
+    const buildCindyPage = (opts: {
+      id: string;
+      title: string;
+      slug: string;
+      editorialStatus: string;
+      reviewNotes: string;
+      lastEditedTime: string;
+    }) => ({
+      id: opts.id,
+      created_time: '2026-12-07T10:00:00.000Z',
+      last_edited_time: opts.lastEditedTime,
+      properties: {
+        Title: { title: [{ plain_text: opts.title }] },
+        Slug: { rich_text: [{ plain_text: opts.slug }] },
+        Category: { select: { name: 'Nutrisi Bayi' } },
+        Tags: { multi_select: [{ name: 'MPASI' }, { name: 'Protein Hewani' }] },
+        Status: { select: { name: 'Draft' } },
+        'Editorial Status': { select: { name: opts.editorialStatus } },
+        'Content Source': { select: { name: 'Human + AI Edited' } },
+        'Medical Risk Level': { select: { name: 'Medium' } },
+        'Review Notes': { rich_text: [{ plain_text: opts.reviewNotes }] },
+        'Original Title': { rich_text: [{ plain_text: opts.title }] },
+        'Original Content': { rich_text: [{ plain_text: makeLongParagraphs(480).join('\n\n') }] },
+        Author: { rich_text: [{ plain_text: 'Cindy' }] },
+        'Focus Keyword': { rich_text: [{ plain_text: 'manfaat otak sapi untuk mpasi' }] },
+        'SEO Title': { rich_text: [{ plain_text: `${opts.title} — SobatBunda`.slice(0, 68) }] },
+        'SEO Description': {
+          rich_text: [
+            {
+              plain_text:
+                'Panduan lengkap manfaat otak sapi untuk mpasi si kecil serta tips mengolahnya yang aman, higienis, dan bergizi seimbang sesuai anjuran IDAI.',
+            },
+          ],
+        },
+      },
+    });
+
+    const pages = new Map<string, any>([
+      [
+        cindyPage1Id,
+        buildCindyPage({
+          id: cindyPage1Id,
+          title: 'Manfaat Otak Sapi untuk MPASI & Tips Mengolahnya yang Aman',
+          slug: 'manfaat-otak-sapi-untuk-mpasi-aman',
+          editorialStatus: 'QC Failed / Revision Needed',
+          reviewNotes:
+            'Jumlah kata artikel terlalu pendek (488 kata) | Seluruh URL referensi kesehatan gagal diakses/diverifikasi live (Invalid IP address: undefined).',
+          lastEditedTime: '2026-12-08T01:02:00.000Z',
+        }),
+      ],
+      [
+        cindyPage2Id,
+        buildCindyPage({
+          id: cindyPage2Id,
+          title: 'Kesalahan Umum Saat Memberikan MPASI Penambah Berat Badan dan Cara Mengatasinya',
+          slug: 'kesalahan-umum-mpasi-penambah-berat-badan',
+          editorialStatus: 'Pending Editorial Review',
+          reviewNotes:
+            'Seluruh URL referensi kesehatan gagal diakses/diverifikasi live oleh server dan memerlukan tinjauan editor.',
+          lastEditedTime: '2026-12-08T01:03:00.000Z',
+        }),
+      ],
+    ]);
+
+    const blocks = new Map<string, Array<Record<string, any>>>([
+      [cindyPage1Id, makeHealthyBlocks(true)],
+      [cindyPage2Id, makeHealthyBlocks(true)],
+    ]);
+
+    const verifiedHttps = createMockHttpsRequestFactory({
+      simulateAutoSelectFamilyAllTrue: true,
+      responder: () => ({
+        statusCode: 200,
+        body: '<html><head><title>IDAI & WHO Complementary Feeding Guidelines</title></head><body><p>Panduan WHO dan IDAI tentang MPASI, protein hewani, zat besi, berat badan bayi, serta keamanan pengolahan pangan anak.</p></body></html>',
+      }),
+    });
+
+    let aiFallbackCalled = false;
+    let tick = 10;
+
+    // Regular Dec 9 2026 08:00 WIB slot (01:00 UTC)
+    const dec9Res = await runDailyAutoPublish({
+      ignoreToggle: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-09T01:00:00.000Z'),
+        deployHookFn: async () => false,
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async ({ contents }) => {
+            if (!contents.includes('ISI NASKAH')) {
+              aiFallbackCalled = true;
+              return { text: makeMockAiFallbackFromPrompt(contents, 'ai-fallback-not-needed') };
+            }
+            return {
+              text: makeMockEditedJson({
+                title: 'Manfaat Otak Sapi untuk MPASI dan Tips Mengolahnya yang Aman',
+                slug: 'manfaat-otak-sapi-untuk-mpasi-aman',
+                focusKeyword: 'manfaat otak sapi untuk mpasi',
+                sections: [
+                  {
+                    headingH2: 'Kandungan Gizi Otak Sapi dalam Menu MPASI Bayi',
+                    paragraphs: makeLongParagraphs(360),
+                  },
+                  {
+                    headingH2: 'Cara Memilih dan Mengolah Otak Sapi agar Aman untuk Si Kecil',
+                    paragraphs: [
+                      ...makeLongParagraphs(340),
+                      `Bunda juga bisa mengombinasikan variasi lauk sehat dengan <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a> sesuai usia si kecil.`,
+                    ],
+                  },
+                ],
+                references: [
+                  {
+                    organization: 'World Health Organization (WHO)',
+                    title: 'Infant and Young Child Feeding',
+                    url: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+                  },
+                  {
+                    organization: 'Ikatan Dokter Anak Indonesia (IDAI)',
+                    title: 'Pemberian Makanan Pendamping Air Susu Ibu (MPASI)',
+                    url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+                  },
+                ],
+              }),
+            };
+          },
+        },
+        editorialHooks: {
+          referenceVerifier: {
+            dnsLookupFn: async () => ['104.18.12.34'],
+            httpsRequestFn: verifiedHttps.httpsRequestFn,
+            sleepFn: async () => undefined,
+          },
+        },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => Array.from(pages.values()),
+          fetchNotionPageFn: async (pid) => pages.get(pid) || null,
+          fetchNotionBlocksFn: async (pid) => blocks.get(pid) || [],
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (pid, children) => {
+            blocks.set(pid, [...(blocks.get(pid) || []), ...hydrateMockNotionChildren(children, `cindy-${tick}`)]);
+            const p = pages.get(pid);
+            if (p) pages.set(pid, { ...p, last_edited_time: `2026-12-09T01:00:${tick++}.000Z` });
+            return { ok: true, status: 200 };
+          },
+          deleteNotionBlockFn: async (bid) => {
+            for (const [pid, blks] of blocks.entries()) {
+              const next = blks.filter((b) => b.id !== bid);
+              if (next.length !== blks.length) blocks.set(pid, next);
+            }
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async ({ pageId, properties }) => {
+            const p = pages.get(pageId);
+            const nextTs = `2026-12-09T01:00:${tick++}.000Z`;
+            if (p) {
+              pages.set(pageId, {
+                ...p,
+                last_edited_time: nextTs,
+                properties: { ...p.properties, ...properties },
+              });
+            }
+            return { ok: true, status: 200, lastEditedTime: nextTs };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(dec9Res.ok, true);
+    assert.equal(dec9Res.status, 'published');
+    assert.equal(dec9Res.scheduledDate, '2026-12-09');
+    assert.equal(dec9Res.publishedDate, '2026-12-09');
+    assert.equal(dec9Res.article?.notionPageId, cindyPage1Id, 'Must preserve exact Notion Page ID without duplicate creation');
+    assert.equal(dec9Res.article?.author, 'Cindy', 'Must preserve Cindy author attribution');
+    assert.equal(dec9Res.editorialAction, 'process_ready_for_ai_edit');
+    assert.equal(aiFallbackCalled, false, 'Must skip AI fallback when Cindy manuscript fills Dec 9 slot');
+    assert.ok((dec9Res.article?.wordCount || 0) >= 650, 'Recovered body word count should reach 650-750 range');
+    assert.equal(pages.get(cindyPage2Id).properties['Editorial Status']?.select?.name, 'Pending Editorial Review', 'Only 1 article/day: Cindy 2 stays queued for next slot');
+
+    // Bounded recovery attempt cap verification
+    const exhaustedLogs: AutomationRunLog[] = [
+      {
+        id: 'r1',
+        timestampIso: '2026-12-09T01:00:00.000Z',
+        dateWIB: '2026-12-09',
+        timeWIB: '08.00.00',
+        status: 'qc_failed_revision_needed',
+        manuscriptPageId: cindyPage2Id,
+        infraRecoveryAttempt: true,
+        attempts: 1,
+        error: 'Invalid IP address: undefined',
+        message: 'retry 1',
+      },
+      {
+        id: 'r2',
+        timestampIso: '2026-12-09T01:10:00.000Z',
+        dateWIB: '2026-12-09',
+        timeWIB: '08.10.00',
+        status: 'qc_failed_revision_needed',
+        manuscriptPageId: cindyPage2Id,
+        infraRecoveryAttempt: true,
+        attempts: 1,
+        error: 'Invalid IP address: undefined',
+        message: 'retry 2',
+      },
+    ];
+    const capped = assessManuscriptInfraRecoveryEligibility(
+      parseNotionPageToManuscript(pages.get(cindyPage2Id), makeHealthyBlocks(true)),
+      exhaustedLogs,
+      Date.parse('2026-12-09T02:00:00.000Z')
+    );
+    assert.equal(capped.eligible, false);
+    assert.equal(capped.reason, 'max_recovery_attempts_reached');
+  } finally {
+    if (priorStore !== null) await fs.writeFile(LOCAL_STORE_PATH, priorStore, 'utf-8');
+    else await fs.rm(LOCAL_STORE_PATH, { force: true }).catch(() => undefined);
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
+test('42. 488-word article triggers targeted self-correction expanding body (excluding references) into 650-750 word target', async () => {
+  const shortPage = makeNotionPage({
+    id: PRIORITY_INFRA_RECOVERY_PAGE_IDS[0],
+    title: 'Manfaat Otak Sapi untuk MPASI dan Tips Mengolahnya yang Aman',
+    slug: 'manfaat-otak-sapi-mpasi-aman',
+    editorialStatus: 'Ready for AI Edit',
+    author: 'Cindy',
+    focusKeyword: 'manfaat otak sapi mpasi',
+  });
+  const ms = parseNotionPageToManuscript(shortPage, makeHealthyBlocks(true));
+  const capturedPrompts: string[] = [];
+  let pass = 0;
+
+  const result = await processHumanManuscriptWithAI({
+    manuscript: ms,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-09',
+    publishedDateWIB: '2026-12-09',
+    dryRun: false,
+    allowAutoPublish: true,
+    _testHooks: {
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async ({ contents }) => {
+          capturedPrompts.push(contents);
+          pass++;
+          const buildExactWords = (wordCountTarget: number): string[] => {
+            const baseWords =
+              'Pemberian MPASI bergizi seimbang untuk si kecil membantu memenuhi kebutuhan zat besi, protein hewani, asam lemak esensial, dan vitamin harian sesuai pedoman resmi IDAI serta WHO agar Bunda lebih tenang mendampingi tumbuh kembang optimal di rumah.'.split(
+                /\s+/
+              );
+            const picked: string[] = [];
+            for (let i = 0; i < wordCountTarget; i++) {
+              picked.push(baseWords[i % baseWords.length]);
+            }
+            const mid = Math.floor(picked.length / 2);
+            return [picked.slice(0, mid).join(' '), picked.slice(mid).join(' ')];
+          };
+          if (pass === 1) {
+            // Pass 0 emits ~488 body words (< 500 floor!)
+            return {
+              text: makeMockEditedJson({
+                title: 'Manfaat Otak Sapi untuk MPASI dan Tips Mengolahnya yang Aman',
+                slug: 'manfaat-otak-sapi-mpasi-aman',
+                focusKeyword: 'manfaat otak sapi mpasi',
+                sections: [
+                  {
+                    headingH2: 'Nutrisi Otak Sapi untuk Bayi',
+                    paragraphs: buildExactWords(230),
+                  },
+                  {
+                    headingH2: 'Cara Mengolah yang Higienis untuk Si Kecil',
+                    paragraphs: [
+                      ...buildExactWords(230),
+                      `Bunda bisa mengeksplorasi <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a> sebagai pelengkap.`,
+                    ],
+                  },
+                ],
+              }),
+            };
+          }
+          // Pass 1 responds cleanly inside 650-750 body words
+          return {
+            text: makeMockEditedJson({
+              title: 'Manfaat Otak Sapi untuk MPASI dan Tips Mengolahnya yang Aman',
+              slug: 'manfaat-otak-sapi-mpasi-aman',
+              focusKeyword: 'manfaat otak sapi mpasi',
+              sections: [
+                {
+                  headingH2: 'Nutrisi Otak Sapi dalam Menu MPASI Pertama Si Kecil',
+                  paragraphs: buildExactWords(340),
+                },
+                {
+                  headingH2: 'Panduan Memilih, Membersihkan, dan Memasak Otak Sapi',
+                  paragraphs: [
+                    ...buildExactWords(340),
+                    `Lengkapi juga jadwal harian bersama <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a> sesuai tahapan tekstur bayi.`,
+                  ],
+                },
+              ],
+            }),
+          };
+        },
+      },
+      referenceVerifier: {
+        dnsLookupFn: async () => ['104.18.12.34'],
+        fetchFn: async () =>
+          new Response(
+            '<html><head><title>IDAI MPASI</title></head><body><p>Panduan IDAI MPASI bayi tentang protein hewani dan zat besi.</p></body></html>',
+            { status: 200, headers: { 'content-type': 'text/html' } }
+          ),
+      },
+    },
+  });
+
+  assert.equal(pass, 2, 'Self-correction must run a targeted second pass for 488-word body');
+  assert.ok(capturedPrompts[1].includes('650–750 kata'), 'Self-correction prompt must state 650-750 target');
+  assert.ok(capturedPrompts[1].includes('kekurangan'), 'Self-correction prompt must specify exact word deficit');
+
+  const pureBodyWords = countEditorialBodyWords(result.article.contentHtml);
+  const fullHtmlWithRefsWords = countEditorialBodyWords(
+    result.article.contentHtml.replace(/class="article-references"/g, 'class="included-in-naive-count"')
+  );
+  assert.equal(result.article.wordCount, pureBodyWords, 'Stored wordCount must strictly exclude <section class="article-references">');
+  assert.ok(fullHtmlWithRefsWords > pureBodyWords, 'References section must exist separately from counted body words');
+  assert.ok(pureBodyWords >= 650 && pureBodyWords <= 780, `Expected expanded body near 650-750 words, got ${pureBodyWords}`);
+  assert.equal(result.targetEditorialStatus, 'Published');
+});
+
+test('43. Genuine Medium and High pediatric medical risks stay held even when all references verify 100%, and Medical Hold is never auto-recovered', async () => {
+  const verifiedRefHook = {
+    dnsLookupFn: async () => ['104.18.12.34'],
+    fetchFn: async () =>
+      new Response(
+        '<html><head><title>WHO & IDAI Pediatric Guidance</title></head><body><p>WHO complementary feeding, choking hazards, honey botulism under 12 months, and food allergy management guidance.</p></body></html>',
+        { status: 200, headers: { 'content-type': 'text/html' } }
+      ),
+  };
+
+  // 43a. Genuine Medium Risk (allergy management without cure claim) -> Pending Editorial Review
+  const mediumMs = parseNotionPageToManuscript(
+    makeNotionPage({
+      id: 'ms-genuine-med-1',
+      title: 'Mengenali Gejala Alergi Susu Sapi pada Bayi Saat MPASI',
+      slug: 'mengenali-gejala-alergi-susu-sapi-bayi',
+      editorialStatus: 'Ready for AI Edit',
+      author: 'Cindy',
+      focusKeyword: 'alergi susu sapi bayi mpasi',
+    }),
+    makeHealthyBlocks(true)
+  );
+  const medOut = await processHumanManuscriptWithAI({
+    manuscript: mediumMs,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-09',
+    publishedDateWIB: '2026-12-09',
+    dryRun: false,
+    allowAutoPublish: true,
+    _testHooks: {
+      referenceVerifier: verifiedRefHook,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => ({
+          text: makeMockEditedJson({
+            title: 'Mengenali Gejala Alergi Susu Sapi pada Bayi Saat MPASI',
+            slug: 'mengenali-gejala-alergi-susu-sapi-bayi',
+            focusKeyword: 'alergi susu sapi bayi mpasi',
+            sections: [
+              {
+                headingH2: 'Tanda Awal Alergi Susu Sapi yang Perlu Diwaspadai Bunda',
+                paragraphs: [
+                  `Reaksi alergi susu sapi pada masa MPASI memerlukan evaluasi dokter anak untuk memastikan diagnosa yang tepat. ${makeLongParagraphs(340)[0]}`,
+                  ...makeLongParagraphs(330),
+                ],
+              },
+              {
+                headingH2: 'Langkah Penanganan Awal yang Aman',
+                paragraphs: [
+                  `Konsultasikan pola makan bersama <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a> sebagai alternatif lauk bebas susu.`,
+                ],
+              },
+            ],
+          }),
+        }),
+      },
+    },
+  });
+  assert.equal(medOut.referenceVerification.allVerified, true);
+  assert.equal(medOut.medicalRiskLevel, 'Medium');
+  assert.equal(medOut.targetEditorialStatus, 'Pending Editorial Review');
+  assert.equal(medOut.legacyStatus, 'Draft');
+
+  // 43b. Genuine High Risk (honey under 12m without prohibition) -> Medical Hold even when references pass 100%
+  const highOut = await processHumanManuscriptWithAI({
+    manuscript: mediumMs,
+    existingCatalog: [],
+    scheduledDateWIB: '2026-12-09',
+    publishedDateWIB: '2026-12-09',
+    dryRun: false,
+    allowAutoPublish: true,
+    _testHooks: {
+      referenceVerifier: verifiedRefHook,
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => ({
+          text: makeMockEditedJson({
+            title: 'Memberikan Madu Murni untuk Bayi 8 Bulan',
+            slug: 'madu-untuk-bayi-8-bulan-test',
+            focusKeyword: 'madu bayi 8 bulan',
+            medicalRiskLevel: 'High',
+            sections: [
+              {
+                headingH2: 'Madu dalam Menu Harian Bayi 8 Bulan',
+                paragraphs: [
+                  `Bunda dapat mencampur madu murni untuk bayi usia 8 bulan ke dalam bubur pagi. ${makeLongParagraphs(650)[0]}`,
+                  ...makeLongParagraphs(340),
+                ],
+              },
+              {
+                headingH2: 'Alternatif Pemanis Alami',
+                paragraphs: [`Lihat juga <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a>.`],
+              },
+            ],
+          }),
+        }),
+      },
+    },
+  });
+  assert.equal(highOut.referenceVerification.allVerified, true);
+  assert.equal(highOut.medicalRiskLevel, 'High');
+  assert.equal(highOut.targetEditorialStatus, 'Medical Hold');
+  assert.equal(highOut.legacyStatus, 'Draft');
+
+  // 43c. Medical Hold manuscript is NEVER eligible for automatic infra recovery even if logs mention Invalid IP address
+  const medicalHoldPage = makeNotionPage({
+    id: 'ms-med-hold-locked',
+    title: 'Naskah Dengan Medical Hold Permanen',
+    slug: 'naskah-medical-hold-permanen',
+    editorialStatus: 'Medical Hold',
+    contentSource: 'Human + AI Edited',
+    author: 'Cindy',
+  });
+  (medicalHoldPage.properties as any)['Medical Risk Level'] = { select: { name: 'High' } };
+  (medicalHoldPage.properties as any)['Review Notes'] = {
+    rich_text: [{ plain_text: 'Invalid IP address: undefined | Botulisme madu < 12 bulan' }],
+  };
+  const holdEligibility = assessManuscriptInfraRecoveryEligibility(
+    parseNotionPageToManuscript(medicalHoldPage, makeHealthyBlocks(true)),
+    [],
+    Date.now()
+  );
+  assert.equal(holdEligibility.eligible, false);
+  assert.equal(holdEligibility.reason, 'medical_hold_preserved');
+});
+
+test('44. Occupied Dec 8 slot prevents extra publication in both daily and process-human-queue while advancing passing recovered draft for Dec 9', async () => {
+  const prevEdFlag = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAutoFlag = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'true';
+
+  const priorStore = await fs.readFile(LOCAL_STORE_PATH, 'utf-8').catch(() => null);
+  try {
+    await fs.mkdir(path.dirname(LOCAL_STORE_PATH), { recursive: true });
+    await fs.writeFile(
+      LOCAL_STORE_PATH,
+      JSON.stringify(
+        {
+          logs: [],
+          usedKeywords: [],
+          localArticles: [],
+          completedSchedules: {
+            '2026-12-08': {
+              scheduleDate: '2026-12-08',
+              slug: 'artikel-sudah-tayang-8-desember',
+              publishedDate: '2026-12-08',
+              title: 'Artikel Resmi 8 Desember',
+              completedAtIso: '2026-12-08T01:05:00.000Z',
+            },
+          },
+          manuscriptSnapshots: {},
+        },
+        null,
+        2
+      ),
+      'utf-8'
+    );
+
+    const cindyRecoveryPage = makeNotionPage({
+      id: PRIORITY_INFRA_RECOVERY_PAGE_IDS[0],
+      title: 'Manfaat Otak Sapi untuk MPASI & Tips Mengolahnya yang Aman',
+      slug: 'manfaat-otak-sapi-mpasi-queue-dec8',
+      status: 'Draft',
+      editorialStatus: 'QC Failed / Revision Needed',
+      contentSource: 'Human + AI Edited',
+      author: 'Cindy',
+      lastEditedTime: '2026-12-08T01:15:00.000Z',
+    });
+    (cindyRecoveryPage.properties as any)['Review Notes'] = {
+      rich_text: [{ plain_text: 'Invalid IP address: undefined' }],
+    };
+
+    const pages = new Map<string, any>([[cindyRecoveryPage.id, cindyRecoveryPage]]);
+    const blocks = new Map<string, Array<Record<string, any>>>([[cindyRecoveryPage.id, makeHealthyBlocks(true)]]);
+    let tick = 10;
+
+    // 44a. Running process-human-queue on Dec 8 AFTER Dec 8 slot is already filled upgrades to Ready to Publish (Draft, NO scheduledDate for Dec 8)
+    const queueRes = await runEditorialWorkflowAction({
+      mode: 'process-human-queue',
+      _testHooks: {
+        nowFn: () => new Date('2026-12-08T06:00:00.000Z'),
+        deployHookFn: async () => false,
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async () => ({
+            text: makeMockEditedJson({
+              title: 'Manfaat Otak Sapi untuk MPASI dan Panduan Mengolah yang Aman',
+              slug: 'manfaat-otak-sapi-mpasi-queue-dec8',
+              sections: [
+                { headingH2: 'Nutrisi Otak Sapi', paragraphs: makeLongParagraphs(360) },
+                {
+                  headingH2: 'Cara Pengolahan Aman',
+                  paragraphs: [
+                    ...makeLongParagraphs(340),
+                    `Lihat <a href="/product/abon-ayam">Abon Bayi Ayam Kampung</a>.`,
+                  ],
+                },
+              ],
+            }),
+          }),
+        },
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => Array.from(pages.values()),
+          fetchNotionPageFn: async (pid) => pages.get(pid) || null,
+          fetchNotionBlocksFn: async (pid) => blocks.get(pid) || [],
+          fetchSchemaFn: async () => ({}),
+          appendNotionBlocksFn: async (pid, children) => {
+            blocks.set(pid, [...(blocks.get(pid) || []), ...hydrateMockNotionChildren(children, `q44-${tick}`)]);
+            const p = pages.get(pid);
+            if (p) pages.set(pid, { ...p, last_edited_time: `2026-12-08T06:00:${tick++}.000Z` });
+            return { ok: true, status: 200 };
+          },
+          deleteNotionBlockFn: async (bid) => {
+            for (const [pid, blks] of blocks.entries()) {
+              const next = blks.filter((b) => b.id !== bid);
+              if (next.length !== blks.length) blocks.set(pid, next);
+            }
+            return { ok: true, status: 200 };
+          },
+          updateNotionPageFn: async ({ pageId, properties }) => {
+            const p = pages.get(pageId);
+            const nextTs = `2026-12-08T06:00:${tick++}.000Z`;
+            if (p) {
+              pages.set(pageId, {
+                ...p,
+                last_edited_time: nextTs,
+                properties: { ...p.properties, ...properties },
+              });
+            }
+            return { ok: true, status: 200, lastEditedTime: nextTs };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+
+    assert.equal(queueRes.ok, true);
+    assert.equal(queueRes.editorialStatus, 'Ready to Publish');
+    assert.equal(queueRes.article?.status, 'Draft', 'Must NOT publish extra article on occupied Dec 8');
+    assert.equal(queueRes.scheduledDate, undefined, 'Must NOT assign scheduledDate 2026-12-08');
+
+    // 44b. Ready to Publish manuscript CANNOT force-publish onto Dec 8 either
+    const dec8BlockedRtp = await runEditorialWorkflowAction({
+      mode: 'process-human-queue',
+      pageId: cindyRecoveryPage.id,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-08T07:00:00.000Z'),
+        deployHookFn: async () => false,
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => Array.from(pages.values()),
+          fetchNotionPageFn: async (pid) => pages.get(pid) || null,
+          fetchNotionBlocksFn: async (pid) => blocks.get(pid) || [],
+          fetchSchemaFn: async () => ({}),
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+    assert.equal(dec8BlockedRtp.status, 'skipped_already_published_today');
+    assert.equal(pages.get(cindyRecoveryPage.id).properties['Editorial Status']?.select?.name, 'Ready to Publish');
+
+    // 44c. On Dec 9 2026 08:00 WIB, Priority 1 immediately publishes the Ready to Publish manuscript for 2026-12-09!
+    const dec9Publish = await runDailyAutoPublish({
+      ignoreToggle: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-09T01:00:00.000Z'),
+        deployHookFn: async () => false,
+        editorialHooks: { skipLiveNetworkChecks: true },
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => Array.from(pages.values()),
+          fetchNotionPageFn: async (pid) => pages.get(pid) || null,
+          fetchNotionBlocksFn: async (pid) => blocks.get(pid) || [],
+          fetchSchemaFn: async () => ({}),
+          updateNotionPageFn: async ({ pageId, properties }) => {
+            const p = pages.get(pageId);
+            const nextTs = `2026-12-09T01:00:${tick++}.000Z`;
+            if (p) {
+              pages.set(pageId, {
+                ...p,
+                last_edited_time: nextTs,
+                properties: { ...p.properties, ...properties },
+              });
+            }
+            return { ok: true, status: 200, lastEditedTime: nextTs };
+          },
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+      },
+    });
+    assert.equal(dec9Publish.ok, true);
+    assert.equal(dec9Publish.status, 'published');
+    assert.equal(dec9Publish.scheduledDate, '2026-12-09');
+    assert.equal(dec9Publish.editorialAction, 'publish_ready_manuscript');
+    assert.equal(dec9Publish.article?.notionPageId, cindyRecoveryPage.id);
+    assert.equal(dec9Publish.article?.author, 'Cindy');
+  } finally {
+    if (priorStore !== null) await fs.writeFile(LOCAL_STORE_PATH, priorStore, 'utf-8');
+    else await fs.rm(LOCAL_STORE_PATH, { force: true }).catch(() => undefined);
+    if (prevEdFlag !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevEdFlag;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAutoFlag !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAutoFlag;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  }
+});
+
+test('45. Recovery refuses to overwrite newer human revisions via pre-check and concurrent modification guard', async () => {
+  const pageNewerHumanEdit = makeNotionPage({
+    id: PRIORITY_INFRA_RECOVERY_PAGE_IDS[1],
+    title: 'Kesalahan Umum MPASI — Sudah Direvisi Manual Cindy',
+    slug: 'kesalahan-umum-mpasi-revisi-cindy',
+    editorialStatus: 'Pending Editorial Review',
+    contentSource: 'Human + AI Edited',
+    author: 'Cindy',
+    lastEditedTime: '2026-12-08T04:30:00.000Z', // Strictly newer than Dec 8 01:03 AI failure log!
+  });
+  (pageNewerHumanEdit.properties as any)['Review Notes'] = {
+    rich_text: [{ plain_text: 'Invalid IP address: undefined' }],
+  };
+
+  const preCheck = assessManuscriptInfraRecoveryEligibility(
+    parseNotionPageToManuscript(pageNewerHumanEdit, makeHealthyBlocks(true)),
+    [
+      {
+        id: 'log-older-ai-fail',
+        timestampIso: '2026-12-08T01:03:00.000Z',
+        dateWIB: '2026-12-08',
+        timeWIB: '08.03.00',
+        status: 'pending_editorial_review',
+        manuscriptPageId: pageNewerHumanEdit.id,
+        notionPageId: pageNewerHumanEdit.id,
+        attempts: 1,
+        error: 'Invalid IP address: undefined',
+        message: 'Failed earlier',
+      },
+    ],
+    Date.parse('2026-12-08T05:00:00.000Z')
+  );
+  assert.equal(preCheck.eligible, false);
+  assert.equal(preCheck.reason, 'newer_human_revision_detected');
+
+  // Mid-recovery concurrent edit conflict guard: when human edits page after recovery begins, updateNotionManuscriptPage refuses to overwrite
+  let livePage = {
+    ...pageNewerHumanEdit,
+    last_edited_time: '2026-12-08T01:03:00.000Z',
+  };
+  const ms = parseNotionPageToManuscript(livePage, makeHealthyBlocks(true));
+  const snapshotRes = await preserveOriginalManuscript(ms, { dryRun: true });
+
+  // Human saves a manual edit in Notion right before final write
+  livePage = {
+    ...livePage,
+    last_edited_time: '2026-12-08T04:45:00.000Z',
+    properties: {
+      ...livePage.properties,
+      'Editorial Status': { select: { name: 'Draft - Manual Input' } },
+    },
+  };
+  let patchCalled = false;
+  const guardedWrite = await updateNotionManuscriptPage({
+    manuscript: ms,
+    editorialStatus: 'Published',
+    legacyStatus: 'Published',
+    expectedLastEditedTime: '2026-12-08T01:03:00.000Z',
+    expectedCurrentEditorialStatuses: ['Editing in Progress', 'Pending Editorial Review'],
+    preserveSnapshot: snapshotRes.snapshot,
+    _testHooks: {
+      fetchNotionPageFn: async () => livePage,
+      updateNotionPageFn: async () => {
+        patchCalled = true;
+        return { ok: true, status: 200 };
+      },
+    },
+  });
+  assert.equal(guardedWrite.ok, false);
+  assert.equal(guardedWrite.conflictDetected, true);
+  assert.equal(patchCalled, false, 'Must NEVER patch Notion when newer human edit is detected');
+});
+
+test('46. Read-only reference verifier diagnostic checks DNS lookup callback contract, SSRF guards, and WHO/IDAI verification with zero mutations', async () => {
+  const verifiedHttps = createMockHttpsRequestFactory({
+    simulateAutoSelectFamilyAllTrue: true,
+    responder: (url) => ({
+      statusCode: 200,
+      body: url.hostname.includes('idai.or.id')
+        ? '<html><head><title>IDAI MPASI</title></head><body><p>Panduan resmi IDAI tentang pemberian makanan pendamping ASI (MPASI) protein hewani dan zat besi untuk bayi.</p></body></html>'
+        : '<html><head><title>WHO Infant Feeding</title></head><body><p>World Health Organization guidelines on complementary feeding, protein hewani, and iron intake in infants.</p></body></html>',
+    }),
+  });
+
+  const diag = await runReadOnlyReferenceVerifierDiagnostic({
+    _testHooks: {
+      dnsLookupFn: async () => ['104.18.12.34'],
+      httpsRequestFn: verifiedHttps.httpsRequestFn,
+      sleepFn: async () => undefined,
+    },
+  });
+
+  assert.equal(diag.readOnly, true);
+  assert.equal(diag.mutatedAnyRecord, false);
+  assert.equal(diag.dnsLookupContract.allTrueValid, true);
+  assert.equal(diag.dnsLookupContract.allFalseValid, true);
+  assert.equal(diag.ssrfGuardActive, true);
+  assert.equal(diag.verifierSummary.verifiedCount, 2);
+  assert.equal(diag.verifierSummary.hasInfrastructureError, false);
+  assert.equal(diag.healthy, true);
+});
+
 
 
 

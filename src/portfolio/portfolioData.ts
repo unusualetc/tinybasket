@@ -35,6 +35,15 @@ export interface SlideSurfaceTheme {
   isDark: boolean;
 }
 
+export type SlideLayoutKind =
+  | 'cover'
+  | 'editorial'
+  | 'exhibition'
+  | 'diagram'
+  | 'interactive-lab'
+  | 'gallery'
+  | 'approval';
+
 export interface SlideDefinition {
   number: number;
   id: string;
@@ -43,6 +52,9 @@ export interface SlideDefinition {
   subtitle: string;
   theme: SlideSurfaceTheme;
   notes: string;
+  narrativeSteps: number;
+  stepLabels?: string[];
+  layoutKind: SlideLayoutKind;
 }
 
 const THEME_CREAM: SlideSurfaceTheme = {
@@ -117,6 +129,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'From a little spoon to a bigger story — Momacy MPASI to SobatBunda Ecosystem',
     theme: THEME_CREAM,
     notes: 'Identitas resmi proyek UAS Semester 5 STIE Surakarta (9 SKS terintegrasi).',
+    narrativeSteps: 3,
+    stepLabels: ['Judul & Identitas Merek', 'Komposisi Visual Dapur Bunda', 'Struktur 9 SKS & Mulai'],
+    layoutKind: 'cover',
   },
   {
     number: 2,
@@ -126,6 +141,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Bagaimana E-Commerce, Content Marketing Blog, dan Google Ads & Analytics saling mengunci',
     theme: THEME_PAPER,
     notes: 'Ringkasan strategi omnichannel dan pencapaian aset produksi terverifikasi.',
+    narrativeSteps: 2,
+    stepLabels: ['Tesis Integrasi 3 Mata Kuliah', 'Rincian Pilar & Kesiapan Audit'],
+    layoutKind: 'diagram',
   },
   {
     number: 3,
@@ -135,6 +153,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Pembagian tanggung jawab 5 peran inti serta tata kelola operasional mingguan',
     theme: THEME_SAND,
     notes: 'Slot nama dan NIM dibiarkan terbuka untuk pengisian resmi tim mahasiswa.',
+    narrativeSteps: 3,
+    stepLabels: ['Peran E-Commerce & Live', 'Peran Blog SEO & Analytics', 'Peran Creative Finance & Matriks'],
+    layoutKind: 'editorial',
   },
   {
     number: 4,
@@ -144,6 +165,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Temuan pemilik usaha (Mas Angga), seleksi produk aman kirim, MAP, dan status legalitas',
     theme: THEME_PAPER,
     notes: 'Mendokumentasikan penolakan kategori frozen di TikTok Shop serta kebijakan anti-dumping.',
+    narrativeSteps: 2,
+    stepLabels: ['Temuan Lapangan & Seleksi 24 SKU', 'Kepatuhan MAP, Halal/P-IRT & PDKI'],
+    layoutKind: 'editorial',
   },
   {
     number: 5,
@@ -152,7 +176,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     title: '24-SKU Catalog, Pricing Matrix & MAP Explorer',
     subtitle: '10 varian Kremesan (80g & 125g) + 2 varian Abon (50g & 100g) beserta 6 Paket Bundling',
     theme: THEME_SKY,
-    notes: 'Perbandingan langsung harga dasar Momacy vs katalog ritel SobatBunda yang patuh MAP.',
+    notes: 'Pameran produk interaktif membandingkan harga dasar Momacy vs ritel SobatBunda.',
+    narrativeSteps: 1,
+    layoutKind: 'exhibition',
   },
   {
     number: 6,
@@ -161,16 +187,22 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     title: 'Target Audience Persona & MPASI Feeding Journey',
     subtitle: 'Memahami kecemasan Bunda pada fase pengenalan 6M+ hingga pejuang GTM 8–24M',
     theme: THEME_BLUSH,
-    notes: 'Segmentasi berbasis usia bayi, kekhawatiran gizi, dan pemicu keputusan pembelian.',
+    notes: 'Memisahkan kebutuhan gizi tervalidasi dari persona pemasaran konstruksi.',
+    narrativeSteps: 3,
+    stepLabels: ['Potret Dua Segmen Utama', 'Pain Points & Pertimbangan Beli', 'Pintu Masuk Produk & Target AOV'],
+    layoutKind: 'editorial',
   },
   {
     number: 7,
     id: 'slide-07',
     chapter: 'strategi',
     title: 'Omnichannel Customer Journey & Funnel Architecture',
-    subtitle: 'Pemetaan alur TOFU–MOFU–BOFU–Retention lintas Blog, TikTok Live, Web Shop & WhatsApp',
+    subtitle: 'Alur dinamis TOFU–MOFU–BOFU–Retention lintas Blog, TikTok Live, Web Shop & WhatsApp',
     theme: THEME_PAPER,
-    notes: 'Alur lintas kanal dengan alat bantu konversi (Kuis MPASI, Kalkulator Gizi, Konselor).',
+    notes: 'Klik tahap funnel apa pun atau gunakan Next untuk menelusuri alur perjalanan Bunda.',
+    narrativeSteps: 4,
+    stepLabels: ['TOFU Discovery', 'MOFU Consideration', 'BOFU Conversion', 'Retention Loop'],
+    layoutKind: 'diagram',
   },
   {
     number: 8,
@@ -180,6 +212,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Menyatukan kehangatan dapur rumah dengan kejelasan nutrisi tanpa menghakimi Bunda',
     theme: THEME_CREAM,
     notes: 'Transformasi gaya komunikasi konvensional menuju pendekatan empatik SobatBunda.',
+    narrativeSteps: 2,
+    stepLabels: ['Manifesto & Transformasi Bahasa', 'Galeri Fotografi Meja Makan'],
+    layoutKind: 'gallery',
   },
   {
     number: 9,
@@ -189,33 +224,43 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Pemetaan search intent 6M+ hingga GTM serta keterhubungan langsung ke 12 varian SKU',
     theme: THEME_SAND,
     notes: 'Klaster kata kunci terkurasi di codebase beserta kolom metrik Planner yang menanti unggahan.',
+    narrativeSteps: 1,
+    layoutKind: 'interactive-lab',
   },
   {
     number: 10,
     id: 'slide-10',
     chapter: 'konten-seo',
     title: 'Technical Foundation: Custom Stack & Measurement',
-    subtitle: 'Adaptasi jujur arsitektur React + Vite + Vercel + Notion + GA4/GSC Hooks (non-WordPress)',
+    subtitle: 'Arsitektur nyata React + Vite + Vercel + Notion + Gemini + Upstash Redis + GA4/GSC',
     theme: THEME_NAVY,
-    notes: 'Penjelasan arsitektur teknis aktual yang memenuhi seluruh standar SEO tanpa rekayasa WordPress.',
+    notes: 'Eksplorasi hubungan sistem nyata tanpa menyingkap kredensial atau konfigurasi rahasia.',
+    narrativeSteps: 2,
+    stepLabels: ['Topologi Ekosistem Digital', 'Inspeksi Lapisan & Bukti Teknis'],
+    layoutKind: 'diagram',
   },
   {
     number: 11,
     id: 'slide-11',
     chapter: 'konten-seo',
     title: 'Blog Strategy, Editorial Pillars & Autonomous QC',
-    subtitle: 'Empat pilar konten MPASI dan alur penyuntingan otomatis berbasis Notion + Gemini QC',
+    subtitle: 'Empat pilar konten MPASI dan animasi alur kerja editorial hibrida Notion + Gemini',
     theme: THEME_PAPER,
-    notes: 'Menunjukkan standar kurasi ilmiah (IDAI/WHO/AAP) dan pencegahan klaim medis berisiko.',
+    notes: 'Menjelaskan editorial workflow otonom, perlindungan konkurensi arsip, & batas medis.',
+    narrativeSteps: 3,
+    stepLabels: ['4 Pilar Konten Editorial', 'Animasi Alur Naskah Hibrida', 'Safety Gate & Batasan Profesi Medis'],
+    layoutKind: 'diagram',
   },
   {
     number: 12,
     id: 'slide-12',
     chapter: 'konten-seo',
-    title: 'Blog Content Showcase: 22 Published Articles',
-    subtitle: 'Katalog artikel aktual yang terverifikasi di sistem dengan tautan internal ke produk',
+    title: 'Blog Content Showcase: Published Editorial Anthology',
+    subtitle: 'Katalog artikel aktual yang terverifikasi di sistem beserta tautan internal ke produk',
     theme: THEME_BLUSH,
-    notes: 'Klik artikel mana pun untuk meninjau ringkasan, kata kunci, dan skema internal link.',
+    notes: 'Klik artikel untuk meninjau ringkasan, fokus keyword, dan skema internal link.',
+    narrativeSteps: 1,
+    layoutKind: 'gallery',
   },
   {
     number: 13,
@@ -225,24 +270,33 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Verifikasi teknis sitemap, JSON-LD, prerendering HTML, serta status bukti Search Console',
     theme: THEME_CREAM,
     notes: 'Memisahkan fitur teknis yang sudah aktif dari bukti indeksasi Search Console yang tertunda.',
+    narrativeSteps: 2,
+    stepLabels: ['Proporsi Infrastruktur vs Bukti Live', 'Matriks Audit Technical SEO'],
+    layoutKind: 'editorial',
   },
   {
     number: 14,
     id: 'slide-14',
     chapter: 'media-ekonomi',
-    title: 'Paid Media Blueprint: Google & TikTok Ads',
-    subtitle: 'Struktur kampanye, targeting kata kunci, taksonomi UTM, serta pemisahan rencana vs eksekusi',
+    title: 'Paid Media Blueprint & Measurement Architecture',
+    subtitle: 'Struktur kampanye Google & TikTok Ads, taksonomi UTM, serta pemisahan rencana vs eksekusi',
     theme: THEME_SKY,
-    notes: 'Rencana kampanye siap jalan dan transparansi bahwa ekspor spend/CTR aktual masih menanti tim.',
+    notes: 'Memisahkan tracking terpasang, blueprint iklan, simulasi, dan data realisasi yang masih menunggu.',
+    narrativeSteps: 2,
+    stepLabels: ['Arsitektur Kampanye & Atribusi UTM', 'Status Realisasi & Placeholder Ekspor'],
+    layoutKind: 'diagram',
   },
   {
     number: 15,
     id: 'slide-15',
     chapter: 'media-ekonomi',
-    title: 'TikTok Live Selling Script & Objection Playbook',
-    subtitle: 'Alur siaran 60 menit @sobatbunda.ofc, demo uji tekstur, dan penanganan keberatan Bunda',
+    title: 'TikTok Live Playbook & Analytics Telemetry',
+    subtitle: 'Alur siaran 60 menit @sobatbunda.ofc, playbook keberatan Bunda, & transparansi metrik Live',
     theme: THEME_PAPER,
-    notes: 'Panduan operasional host live termasuk skrip jawaban harga, keamanan 6M+, dan ongkir.',
+    notes: 'Memisahkan playbook terstruktur dan struktur data yang tersedia dari metrik live yang belum ada.',
+    narrativeSteps: 3,
+    stepLabels: ['Rundown Live 60 Menit', 'Objection Handling & Segmen Audiens', 'Observasi & Status Metrik Live'],
+    layoutKind: 'interactive-lab',
   },
   {
     number: 16,
@@ -252,6 +306,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Sinergi SobatBunda Web Catalog, TikTok Shop, dan WhatsApp Bunda Care tanpa perang harga',
     theme: THEME_SAND,
     notes: 'Dokumentasi jalur checkout ganda serta antrean bukti Seller Center tim.',
+    narrativeSteps: 2,
+    stepLabels: ['Arsitektur Kepatuhan MAP Lintas Kanal', 'Detail Operasional Tiga Etalase'],
+    layoutKind: 'editorial',
   },
   {
     number: 17,
@@ -260,16 +317,21 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     title: 'Conversion Funnel & Campaign Metrics Integrity',
     subtitle: 'Definisi metrik lintas kanal beserta pemisahan ketat kesiapan sistem vs data empiris',
     theme: THEME_BURGUNDY,
-    notes: 'Menjaga kejujuran akademik: tidak ada angka konversi, GMV, atau ROAS fiktif.',
+    notes: 'Menjaga kejujuran akademik: nol angka konversi, GMV, atau ROAS fiktif.',
+    narrativeSteps: 2,
+    stepLabels: ['Kebijakan Integritas Data Empiris', 'Ledger Kesiapan vs Bukti Menunggu'],
+    layoutKind: 'editorial',
   },
   {
     number: 18,
     id: 'slide-18',
     chapter: 'media-ekonomi',
     title: 'Unit Economics Waterfall & AOV/ROAS Simulator',
-    subtitle: 'Margin MAP berbasis selisih harga Momacy–SobatBunda serta simulasi paket bundling Rp99k–162k',
+    subtitle: 'Visualisasi waterfall dinamis berbasis harga Momacy–SobatBunda & simulasi bundling Rp99k–162k',
     theme: THEME_PAPER,
     notes: 'Kalkulator sensitivitas interaktif untuk menguji kontribusi margin dan break-even ROAS.',
+    narrativeSteps: 1,
+    layoutKind: 'interactive-lab',
   },
   {
     number: 19,
@@ -278,7 +340,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     title: 'Creative Proof & Production Evidence Gallery',
     subtitle: 'Inventaris aset foto, komponen web, artikel terverifikasi, serta slot unggahan bukti tim',
     theme: THEME_SAND,
-    notes: 'Klik kartu terverifikasi untuk membuka pratinjau penuh di Evidence Viewer.',
+    notes: 'Klik aset mana pun untuk membuka pratinjau penuh di Evidence Viewer.',
+    narrativeSteps: 1,
+    layoutKind: 'gallery',
   },
   {
     number: 20,
@@ -288,15 +352,20 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Evaluasi objektif lima hambatan utama di lapangan beserta langkah penyelesaiannya',
     theme: THEME_PAPER,
     notes: 'Mencakup solusi logistik frozen food, anti-dumping MAP, kepercayaan orang tua, dan beban konten.',
+    narrativeSteps: 2,
+    stepLabels: ['Tantangan Operasional & Harga (01–03)', 'Skala Editorial & Atribusi (04–05)'],
+    layoutKind: 'editorial',
   },
   {
     number: 21,
     id: 'slide-21',
     chapter: 'refleksi-pengesahan',
-    title: 'The Next Phase: SobatBunda Identity & Packaging Concept',
-    subtitle: 'Pameran sistem desain SobatBunda serta konsep kemasan pouch Kremesan & Abon masa depan',
+    title: 'Brand Extension: Visual System & Packaging Concept',
+    subtitle: 'Pameran identitas visual SobatBunda, spesimen tipografi, serta konsep pouch pasca-dropship',
     theme: THEME_BLUSH,
-    notes: 'Konsep kemasan ditandai jujur sebagai rancangan ekspansi merek pasca fase dropship.',
+    notes: 'Memisahkan kemasan supplier Momacy saat ini dari konsep kemasan rebranding masa depan.',
+    narrativeSteps: 1,
+    layoutKind: 'exhibition',
   },
   {
     number: 22,
@@ -306,15 +375,21 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     subtitle: 'Tahapan 12 bulan pasca sidang: validasi data empiris, legalitas PDKI/BPOM, hingga maklon',
     theme: THEME_CREAM,
     notes: 'Peta jalan realistis bertahap yang mengaitkan evaluasi UAS dengan skala usaha nyata.',
+    narrativeSteps: 2,
+    stepLabels: ['Fase 1–2: Validasi & Legalitas', 'Fase 3–4: Skala Otomasi & Retensi'],
+    layoutKind: 'diagram',
   },
   {
     number: 23,
     id: 'slide-23',
     chapter: 'refleksi-pengesahan',
-    title: 'Academic Approval Sheet & Defense Sign-Off',
-    subtitle: 'Lembar Pengesahan Resmi Portofolio Tugas Akhir Semester 5 — STIE Surakarta',
+    title: 'Closing Statement & Academic Approval Sheet',
+    subtitle: 'Penutup presentasi & Lembar Pengesahan Resmi Portofolio Semester 5 — STIE Surakarta',
     theme: THEME_PAPER,
     notes: 'Dokumen pengesahan formal lengkap dengan nama dosen & pimpinan kampus serta tombol cetak.',
+    narrativeSteps: 2,
+    stepLabels: ['Pernyataan Penutup Presentasi', 'Lembar Pengesahan Resmi (Siap Cetak)'],
+    layoutKind: 'approval',
   },
 ];
 
@@ -338,7 +413,7 @@ export const ACADEMIC_METADATA = {
       name: 'Content Marketing: Blog',
       sks: 3,
       lecturer: 'Satria Veriansyah Wiguna, S.Sn., M.M.',
-      focus: 'Riset keyword, kalender editorial, 22+ artikel MPASI berreferensi IDAI/WHO, Technical SEO',
+      focus: 'Riset keyword, kalender editorial, artikel MPASI berreferensi IDAI/WHO, Technical SEO',
     },
     {
       name: 'Google Ads & Analytics',
@@ -401,7 +476,7 @@ export const AGENCY_ROLES: TeamRoleSlot[] = [
     primaryCourses: 'Content Marketing: Blog (3 SKS)',
     deliverables: [
       'Kurasi antrean kata kunci 6M+, GTM, BB Booster, Zat Besi & DHA',
-      'Produksi & penyuntingan 22+ artikel MPASI berstandar referensi IDAI/WHO',
+      'Produksi & penyuntingan artikel MPASI berstandar referensi IDAI/WHO',
       'Optimasi struktur H2/H3, Schema.org BlogPosting, & internal link ke SKU',
     ],
     weeklyRhythm: 'Siklus publikasi harian 08.00 WIB + audit tautan mingguan',
@@ -436,6 +511,7 @@ export const AGENCY_ROLES: TeamRoleSlot[] = [
 
 export interface SupplierComparisonItem {
   slug: string;
+  name: string;
   variantLabel: string;
   category: 'kremesan' | 'abon';
   ageRange: string;
@@ -447,7 +523,16 @@ export interface SupplierComparisonItem {
   sobatLargePrice: number;
   proteinHighlight: string;
   keyBenefit: string;
+  shortDescription: string;
+  servingSuggestion: string;
   image: string;
+  gallery: string[];
+  nutritionSummary: {
+    energyKcal: number;
+    proteinGram: number;
+    sodiumMg: number;
+    ironPercentAKG: number;
+  };
 }
 
 const MOMACY_SUPPLIER_PRICES: Record<string, { small: number; large: number }> = {
@@ -472,6 +557,7 @@ export function getCatalogComparisonRows(): SupplierComparisonItem[] {
     const opt1 = prod.weightOptions[1];
     return {
       slug: prod.slug,
+      name: prod.name,
       variantLabel: prod.variantLabel,
       category: prod.category,
       ageRange: prod.ageRange,
@@ -482,8 +568,17 @@ export function getCatalogComparisonRows(): SupplierComparisonItem[] {
       sobatSmallPrice: opt0?.price || prod.price,
       sobatLargePrice: opt1?.price || prod.price,
       proteinHighlight: prod.nutritionFacts.keyNutrients[0] || 'Protein Hewani Alami',
-      keyBenefit: prod.shortDescription,
+      keyBenefit: prod.nutritionFacts.benefitSummary || prod.shortDescription,
+      shortDescription: prod.shortDescription,
+      servingSuggestion: prod.servingSuggestion,
       image: prod.image,
+      gallery: prod.gallery?.length ? prod.gallery : [prod.image],
+      nutritionSummary: {
+        energyKcal: prod.nutritionFacts.energyKcal,
+        proteinGram: prod.nutritionFacts.proteinGram,
+        sodiumMg: prod.nutritionFacts.sodiumMg,
+        ironPercentAKG: prod.nutritionFacts.ironPercentAKG,
+      },
     };
   });
 }
@@ -492,8 +587,9 @@ export function getVerifiedBundleRows(): ProductBundle[] {
   return bundlesData;
 }
 
-export function getVerifiedArticlePortfolio(): Article[] {
-  return fallbackArticlesData;
+export function getVerifiedArticlePortfolio(liveArticles?: Article[]): Article[] {
+  const source = liveArticles && liveArticles.length > 0 ? liveArticles : fallbackArticlesData;
+  return source.filter((a) => !a.status || a.status.toLowerCase() === 'published' || a.status.toLowerCase() === 'done');
 }
 
 export interface KeywordClusterRow {

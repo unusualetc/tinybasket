@@ -42,6 +42,7 @@ export interface HybridEditorialQCOutput {
   qcStatus: EditorialQCStatus;
   reviewNotes: string[];
   autoPublishEligible: boolean;
+  hasReferenceInfraError?: boolean;
 }
 
 const BANNED_AI_CLICHES = [
@@ -369,9 +370,14 @@ export function assessPediatricMedicalRisk(params: {
 
   // 6. Server-side External Reference Verification Result
   if (referenceVerification && hasClinicalOrStatClaim && referenceVerification.verifiedCount === 0) {
+    if (referenceVerification.hasInfrastructureError) {
+      matchedRules.push('reference_verifier_infra_error');
+    }
     matchedRules.push('unverified_external_reference_claim');
     reasons.push(
-      'Referensi untuk klaim klinis/statistik tidak dapat diverifikasi isi dan relevansinya oleh server.'
+      referenceVerification.hasInfrastructureError
+        ? 'Verifikasi referensi untuk klaim klinis/statistik gagal karena gangguan infrastruktur verifier internal.'
+        : 'Referensi untuk klaim klinis/statistik tidak dapat diverifikasi isi dan relevansinya oleh server.'
     );
     requiresMedicalHold = true;
     level = 'High';
@@ -384,6 +390,17 @@ export function assessPediatricMedicalRisk(params: {
     reasons.push(...referenceVerification.failures);
     requiresMedicalHold = true;
     level = 'High';
+  } else if (
+    referenceVerification?.hasInfrastructureError &&
+    trustedRefs.length > 0 &&
+    referenceVerification.verifiedCount === 0
+  ) {
+    matchedRules.push('reference_verifier_infra_error');
+    reasons.push(
+      'Verifikasi referensi eksternal gagal akibat gangguan infrastruktur verifier internal (internal_infrastructure_error), bukan kesalahan substansi naskah; dijadwalkan untuk verifikasi ulang.'
+    );
+    requiresEditorialReview = true;
+    if (level === 'Low') level = 'Medium';
   } else if (
     needsHealthSources &&
     referenceVerification &&
@@ -448,16 +465,16 @@ export function runArticleQualityControl(params: {
     .trim();
   const lowerAll = `${article.title} ${article.excerpt} ${plainBody}`.toLowerCase();
 
-  // 1. Word Count Check (Strict >= 500 words, ideal 600-800)
+  // 1. Word Count Check (Strict >= 500 words, ideal 650-750 words)
   const wordCount = countEditorialBodyWords(sanitizedContentHtml);
   if (wordCount < 500) {
     failures.push(
       `Jumlah kata artikel terlalu pendek (${wordCount} kata; minimal wajib 500 kata di luar metadata dan referensi).`
     );
-  } else if (wordCount < 600) {
-    warnings.push(`Jumlah kata ${wordCount} berada sedikit di bawah target ideal 600-800 kata.`);
+  } else if (wordCount < 650) {
+    warnings.push(`Jumlah kata ${wordCount} berada sedikit di bawah target editorial ideal 650-750 kata.`);
   } else if (wordCount > 1100) {
-    warnings.push(`Jumlah kata ${wordCount} melebihi target 600-800 kata; pertimbangkan lebih ringkas.`);
+    warnings.push(`Jumlah kata ${wordCount} melebihi target 650-750 kata; pertimbangkan lebih ringkas.`);
   }
 
   // 2. Tone of Voice & Anti-AI Slop Check
@@ -686,6 +703,8 @@ export function evaluateHybridEditorialSafetyAndQC(params: {
     new Set([...medicalRisk.reasons, ...nonMedicalFailures, ...allWarnings])
   );
 
+  const hasReferenceInfraError = Boolean(referenceVerification?.hasInfrastructureError);
+
   if (medicalRisk.requiresMedicalHold || medicalRisk.level === 'High') {
     return {
       qc: { ...qc, passed: false, saveAsStatus: 'Draft', requiresMedicalReview: true, warnings: allWarnings },
@@ -694,10 +713,11 @@ export function evaluateHybridEditorialSafetyAndQC(params: {
       qcStatus: 'Needs Review',
       reviewNotes,
       autoPublishEligible: false,
+      hasReferenceInfraError,
     };
   }
 
-  if (!qc.passed) {
+  if (nonMedicalFailures.length > 0 || (!qc.passed && !medicalRisk.requiresEditorialReview && medicalRisk.level === 'Low')) {
     return {
       qc: { ...qc, warnings: allWarnings },
       medicalRisk,
@@ -705,6 +725,7 @@ export function evaluateHybridEditorialSafetyAndQC(params: {
       qcStatus: 'Failed',
       reviewNotes,
       autoPublishEligible: false,
+      hasReferenceInfraError,
     };
   }
 
@@ -716,6 +737,7 @@ export function evaluateHybridEditorialSafetyAndQC(params: {
       qcStatus: 'Needs Review',
       reviewNotes,
       autoPublishEligible: false,
+      hasReferenceInfraError,
     };
   }
 
@@ -731,6 +753,7 @@ export function evaluateHybridEditorialSafetyAndQC(params: {
       qcStatus: 'Passed',
       reviewNotes: reviewNotes.length > 0 ? Array.from(new Set([...reviewNotes, gateNote])) : [gateNote],
       autoPublishEligible: false,
+      hasReferenceInfraError,
     };
   }
 
@@ -742,6 +765,7 @@ export function evaluateHybridEditorialSafetyAndQC(params: {
     qcStatus: 'Passed',
     reviewNotes: reviewNotes.length > 0 ? reviewNotes : ['Lolos QC editorial & keamanan nutrisi anak (Low Risk).'],
     autoPublishEligible: !hasFutureTargetDate,
+    hasReferenceInfraError,
   };
 }
 

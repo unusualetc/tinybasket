@@ -1,4 +1,4 @@
-/* Isolated styles for /portfolio academic keynote presentation */
+/* Isolated styles for /portfolio interactive editorial keynote experience */
 
 .portfolio-shell {
   --pf-blue: #bce4f4;
@@ -15,21 +15,35 @@
   --pf-ink: #2b1b1b;
   --pf-ink-muted: rgba(43, 27, 27, 0.72);
   --pf-yellow: #ffd84d;
-  --pf-green: #3f8a36;
+  --pf-green: #2d6e26;
   --pf-font-display: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
   --pf-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
   font-family: var(--pf-font-body);
   color: var(--pf-ink);
   background-color: var(--pf-paper);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: default;
+}
+
+.portfolio-shell p,
+.portfolio-shell h1,
+.portfolio-shell h2,
+.portfolio-shell h3,
+.portfolio-shell h4,
+.portfolio-shell td,
+.portfolio-shell th,
+.portfolio-shell dd,
+.portfolio-shell dt,
+.portfolio-shell blockquote {
   -webkit-user-select: text;
   user-select: text;
-  -webkit-touch-callout: default;
 }
 
 .portfolio-display {
   font-family: var(--pf-font-display);
-  letter-spacing: -0.018em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -37,41 +51,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth slide transition using compositor properties only */
-@keyframes pf-slide-enter-next {
-  from {
-    opacity: 0;
-    transform: translate3d(22px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes pf-slide-enter-prev {
-  from {
-    opacity: 0;
-    transform: translate3d(-22px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.pf-slide-enter-next {
-  animation: pf-slide-enter-next 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.pf-slide-enter-prev {
-  animation: pf-slide-enter-prev 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* Custom subtle scrollbars inside dense desktop slide panels or mobile slides */
+/* Custom subtle hairline horizontal or vertical scroll inside dense lists/tables */
 .pf-scroll-subtle::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 .pf-scroll-subtle::-webkit-scrollbar-track {
@@ -79,15 +62,15 @@
 }
 
 .pf-scroll-subtle::-webkit-scrollbar-thumb {
-  background: rgba(43, 27, 27, 0.16);
+  background: rgba(43, 27, 27, 0.18);
   border-radius: 3px;
 }
 
 .pf-scroll-subtle-dark::-webkit-scrollbar-thumb {
-  background: rgba(255, 253, 248, 0.25);
+  background: rgba(255, 253, 248, 0.28);
 }
 
-/* Accessible focus outlines scoped to portfolio */
+/* Tactile focus outline for projector / keyboard presenter control */
 .portfolio-shell button:focus-visible,
 .portfolio-shell a:focus-visible,
 .portfolio-shell input:focus-visible,
@@ -96,11 +79,35 @@
   outline-offset: 2px;
 }
 
+/* Editorial range slider styling without bulky browser chrome */
+.pf-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  outline: none;
+}
+
+.pf-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: currentColor;
+  border: 2px solid #fffdf8;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pf-slide-enter-next,
-  .pf-slide-enter-prev {
-    animation: none !important;
+  .pf-print-visible {
+    opacity: 1 !important;
     transform: none !important;
+    clip-path: none !important;
+    filter: none !important;
+    transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -118,6 +125,13 @@
 
   .pf-no-print {
     display: none !important;
+  }
+
+  .pf-print-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    filter: none !important;
   }
 
   .pf-print-canvas {

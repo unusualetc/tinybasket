@@ -20,11 +20,19 @@ import {
   kvCommand,
   readLocalStore,
   writeLocalStore,
+  type AutomationRunLog,
   type ManuscriptSnapshotRecord,
 } from './persistenceStore.ts';
+import { isReferenceInfrastructureFailureText } from './referenceVerifier.ts';
 
 export const DEFAULT_HUMAN_AUTHOR = 'Tim Editorial SobatBunda';
 export const STALE_EDITING_LOCK_MINUTES = 15;
+export const MAX_INFRA_RECOVERY_ATTEMPTS = 2;
+export const INFRA_RECOVERY_COOLDOWN_MS = 5 * 60 * 1000;
+export const PRIORITY_INFRA_RECOVERY_PAGE_IDS = [
+  '42e34334-c650-8037-be94-c08c7109e517',
+  '42834334-c650-80c6-bd6b-f8e2ab5ff3b2',
+] as const;
 
 const MANUSCRIPT_SNAPSHOT_PREFIX = 'sobatbunda:editorial:manuscript:';
 const MANUSCRIPT_PAGE_LOCK_PREFIX = 'sobatbunda:editorial:page_lock:';
@@ -427,6 +435,174 @@ export function isManuscriptStaleEditing(
   const editedMs = Date.parse(manuscript.lastEditedTime || '');
   if (Number.isNaN(editedMs)) return false;
   return nowMs - editedMs >= staleMinutes * 60 * 1000;
+}
+
+export function normalizeNotionPageId(pageId?: string | null): string {
+  return (pageId || '').trim().toLowerCase().replace(/-/g, '');
+}
+
+export function isPriorityIncidentRecoveryPage(pageId?: string | null): boolean {
+  const norm = normalizeNotionPageId(pageId);
+  if (!norm) return false;
+  return PRIORITY_INFRA_RECOVERY_PAGE_IDS.some((id) => normalizeNotionPageId(id) === norm);
+}
+
+export interface ManuscriptInfraRecoveryEligibility {
+  eligible: boolean;
+  isPriorityIncidentPage: boolean;
+  attemptCount: number;
+  reason:
+    | 'eligible_reference_verifier_infra_recovery'
+    | 'not_recoverable_status'
+    | 'not_human_ai_edited_source'
+    | 'medical_hold_preserved'
+    | 'manual_review_decision_preserved'
+    | 'no_reference_infra_error_evidence'
+    | 'newer_human_revision_detected'
+    | 'max_recovery_attempts_reached'
+    | 'recovery_cooldown_active';
+}
+
+/**
+ * Evaluates whether a stalled `Human + AI Edited` manuscript (`QC Failed / Revision Needed`
+ * or `Pending Editorial Review`) qualifies for autonomous recovery after the reference-verifier
+ * infrastructure fix. Never releases `Medical Hold`, never overrides manual editor decisions,
+ * and refuses to overwrite newer human Notion edits.
+ */
+export function assessManuscriptInfraRecoveryEligibility(
+  manuscript: Pick<
+    NotionManuscript,
+    | 'pageId'
+    | 'editorialStatus'
+    | 'contentSource'
+    | 'medicalRiskLevel'
+    | 'reviewNotes'
+    | 'qcNotes'
+    | 'lastEditedTime'
+  >,
+  logs: AutomationRunLog[] = [],
+  nowMs: number = Date.now()
+): ManuscriptInfraRecoveryEligibility {
+  const isPriorityIncidentPage = isPriorityIncidentRecoveryPage(manuscript.pageId);
+  const edStatus = (manuscript.editorialStatus || '').trim();
+  const src = (manuscript.contentSource || '').trim();
+  const risk = (manuscript.medicalRiskLevel || '').trim().toLowerCase();
+
+  if (edStatus === 'Medical Hold' || risk === 'high') {
+    return {
+      eligible: false,
+      isPriorityIncidentPage,
+      attemptCount: 0,
+      reason: 'medical_hold_preserved',
+    };
+  }
+
+  if (edStatus !== 'QC Failed / Revision Needed' && edStatus !== 'Pending Editorial Review') {
+    return {
+      eligible: false,
+      isPriorityIncidentPage,
+      attemptCount: 0,
+      reason: 'not_recoverable_status',
+    };
+  }
+
+  if (src !== 'Human + AI Edited') {
+    return {
+      eligible: false,
+      isPriorityIncidentPage,
+      attemptCount: 0,
+      reason: 'not_human_ai_edited_source',
+    };
+  }
+
+  const combinedNotes = [manuscript.reviewNotes || '', manuscript.qcNotes || '']
+    .join(' | ')
+    .trim();
+
+  if (
+    /\b(ditolak\s+manual|keputusan\s+editor|manual\s+hold|human\s+review\s+hold|jangan\s+terbitkan|tahan\s+manual|revisi\s+manual\s+editor|stage\s+2\s+penghapusan\s+blok\s+lama\s+tidak\s+lengkap)\b/i.test(
+      combinedNotes
+    )
+  ) {
+    return {
+      eligible: false,
+      isPriorityIncidentPage,
+      attemptCount: 0,
+      reason: 'manual_review_decision_preserved',
+    };
+  }
+
+  const targetPageNorm = normalizeNotionPageId(manuscript.pageId);
+  const logsForPage = (logs || [])
+    .filter((l) => {
+      const logPage = normalizeNotionPageId(l.manuscriptPageId || l.notionPageId);
+      return Boolean(targetPageNorm && logPage && logPage === targetPageNorm);
+    })
+    .sort((a, b) => Date.parse(b.timestampIso || '') - Date.parse(a.timestampIso || ''));
+
+  const latestNonPublishedLog = logsForPage.find((l) => l.status !== 'published');
+  const editedMs = Date.parse(manuscript.lastEditedTime || '');
+  const failedLogMs = latestNonPublishedLog ? Date.parse(latestNonPublishedLog.timestampIso || '') : NaN;
+  if (!Number.isNaN(editedMs) && !Number.isNaN(failedLogMs) && editedMs - failedLogMs > 5_000) {
+    return {
+      eligible: false,
+      isPriorityIncidentPage,
+      attemptCount: 0,
+      reason: 'newer_human_revision_detected',
+    };
+  }
+
+  const logTexts = logsForPage
+    .map((l) => [l.error, l.message, ...(l.qcFailures || []), ...(l.qcWarnings || [])].join(' | '))
+    .join(' | ');
+
+  const hasLegacyRefFailurePattern =
+    /referensi\s+gagal\s+verifikasi|seluruh\s+url\s+referensi\s+kesehatan\s+gagal|referensi\s+untuk\s+klaim\s+klinis\/statistik\s+tidak\s+dapat\s+diverifikasi|verifikasi\s+referensi\s+eksternal\s+gagal/i.test(
+      `${combinedNotes} | ${logTexts}`
+    );
+
+  const hasInfraEvidence =
+    isReferenceInfrastructureFailureText(combinedNotes) ||
+    isReferenceInfrastructureFailureText(logTexts) ||
+    hasLegacyRefFailurePattern;
+
+  if (!hasInfraEvidence) {
+    return {
+      eligible: false,
+      isPriorityIncidentPage,
+      attemptCount: 0,
+      reason: 'no_reference_infra_error_evidence',
+    };
+  }
+
+  const recoveryLogs = logsForPage.filter((l) => l.infraRecoveryAttempt === true && l.status !== 'published');
+  if (recoveryLogs.length >= MAX_INFRA_RECOVERY_ATTEMPTS) {
+    return {
+      eligible: false,
+      isPriorityIncidentPage,
+      attemptCount: recoveryLogs.length,
+      reason: 'max_recovery_attempts_reached',
+    };
+  }
+
+  if (recoveryLogs.length > 0) {
+    const lastAttemptMs = Date.parse(recoveryLogs[0].timestampIso || '');
+    if (!Number.isNaN(lastAttemptMs) && nowMs - lastAttemptMs < INFRA_RECOVERY_COOLDOWN_MS) {
+      return {
+        eligible: false,
+        isPriorityIncidentPage,
+        attemptCount: recoveryLogs.length,
+        reason: 'recovery_cooldown_active',
+      };
+    }
+  }
+
+  return {
+    eligible: true,
+    isPriorityIncidentPage,
+    attemptCount: recoveryLogs.length,
+    reason: 'eligible_reference_verifier_infra_recovery',
+  };
 }
 
 export function extractSnapshotFromNotionBlocks(

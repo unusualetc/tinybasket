@@ -36,8 +36,10 @@ import {
 import { selectNextKeywordStrategy } from './keywordStrategy.ts';
 import {
   acquireManuscriptProcessingLock,
+  assessManuscriptInfraRecoveryEligibility,
   fetchHumanManuscripts,
   isManuscriptStaleEditing,
+  isPriorityIncidentRecoveryPage,
   preserveOriginalManuscript,
   releaseManuscriptProcessingLock,
   updateNotionManuscriptPage,
@@ -1118,6 +1120,8 @@ function findPublishSlotOrSlugConflict(params: {
   slug: string;
   scheduledDateWIB: string;
   ignoreDailyLock?: boolean;
+  completedDates?: Map<string, CompletedScheduleRecord> | Set<string>;
+  heldDraftDates?: Map<string, HeldDraftScheduleRecord> | Set<string>;
 }): { kind: 'slug' | 'schedule'; reason: string } | null {
   const normSlug = (params.slug || '').trim().toLowerCase();
   for (const item of params.catalog) {
@@ -1137,6 +1141,20 @@ function findPublishSlotOrSlugConflict(params: {
           reason: `Slot tanggal edisi ${params.scheduledDateWIB} sudah diisi oleh artikel terbit "${item.title}".`,
         };
       }
+    }
+  }
+  if (!params.ignoreDailyLock) {
+    if (params.completedDates?.has(params.scheduledDateWIB)) {
+      return {
+        kind: 'schedule',
+        reason: `Slot tanggal edisi ${params.scheduledDateWIB} sudah terisi dan tercatat selesai (completedSchedules).`,
+      };
+    }
+    if (params.heldDraftDates?.has(params.scheduledDateWIB)) {
+      return {
+        kind: 'schedule',
+        reason: `Slot tanggal edisi ${params.scheduledDateWIB} sedang dipegang oleh draft terjadwal aktif.`,
+      };
     }
   }
   return null;
@@ -1347,6 +1365,8 @@ async function processSingleReadyToPublishCandidate(params: {
   ignoreDailyLock?: boolean;
   runtimeCfg: RuntimeExecutionConfig;
   mutableCatalog: ExistingArticleSummary[];
+  completedDates?: Map<string, CompletedScheduleRecord> | Set<string>;
+  heldDraftDates?: Map<string, HeldDraftScheduleRecord> | Set<string>;
   _testHooks?: DailyPublisherTestHooks;
 }): Promise<{ filledTodaySlot: boolean; response: DailyPublishResponse }> {
   const {
@@ -1357,6 +1377,8 @@ async function processSingleReadyToPublishCandidate(params: {
     ignoreDailyLock = false,
     runtimeCfg,
     mutableCatalog,
+    completedDates,
+    heldDraftDates,
     _testHooks,
   } = params;
   const startedAtMs = Date.now();
@@ -1388,6 +1410,23 @@ async function processSingleReadyToPublishCandidate(params: {
         };
       }
       pageLockOwner = pageLock.ownerToken;
+    }
+
+    if (!dryRun && !ignoreDailyLock && (completedDates?.has(todayWIB) || heldDraftDates?.has(todayWIB))) {
+      return {
+        filledTodaySlot: false,
+        response: {
+          ok: true,
+          status: 'skipped_already_published_today',
+          message: `Slot publikasi ${todayWIB} sudah terisi. Naskah "${manuscript.title}" dipertahankan di Ready to Publish untuk slot berikutnya.`,
+          dateWIB: todayWIB,
+          scheduledDate: todayWIB,
+          editorialAction: 'publish_ready_manuscript',
+          editorialStatus: manuscript.editorialStatus,
+          attempts: 0,
+          executionDurationMs: Date.now() - startedAtMs,
+        },
+      };
     }
 
     const evalRes = await evaluateReadyToPublishManuscript({
@@ -1522,6 +1561,8 @@ async function processSingleReadyToPublishCandidate(params: {
       slug: evalRes.article.slug,
       scheduledDateWIB: todayWIB,
       ignoreDailyLock,
+      completedDates,
+      heldDraftDates,
     });
     if (p1Conflict?.kind === 'slug') {
       const slugDemote = await updateNotionManuscriptPage({
@@ -1871,10 +1912,13 @@ async function processSingleReadyForAIEditCandidate(params: {
   mode: 'daily' | 'editorial' | 'editorial-dry-run';
   dryRun?: boolean;
   ignoreDailyLock?: boolean;
+  isInfraRecovery?: boolean;
   budgetMs: number;
   runtimeCfg: RuntimeExecutionConfig;
   mutableCatalog: ExistingArticleSummary[];
   mutableModelStats: Record<string, ModelPerformanceStat>;
+  completedDates?: Map<string, CompletedScheduleRecord> | Set<string>;
+  heldDraftDates?: Map<string, HeldDraftScheduleRecord> | Set<string>;
   _testHooks?: DailyPublisherTestHooks;
 }): Promise<{ filledTodaySlot: boolean; response: DailyPublishResponse }> {
   const {
@@ -1883,10 +1927,13 @@ async function processSingleReadyForAIEditCandidate(params: {
     mode,
     dryRun = false,
     ignoreDailyLock = false,
+    isInfraRecovery = false,
     budgetMs,
     runtimeCfg,
     mutableCatalog,
     mutableModelStats,
+    completedDates,
+    heldDraftDates,
     _testHooks,
   } = params;
 
@@ -1971,11 +2018,13 @@ async function processSingleReadyForAIEditCandidate(params: {
     expectedLastEditedTime = snapshotResult.verifiedLastEditedTime || manuscript.lastEditedTime;
 
     // Mark Editing in Progress cleanly before calling Gemini
+    const preservedContentSource: ContentSource =
+      manuscript.contentSource === 'Human + AI Edited' ? 'Human + AI Edited' : 'Human Written';
     if (!dryRun) {
       let editingUpd = await updateNotionManuscriptPage({
         manuscript,
         editorialStatus: 'Editing in Progress',
-        contentSource: 'Human Written',
+        contentSource: preservedContentSource,
         expectedLastEditedTime,
         expectedCurrentEditorialStatuses: [initialEditorialStatus],
         preserveSnapshot: snapshotResult.snapshot,
@@ -1992,7 +2041,7 @@ async function processSingleReadyForAIEditCandidate(params: {
         editingUpd = await updateNotionManuscriptPage({
           manuscript,
           editorialStatus: 'Editing in Progress',
-          contentSource: 'Human Written',
+          contentSource: preservedContentSource,
           expectedLastEditedTime,
           expectedCurrentEditorialStatuses: [initialEditorialStatus],
           preserveSnapshot: snapshotResult.snapshot,
@@ -2128,6 +2177,8 @@ async function processSingleReadyForAIEditCandidate(params: {
         slug: editRes.article.slug,
         scheduledDateWIB: todayWIB,
         ignoreDailyLock,
+        completedDates,
+        heldDraftDates,
       });
 
       if (p2Conflict?.kind === 'slug') {
@@ -2310,6 +2361,7 @@ async function processSingleReadyForAIEditCandidate(params: {
       status: runStatus,
       ...nonPubMeta,
       recoveryAttempts,
+      ...(isInfraRecovery ? { infraRecoveryAttempt: true } : {}),
       contentSource: editRes.contentSource,
       editorialAction: 'process_ready_for_ai_edit',
       manuscriptPageId: manuscript.pageId,
@@ -2422,10 +2474,13 @@ async function processSingleReadyForAIEditCandidate(params: {
         ? err.httpStatus
         : undefined;
 
+    const rollbackEditorialStatus: EditorialStatus = isInfraRecovery
+      ? (initialEditorialStatus as EditorialStatus)
+      : 'Ready for AI Edit';
     if (!dryRun && markedEditingInProgress) {
       let rollbackRes = await updateNotionManuscriptPage({
         manuscript,
-        editorialStatus: 'Ready for AI Edit',
+        editorialStatus: rollbackEditorialStatus,
         legacyStatus: 'Draft',
         expectedLastEditedTime,
         expectedCurrentEditorialStatuses: ['Editing in Progress'],
@@ -2445,7 +2500,7 @@ async function processSingleReadyForAIEditCandidate(params: {
         await sleep(100);
         rollbackRes = await updateNotionManuscriptPage({
           manuscript,
-          editorialStatus: 'Ready for AI Edit',
+          editorialStatus: rollbackEditorialStatus,
           legacyStatus: 'Draft',
           expectedLastEditedTime,
           expectedCurrentEditorialStatuses: ['Editing in Progress'],
@@ -2458,7 +2513,7 @@ async function processSingleReadyForAIEditCandidate(params: {
         failureCategory = 'concurrency_conflict';
         failureStage = 'concurrency_guard';
         recoverableError = false;
-        errMsg = `${errMsg} | Pemulihan status ke Ready for AI Edit dibatalkan karena revisi/status baru manusia terdeteksi di Notion.`;
+        errMsg = `${errMsg} | Pemulihan status ke ${rollbackEditorialStatus} dibatalkan karena revisi/status baru manusia terdeteksi di Notion.`;
       }
     }
 
@@ -2470,7 +2525,9 @@ async function processSingleReadyForAIEditCandidate(params: {
           failureStage,
           recoverableError,
           recoveryAttempts,
-          contentSource: 'Human Written',
+          ...(isInfraRecovery ? { infraRecoveryAttempt: true } : {}),
+          contentSource:
+            manuscript.contentSource === 'Human + AI Edited' ? 'Human + AI Edited' : 'Human Written',
           editorialAction: 'process_ready_for_ai_edit',
           manuscriptPageId: manuscript.pageId,
           editorialStatus: initialEditorialStatus,
@@ -2539,36 +2596,84 @@ export async function runEditorialWorkflowAction(
     };
   }
 
-  const [occupancy, modelStats, allManuscripts] = await Promise.all([
+  const [occupancy, modelStats, logs, allManuscripts] = await Promise.all([
     getScheduleOccupancy(),
     getModelPerformanceStats().catch(() => ({})),
+    getRunLogs(100).catch(() => []),
     fetchHumanManuscripts({
       includeStatuses: dryRun
-        ? ['Ready to Publish', 'Ready for AI Edit', 'Editing in Progress', 'Draft - Manual Input']
-        : ['Ready to Publish', 'Ready for AI Edit', 'Editing in Progress'],
+        ? [
+            'Ready to Publish',
+            'Ready for AI Edit',
+            'Editing in Progress',
+            'QC Failed / Revision Needed',
+            'Pending Editorial Review',
+            'Draft - Manual Input',
+          ]
+        : [
+            'Ready to Publish',
+            'Ready for AI Edit',
+            'Editing in Progress',
+            'QC Failed / Revision Needed',
+            'Pending Editorial Review',
+          ],
       _testHooks: options._testHooks?.manuscriptHooks,
     }),
   ]);
 
   const mutableCatalog = [...occupancy.enrichedCatalog];
   const mutableModelStats = { ...modelStats };
+  const todayAlreadyOccupied =
+    occupancy.completed.has(todayWIB) || occupancy.heldDrafts.has(todayWIB);
+
+  const recoverableIds = new Set<string>();
+  for (const m of allManuscripts) {
+    const eligibility = assessManuscriptInfraRecoveryEligibility(m, logs, now.getTime());
+    if (eligibility.eligible) {
+      recoverableIds.add(m.pageId);
+    }
+  }
 
   let target: NotionManuscript | undefined;
   if (options.pageId) {
-    target = allManuscripts.find((m) => m.pageId === options.pageId);
+    const requested = allManuscripts.find((m) => m.pageId === options.pageId);
+    if (
+      requested &&
+      (dryRun ||
+        requested.editorialStatus === 'Ready to Publish' ||
+        requested.editorialStatus === 'Ready for AI Edit' ||
+        isManuscriptStaleEditing(requested, now.getTime()) ||
+        recoverableIds.has(requested.pageId))
+    ) {
+      target = requested;
+    }
   } else {
-    target =
-      allManuscripts.find(
-        (m) =>
-          m.editorialStatus === 'Ready to Publish' &&
-          (!m.targetPublishDate || m.targetPublishDate <= todayWIB)
-      ) ||
-      allManuscripts.find(
+    const readyToPublishTarget = !todayAlreadyOccupied
+      ? allManuscripts.find(
+          (m) =>
+            m.editorialStatus === 'Ready to Publish' &&
+            (!m.targetPublishDate || m.targetPublishDate <= todayWIB)
+        )
+      : undefined;
+
+    const editQueueCandidates = allManuscripts
+      .filter(
         (m) =>
           m.editorialStatus === 'Ready for AI Edit' ||
-          isManuscriptStaleEditing(m, now.getTime())
-      ) ||
-      (dryRun ? allManuscripts[0] : undefined);
+          isManuscriptStaleEditing(m, now.getTime()) ||
+          recoverableIds.has(m.pageId)
+      )
+      .sort((a, b) => {
+        const aPrio = isPriorityIncidentRecoveryPage(a.pageId) ? 0 : recoverableIds.has(a.pageId) ? 1 : 2;
+        const bPrio = isPriorityIncidentRecoveryPage(b.pageId) ? 0 : recoverableIds.has(b.pageId) ? 1 : 2;
+        if (aPrio !== bPrio) return aPrio - bPrio;
+        const tA = a.targetPublishDate || '9999-12-31';
+        const tB = b.targetPublishDate || '9999-12-31';
+        if (tA !== tB) return tA.localeCompare(tB);
+        return a.createdTime.localeCompare(b.createdTime);
+      });
+
+    target = readyToPublishTarget || editQueueCandidates[0] || (dryRun ? allManuscripts[0] : undefined);
   }
 
   if (!target) {
@@ -2591,6 +2696,8 @@ export async function runEditorialWorkflowAction(
       dryRun,
       runtimeCfg,
       mutableCatalog,
+      completedDates: occupancy.completed,
+      heldDraftDates: occupancy.heldDrafts,
       _testHooks: options._testHooks,
     });
     return res.response;
@@ -2601,10 +2708,13 @@ export async function runEditorialWorkflowAction(
     todayWIB,
     mode,
     dryRun,
+    isInfraRecovery: recoverableIds.has(target.pageId),
     budgetMs: runtimeCfg.generationExecutionBudgetMs,
     runtimeCfg,
     mutableCatalog,
     mutableModelStats,
+    completedDates: occupancy.completed,
+    heldDraftDates: occupancy.heldDrafts,
     _testHooks: options._testHooks,
   });
   return res.response;
@@ -2653,7 +2763,7 @@ export async function runDailyAutoPublish(
   const [occupancy, usedKeywords, logs, initialModelStats] = await Promise.all([
     getScheduleOccupancy(),
     getUsedKeywords(),
-    getRunLogs(50).catch(() => []),
+    getRunLogs(100).catch(() => []),
     getModelPerformanceStats().catch(() => ({})),
   ]);
   const mutableCatalog = [...occupancy.enrichedCatalog];
@@ -2677,9 +2787,23 @@ export async function runDailyAutoPublish(
   if (hybridEnabled && !options.forceKeyword && todaySlotOpen) {
     try {
       const candidates = await fetchHumanManuscripts({
-        includeStatuses: ['Ready to Publish', 'Ready for AI Edit', 'Editing in Progress'],
+        includeStatuses: [
+          'Ready to Publish',
+          'Ready for AI Edit',
+          'Editing in Progress',
+          'QC Failed / Revision Needed',
+          'Pending Editorial Review',
+        ],
         _testHooks: options._testHooks?.manuscriptHooks,
       });
+
+      const recoverableIds = new Set<string>();
+      for (const m of candidates) {
+        const eligibility = assessManuscriptInfraRecoveryEligibility(m, logs, now.getTime());
+        if (eligibility.eligible) {
+          recoverableIds.add(m.pageId);
+        }
+      }
 
       // Priority 1: Try eligible Ready to Publish human-written/edited articles in deterministic order
       const readyToPublishQueue = candidates.filter(
@@ -2697,6 +2821,8 @@ export async function runDailyAutoPublish(
           ignoreDailyLock: options.ignoreDailyLock,
           runtimeCfg,
           mutableCatalog,
+          completedDates: options.ignoreDailyLock ? undefined : occupancy.completed,
+          heldDraftDates: options.ignoreDailyLock ? undefined : occupancy.heldDrafts,
           _testHooks: options._testHooks,
         });
         queueAttempts.push({
@@ -2722,7 +2848,7 @@ export async function runDailyAutoPublish(
         editorialOutcomeNotes = p1.response.message;
       }
 
-      // Priority 2: Ordered progression across Ready for AI Edit manuscripts (due today/flexible first)
+      // Priority 2: Ordered progression across recoverable infra-held manuscripts & Ready for AI Edit manuscripts
       // while ALWAYS reserving enough runtime budget for Priority 3 AI fallback
       if (!primaryResult) {
         const minAiFallbackReserveMs = Math.min(
@@ -2738,13 +2864,32 @@ export async function runDailyAutoPublish(
         const readyForEditAll = candidates.filter(
           (m) =>
             m.editorialStatus === 'Ready for AI Edit' ||
-            isManuscriptStaleEditing(m, now.getTime())
+            isManuscriptStaleEditing(m, now.getTime()) ||
+            recoverableIds.has(m.pageId)
         );
-        const dueTodayOrFlexible = readyForEditAll.filter(
-          (m) => !m.targetPublishDate || m.targetPublishDate <= todayWIB
+        const sortBucket = (list: NotionManuscript[]) =>
+          [...list].sort((a, b) => {
+            const aPrio = isPriorityIncidentRecoveryPage(a.pageId)
+              ? 0
+              : recoverableIds.has(a.pageId)
+              ? 1
+              : 2;
+            const bPrio = isPriorityIncidentRecoveryPage(b.pageId)
+              ? 0
+              : recoverableIds.has(b.pageId)
+              ? 1
+              : 2;
+            if (aPrio !== bPrio) return aPrio - bPrio;
+            const tA = a.targetPublishDate || '9999-12-31';
+            const tB = b.targetPublishDate || '9999-12-31';
+            if (tA !== tB) return tA.localeCompare(tB);
+            return a.createdTime.localeCompare(b.createdTime);
+          });
+        const dueTodayOrFlexible = sortBucket(
+          readyForEditAll.filter((m) => !m.targetPublishDate || m.targetPublishDate <= todayWIB)
         );
-        const scheduledFuture = readyForEditAll.filter(
-          (m) => Boolean(m.targetPublishDate && m.targetPublishDate > todayWIB)
+        const scheduledFuture = sortBucket(
+          readyForEditAll.filter((m) => Boolean(m.targetPublishDate && m.targetPublishDate > todayWIB))
         );
         const orderedReadyForEditQueue = [...dueTodayOrFlexible, ...scheduledFuture].slice(
           0,
@@ -2753,6 +2898,7 @@ export async function runDailyAutoPublish(
 
         for (let idx = 0; idx < orderedReadyForEditQueue.length; idx++) {
           const candidate = orderedReadyForEditQueue[idx];
+          const isInfraRecoveryCandidate = recoverableIds.has(candidate.pageId);
           const remainingTotal = totalGenBudgetMs - (Date.now() - overallStartedAt);
           const remainingForHumanQueue = remainingTotal - minAiFallbackReserveMs;
 
@@ -2779,10 +2925,13 @@ export async function runDailyAutoPublish(
             mode: options.dryRun ? 'editorial-dry-run' : 'daily',
             dryRun: options.dryRun,
             ignoreDailyLock: options.ignoreDailyLock,
+            isInfraRecovery: isInfraRecoveryCandidate,
             budgetMs: p2Budget,
             runtimeCfg,
             mutableCatalog,
             mutableModelStats,
+            completedDates: options.ignoreDailyLock ? undefined : occupancy.completed,
+            heldDraftDates: options.ignoreDailyLock ? undefined : occupancy.heldDrafts,
             _testHooks: options._testHooks,
           });
           queueAttempts.push({
@@ -2794,6 +2943,7 @@ export async function runDailyAutoPublish(
             failureStage: p2.response.failureStage,
             recoverableError: p2.response.recoverableError,
             recoveredViaRetry: Boolean((p2.response.recoveryAttempts || 0) > 0),
+            infraRecoveryAttempt: isInfraRecoveryCandidate,
             message: p2.response.message,
           });
 

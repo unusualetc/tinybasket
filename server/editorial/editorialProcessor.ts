@@ -539,8 +539,10 @@ function analyzeManuscriptWeaknesses(params: {
   if (/\b(anggur|kacang|bakso|sosis|madu|gula|garam)\b/i.test(lower)) {
     items.push('Naskah menyebut bahan sensitif anak (potensi tersedak/madu/gula-garam); pastikan panduan keamanan usia & cara potong/masak aman dijelaskan tegas sesuai IDAI/WHO atau koreksi jika tidak aman.');
   }
-  if (manuscript.wordCount < 550) {
-    items.push(`Panjang naskah awal (${manuscript.wordCount} kata) masih di bawah target ideal 600–800 kata; kembangkan struktur H2 & penjelasan praktis yang akurat tanpa pengisi kosong.`);
+  if (manuscript.wordCount < 650) {
+    items.push(
+      `Panjang naskah awal (${manuscript.wordCount} kata di luar metadata dan referensi) berada di bawah target editorial ideal 650–750 kata (minimal QC wajib >= 500 kata); kembangkan struktur H2, takaran tekstur sesuai usia, dan penjelasan praktis yang akurat tanpa pengisi kosong.`
+    );
   }
   if (cannibalization.hasConflict && cannibalization.primaryMatch) {
     items.push(
@@ -949,6 +951,9 @@ export async function processHumanManuscriptWithAI(params: {
       totalChecked: 0,
       verifiedCount: 0,
       failedCount: 0,
+      infrastructureErrorCount: 0,
+      transientErrorCount: 0,
+      hasInfrastructureError: false,
       allVerified: false,
       results: [],
       warnings: [],
@@ -1077,7 +1082,7 @@ ATURAN KERAS:
 3. KOREKSI & KEAMANAN MEDIS:
    - Jika terdapat klaim tidak berdasar, kurang tepat, atau berisiko (misalnya makanan berisiko tersedak tanpa panduan potong/haluskan aman, keambiguan madu, atau overklaim), coba kualifikasikan dengan batasan aman IDAI/WHO, lengkapi panduan persiapan aman, atau hapus klaim tak berdasar secara jujur.
    - JANGAN PERNAH menurunkan atau menyembunyikan risiko medis! Jika inti naskah tetap mengandung pemberian madu untuk bayi <12 bulan, dosis obat/suplemen spesifik, ramuan herbal bayi <12 bulan, atau klaim kesehatan serius yang tidak dapat diverifikasi, WAJIB setel "medicalRiskLevel" ke "High" dan jelaskan alasannya di "medicalRiskReasons".
-4. Panjang hasil suntingan minimal 550-800 kata dengan struktur minimal 2-4 heading H2 yang mendalam dan >= 4 paragraf, tanpa klise generik AI ("Di era modern ini", "Tahukah Bunda", "Tidak dapat dipungkiri", "Mari kita simak bersama").
+4. Panjang body hasil suntingan (tidak termasuk metadata dan daftar referensi di akhir) target ideal 650–750 kata (batas minimal wajib QC >= 500 kata) dengan struktur 2–4 heading H2 yang mendalam dan >= 4 paragraf substantif, tanpa klise generik AI ("Di era modern ini", "Tahukah Bunda", "Tidak dapat dipungkiri", "Mari kita simak bersama") maupun pengisi berulang.
 5. INTERNAL LINKING CLOSED-SET: HANYA boleh menyematkan tautan internal (<a href="...">) yang persis sama dengan URL pada daftar terverifikasi yang diberikan (maksimal 5 tautan internal total dan maksimal 2 tautan komersial /product/ atau /shop/). JANGAN PERNAH mengarang URL atau memakai anchor fragment (#...).${
     candidateLinks.targetAgeMonths !== undefined && candidateLinks.targetAgeMonths < 8
       ? '\n   KHUSUS USIA < 8 BULAN: Naskah berfokus pada usia 6-7 bulan. DILARANG menyematkan link atau rekomendasi produk Kremesan (8M+); gunakan hanya Abon Bayi Ayam Kampung atau Abon Bayi Ikan Lele (6M+)!'
@@ -1212,7 +1217,7 @@ METADATA ASLI:
       : '(gunakan coverImageKey resmi yang paling relevan)'
   }"
 
-${preCannibalization.directiveText ? `${preCannibalization.directiveText}\n\n` : ''}${weaknessReport.summaryText ? `${weaknessReport.summaryText}\n\n` : ''}ISI NASKAH ASLI (${manuscript.wordCount} kata):
+${preCannibalization.directiveText ? `${preCannibalization.directiveText}\n\n` : ''}${weaknessReport.summaryText ? `${weaknessReport.summaryText}\n\n` : ''}${manuscript.originalContent && manuscript.originalContent.trim() !== manuscript.bodyPlain.trim() ? `INTISARI NASKAH ASLI PENULIS (${manuscript.originalTitle || manuscript.title}) — PERTAHANKAN MAKSUD PENULIS:\n"""\n${manuscript.originalContent.slice(0, 6000)}\n"""\n\nISI NASKAH SAAT INI (${manuscript.wordCount} kata):` : `ISI NASKAH ASLI (${manuscript.wordCount} kata):`}
 """
 ${manuscript.bodyPlain.slice(0, 14000)}
 """
@@ -1467,7 +1472,10 @@ ${coverChoicesText}`;
       referenceVerification.failedCount > 0
         ? referenceVerification.results
             .filter((r) => !r.verified)
-            .map((r) => `Referensi gagal verifikasi (${r.url}): ${r.reason || 'tidak dapat diakses'}`)
+            .map((r) => {
+              const catTag = r.failureCategory ? `[${r.failureCategory}] ` : '';
+              return `Referensi gagal verifikasi ${catTag}(${r.url}): ${r.reason || 'tidak dapat diakses'}`;
+            })
         : [];
 
     const actionableFailures = Array.from(
@@ -1515,7 +1523,9 @@ ${coverChoicesText}`;
   let totalRetryCount = 0;
   let selfCorrectionAttempts = 0;
 
-  const minCorrectionBudgetMs = _testHooks?.gemini?.generateContentFn ? 1_000 : 22_000;
+  const minCorrectionBudgetMs = _testHooks?.gemini?.generateContentFn
+    ? 1_000
+    : Math.min(14_000, Math.floor(totalBudgetMs * 0.35));
 
   for (let passIdx = 0; passIdx <= MAX_SELF_CORRECTION_ATTEMPTS; passIdx++) {
     const passRes = await invokeEditorialGeminiPass({
@@ -1638,8 +1648,13 @@ ${coverChoicesText}`;
       ? evalRes.postCannibalization.directiveText
       : preCannibalization.directiveText;
 
+    const targetMinWords = 650;
+    const targetMaxWords = 750;
+    const currentBodyWords = evalRes.qcOutput.qc.wordCount;
+    const wordDeficit = Math.max(0, targetMinWords - currentBodyWords);
+
     currentPrompt = `PERBAIKAN OTONOM (PERCOBAAN KOREKSI KE-${passIdx + 1} DARI ${MAX_SELF_CORRECTION_ATTEMPTS})
-Sunting ulang draf naskah tim berikut (Penulis Asli: ${manuscript.author}) untuk menyelesaikan SELURUH kegagalan Quality Control, referensi, dan keamanan di bawah ini:
+Sunting ulang draf naskah tim berikut (Penulis Asli: ${manuscript.author}) untuk menyelesaikan SELURUH kegagalan Quality Control, panjang kata, referensi, dan keamanan di bawah ini:
 
 DIAGNOSTIK KEGAGALAN YANG WAJIB DIPERBAIKI:
 ${evalRes.actionableFailures.map((f, i) => `${i + 1}. ${f}`).join('\n')}
@@ -1652,12 +1667,12 @@ DRAF SEBELUMNYA YANG PERLU DIPERBAIKI:
 - Focus Keyword: "${evalRes.draftArticle.focusKeyword || ''}"
 - SEO Title: "${evalRes.draftArticle.seoTitle}"
 - SEO Description (${evalRes.draftArticle.seoDescription?.length || 0} char): "${evalRes.draftArticle.seoDescription}"
-- Jumlah Kata Saat Ini: ${evalRes.qcOutput.qc.wordCount} kata (target wajib: 600–800 kata)
+- Jumlah Kata Body Saat Ini (di luar metadata & <section class="article-references">): ${currentBodyWords} kata (target editorial: ${targetMinWords}–${targetMaxWords} kata; minimal QC >= 500 kata${wordDeficit > 0 ? `; kekurangan ${wordDeficit} kata` : ''})
 - H2 Saat Ini: ${evalRes.qcOutput.qc.h2Count}, Internal Link: ${evalRes.qcOutput.qc.internalLinksCount}
 
 ISI NASKAH ASLI (${manuscript.wordCount} kata) SEBAGAI ACUAN KEASLIAN MAKSUD PENULIS:
 """
-${manuscript.bodyPlain.slice(0, 8000)}
+${(manuscript.originalContent || manuscript.bodyPlain).slice(0, 8000)}
 """
 
 ISI DRAF SEBELUMNYA UNTUK DISEMPURNAKAN:
@@ -1676,7 +1691,7 @@ Halaman Hub Terverifikasi:
 ${candidateHubsText}
 
 INSTRUKSI KOREKSI KETAT:
-- Jika jumlah kata < 500, kembangkan dengan panduan praktis, takaran tekstur aman sesuai usia, dan penjelasan gizi yang akurat (minimal 580–750 kata, >= 2 H2, >= 4 paragraf) TANPA mengarang cerita fiktif atau basa-basi.
+- Target panjang body artikel (dihitung di luar metadata & blok <section class="article-references">) adalah 650–750 kata (wajib minimal >= 500 kata, >= 2 H2, >= 4 paragraf).${wordDeficit > 0 ? ` Saat ini hanya ${currentBodyWords} kata (kurang ${wordDeficit} kata menuju target ${targetMinWords}–${targetMaxWords} kata); kembangkan bagian penjelasan kandungan gizi, takaran & tekstur aman per kelompok usia, cara mengolah yang higienis, serta panduan praktis Bunda secara substantif TANPA mengarang cerita fiktif atau basa-basi berulang.` : ''}
 - Pastikan seluruh sapaan memakai "Bunda" (bukan "Mama"), bersihkan nada iklan berlebihan, dan pastikan penyebutan produk SobatBunda akurat usia (Abon Bayi 6M+, Kremesan Bayi 8M+).
 - Sematkan 1–3 tautan internal terverifikasi secara natural di paragraf artikel (termasuk artikel pembanding bila ada peringatan kanibalisasi).
 - Pastikan SEO Title (50–68 char), SEO Description (115–158 char), Excerpt (110–160 char), dan Focus Keyword lengkap serta terwakili natural di teks.

@@ -337,7 +337,7 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
   const totalCartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
 
   if (cleanPathname === '/portfolio') {
-    return <PortfolioPresentation initialRoute={currentRoute} />;
+    return <PortfolioPresentation initialRoute={currentRoute} articles={articles} />;
   }
 
   // Route Resolver

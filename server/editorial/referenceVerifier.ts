@@ -4,6 +4,13 @@ import net from 'node:net';
 import type { ArticleReference } from '../../src/lib/articlesData.ts';
 import { isTrustedReferenceUrl } from './qualityControl.ts';
 
+export type ReferenceFailureCategory =
+  | 'internal_infrastructure_error'
+  | 'transient_network_error'
+  | 'broken_or_unavailable_url'
+  | 'source_relevance_mismatch'
+  | 'untrusted_or_unsafe_url';
+
 export interface ReferenceCheckItemResult {
   url: string;
   organization: string;
@@ -13,6 +20,8 @@ export interface ReferenceCheckItemResult {
   httpStatus?: number;
   topicAligned: boolean;
   verified: boolean;
+  failureCategory?: ReferenceFailureCategory;
+  retryCount?: number;
   pageTitle?: string;
   excerpt?: string;
   reason?: string;
@@ -22,6 +31,9 @@ export interface ExternalReferenceVerificationSummary {
   totalChecked: number;
   verifiedCount: number;
   failedCount: number;
+  infrastructureErrorCount: number;
+  transientErrorCount: number;
+  hasInfrastructureError: boolean;
   allVerified: boolean;
   results: ReferenceCheckItemResult[];
   warnings: string[];
@@ -31,11 +43,92 @@ export interface ExternalReferenceVerificationSummary {
 export interface ReferenceVerifierTestHooks {
   fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
   dnsLookupFn?: (hostname: string) => Promise<string[]>;
+  httpsRequestFn?: typeof https.request;
+  sleepFn?: (ms: number) => Promise<void>;
 }
 
 const DEFAULT_TIMEOUT_MS = 3000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const MAX_REDIRECTS = 2;
+const MAX_TRANSIENT_OR_INFRA_RETRIES = 2;
+
+export function isReferenceInfrastructureFailureText(text?: string | null): boolean {
+  const msg = (text || '').trim();
+  if (!msg) return false;
+  return (
+    /invalid ip address:\s*undefined/i.test(msg) ||
+    /err_invalid_ip_address/i.test(msg) ||
+    /err_internal_assertion/i.test(msg) ||
+    /lookup.*(?:callback|array|signature|family|typeerror)/i.test(msg) ||
+    /cannot read properties of undefined/i.test(msg) ||
+    /internal_infrastructure_error/i.test(msg) ||
+    /reference_verifier_infra_error/i.test(msg)
+  );
+}
+
+export function classifyReferenceFetchFailure(params: {
+  httpStatus?: number;
+  reason?: string;
+  isSafetyRejected?: boolean;
+}): ReferenceFailureCategory {
+  const reason = (params.reason || '').trim();
+  if (params.isSafetyRejected) {
+    return 'untrusted_or_unsafe_url';
+  }
+  if (isReferenceInfrastructureFailureText(reason)) {
+    return 'internal_infrastructure_error';
+  }
+  if (
+    /redirect keluar|ip privat|terlarang|guard keamanan|wajib menggunakan protokol https|domain referensi .* tidak berada|format .* tidak valid|kredensial tertanam|port non-standar/i.test(
+      reason
+    )
+  ) {
+    return 'untrusted_or_unsafe_url';
+  }
+  if (typeof params.httpStatus === 'number') {
+    if (params.httpStatus === 429 || params.httpStatus >= 500) {
+      return 'transient_network_error';
+    }
+    if (params.httpStatus >= 400 && params.httpStatus < 500) {
+      return 'broken_or_unavailable_url';
+    }
+  }
+  if (
+    /\b(429|500|502|503|504)\b|timeout|timed out|aborted|aborterror|etimedout|econnreset|econnrefused|eai_again|esockettimedout|socket hang up|epipe|ehostunreach|enetunreach|fetch failed|gagal resolusi dns|tls/i.test(
+      reason
+    )
+  ) {
+    return 'transient_network_error';
+  }
+  return 'broken_or_unavailable_url';
+}
+
+/**
+ * Node.js v20+/v24 `autoSelectFamily` calls custom `lookup(hostname, options, cb)` with
+ * `options.all === true` and expects an array of `{ address, family }` entries instead of
+ * `(err, address, family)`. Handles all three Node lookup invocation forms safely while
+ * always pinning strictly to the already-validated public IP address.
+ */
+export function resolvePinnedDnsLookupCallback(
+  pinnedIp: string,
+  pinnedFamily: 4 | 6,
+  _hostname: string,
+  options: unknown,
+  callback?: (...args: any[]) => void
+): void {
+  if (typeof options === 'function') {
+    (options as (...args: any[]) => void)(null, pinnedIp, pinnedFamily);
+    return;
+  }
+  if (typeof callback !== 'function') {
+    return;
+  }
+  if (typeof options === 'object' && options !== null && (options as { all?: boolean }).all === true) {
+    callback(null, [{ address: pinnedIp, family: pinnedFamily }]);
+    return;
+  }
+  callback(null, pinnedIp, pinnedFamily);
+}
 
 export function isPrivateOrReservedIp(ip: string): boolean {
   const clean = ip.trim().toLowerCase();
@@ -139,7 +232,7 @@ export interface PinnedHttpsResponse {
 /**
  * Performs an HTTPS request pinned directly to verified public IP addresses
  * returned by `dns.lookup` (mitigating DNS-rebinding TOCTOU) with strict redirect
- * hop validation and byte-size cap.
+ * hop validation, TLS SNI servername preservation, and byte-size cap.
  */
 export async function fetchHttpsWithPinnedDns(params: {
   initialUrl: string;
@@ -150,7 +243,11 @@ export async function fetchHttpsWithPinnedDns(params: {
   maxRedirects?: number;
   validateUrlFn?: (url: string) => { safe: boolean; parsed?: URL; reason?: string };
   dnsLookupFn?: (hostname: string) => Promise<string[]>;
-}): Promise<{ ok: true; response: PinnedHttpsResponse } | { ok: false; httpStatus?: number; reason: string }> {
+  httpsRequestFn?: typeof https.request;
+}): Promise<
+  | { ok: true; response: PinnedHttpsResponse }
+  | { ok: false; httpStatus?: number; reason: string; failureCategory?: ReferenceFailureCategory }
+> {
   const {
     initialUrl,
     method = 'GET',
@@ -160,6 +257,7 @@ export async function fetchHttpsWithPinnedDns(params: {
     maxRedirects = MAX_REDIRECTS,
     validateUrlFn = (u) => validateExternalHttpsUrlBasic(u),
     dnsLookupFn,
+    httpsRequestFn = https.request,
   } = params;
 
   let currentUrl = initialUrl;
@@ -167,7 +265,12 @@ export async function fetchHttpsWithPinnedDns(params: {
   for (let hop = 0; hop <= maxRedirects; hop++) {
     const check = validateUrlFn(currentUrl);
     if (!check.safe || !check.parsed) {
-      return { ok: false, reason: check.reason || 'URL tidak aman.' };
+      const reason = check.reason || 'URL tidak aman.';
+      return {
+        ok: false,
+        reason,
+        failureCategory: classifyReferenceFetchFailure({ reason, isSafetyRejected: true }),
+      };
     }
 
     let pinnedIp: string;
@@ -177,123 +280,162 @@ export async function fetchHttpsWithPinnedDns(params: {
         ? await dnsLookupFn(check.parsed.hostname)
         : (await dns.lookup(check.parsed.hostname, { all: true })).map((a) => a.address);
       if (!ips || ips.length === 0 || ips.some((ip) => isPrivateOrReservedIp(ip))) {
+        const reason = `Resolusi DNS domain "${check.parsed.hostname}" mengarah ke IP privat/terlarang.`;
         return {
           ok: false,
-          reason: `Resolusi DNS domain "${check.parsed.hostname}" mengarah ke IP privat/terlarang.`,
+          reason,
+          failureCategory: 'untrusted_or_unsafe_url',
         };
       }
       pinnedIp = ips[0];
       pinnedFamily = net.isIPv6(pinnedIp) ? 6 : 4;
     } catch (err: any) {
+      const reason = `Gagal resolusi DNS untuk "${check.parsed.hostname}": ${err?.message || err}`;
       return {
         ok: false,
-        reason: `Gagal resolusi DNS untuk "${check.parsed.hostname}": ${err?.message || err}`,
+        reason,
+        failureCategory: classifyReferenceFetchFailure({ reason }),
       };
     }
 
     const stepRes = await new Promise<
       | { kind: 'redirect'; status: number; location: string }
       | { kind: 'response'; status: number; headers: Record<string, string>; bodyText: string }
-      | { kind: 'error'; reason: string }
+      | { kind: 'error'; reason: string; isInfra?: boolean }
     >((resolve) => {
-      const req = https.request(
-        check.parsed!,
-        {
-          method,
-          headers,
-          timeout: timeoutMs,
-          lookup: (_hostname, _opts, cb) => {
-            cb(null, pinnedIp, pinnedFamily);
+      try {
+        const req = httpsRequestFn(
+          check.parsed!,
+          {
+            method,
+            headers,
+            timeout: timeoutMs,
+            servername: check.parsed!.hostname,
+            lookup: ((hostname: string, opts: unknown, cb?: (...args: any[]) => void) => {
+              resolvePinnedDnsLookupCallback(pinnedIp, pinnedFamily, hostname, opts, cb);
+            }) as any,
           },
-        },
-        (res) => {
-          const status = res.statusCode || 0;
-          const flatHeaders: Record<string, string> = {};
-          for (const [k, v] of Object.entries(res.headers)) {
-            if (typeof v === 'string') flatHeaders[k.toLowerCase()] = v;
-            else if (Array.isArray(v) && v.length > 0) flatHeaders[k.toLowerCase()] = v.join(', ');
-          }
+          (res) => {
+            const status = res.statusCode || 0;
+            const flatHeaders: Record<string, string> = {};
+            for (const [k, v] of Object.entries(res.headers)) {
+              if (typeof v === 'string') flatHeaders[k.toLowerCase()] = v;
+              else if (Array.isArray(v) && v.length > 0) flatHeaders[k.toLowerCase()] = v.join(', ');
+            }
 
-          if (status >= 300 && status < 400) {
-            res.resume();
-            resolve({
-              kind: 'redirect',
-              status,
-              location: flatHeaders['location'] || '',
-            });
-            return;
-          }
-
-          if (method === 'HEAD') {
-            res.resume();
-            resolve({
-              kind: 'response',
-              status,
-              headers: flatHeaders,
-              bodyText: '',
-            });
-            return;
-          }
-
-          const chunks: Buffer[] = [];
-          let total = 0;
-          let finished = false;
-          const finish = () => {
-            if (finished) return;
-            finished = true;
-            const merged = Buffer.concat(chunks, total);
-            resolve({
-              kind: 'response',
-              status,
-              headers: flatHeaders,
-              bodyText: merged.toString('utf8'),
-            });
-          };
-
-          res.on('data', (chunk: Buffer) => {
-            if (finished) return;
-            const remaining = maxBytes - total;
-            if (remaining <= 0) {
-              res.destroy();
-              finish();
+            if (status >= 300 && status < 400) {
+              res.resume();
+              resolve({
+                kind: 'redirect',
+                status,
+                location: flatHeaders['location'] || '',
+              });
               return;
             }
-            const slice = chunk.length > remaining ? chunk.subarray(0, remaining) : chunk;
-            chunks.push(slice);
-            total += slice.length;
-            if (total >= maxBytes) {
-              res.destroy();
-              finish();
-            }
-          });
-          res.on('end', finish);
-          res.on('close', finish);
-          res.on('error', (err) => {
-            if (!finished) {
-              finished = true;
-              resolve({ kind: 'error', reason: err?.message || String(err) });
-            }
-          });
-        }
-      );
 
-      req.on('timeout', () => {
-        req.destroy();
-        resolve({ kind: 'error', reason: `Timeout mengakses URL (>${Math.round(timeoutMs / 1000)}s).` });
-      });
-      req.on('error', (err) => {
-        resolve({ kind: 'error', reason: err?.message || String(err) });
-      });
-      req.end();
+            if (method === 'HEAD') {
+              res.resume();
+              resolve({
+                kind: 'response',
+                status,
+                headers: flatHeaders,
+                bodyText: '',
+              });
+              return;
+            }
+
+            const chunks: Buffer[] = [];
+            let total = 0;
+            let finished = false;
+            const finish = () => {
+              if (finished) return;
+              finished = true;
+              const merged = Buffer.concat(chunks, total);
+              resolve({
+                kind: 'response',
+                status,
+                headers: flatHeaders,
+                bodyText: merged.toString('utf8'),
+              });
+            };
+
+            res.on('data', (chunk: Buffer) => {
+              if (finished) return;
+              const remaining = maxBytes - total;
+              if (remaining <= 0) {
+                res.destroy();
+                finish();
+                return;
+              }
+              const slice = chunk.length > remaining ? chunk.subarray(0, remaining) : chunk;
+              chunks.push(slice);
+              total += slice.length;
+              if (total >= maxBytes) {
+                res.destroy();
+                finish();
+              }
+            });
+            res.on('end', finish);
+            res.on('close', finish);
+            res.on('error', (err) => {
+              if (!finished) {
+                finished = true;
+                const msg = err?.message || String(err);
+                resolve({
+                  kind: 'error',
+                  reason: msg,
+                  isInfra: isReferenceInfrastructureFailureText(msg),
+                });
+              }
+            });
+          }
+        );
+
+        req.on('timeout', () => {
+          req.destroy();
+          resolve({ kind: 'error', reason: `Timeout mengakses URL (>${Math.round(timeoutMs / 1000)}s).` });
+        });
+        req.on('error', (err: any) => {
+          const codePart = err?.code ? `[${err.code}] ` : '';
+          const msg = `${codePart}${err?.message || String(err)}`;
+          resolve({
+            kind: 'error',
+            reason: msg,
+            isInfra:
+              isReferenceInfrastructureFailureText(msg) ||
+              err?.code === 'ERR_INVALID_IP_ADDRESS' ||
+              err instanceof TypeError,
+          });
+        });
+        req.end();
+      } catch (err: any) {
+        const msg = err?.message || String(err);
+        resolve({
+          kind: 'error',
+          reason: msg,
+          isInfra: true,
+        });
+      }
     });
 
     if (stepRes.kind === 'error') {
-      return { ok: false, reason: stepRes.reason };
+      return {
+        ok: false,
+        reason: stepRes.reason,
+        failureCategory: stepRes.isInfra
+          ? 'internal_infrastructure_error'
+          : classifyReferenceFetchFailure({ reason: stepRes.reason }),
+      };
     }
 
     if (stepRes.kind === 'redirect') {
       if (!stepRes.location) {
-        return { ok: false, httpStatus: stepRes.status, reason: 'Redirect tanpa header Location.' };
+        return {
+          ok: false,
+          httpStatus: stepRes.status,
+          reason: 'Redirect tanpa header Location.',
+          failureCategory: 'broken_or_unavailable_url',
+        };
       }
       const nextUrl = new URL(stepRes.location, currentUrl).toString();
       const nextCheck = validateUrlFn(nextUrl);
@@ -302,6 +444,7 @@ export async function fetchHttpsWithPinnedDns(params: {
           ok: false,
           httpStatus: stepRes.status,
           reason: `Redirect keluar dari domain/protokol aman ditolak (${nextCheck.reason}).`,
+          failureCategory: 'untrusted_or_unsafe_url',
         };
       }
       currentUrl = nextUrl;
@@ -320,7 +463,11 @@ export async function fetchHttpsWithPinnedDns(params: {
     };
   }
 
-  return { ok: false, reason: 'Terlalu banyak redirect pada URL.' };
+  return {
+    ok: false,
+    reason: 'Terlalu banyak redirect pada URL.',
+    failureCategory: 'broken_or_unavailable_url',
+  };
 }
 
 function extractSanitizedTitleAndText(rawHtmlOrText: string): {
@@ -410,6 +557,14 @@ const CLAIM_CONCEPT_PAIRS: Array<{ id: string; msRe: RegExp; refRe: RegExp }> = 
   },
 ];
 
+function isSoft404Page(fetchedTitle: string, fetchedText: string): boolean {
+  const cleanBody = (fetchedText || '').trim();
+  if (cleanBody.length < 40) return true;
+  return /\b(404\s+not\s+found|page\s+not\s+found|halaman\s+tidak\s+ditemukan)\b/i.test(
+    `${fetchedTitle} ${cleanBody.slice(0, 300)}`
+  );
+}
+
 function checkTopicAlignment(
   manuscriptText: string,
   referenceTitle: string,
@@ -425,16 +580,8 @@ function checkTopicAlignment(
   const lowerRef = `${referenceTitle} ${url} ${fetchedTitle} ${fetchedText}`.toLowerCase();
 
   // If live content was fetched, ensure it isn't a thin/soft-404 error page
-  if (liveContentChecked) {
-    const cleanBody = (fetchedText || '').trim();
-    if (
-      cleanBody.length < 40 ||
-      /\b(404\s+not\s+found|page\s+not\s+found|halaman\s+tidak\s+ditemukan)\b/i.test(
-        `${fetchedTitle} ${cleanBody.slice(0, 300)}`
-      )
-    ) {
-      return false;
-    }
+  if (liveContentChecked && isSoft404Page(fetchedTitle, fetchedText)) {
+    return false;
   }
 
   const matchedMsConcepts = CLAIM_CONCEPT_PAIRS.filter((pair) => pair.msRe.test(lowerMs));
@@ -491,7 +638,7 @@ async function readResponseWithCap(res: Response, maxBytes: number): Promise<str
   return new TextDecoder('utf-8', { fatal: false }).decode(merged);
 }
 
-async function fetchSafeTrustedPage(
+async function fetchSafeTrustedPageAttempt(
   initialUrl: string,
   opts?: { timeoutMs?: number; maxBytes?: number; _testHooks?: ReferenceVerifierTestHooks }
 ): Promise<{
@@ -499,6 +646,7 @@ async function fetchSafeTrustedPage(
   httpStatus?: number;
   pageTitle?: string;
   plainExcerpt?: string;
+  failureCategory?: ReferenceFailureCategory;
   reason?: string;
 }> {
   const timeoutMs = opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -506,58 +654,83 @@ async function fetchSafeTrustedPage(
 
   // Use pinned-DNS HTTPS request in production (prevents DNS rebinding TOCTOU)
   if (!opts?._testHooks?.fetchFn) {
-    const pinnedRes = await fetchHttpsWithPinnedDns({
-      initialUrl,
-      method: 'GET',
-      headers: {
-        'User-Agent': 'SobatBundaEditorialVerifier/1.0',
-        Accept: 'text/html, text/plain, application/xhtml+xml;q=0.9',
-      },
-      timeoutMs,
-      maxBytes,
-      maxRedirects: MAX_REDIRECTS,
-      validateUrlFn: validateReferenceUrlSafety,
-      dnsLookupFn: opts?._testHooks?.dnsLookupFn,
-    });
+    try {
+      const pinnedRes = await fetchHttpsWithPinnedDns({
+        initialUrl,
+        method: 'GET',
+        headers: {
+          'User-Agent': 'SobatBundaEditorialVerifier/1.0',
+          Accept: 'text/html, text/plain, application/xhtml+xml;q=0.9',
+        },
+        timeoutMs,
+        maxBytes,
+        maxRedirects: MAX_REDIRECTS,
+        validateUrlFn: validateReferenceUrlSafety,
+        dnsLookupFn: opts?._testHooks?.dnsLookupFn,
+        httpsRequestFn: opts?._testHooks?.httpsRequestFn,
+      });
 
-    if (!pinnedRes.ok) {
-      return {
-        ok: false,
-        httpStatus: pinnedRes.httpStatus,
-        reason: pinnedRes.reason,
-      };
-    }
+      if (!pinnedRes.ok) {
+        return {
+          ok: false,
+          httpStatus: pinnedRes.httpStatus,
+          reason: pinnedRes.reason,
+          failureCategory:
+            pinnedRes.failureCategory ||
+            classifyReferenceFetchFailure({
+              httpStatus: pinnedRes.httpStatus,
+              reason: pinnedRes.reason,
+            }),
+        };
+      }
 
-    const { response } = pinnedRes;
-    if (!response.ok) {
+      const { response } = pinnedRes;
+      if (!response.ok) {
+        const reason = `Referensi mengembalikan HTTP ${response.status}.`;
+        return {
+          ok: false,
+          httpStatus: response.status,
+          reason,
+          failureCategory: classifyReferenceFetchFailure({
+            httpStatus: response.status,
+            reason,
+          }),
+        };
+      }
+
+      const contentType = (response.headers['content-type'] || '').toLowerCase();
+      if (
+        contentType &&
+        !contentType.includes('text/html') &&
+        !contentType.includes('text/plain') &&
+        !contentType.includes('application/xhtml+xml')
+      ) {
+        return {
+          ok: false,
+          httpStatus: response.status,
+          reason: `Tipe konten referensi tidak didukung (${contentType}).`,
+          failureCategory: 'broken_or_unavailable_url',
+        };
+      }
+
+      const { pageTitle, plainExcerpt } = extractSanitizedTitleAndText(response.bodyText);
       return {
-        ok: false,
+        ok: true,
         httpStatus: response.status,
-        reason: `Referensi mengembalikan HTTP ${response.status}.`,
+        pageTitle,
+        plainExcerpt,
       };
-    }
-
-    const contentType = (response.headers['content-type'] || '').toLowerCase();
-    if (
-      contentType &&
-      !contentType.includes('text/html') &&
-      !contentType.includes('text/plain') &&
-      !contentType.includes('application/xhtml+xml')
-    ) {
+    } catch (err: any) {
+      const reason = err?.message || String(err);
       return {
         ok: false,
-        httpStatus: response.status,
-        reason: `Tipe konten referensi tidak didukung (${contentType}).`,
+        reason,
+        failureCategory:
+          err instanceof TypeError || err instanceof RangeError || err instanceof ReferenceError
+            ? 'internal_infrastructure_error'
+            : classifyReferenceFetchFailure({ reason }),
       };
     }
-
-    const { pageTitle, plainExcerpt } = extractSanitizedTitleAndText(response.bodyText);
-    return {
-      ok: true,
-      httpStatus: response.status,
-      pageTitle,
-      plainExcerpt,
-    };
   }
 
   // Test hook path for deterministic fetch mocks
@@ -566,7 +739,11 @@ async function fetchSafeTrustedPage(
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const safety = validateReferenceUrlSafety(currentUrl);
     if (!safety.safe || !safety.parsed) {
-      return { ok: false, reason: safety.reason };
+      return {
+        ok: false,
+        reason: safety.reason,
+        failureCategory: 'untrusted_or_unsafe_url',
+      };
     }
 
     if (opts?._testHooks?.dnsLookupFn) {
@@ -576,12 +753,15 @@ async function fetchSafeTrustedPage(
           return {
             ok: false,
             reason: `Resolusi DNS domain "${safety.parsed.hostname}" mengarah ke IP privat/terlarang.`,
+            failureCategory: 'untrusted_or_unsafe_url',
           };
         }
       } catch (err: any) {
+        const reason = `Gagal resolusi DNS untuk "${safety.parsed.hostname}": ${err?.message || err}`;
         return {
           ok: false,
-          reason: `Gagal resolusi DNS untuk "${safety.parsed.hostname}": ${err?.message || err}`,
+          reason,
+          failureCategory: classifyReferenceFetchFailure({ reason }),
         };
       }
     }
@@ -602,7 +782,12 @@ async function fetchSafeTrustedPage(
       if (res.status >= 300 && res.status < 400) {
         const location = res.headers.get('location');
         if (!location) {
-          return { ok: false, httpStatus: res.status, reason: 'Redirect tanpa header Location.' };
+          return {
+            ok: false,
+            httpStatus: res.status,
+            reason: 'Redirect tanpa header Location.',
+            failureCategory: 'broken_or_unavailable_url',
+          };
         }
         const resolvedRedirect = new URL(location, currentUrl).toString();
         const redirectCheck = validateReferenceUrlSafety(resolvedRedirect);
@@ -611,6 +796,7 @@ async function fetchSafeTrustedPage(
             ok: false,
             httpStatus: res.status,
             reason: `Redirect keluar dari domain tepercaya ditolak (${redirectCheck.reason}).`,
+            failureCategory: 'untrusted_or_unsafe_url',
           };
         }
         currentUrl = resolvedRedirect;
@@ -618,10 +804,15 @@ async function fetchSafeTrustedPage(
       }
 
       if (!res.ok) {
+        const reason = `Referensi mengembalikan HTTP ${res.status}.`;
         return {
           ok: false,
           httpStatus: res.status,
-          reason: `Referensi mengembalikan HTTP ${res.status}.`,
+          reason,
+          failureCategory: classifyReferenceFetchFailure({
+            httpStatus: res.status,
+            reason,
+          }),
         };
       }
 
@@ -636,6 +827,7 @@ async function fetchSafeTrustedPage(
           ok: false,
           httpStatus: res.status,
           reason: `Tipe konten referensi tidak didukung (${contentType}).`,
+          failureCategory: 'broken_or_unavailable_url',
         };
       }
 
@@ -648,16 +840,65 @@ async function fetchSafeTrustedPage(
         plainExcerpt,
       };
     } catch (err: any) {
+      const reason =
+        err?.name === 'AbortError'
+          ? 'Timeout mengakses sumber referensi (>3s).'
+          : err?.message || String(err);
       return {
         ok: false,
-        reason: err?.name === 'AbortError' ? 'Timeout mengakses sumber referensi (>3s).' : err?.message || String(err),
+        reason,
+        failureCategory:
+          err instanceof TypeError && isReferenceInfrastructureFailureText(reason)
+            ? 'internal_infrastructure_error'
+            : classifyReferenceFetchFailure({ reason }),
       };
     } finally {
       clearTimeout(timer);
     }
   }
 
-  return { ok: false, reason: 'Terlalu banyak redirect pada URL referensi.' };
+  return {
+    ok: false,
+    reason: 'Terlalu banyak redirect pada URL referensi.',
+    failureCategory: 'broken_or_unavailable_url',
+  };
+}
+
+function defaultVerifierSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchSafeTrustedPage(
+  initialUrl: string,
+  opts?: { timeoutMs?: number; maxBytes?: number; _testHooks?: ReferenceVerifierTestHooks }
+): Promise<{
+  ok: boolean;
+  httpStatus?: number;
+  pageTitle?: string;
+  plainExcerpt?: string;
+  failureCategory?: ReferenceFailureCategory;
+  retryCount: number;
+  reason?: string;
+}> {
+  const sleep = opts?._testHooks?.sleepFn || defaultVerifierSleep;
+  let lastAttempt = await fetchSafeTrustedPageAttempt(initialUrl, opts);
+  let retryCount = 0;
+
+  while (
+    !lastAttempt.ok &&
+    retryCount < MAX_TRANSIENT_OR_INFRA_RETRIES &&
+    (lastAttempt.failureCategory === 'internal_infrastructure_error' ||
+      lastAttempt.failureCategory === 'transient_network_error')
+  ) {
+    retryCount++;
+    await sleep(retryCount * 120);
+    lastAttempt = await fetchSafeTrustedPageAttempt(initialUrl, opts);
+  }
+
+  return {
+    ...lastAttempt,
+    retryCount,
+  };
 }
 
 /**
@@ -665,6 +906,8 @@ async function fetchSafeTrustedPage(
  * - Only HTTPS URLs in `TRUSTED_REFERENCE_DOMAINS`
  * - Private/loopback/link-local IP, DNS-rebinding & unsafe redirect blocking
  * - Timeout & byte-size capped retrieval
+ * - Classifies failures into internal_infrastructure_error, transient_network_error,
+ *   broken_or_unavailable_url, source_relevance_mismatch, and untrusted_or_unsafe_url
  * - Verifies HTTP 2xx + substantive claim relevance against manuscript health claims
  * - Strictly isolates fetched page text from AI instruction contexts (never passed as system prompt)
  */
@@ -692,6 +935,7 @@ export async function verifyExternalReferencesSafely(params: {
         reachable: false,
         topicAligned: false,
         verified: false,
+        failureCategory: 'untrusted_or_unsafe_url',
         reason: safety.reason,
       });
       failures.push(`Referensi "${url}" ditolak: ${safety.reason}`);
@@ -708,6 +952,7 @@ export async function verifyExternalReferencesSafely(params: {
         reachable: true,
         topicAligned,
         verified: topicAligned,
+        ...(topicAligned ? {} : { failureCategory: 'source_relevance_mismatch' as const }),
         reason: topicAligned
           ? 'Allowlist domain & topik klaim terverifikasi (dry-run tanpa live fetch).'
           : 'Judul/URL referensi tidak mendukung klaim topik pada naskah.',
@@ -720,63 +965,108 @@ export async function verifyExternalReferencesSafely(params: {
 
     const fetched = await fetchSafeTrustedPage(url, { timeoutMs, _testHooks });
     if (!fetched.ok) {
+      const failureCategory: ReferenceFailureCategory =
+        fetched.failureCategory ||
+        classifyReferenceFetchFailure({
+          httpStatus: fetched.httpStatus,
+          reason: fetched.reason,
+        });
+
       results.push({
         url,
         organization: ref.organization || '',
         title: ref.title || '',
-        safeUrl: true,
+        safeUrl: failureCategory !== 'untrusted_or_unsafe_url',
         reachable: false,
         httpStatus: fetched.httpStatus,
         topicAligned: false,
         verified: false,
+        failureCategory,
+        retryCount: fetched.retryCount,
         reason: fetched.reason,
       });
-      if (fetched.reason?.includes('Redirect') || fetched.reason?.includes('DNS')) {
+
+      if (failureCategory === 'untrusted_or_unsafe_url') {
         failures.push(`Referensi "${url}" ditolak guard keamanan: ${fetched.reason}`);
+      } else if (failureCategory === 'internal_infrastructure_error') {
+        warnings.push(
+          `[internal_infrastructure_error] Verifier internal gagal mengakses "${url}" setelah ${fetched.retryCount}x retry: ${fetched.reason}`
+        );
+      } else if (failureCategory === 'transient_network_error') {
+        warnings.push(
+          `[transient_network_error] Gangguan jaringan/server sementara pada "${url}" setelah ${fetched.retryCount}x retry: ${fetched.reason}`
+        );
       } else {
         warnings.push(`Referensi "${url}" gagal diverifikasi live: ${fetched.reason}`);
       }
       continue;
     }
 
-    const topicAligned = checkTopicAlignment(
-      manuscriptText,
-      ref.title,
-      url,
-      fetched.pageTitle || '',
-      fetched.plainExcerpt || '',
-      true
-    );
+    const soft404 = isSoft404Page(fetched.pageTitle || '', fetched.plainExcerpt || '');
+    const topicAligned = !soft404
+      ? checkTopicAlignment(
+          manuscriptText,
+          ref.title,
+          url,
+          fetched.pageTitle || '',
+          fetched.plainExcerpt || '',
+          true
+        )
+      : false;
     const verified = fetched.ok && topicAligned;
+    const itemCategory: ReferenceFailureCategory | undefined = verified
+      ? undefined
+      : soft404
+      ? 'broken_or_unavailable_url'
+      : 'source_relevance_mismatch';
+
     results.push({
       url,
       organization: ref.organization || '',
       title: ref.title || '',
       safeUrl: true,
-      reachable: true,
+      reachable: !soft404,
       httpStatus: fetched.httpStatus,
       topicAligned,
       verified,
+      ...(itemCategory ? { failureCategory: itemCategory } : {}),
+      ...(fetched.retryCount > 0 ? { retryCount: fetched.retryCount } : {}),
       pageTitle: fetched.pageTitle,
       excerpt: fetched.plainExcerpt?.slice(0, 300),
       reason: verified
         ? undefined
+        : soft404
+        ? 'Halaman referensi mengembalikan konten kosong atau halaman 404 (soft-404).'
         : 'Halaman referensi berhasil diakses tetapi kontennya tidak mendukung klaim topik naskah secara substantif.',
     });
-    if (!topicAligned) {
-      failures.push(
-        `Konten halaman referensi "${url}" (${fetched.pageTitle || ref.title}) tidak mendukung klaim pada naskah secara substantif.`
-      );
+
+    if (!verified) {
+      if (soft404) {
+        warnings.push(`Referensi "${url}" (${fetched.pageTitle || ref.title}) tidak memiliki isi artikel yang valid (soft-404).`);
+      } else {
+        failures.push(
+          `Konten halaman referensi "${url}" (${fetched.pageTitle || ref.title}) tidak mendukung klaim pada naskah secara substantif.`
+        );
+      }
     }
   }
 
   const verifiedCount = results.filter((r) => r.verified).length;
   const failedCount = results.length - verifiedCount;
+  const infrastructureErrorCount = results.filter(
+    (r) => r.failureCategory === 'internal_infrastructure_error'
+  ).length;
+  const transientErrorCount = results.filter(
+    (r) => r.failureCategory === 'transient_network_error'
+  ).length;
 
   return {
     totalChecked: results.length,
     verifiedCount,
     failedCount,
+    infrastructureErrorCount,
+    transientErrorCount,
+    hasInfrastructureError: infrastructureErrorCount > 0,
     allVerified: results.length > 0 && failedCount === 0,
     results,
     warnings,
@@ -878,4 +1168,114 @@ export function selectCuratedReplacementReferences(params: {
     url: entry.url,
   }));
 }
+
+export interface ReadOnlyVerifierDiagnosticResult {
+  readOnly: true;
+  mutatedAnyRecord: false;
+  nodeVersion: string;
+  checkedAtIso: string;
+  dnsLookupContract: {
+    allTrueValid: boolean;
+    allFalseValid: boolean;
+  };
+  ssrfGuardActive: boolean;
+  verifierSummary: ExternalReferenceVerificationSummary;
+  healthy: boolean;
+}
+
+/**
+ * Zero-mutation production diagnostic for verifying DNS lookup callback compatibility,
+ * SSRF guards, and live WHO/IDAI reference verification without altering Notion, KV, or articles.
+ */
+export async function runReadOnlyReferenceVerifierDiagnostic(options?: {
+  references?: ArticleReference[];
+  manuscriptText?: string;
+  timeoutMs?: number;
+  _testHooks?: ReferenceVerifierTestHooks;
+}): Promise<ReadOnlyVerifierDiagnosticResult> {
+  let allTrueValid = false;
+  resolvePinnedDnsLookupCallback(
+    '104.18.12.34',
+    4,
+    'www.idai.or.id',
+    { all: true },
+    (err: unknown, addresses: unknown) => {
+      allTrueValid =
+        err === null &&
+        Array.isArray(addresses) &&
+        addresses.length === 1 &&
+        addresses[0]?.address === '104.18.12.34' &&
+        addresses[0]?.family === 4;
+    }
+  );
+
+  let allFalseValid = false;
+  resolvePinnedDnsLookupCallback(
+    '104.18.12.34',
+    4,
+    'www.idai.or.id',
+    { all: false },
+    (err: unknown, address: unknown, family: unknown) => {
+      allFalseValid = err === null && address === '104.18.12.34' && family === 4;
+    }
+  );
+
+  const ssrfGuardActive =
+    isPrivateOrReservedIp('127.0.0.1') &&
+    isPrivateOrReservedIp('169.254.169.254') &&
+    !validateReferenceUrlSafety('http://127.0.0.1/internal').safe &&
+    !validateReferenceUrlSafety('https://untrusted.example/mpasi').safe &&
+    validateReferenceUrlSafety(
+      'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding'
+    ).safe;
+
+  const targetRefs: ArticleReference[] =
+    options?.references && options.references.length > 0
+      ? options.references
+      : [
+          {
+            organization: 'Ikatan Dokter Anak Indonesia (IDAI)',
+            title: 'Pemberian Makanan Pendamping Air Susu Ibu (MPASI)',
+            url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+          },
+          {
+            organization: 'World Health Organization (WHO)',
+            title: 'Infant and Young Child Feeding',
+            url: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
+          },
+        ];
+
+  const manuscriptText =
+    options?.manuscriptText ||
+    'Manfaat protein hewani, zat besi, dan asam lemak esensial untuk MPASI bayi penambah berat badan sesuai pedoman resmi IDAI dan WHO.';
+
+  const verifierSummary = await verifyExternalReferencesSafely({
+    references: targetRefs,
+    manuscriptText,
+    timeoutMs: options?.timeoutMs ?? 5000,
+    _testHooks: options?._testHooks,
+  });
+
+  const healthy =
+    allTrueValid &&
+    allFalseValid &&
+    ssrfGuardActive &&
+    !verifierSummary.hasInfrastructureError &&
+    verifierSummary.verifiedCount > 0;
+
+  return {
+    readOnly: true,
+    mutatedAnyRecord: false,
+    nodeVersion: process.version,
+    checkedAtIso: new Date().toISOString(),
+    dnsLookupContract: {
+      allTrueValid,
+      allFalseValid,
+    },
+    ssrfGuardActive,
+    verifierSummary,
+    healthy,
+  };
+}
+
 
