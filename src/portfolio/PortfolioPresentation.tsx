@@ -14,8 +14,6 @@ import {
 import {
   Slide01Cover,
   Slide02MeetTeam,
-  Slide02ExecSummary,
-  Slide03TeamGovernance,
 } from './slides/Chapter1Slides';
 import { Slide03BehindScenes } from './slides/Slide03BehindScenes';
 import { Slide04DigitalEcosystem } from './slides/Slide04DigitalEcosystem';
@@ -83,8 +81,6 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide02MeetTeam,
   Slide03BehindScenes,
   Slide04DigitalEcosystem,
-  Slide02ExecSummary,
-  Slide03TeamGovernance,
   Slide07ProductDossier,
   Slide05ProductCatalog,
   Slide06AudiencePersona,
@@ -403,7 +399,6 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           'Meet the team': 'sb-s02-team',
           'Behind the scenes': 'sb-s03-bts',
           'Digital ecosystem': 'sb-s04-eco',
-          'Executive summary': 'sb-s02',
           'Product dossier': 'sb-s07-dossier',
           'Product exhibition': 'sb-s05',
           'Editorial engine': `sb-s11 ${flowRunning ? 'running' : ''}`,

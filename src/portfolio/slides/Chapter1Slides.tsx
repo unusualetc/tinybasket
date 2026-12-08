@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ACADEMIC_METADATA,
-  AGENCY_ROLES,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  X,
+} from 'lucide-react';
+import {
   KEYNOTE_ASSETS,
   MEET_THE_TEAM_MEMBERS,
   type TeamMemberProfile,
-  getVerifiedArticlePortfolio,
 } from '../portfolioData';
-import { EvidenceStatusText, KeynoteModal, type SlideRenderProps } from './EditorialShared';
+import { EvidenceStatusText, type SlideRenderProps } from './EditorialShared';
 
 /**
  * SLIDE 01 — Opening (V2-Lite .s1 Signature Composition)
@@ -221,33 +224,35 @@ const EditorialMemberPortrait: React.FC<{ variant: TeamMemberProfile['avatarVari
             opacity="0.7"
           />
           <circle cx="184" cy="64" r="24" fill="#BCE4F4" />
-          {/* Hair Back */}
-          <path
-            d="M66 124 C62 66, 94 46, 120 46 C146 46, 178 66, 174 124 L182 214 L58 214 Z"
-            fill="#052C65"
-          />
-          {/* Top / Pink Salmon & Burgundy */}
+          {/* Top / Pink Salmon & Burgundy Collar Accent */}
           <path
             d="M32 310 C38 232, 72 204, 120 204 C168 204, 202 232, 208 310 Z"
             fill="#FCC4C4"
           />
-          <path d="M88 204 C104 234, 136 234, 152 204 L152 310 L88 310 Z" fill="#6B1F2B" opacity="0.16" />
-          {/* Neck */}
-          <rect x="104" y="168" width="32" height="42" rx="14" fill="#EBBF9E" />
-          {/* Head */}
-          <rect x="81" y="76" width="78" height="100" rx="39" fill="#F2C7A7" />
-          {/* Bangs & Headband */}
+          <path d="M88 204 C104 234, 136 234, 152 204 L152 310 L88 310 Z" fill="#6B1F2B" opacity="0.14" />
+          {/* Navy Hijab Draping (#052C65) */}
           <path
-            d="M78 108 C86 72, 154 72, 162 108 C144 92, 126 90, 120 90 C106 90, 90 96, 78 108 Z"
+            d="M64 132 C64 66, 92 48, 120 48 C148 48, 176 66, 176 132 L183 226 C155 246, 85 246, 57 226 Z"
             fill="#052C65"
           />
+          {/* Subtle Inner Underscarf Trim & Fold */}
           <path
-            d="M76 92 Q120 68 164 92"
+            d="M78 122 C78 78, 97 64, 120 64 C143 64, 162 78, 162 122"
             fill="none"
-            stroke="#6B1F2B"
-            strokeWidth="7"
-            strokeLinecap="round"
+            stroke="#BCE4F4"
+            strokeWidth="3"
+            opacity="0.45"
           />
+          <path
+            d="M74 202 Q120 227 166 202"
+            fill="none"
+            stroke="#FCC4C4"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+            opacity="0.88"
+          />
+          {/* Face */}
+          <rect x="83" y="84" width="74" height="94" rx="37" fill="#F2C7A7" />
           {/* Face Details */}
           <circle cx="102" cy="126" r="3.4" fill="#052C65" />
           <circle cx="138" cy="126" r="3.4" fill="#052C65" />
@@ -267,6 +272,9 @@ const EditorialMemberPortrait: React.FC<{ variant: TeamMemberProfile['avatarVari
             strokeWidth="3.2"
             strokeLinecap="round"
           />
+          {/* Hijab Pin Accent */}
+          <circle cx="96" cy="196" r="4.8" fill="#FCC4C4" />
+          <circle cx="96" cy="196" r="2.2" fill="#6B1F2B" />
         </svg>
       );
 
@@ -399,9 +407,99 @@ const EditorialMemberPortrait: React.FC<{ variant: TeamMemberProfile['avatarVari
 };
 
 /**
- * SLIDE 02 — Meet the Team (Baby Blue Editorial Portrait Showcase)
+ * SLIDE 02 — Meet the Team (Baby Blue Editorial Portrait Showcase + Profile Spotlight)
  */
-export const Slide02MeetTeam: React.FC<SlideRenderProps> = () => {
+export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isClosing, setIsClosing] = useState<boolean>(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const activeIndex = MEET_THE_TEAM_MEMBERS.findIndex((m) => m.id === selectedId);
+  const activeMember = activeIndex >= 0 ? MEET_THE_TEAM_MEMBERS[activeIndex] : null;
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const openSpotlight = useCallback(
+    (memberId: string) => {
+      clearCloseTimer();
+      setIsClosing(false);
+      setSelectedId(memberId);
+    },
+    [clearCloseTimer]
+  );
+
+  const closeSpotlight = useCallback(() => {
+    if (!selectedId || isClosing) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setSelectedId(null);
+      setIsClosing(false);
+      return;
+    }
+    setIsClosing(true);
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      setSelectedId(null);
+      setIsClosing(false);
+      closeTimerRef.current = null;
+    }, 220);
+  }, [selectedId, isClosing, clearCloseTimer]);
+
+  const stepMember = useCallback(
+    (delta: number) => {
+      if (activeIndex < 0) return;
+      const nextIdx =
+        (activeIndex + delta + MEET_THE_TEAM_MEMBERS.length) %
+        MEET_THE_TEAM_MEMBERS.length;
+      setSelectedId(MEET_THE_TEAM_MEMBERS[nextIdx].id);
+      setIsClosing(false);
+    },
+    [activeIndex]
+  );
+
+  useEffect(() => {
+    if (!isActive) {
+      clearCloseTimer();
+      setSelectedId(null);
+      setIsClosing(false);
+    }
+  }, [isActive, clearCloseTimer]);
+
+  useEffect(() => {
+    return () => clearCloseTimer();
+  }, [clearCloseTimer]);
+
+  // Capture-phase Escape & Left/Right arrow handling while spotlight is open
+  useEffect(() => {
+    if (!activeMember) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        e.preventDefault();
+        closeSpotlight();
+      } else if (e.key === 'ArrowRight') {
+        e.stopPropagation();
+        e.preventDefault();
+        stepMember(1);
+      } else if (e.key === 'ArrowLeft') {
+        e.stopPropagation();
+        e.preventDefault();
+        stepMember(-1);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [activeMember, closeSpotlight, stepMember]);
+
   return (
     <>
       {/* Subtle Warm Cream Drifting Clouds (Primary Upper-Right Sky Space) */}
@@ -448,318 +546,191 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = () => {
       </div>
 
       <div className="sb-team-canvas">
-      <header className="sb-team-head">
-        <div className="kicker sb-team-eyebrow">MEET THE TEAM</div>
-        <h2>
-          <span className="maskword">
-            <span style={{ '--i': 0 } as React.CSSProperties}>The people</span>
-          </span>
-          <span className="maskword">
-            <span style={{ '--i': 1 } as React.CSSProperties}>
-              behind the <span className="sb-team-spoon">spoon.</span>
+        <header className="sb-team-head">
+          <div className="kicker sb-team-eyebrow">MEET THE TEAM</div>
+          <h2>
+            <span className="maskword">
+              <span style={{ '--i': 0 } as React.CSSProperties}>The people</span>
             </span>
-          </span>
-        </h2>
-      </header>
-
-      <div className="sb-team-grid" role="list" aria-label="Anggota tim SobatBunda">
-        {MEET_THE_TEAM_MEMBERS.map((member, index) => (
-          <figure
-            key={member.id}
-            role="listitem"
-            className="sb-team-member"
-            style={
-              {
-                '--i': index,
-                '--offset-y': `${member.offsetY}px`,
-              } as React.CSSProperties
-            }
-          >
-            <div className="sb-team-portrait">
-              {member.photoSrc ? (
-                <img
-                  src={member.photoSrc}
-                  alt={member.name}
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <EditorialMemberPortrait variant={member.avatarVariant} />
-              )}
-            </div>
-            <figcaption
-              className={`sb-team-name ${member.isPlaceholder ? 'is-placeholder' : ''}`}
-            >
-              {member.name}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-
-      <footer className="sb-team-foot">
-        <span className="sb-team-rule" aria-hidden="true" />
-        <p className="sb-team-closing">Different minds. One shared vision.</p>
-      </footer>
-    </div>
-    </>
-  );
-};
-
-/**
- * SLIDE 03 — Executive Summary (V2-Lite .s2 Signature Composition)
- */
-export const Slide02ExecSummary: React.FC<SlideRenderProps> = ({ liveArticles }) => {
-  const [detailOpen, setDetailOpen] = useState(false);
-  const articleCount = getVerifiedArticlePortfolio(liveArticles).length;
-
-  return (
-    <>
-      <div className="orbit" aria-hidden="true" />
-      <div className="section-head">
-        <div className="kicker">01 / The big idea</div>
-        <h2>
-          Three disciplines.
-          <br />
-          <em>One brand.</em>
-        </h2>
-        <div className="flex flex-wrap items-center gap-4 mt-3">
-          <span className="subline">Satu ekosistem pemasaran digital.</span>
-          <button
-            type="button"
-            onClick={() => setDetailOpen(true)}
-            className="sb-quiet-action"
-          >
-            <span>Rincian 9 SKS &amp; Dosen ↗</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="disciplines">
-        <article
-          className="discipline"
-          style={
-            {
-              '--i': 0,
-              '--tx': '-50px',
-              '--r': '-4deg',
-            } as React.CSSProperties
-          }
-        >
-          <div className="n">01</div>
-          <h3>E-Commerce</h3>
-          <p>Build the store.</p>
-        </article>
-        <article
-          className="discipline"
-          style={
-            {
-              '--i': 1,
-              '--tx': '0px',
-              '--r': '0deg',
-            } as React.CSSProperties
-          }
-        >
-          <div className="n">02</div>
-          <h3>
-            Content
-            <br />
-            Marketing
-          </h3>
-          <p>Earn the trust.</p>
-        </article>
-        <article
-          className="discipline"
-          style={
-            {
-              '--i': 2,
-              '--tx': '50px',
-              '--r': '4deg',
-            } as React.CSSProperties
-          }
-        >
-          <div className="n">03</div>
-          <h3>
-            Ads &amp;
-            <br />
-            Analytics
-          </h3>
-          <p>Measure the growth.</p>
-        </article>
-      </div>
-
-      <KeynoteModal
-        open={detailOpen}
-        onClose={() => setDetailOpen(false)}
-        kicker="STIE Surakarta · 9 SKS Terpadu"
-        title="Integrasi 3 Mata Kuliah & Dosen Pengampu"
-      >
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#6B1F2B]/15 pb-3 text-xs">
-            <EvidenceStatusText tier="verified" />
-            <span className="font-semibold text-[#052C65] portfolio-tabular">
-              24 SKU Kering · {articleCount} Artikel Aktif · 6 Bundling Hemat 15%
+            <span className="maskword">
+              <span style={{ '--i': 1 } as React.CSSProperties}>
+                behind the <span className="sb-team-spoon">spoon.</span>
+              </span>
             </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {ACADEMIC_METADATA.courses.map((course, i) => (
-              <div key={course.name} className="border-t-2 border-[#6B1F2B] pt-3 space-y-1.5">
-                <span className="portfolio-display text-2xl font-bold text-[#052C65]">
-                  0{i + 1}
-                </span>
-                <h4 className="portfolio-display text-lg font-bold text-[#6B1F2B]">
-                  {course.name} ({course.sks} SKS)
-                </h4>
-                <p className="text-xs font-bold text-[#052C65]">{course.lecturer}</p>
-                <p className="text-xs text-[#2B1B1B]/80 leading-relaxed">{course.focus}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </KeynoteModal>
-    </>
-  );
-};
+          </h2>
+        </header>
 
-/**
- * SLIDE 03 — Agency Team Structure (Asymmetric Typographic Directory)
- */
-export const Slide03TeamGovernance: React.FC<SlideRenderProps> = () => {
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const [matrixOpen, setMatrixOpen] = useState(false);
-  const activeRole = AGENCY_ROLES[selectedIdx] || AGENCY_ROLES[0];
-
-  return (
-    <div className="sb-stage" data-interactive="true">
-      <div className="sb-stage-head border-b border-[#6B1F2B]/18 pb-4">
-        <div>
-          <div className="kicker text-[#6B1F2B]">01B / Agency governance</div>
-          <h2 className="sb-stage-title text-[#6B1F2B]">Five roles. Shared ownership.</h2>
-          <p className="sb-stage-sub text-[#2B1B1B]">
-            Struktur lima peran inti agensi mahasiswa lintas mata kuliah beserta ritme kontrol mingguan.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <EvidenceStatusText tier="pending" />
-          <button
-            type="button"
-            onClick={() => setMatrixOpen(true)}
-            className="sb-quiet-action"
-          >
-            Matriks 5 Peran ↗
-          </button>
-        </div>
-      </div>
-
-      <div className="sb-stage-body grid grid-cols-1 lg:grid-cols-12 gap-8 flex-1 min-h-0 items-center">
-        {/* Left Oversized Index Directory */}
-        <div className="lg:col-span-6 divide-y divide-[#6B1F2B]/15 border-t border-b border-[#6B1F2B]/15">
-          {AGENCY_ROLES.map((slot, idx) => {
-            const active = idx === selectedIdx;
+        <div className="sb-team-grid" role="list" aria-label="Anggota tim SobatBunda">
+          {MEET_THE_TEAM_MEMBERS.map((member, index) => {
+            const isSelected = activeMember?.id === member.id && !isClosing;
             return (
-              <button
-                key={slot.no}
-                type="button"
-                onClick={() => setSelectedIdx(idx)}
-                className={`w-full text-left py-2.5 px-3 flex items-baseline gap-4 transition-colors ${
-                  active
-                    ? 'bg-[#6B1F2B] text-[#FFF7E8]'
-                    : 'hover:bg-[#FCC4C4]/35 text-[#6B1F2B]'
-                }`}
+              <div
+                key={member.id}
+                role="listitem"
+                className={`sb-team-member ${isSelected ? 'is-selected' : ''}`}
+                style={
+                  {
+                    '--i': index,
+                    '--offset-y': `${member.offsetY}px`,
+                  } as React.CSSProperties
+                }
               >
-                <span
-                  className={`portfolio-display text-2xl sm:text-3xl font-bold portfolio-tabular shrink-0 ${
-                    active ? 'text-[#FCC4C4]' : 'text-[#052C65]'
-                  }`}
+                <button
+                  type="button"
+                  data-interactive="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openSpotlight(member.id);
+                  }}
+                  aria-expanded={isSelected}
+                  aria-label={`Lihat profil dan kontribusi ${member.name}, NIM ${member.nim}, ${member.role}`}
+                  className="sb-team-card-btn"
                 >
-                  {slot.no}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="portfolio-display text-base sm:text-xl font-bold truncate">
-                    {slot.role}
-                  </p>
-                  <p className={`text-[11px] truncate ${active ? 'text-white/80' : 'text-[#2B1B1B]/65'}`}>
-                    {slot.primaryCourses} · {slot.memberNamePlaceholder}
-                  </p>
-                </div>
-              </button>
+                  <div className="sb-team-portrait">
+                    {member.photoSrc ? (
+                      <img
+                        src={member.photoSrc}
+                        alt={member.name}
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <EditorialMemberPortrait variant={member.avatarVariant} />
+                    )}
+                  </div>
+                  <div className="sb-team-meta">
+                    <span className="sb-team-name">{member.name}</span>
+                    <span className="sb-team-nim portfolio-tabular">NIM · {member.nim}</span>
+                    <span className="sb-team-role">{member.role}</span>
+                  </div>
+                </button>
+              </div>
             );
           })}
         </div>
 
-        {/* Right Spotlight Dossier */}
-        <div className="lg:col-span-6 border-t-2 border-[#052C65] pt-5 flex flex-col justify-between gap-5">
-          <div>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="portfolio-display text-6xl sm:text-7xl font-bold text-[#052C65] leading-none">
-                {activeRole.no}
-              </span>
-              <span className="kicker text-[#6B1F2B]">{activeRole.primaryCourses}</span>
-            </div>
-
-            <h3 className="portfolio-display text-3xl sm:text-4xl font-bold text-[#6B1F2B] mt-3">
-              {activeRole.role}
-            </h3>
-            <p className="text-xs font-bold text-[#052C65] mt-1">
-              {activeRole.memberNamePlaceholder} · {activeRole.nimPlaceholder}
-            </p>
-          </div>
-
-          <ul className="space-y-2.5 border-t border-[#6B1F2B]/15 pt-4 text-sm text-[#2B1B1B]/88">
-            {activeRole.deliverables.map((d) => (
-              <li key={d} className="flex items-start gap-2.5">
-                <ArrowRight className="w-4 h-4 text-[#6B1F2B] mt-1 shrink-0" />
-                <span>{d}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="border-t border-[#052C65]/20 pt-3 text-xs text-[#052C65] font-semibold">
-            Ritme Operasional: <span className="text-[#2B1B1B]">{activeRole.weeklyRhythm}</span>
-          </div>
-        </div>
+        <footer className="sb-team-foot">
+          <span className="sb-team-rule" aria-hidden="true" />
+          <p className="sb-team-closing">Different minds. One shared vision.</p>
+          <span className="sb-team-hint" aria-hidden="true">
+            Klik anggota untuk melihat detail kontribusi ↗
+          </span>
+        </footer>
       </div>
 
-      <KeynoteModal
-        open={matrixOpen}
-        onClose={() => setMatrixOpen(false)}
-        kicker="Tata Kelola Tim Agensi"
-        title="Matriks Lengkap 5 Peran Mahasiswa (Slot Resmi Terbuka)"
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr className="border-b border-[#6B1F2B]/25 text-[11px] uppercase tracking-wider text-[#6B1F2B]">
-                <th className="py-2.5 px-3">No</th>
-                <th className="py-2.5 px-3">Peran &amp; Slot Mahasiswa</th>
-                <th className="py-2.5 px-3">Keluaran Terukur</th>
-                <th className="py-2.5 px-3">Ritme Kontrol</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#6B1F2B]/12">
-              {AGENCY_ROLES.map((r) => (
-                <tr key={r.no} className="align-top">
-                  <td className="py-3 px-3 font-bold portfolio-tabular text-[#052C65]">{r.no}</td>
-                  <td className="py-3 px-3">
-                    <p className="font-bold text-[#052C65]">{r.role}</p>
-                    <p className="text-[11px] text-[#6B1F2B]">
-                      {r.memberNamePlaceholder} · {r.nimPlaceholder}
-                    </p>
-                    <p className="text-[11px] text-[#2B1B1B]/65">{r.primaryCourses}</p>
-                  </td>
-                  <td className="py-3 px-3 text-xs text-[#2B1B1B]/85">
-                    <ul className="space-y-1">
-                      {r.deliverables.map((item) => (
-                        <li key={item}>• {item}</li>
-                      ))}
-                    </ul>
-                  </td>
-                  <td className="py-3 px-3 text-xs text-[#2B1B1B]/75">{r.weeklyRhythm}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* Animated Profile Spotlight */}
+      {activeMember && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Profil kontribusi ${activeMember.name}`}
+          data-interactive="true"
+          onClick={(e) => {
+            e.stopPropagation();
+            closeSpotlight();
+          }}
+          className={`sb-team-spotlight-backdrop pf-no-print ${
+            isClosing ? 'is-closing' : ''
+          }`}
+        >
+          <article
+            onClick={(e) => e.stopPropagation()}
+            className={`sb-team-spotlight ${isClosing ? 'is-closing' : ''}`}
+          >
+            {/* Left Portrait Column */}
+            <div className="sb-team-spot-left">
+              <div className="sb-team-spot-portrait">
+                {activeMember.photoSrc ? (
+                  <img
+                    src={activeMember.photoSrc}
+                    alt={activeMember.name}
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <EditorialMemberPortrait variant={activeMember.avatarVariant} />
+                )}
+              </div>
+              <div key={activeMember.id} className="sb-team-spot-id sb-team-spot-swap">
+                <span className="sb-team-spot-nim portfolio-tabular">
+                  NIM · {activeMember.nim}
+                </span>
+                <h3>{activeMember.name}</h3>
+                <p className="sb-team-spot-role">{activeMember.role}</p>
+              </div>
+            </div>
+
+            {/* Right Contributions Column (Realized vs Planned) */}
+            <div className="sb-team-spot-right">
+              <header className="sb-team-spot-topbar">
+                <div className="sb-team-spot-nav">
+                  <button
+                    type="button"
+                    onClick={() => stepMember(-1)}
+                    aria-label="Anggota sebelumnya"
+                    className="sb-team-spot-arrow"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="sb-team-spot-counter portfolio-tabular">
+                    {String(activeIndex + 1).padStart(2, '0')} /{' '}
+                    {String(MEET_THE_TEAM_MEMBERS.length).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepMember(1)}
+                    aria-label="Anggota berikutnya"
+                    className="sb-team-spot-arrow"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={closeSpotlight}
+                  aria-label="Tutup profil anggota"
+                  className="sb-team-spot-close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </header>
+
+              <div
+                key={`body-${activeMember.id}`}
+                className="sb-team-spot-body pf-scroll-subtle sb-team-spot-swap"
+              >
+                <section className="sb-team-spot-section is-realized">
+                  <div className="sb-team-spot-label is-realized">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Aktivitas Sudah Terealisasi</span>
+                  </div>
+                  <ul>
+                    {activeMember.realizedActivities.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section className="sb-team-spot-section is-planned">
+                  <div className="sb-team-spot-label is-planned">
+                    <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Tanggung Jawab Direncanakan</span>
+                  </div>
+                  <ul>
+                    {activeMember.plannedResponsibilities.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
+
+              <footer className="sb-team-spot-foot">
+                <span>STIE Surakarta · S1 Manajemen Digital Marketing · 9 SKS Terpadu</span>
+              </footer>
+            </div>
+          </article>
         </div>
-      </KeynoteModal>
-    </div>
+      )}
+    </>
   );
 };
 
