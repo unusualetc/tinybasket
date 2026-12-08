@@ -5,6 +5,7 @@ import {
   ACADEMIC_METADATA,
   EVIDENCE_GALLERY_ITEMS,
   KEYNOTE_ASSETS,
+  MEET_THE_TEAM_MEMBERS,
   PORTFOLIO_SLIDES,
 } from '../portfolioData';
 import { EvidenceStatusText, type SlideRenderProps } from './EditorialShared';
@@ -488,21 +489,48 @@ export const Slide23ApprovalSheet: React.FC<SlideRenderProps> = ({ onGoToSlide }
           />
         </div>
 
+        {/* 5 Student Authors */}
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B1F2B] mb-1.5">
+            Tim Penyusun Mahasiswa (Konsentrasi Digital Marketing)
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {MEET_THE_TEAM_MEMBERS.map((member) => (
+              <div
+                key={member.id}
+                className="border border-[#2B1B1B]/18 bg-[#FFF7E8]/55 px-2.5 py-2 flex flex-col justify-between gap-1"
+              >
+                <div>
+                  <p className="text-[11px] font-bold text-[#052C65] leading-snug">
+                    {member.name}
+                  </p>
+                  <p className="text-[10px] font-bold text-[#6B1F2B] portfolio-tabular mt-0.5">
+                    NIM {member.nim}
+                  </p>
+                </div>
+                <p className="text-[9.5px] text-[#2B1B1B]/75 leading-tight border-t border-dashed border-[#2B1B1B]/20 pt-1">
+                  {member.role}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* 3 Integrated Course Lecturers */}
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#052C65] mb-2">
             Tim Dosen Pengampu Mata Kuliah Terintegrasi (9 SKS)
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {ACADEMIC_METADATA.courses.map((c) => (
               <div
                 key={c.name}
-                className="border border-[#2B1B1B]/18 bg-[#FFF7E8]/55 p-3 flex flex-col justify-between min-h-[104px]"
+                className="border border-[#2B1B1B]/18 bg-[#FFF7E8]/55 p-2.5 flex flex-col justify-between min-h-[84px]"
               >
                 <p className="text-[11px] font-bold text-[#6B1F2B]">
                   Dosen {c.name} ({c.sks} SKS)
                 </p>
-                <div className="mt-7 border-t border-dashed border-[#2B1B1B]/35 pt-1.5">
+                <div className="mt-5 border-t border-dashed border-[#2B1B1B]/35 pt-1.5">
                   <p className="text-xs sm:text-sm font-bold text-[#2B1B1B]">{c.lecturer}</p>
                 </div>
               </div>
