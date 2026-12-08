@@ -1,23 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  Grid,
-  Maximize2,
-  Minimize2,
-  SkipForward,
-  X,
-} from 'lucide-react';
 import './portfolio.css';
 import type { Article } from '../lib/articlesData';
 import {
   PORTFOLIO_CHAPTERS,
   PORTFOLIO_SLIDES,
   getVerifiedArticlePortfolio,
-  type SlideDefinition,
 } from './portfolioData';
-import { KeynoteSlideStage } from './motion/MotionPrimitives';
 import {
   EvidenceStatusText,
   type LightboxPayload,
@@ -25,10 +13,13 @@ import {
 } from './slides/EditorialShared';
 import {
   Slide01Cover,
+  Slide02MeetTeam,
   Slide02ExecSummary,
   Slide03TeamGovernance,
   Slide04BrandAudit,
 } from './slides/Chapter1Slides';
+import { Slide03BehindScenes } from './slides/Slide03BehindScenes';
+import { Slide04DigitalEcosystem } from './slides/Slide04DigitalEcosystem';
 import {
   Slide05ProductCatalog,
   Slide06AudiencePersona,
@@ -55,11 +46,13 @@ import {
   Slide21BrandExtension,
   Slide22GrowthRoadmap,
   Slide23ApprovalSheet,
+  Slide24Closing,
 } from './slides/Chapter5Slides';
+import { X } from 'lucide-react';
 
 const TOTAL_SLIDES = PORTFOLIO_SLIDES.length;
 
-function parseSlideFromLocation(initialRoute?: string): number {
+function parseSlideIndexFromLocation(initialRoute?: string): number {
   const raw =
     initialRoute ||
     (typeof window !== 'undefined'
@@ -69,43 +62,51 @@ function parseSlideFromLocation(initialRoute?: string): number {
   const hashMatch = raw.match(/#slide-(\d{1,2})/i);
   if (hashMatch) {
     const parsed = Number(hashMatch[1]);
-    if (parsed >= 1 && parsed <= TOTAL_SLIDES) return parsed;
+    if (parsed >= 1 && parsed <= TOTAL_SLIDES) return parsed - 1;
   }
 
   const queryMatch = raw.match(/[?&]slide=(\d{1,2})/i);
   if (queryMatch) {
     const parsed = Number(queryMatch[1]);
-    if (parsed >= 1 && parsed <= TOTAL_SLIDES) return parsed;
+    if (parsed >= 1 && parsed <= TOTAL_SLIDES) return parsed - 1;
   }
 
-  return 1;
+  return 0;
 }
 
-const SLIDE_COMPONENTS: Record<number, React.FC<SlideRenderProps>> = {
-  1: Slide01Cover,
-  2: Slide02ExecSummary,
-  3: Slide03TeamGovernance,
-  4: Slide04BrandAudit,
-  5: Slide05ProductCatalog,
-  6: Slide06AudiencePersona,
-  7: Slide07OmnichannelFunnel,
-  8: Slide08VisualConcept,
-  9: Slide09KeywordResearch,
-  10: Slide10TechFoundation,
-  11: Slide11BlogStrategy,
-  12: Slide12BlogShowcase,
-  13: Slide13TechnicalSeoAudit,
-  14: Slide14PaidMediaBlueprint,
-  15: Slide15TikTokLive,
-  16: Slide16EcommerceExecution,
-  17: Slide17MetricsIntegrity,
-  18: Slide18UnitEconomics,
-  19: Slide19EvidenceGallery,
-  20: Slide20ChallengesMitigations,
-  21: Slide21BrandExtension,
-  22: Slide22GrowthRoadmap,
-  23: Slide23ApprovalSheet,
-};
+const EDITORIAL_ENGINE_SLIDE_INDEX = PORTFOLIO_SLIDES.findIndex(
+  (s) => s.shortTitle === 'Editorial engine'
+);
+
+const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
+  Slide01Cover,
+  Slide02MeetTeam,
+  Slide03BehindScenes,
+  Slide04DigitalEcosystem,
+  Slide02ExecSummary,
+  Slide03TeamGovernance,
+  Slide04BrandAudit,
+  Slide05ProductCatalog,
+  Slide06AudiencePersona,
+  Slide07OmnichannelFunnel,
+  Slide08VisualConcept,
+  Slide09KeywordResearch,
+  Slide10TechFoundation,
+  Slide11BlogStrategy,
+  Slide12BlogShowcase,
+  Slide13TechnicalSeoAudit,
+  Slide14PaidMediaBlueprint,
+  Slide15TikTokLive,
+  Slide16EcommerceExecution,
+  Slide17MetricsIntegrity,
+  Slide18UnitEconomics,
+  Slide19EvidenceGallery,
+  Slide20ChallengesMitigations,
+  Slide21BrandExtension,
+  Slide22GrowthRoadmap,
+  Slide23ApprovalSheet,
+  Slide24Closing,
+];
 
 export interface PortfolioPresentationProps {
   initialRoute?: string;
@@ -116,18 +117,21 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   initialRoute,
   articles,
 }) => {
-  const [currentSlide, setCurrentSlide] = useState<number>(() =>
-    parseSlideFromLocation(initialRoute)
+  const [currentIdx, setCurrentIdx] = useState<number>(() =>
+    parseSlideIndexFromLocation(initialRoute)
   );
-  const [narrativeStep, setNarrativeStep] = useState<number>(0);
-  const [revealAll, setRevealAll] = useState<boolean>(false);
-  const [direction, setDirection] = useState<'next' | 'prev'>('next');
-  const [overviewOpen, setOverviewOpen] = useState(false);
+  const [outgoingIdx, setOutgoingIdx] = useState<number | null>(null);
+  const [enteringIdx, setEnteringIdx] = useState<number | null>(null);
+  const [pushOutActive, setPushOutActive] = useState<boolean>(false);
+  const [isBusy, setIsBusy] = useState<boolean>(false);
+  const [visitEpoch, setVisitEpoch] = useState<number>(1);
+  const [flowRunning, setFlowRunning] = useState<boolean>(false);
+  const [notesOpen, setNotesOpen] = useState<boolean>(false);
+  const [indexOpen, setIndexOpen] = useState<boolean>(false);
   const [lightbox, setLightbox] = useState<LightboxPayload | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const shellRef = useRef<HTMLDivElement | null>(null);
-  const slideContentScrollRef = useRef<HTMLDivElement | null>(null);
+  const deckRef = useRef<HTMLElement | null>(null);
+  const timerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const verifiedArticles = useMemo(
@@ -135,163 +139,165 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
     [articles]
   );
 
-  const slideMeta: SlideDefinition = useMemo(
-    () => PORTFOLIO_SLIDES[currentSlide - 1] || PORTFOLIO_SLIDES[0],
-    [currentSlide]
-  );
+  const currentSlide = PORTFOLIO_SLIDES[currentIdx] || PORTFOLIO_SLIDES[0];
 
-  const chapterMeta = useMemo(
-    () =>
-      PORTFOLIO_CHAPTERS.find((c) => c.id === slideMeta.chapter) ||
-      PORTFOLIO_CHAPTERS[0],
-    [slideMeta.chapter]
-  );
-
-  const maxStepForCurrentSlide = Math.max(0, (slideMeta.narrativeSteps || 1) - 1);
-
-  const goToSlide = useCallback((target: number) => {
-    const clamped = Math.max(1, Math.min(TOTAL_SLIDES, target));
-    setCurrentSlide((prev) => {
-      if (clamped === prev) return prev;
-      setDirection(clamped > prev ? 'next' : 'prev');
-      return clamped;
-    });
-    setNarrativeStep(0);
-    setOverviewOpen(false);
+  const isReducedMotion = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   }, []);
 
-  const handleNextSlideDirect = useCallback(() => {
-    setCurrentSlide((prev) => {
-      if (prev >= TOTAL_SLIDES) return prev;
-      setDirection('next');
-      return prev + 1;
-    });
-    setNarrativeStep(0);
+  const closeOverlays = useCallback(() => {
+    setNotesOpen(false);
+    setIndexOpen(false);
+    setLightbox(null);
   }, []);
 
-  const handleNext = useCallback(() => {
-    if (!revealAll && narrativeStep < maxStepForCurrentSlide) {
-      setNarrativeStep((prev) => Math.min(maxStepForCurrentSlide, prev + 1));
-      return;
-    }
-    if (currentSlide < TOTAL_SLIDES) {
-      setDirection('next');
-      setCurrentSlide((prev) => Math.min(TOTAL_SLIDES, prev + 1));
-      setNarrativeStep(0);
-    }
-  }, [revealAll, narrativeStep, maxStepForCurrentSlide, currentSlide]);
+  const go = useCallback(
+    (targetIdx: number) => {
+      if (
+        targetIdx < 0 ||
+        targetIdx >= TOTAL_SLIDES ||
+        targetIdx === currentIdx ||
+        isBusy
+      ) {
+        return;
+      }
 
-  const handlePrev = useCallback(() => {
-    if (!revealAll && narrativeStep > 0) {
-      setNarrativeStep((prev) => Math.max(0, prev - 1));
+      closeOverlays();
+      const reduced = isReducedMotion();
+      const prevIdx = currentIdx;
+      const pushOut = PORTFOLIO_SLIDES[targetIdx]?.transition === 'verticalPushOut';
+
+      setIsBusy(true);
+      setOutgoingIdx(prevIdx);
+      setPushOutActive(pushOut);
+      setEnteringIdx(targetIdx);
+      setCurrentIdx(targetIdx);
+      setVisitEpoch((e) => e + 1);
+
+      if (targetIdx === EDITORIAL_ENGINE_SLIDE_INDEX) {
+        // Editorial Engine scene starts fresh awaiting interactive run click
+        setFlowRunning(false);
+      }
+
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+      timerRef.current = window.setTimeout(
+        () => {
+          setOutgoingIdx(null);
+          setEnteringIdx(null);
+          setPushOutActive(false);
+          setIsBusy(false);
+        },
+        reduced ? 15 : 840
+      );
+    },
+    [currentIdx, isBusy, closeOverlays, isReducedMotion]
+  );
+
+  const runFlowOnSlide11 = useCallback(() => {
+    if (isBusy) return;
+    if (flowRunning) {
+      setFlowRunning(false);
+      window.requestAnimationFrame(() =>
+        window.requestAnimationFrame(() => setFlowRunning(true))
+      );
+    } else {
+      setFlowRunning(true);
+    }
+  }, [isBusy, flowRunning]);
+
+  const next = useCallback(() => {
+    if (isBusy) return;
+    // Benchmark interactive pause on Editorial Engine scene before advancing
+    if (currentIdx === EDITORIAL_ENGINE_SLIDE_INDEX && !flowRunning) {
+      runFlowOnSlide11();
       return;
     }
-    if (currentSlide > 1) {
-      const prevSlideIdx = currentSlide - 1;
-      const prevMeta = PORTFOLIO_SLIDES[prevSlideIdx - 1];
-      const prevMaxStep = Math.max(0, (prevMeta?.narrativeSteps || 1) - 1);
-      setDirection('prev');
-      setCurrentSlide(prevSlideIdx);
-      setNarrativeStep(revealAll ? 0 : prevMaxStep);
+    if (currentIdx < TOTAL_SLIDES - 1) {
+      go(currentIdx + 1);
     }
-  }, [revealAll, narrativeStep, currentSlide]);
+  }, [isBusy, currentIdx, flowRunning, runFlowOnSlide11, go]);
+
+  const prev = useCallback(() => {
+    if (isBusy || currentIdx <= 0) return;
+    go(currentIdx - 1);
+  }, [isBusy, currentIdx, go]);
 
   const toggleFullscreen = useCallback(async () => {
     if (typeof document === 'undefined') return;
     try {
-      if (!document.fullscreenElement) {
-        const target = shellRef.current || document.documentElement;
-        await target.requestFullscreen();
-      } else {
+      if (document.fullscreenElement) {
         await document.exitFullscreen();
+      } else if (deckRef.current) {
+        await deckRef.current.requestFullscreen();
       }
     } catch {
-      // Safe fallback in restricted preview iframes
+      // Safe fallback inside restricted iframes
     }
   }, []);
 
-  // Enable clean printing on /portfolio without modifying main website behavior
+  // Enable /portfolio isolated print route rules & cleanup timer
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.classList.add('portfolio-route');
     return () => {
       document.documentElement.classList.remove('portfolio-route');
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     };
   }, []);
 
-  // Sync URL hash cleanly on slide change and reset scroll inside slide body
+  // Sync URL hash cleanly on slide change
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const targetHash = `#slide-${String(currentSlide).padStart(2, '0')}`;
-    if (window.location.hash !== targetHash) {
+    const hash = `#slide-${String(currentIdx + 1).padStart(2, '0')}`;
+    if (window.location.hash !== hash) {
       window.history.replaceState(
         null,
         '',
-        `${window.location.pathname}${window.location.search}${targetHash}`
+        `${window.location.pathname}${window.location.search}${hash}`
       );
     }
-    if (slideContentScrollRef.current) {
-      slideContentScrollRef.current.scrollTop = 0;
-    }
-  }, [currentSlide]);
+  }, [currentIdx]);
 
-  // Listen to manual hash changes and fullscreen changes
+  // Listen to manual hash changes
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onHashChange = () => {
-      const nextNum = parseSlideFromLocation();
-      setCurrentSlide((prev) => {
-        if (nextNum === prev) return prev;
-        setDirection(nextNum > prev ? 'next' : 'prev');
-        setNarrativeStep(0);
-        return nextNum;
-      });
+    const onHash = () => {
+      const idx = parseSlideIndexFromLocation();
+      setCurrentIdx(idx);
+      setVisitEpoch((e) => e + 1);
     };
-    const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    window.addEventListener('hashchange', onHashChange);
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => {
-      window.removeEventListener('hashchange', onHashChange);
-      document.removeEventListener('fullscreenchange', onFsChange);
-    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // Comprehensive Keyboard Controls (Arrows, Space, PageUp/Down, Home, End, F, G, Escape)
+  // Keyboard navigation aligned with V2-Lite benchmark
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      const tag = target?.tagName || '';
-      const isFormInput =
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        Boolean(target?.isContentEditable);
-
       if (e.key === 'Escape') {
-        if (lightbox) {
-          e.preventDefault();
-          setLightbox(null);
-          return;
-        }
-        if (overviewOpen) {
-          e.preventDefault();
-          setOverviewOpen(false);
-          return;
-        }
-      }
-
-      if (isFormInput) return;
-
-      if (e.key === 'g' || e.key === 'G') {
-        e.preventDefault();
-        setLightbox(null);
-        setOverviewOpen((prev) => !prev);
+        closeOverlays();
         return;
       }
+      if (target && target.matches('input,textarea,select')) return;
 
-      if (e.key === 'f' || e.key === 'F') {
+      const lower = e.key.toLowerCase();
+      if (lower === 'g') {
+        e.preventDefault();
+        setNotesOpen(false);
+        setLightbox(null);
+        setIndexOpen((v) => !v);
+        return;
+      }
+      if (lower === 'n') {
+        e.preventDefault();
+        setIndexOpen(false);
+        setLightbox(null);
+        setNotesOpen((v) => !v);
+        return;
+      }
+      if (lower === 'f') {
         if (!e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
           toggleFullscreen();
@@ -299,58 +305,51 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         return;
       }
 
-      if (overviewOpen || lightbox) return;
+      if (indexOpen || notesOpen || lightbox) return;
 
       if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
-        handleNext();
-        return;
-      }
-
-      if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        next();
+      } else if (e.key === ' ' && !target?.matches('button,a,[role="button"]')) {
         e.preventDefault();
-        handlePrev();
-        return;
-      }
-
-      if (
-        e.key === ' ' &&
-        tag !== 'BUTTON' &&
-        tag !== 'A' &&
-        target?.getAttribute('role') !== 'button'
-      ) {
+        if (e.shiftKey) prev();
+        else next();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
-        if (e.shiftKey) {
-          handlePrev();
-        } else {
-          handleNext();
-        }
-        return;
-      }
-
-      if (e.key === 'Home') {
+        prev();
+      } else if (e.key === 'Home') {
         e.preventDefault();
-        goToSlide(1);
-        return;
-      }
-
-      if (e.key === 'End') {
+        go(0);
+      } else if (e.key === 'End') {
         e.preventDefault();
-        goToSlide(TOTAL_SLIDES);
+        go(TOTAL_SLIDES - 1);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [overviewOpen, lightbox, handleNext, handlePrev, goToSlide, toggleFullscreen]);
+  }, [closeOverlays, toggleFullscreen, indexOpen, notesOpen, lightbox, next, prev, go]);
 
-  // Touch Swipe Detection (strictly ignoring interactive zones, sliders, and horizontal scrollers)
-  const onTouchStart = (e: React.TouchEvent) => {
+  const handleDeckClick = (e: React.MouseEvent<HTMLElement>) => {
     const target = e.target as HTMLElement | null;
     if (
       target?.closest(
-        '[data-interactive="true"], [data-scroll-x="true"], input, textarea, select'
+        'button,a,input,select,textarea,label,[role="button"],[data-interactive="true"],.sb-chrome,.sb-notes,.sb-index,.sb-modal-backdrop'
       )
+    ) {
+      return;
+    }
+    if (window.getSelection()?.toString()) return;
+    if (notesOpen || indexOpen || lightbox) return;
+    if (target?.closest('.sb-scene.active')) {
+      next();
+    }
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target?.closest('button,input,select,.sb-index,.sb-notes,.sb-modal-backdrop,[data-interactive="true"]')
     ) {
       touchStartRef.current = null;
       return;
@@ -362,446 +361,309 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
     };
   };
 
-  const onTouchEnd = (e: React.TouchEvent) => {
+  const handleTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
     if (!touchStartRef.current || e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
     touchStartRef.current = null;
-
-    if (overviewOpen || lightbox) return;
-    if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (dx < 0) {
-        handleNext();
-      } else {
-        handlePrev();
-      }
+    if (indexOpen || notesOpen || lightbox) return;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) next();
+      else prev();
     }
   };
 
-  const ActiveSlideComponent = SLIDE_COMPONENTS[currentSlide] || Slide01Cover;
-  const progressPercent = (currentSlide / TOTAL_SLIDES) * 100;
-  const isDarkSlide = slideMeta.theme.isDark;
-  const hasMultiStep = slideMeta.narrativeSteps > 1;
-  const isMidStep = !revealAll && narrativeStep < maxStepForCurrentSlide;
-  const canGoPrev = currentSlide > 1 || (!revealAll && narrativeStep > 0);
-  const canGoNext = currentSlide < TOTAL_SLIDES || isMidStep;
-  const currentStepLabel =
-    hasMultiStep && !revealAll ? slideMeta.stepLabels?.[narrativeStep] : undefined;
+  const cueText =
+    currentIdx === EDITORIAL_ENGINE_SLIDE_INDEX && !flowRunning
+      ? 'Klik untuk menjalankan alur'
+      : currentIdx === TOTAL_SLIDES - 1
+      ? `End of presentation · ${TOTAL_SLIDES} scenes`
+      : 'Klik layar atau tekan →';
 
   return (
-    <div
-      ref={shellRef}
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
-      role="region"
-      aria-roledescription="presentation"
-      aria-label="SobatBunda Interactive Editorial Keynote Portfolio"
-      className="portfolio-shell pf-print-canvas w-full min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col justify-between transition-colors duration-300"
-      style={{
-        backgroundColor: slideMeta.theme.bg,
-        color: slideMeta.theme.ink,
-      }}
+    <main
+      ref={deckRef}
+      id="deck"
+      className="sb-keynote"
+      aria-label="SobatBunda Interactive Motion Keynote"
+      onClick={handleDeckClick}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
-      {/* Discreet Top Exhibition Chrome */}
-      <header
-        className="pf-no-print shrink-0 px-4 sm:px-8 py-2.5 border-b flex items-center justify-between gap-4"
-        style={{ borderColor: slideMeta.theme.border }}
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <span
-            className="portfolio-tabular text-xs sm:text-sm font-bold tracking-wider whitespace-nowrap"
-            style={{ color: slideMeta.theme.accent }}
+      {/* Active & Outgoing Scene Canvas Layers */}
+      {PORTFOLIO_SLIDES.map((slide, idx) => {
+        const isCurrent = idx === currentIdx;
+        const isOutgoing = idx === outgoingIdx;
+        const isEntering = idx === enteringIdx;
+        const shouldMount = isCurrent || isOutgoing;
+        const SlideComp = SLIDE_COMPONENTS[idx] || Slide01Cover;
+
+        const SCENE_CLASS_BY_TITLE: Record<string, string> = {
+          Opening: 'sb-s01',
+          'Meet the team': 'sb-s02-team',
+          'Behind the scenes': 'sb-s03-bts',
+          'Digital ecosystem': 'sb-s04-eco',
+          'Executive summary': 'sb-s02',
+          'Product exhibition': 'sb-s05',
+          'Editorial engine': `sb-s11 ${flowRunning ? 'running' : ''}`,
+          'Campaign metrics': 'sb-s17',
+          'Closing statement': 'sb-s24',
+        };
+        const extraClass = SCENE_CLASS_BY_TITLE[slide.shortTitle] || '';
+
+        const classes = [
+          'sb-scene',
+          `surface-${slide.surface}`,
+          `tr-${slide.transition}`,
+          extraClass,
+          isCurrent ? 'active playing' : '',
+          isOutgoing ? 'outgoing' : '',
+          isOutgoing && pushOutActive ? 'push-out' : '',
+          isEntering ? 'enter' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+
+        return (
+          <section
+            key={slide.id}
+            id={slide.id}
+            className={classes}
+            aria-hidden={!isCurrent}
+            aria-label={`Slide ${slide.number}: ${slide.shortTitle}`}
           >
-            {String(currentSlide).padStart(2, '0')} / {String(TOTAL_SLIDES).padStart(2, '0')}
-          </span>
-          <span aria-hidden="true" className="opacity-35">
-            /
-          </span>
-          <span
-            className="text-xs font-semibold truncate"
-            style={{ color: slideMeta.theme.mutedInk }}
-          >
-            Bab {chapterMeta.roman} · {chapterMeta.label}
-          </span>
-
-          {/* Discreet Narrative Step Dots */}
-          {hasMultiStep && !revealAll && (
-            <div className="hidden sm:flex items-center gap-1.5 pl-2 border-l" style={{ borderColor: slideMeta.theme.border }}>
-              {Array.from({ length: slideMeta.narrativeSteps }).map((_, idx) => {
-                const active = idx === narrativeStep;
-                const passed = idx < narrativeStep;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setNarrativeStep(idx)}
-                    aria-label={`Tahap naratif ${idx + 1} dari ${slideMeta.narrativeSteps}`}
-                    className="p-0.5 cursor-pointer"
-                  >
-                    <span
-                      className="block rounded-full transition-all"
-                      style={{
-                        width: active ? '18px' : '6px',
-                        height: '6px',
-                        backgroundColor: slideMeta.theme.accent,
-                        opacity: active ? 1 : passed ? 0.55 : 0.22,
-                      }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="hidden xl:block text-center min-w-0 max-w-lg">
-          <p className="text-xs font-semibold truncate" style={{ color: slideMeta.theme.mutedInk }}>
-            {slideMeta.title}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setRevealAll((v) => !v)}
-            aria-pressed={revealAll}
-            title="Tampilkan seluruh tahapan slide sekaligus"
-            className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold border transition-colors cursor-pointer min-h-[34px] ${
-              revealAll
-                ? isDarkSlide
-                  ? 'bg-[#BCE4F4] text-[#052C65] border-[#BCE4F4]'
-                  : 'bg-[#6B1F2B] text-white border-[#6B1F2B]'
-                : isDarkSlide
-                ? 'border-[#BCE4F4]/30 text-white/90 hover:bg-white/10'
-                : 'border-[#2B1B1B]/18 text-[#2B1B1B]/80 hover:bg-black/5'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>{revealAll ? 'Mode Bertahap' : 'Semua Tahap'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setOverviewOpen(true)}
-            aria-label="Buka indeks 23 slide (tombol G)"
-            className={`px-3 py-1.5 text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[34px] ${
-              isDarkSlide
-                ? 'border-[#BCE4F4]/30 text-white hover:bg-white/10'
-                : 'border-[#2B1B1B]/18 text-[#2B1B1B] hover:bg-black/5'
-            }`}
-          >
-            <Grid className="w-3.5 h-3.5" />
-            <span>Indeks</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            aria-label={isFullscreen ? 'Keluar layar penuh (F)' : 'Mode layar penuh (F)'}
-            className={`p-2 border transition-colors inline-flex items-center justify-center cursor-pointer min-w-[34px] min-h-[34px] ${
-              isDarkSlide
-                ? 'border-[#BCE4F4]/30 text-white hover:bg-white/10'
-                : 'border-[#2B1B1B]/18 text-[#2B1B1B] hover:bg-black/5'
-            }`}
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-4 h-4" />
-            ) : (
-              <Maximize2 className="w-4 h-4" />
-            )}
-          </button>
-        </div>
-      </header>
-
-      {/* Active Slide Viewport */}
-      <main
-        ref={slideContentScrollRef}
-        aria-live="polite"
-        className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden px-4 sm:px-8 lg:px-12 py-4 sm:py-5 flex flex-col"
-      >
-        <div className="max-w-[1340px] w-full mx-auto flex-1 min-h-0 flex flex-col">
-          <KeynoteSlideStage slideKey={slideMeta.id} direction={direction}>
-            {/* Standardized Header for Slides 02–22 (Slide 01 has custom editorial cover, Slide 23 has custom closing/sheet) */}
-            {currentSlide !== 1 && currentSlide !== 23 && (
-              <div
-                className="shrink-0 flex flex-wrap items-baseline justify-between gap-2 pb-2.5 mb-3 sm:mb-4 border-b"
-                style={{ borderColor: slideMeta.theme.border }}
-              >
-                <div className="min-w-0">
-                  <h1
-                    className="portfolio-display text-xl sm:text-3xl font-bold leading-tight"
-                    style={{ color: slideMeta.theme.ink }}
-                  >
-                    {String(currentSlide).padStart(2, '0')}. {slideMeta.title}
-                  </h1>
-                  <p
-                    className="text-xs sm:text-sm mt-0.5 truncate max-w-4xl"
-                    style={{ color: slideMeta.theme.mutedInk }}
-                  >
-                    {slideMeta.subtitle}
-                  </p>
-                </div>
-                <span
-                  className="text-[11px] font-semibold uppercase tracking-wider shrink-0"
-                  style={{ color: slideMeta.theme.accent }}
-                >
-                  STIE Surakarta · UAS Sem. 5
-                </span>
-              </div>
-            )}
-
-            {/* Slide Body */}
-            <div className="flex-1 min-h-0">
-              <ActiveSlideComponent
-                narrativeStep={narrativeStep}
-                revealAll={revealAll}
-                onSetNarrativeStep={setNarrativeStep}
-                onNextStepOrSlide={handleNext}
-                onNextSlide={handleNextSlideDirect}
-                onGoToSlide={goToSlide}
+            {shouldMount && (
+              <SlideComp
+                isActive={isCurrent}
+                visitEpoch={visitEpoch}
+                onGoToSlide={go}
                 onOpenLightbox={setLightbox}
                 liveArticles={verifiedArticles}
+                flowRunning={flowRunning}
+                onRunFlow={runFlowOnSlide11}
+                isLightboxOpen={Boolean(lightbox)}
               />
-            </div>
-          </KeynoteSlideStage>
-        </div>
-      </main>
+            )}
+          </section>
+        );
+      })}
 
-      {/* Bottom Discreet Presentation Bar */}
-      <footer
-        className="pf-no-print shrink-0 px-4 sm:px-8 py-2.5 border-t flex items-center justify-between gap-4"
-        style={{ borderColor: slideMeta.theme.border }}
-      >
-        {/* Notes or Active Step Label */}
-        <p
-          className="hidden md:block text-[11px] truncate max-w-md"
-          style={{ color: slideMeta.theme.mutedInk }}
-        >
-          {currentStepLabel
-            ? `Tahap ${narrativeStep + 1}/${slideMeta.narrativeSteps}: ${currentStepLabel}`
-            : slideMeta.notes}
-        </p>
-
-        {/* Hairline Progress Indicator */}
-        <div className="flex-1 max-w-md flex items-center gap-3">
-          <div
-            className="w-full h-1 overflow-hidden"
-            style={{
-              backgroundColor: isDarkSlide
-                ? 'rgba(255,255,255,0.16)'
-                : 'rgba(43,27,27,0.12)',
-            }}
-            role="progressbar"
-            aria-valuenow={currentSlide}
-            aria-valuemin={1}
-            aria-valuemax={TOTAL_SLIDES}
-            aria-label="Progres slide portofolio"
-          >
-            <div
-              className="h-full transition-all duration-300"
-              style={{
-                width: `${progressPercent}%`,
-                backgroundColor: slideMeta.theme.accent,
-              }}
-            />
-          </div>
+      {/* Floating Transparent Keynote Chrome */}
+      <div className={`sb-chrome pf-no-print ${currentSlide.isDark ? 'dark' : ''}`}>
+        <div className="sb-brand">
+          <img src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))" alt="Logo SobatBunda" />
+          <span>SobatBunda / Presentation</span>
         </div>
 
-        {/* Prev / Skip / Next Tactile Presenter Controls */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="sb-tl">
           <button
             type="button"
-            onClick={handlePrev}
-            disabled={!canGoPrev}
-            aria-label="Tahap atau slide sebelumnya"
-            className={`min-w-[40px] min-h-[38px] px-3 border inline-flex items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
-              isDarkSlide
-                ? 'border-[#BCE4F4]/30 text-white hover:bg-white/10'
-                : 'border-[#2B1B1B]/20 text-[#2B1B1B] hover:bg-black/5'
-            }`}
+            className="quiet"
+            onClick={() => {
+              setIndexOpen(false);
+              setNotesOpen((v) => !v);
+            }}
+            aria-label="Presenter notes (N)"
           >
-            <ChevronLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Prev</span>
+            Notes <span className="shortcut-key">· N</span>
           </button>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              setNotesOpen(false);
+              setIndexOpen(true);
+            }}
+            aria-label="Indeks slide (G)"
+          >
+            Index <span className="shortcut-key">· G</span>
+          </button>
+          <button
+            type="button"
+            className="quiet"
+            onClick={toggleFullscreen}
+            aria-label="Fullscreen (F)"
+          >
+            ⛶
+          </button>
+        </div>
 
-          {isMidStep && currentSlide < TOTAL_SLIDES && (
+        <div className="sb-bottom">
+          <div className="sb-pagecount">
+            <span>{String(currentIdx + 1).padStart(2, '0')}</span>
+            <small>/ {String(TOTAL_SLIDES).padStart(2, '0')}</small>
+          </div>
+
+          <div className="sb-dots" aria-label="Navigasi titik slide">
+            {PORTFOLIO_SLIDES.map((s, idx) => {
+              const prevSlide = PORTFOLIO_SLIDES[idx - 1];
+              const isNewChapter = idx > 0 && prevSlide?.chapter !== s.chapter;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => go(idx)}
+                  aria-label={`Slide ${idx + 1}: ${s.shortTitle}`}
+                  aria-current={idx === currentIdx ? 'step' : undefined}
+                  className={`${idx === currentIdx ? 'on' : ''} ${
+                    isNewChapter ? 'chapter-break' : ''
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          <div className="sb-cue">{cueText}</div>
+
+          <div className="sb-arrows">
             <button
               type="button"
-              onClick={handleNextSlideDirect}
-              aria-label="Lewati sisa tahap ke slide berikutnya"
-              className={`min-h-[38px] px-2.5 border inline-flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                isDarkSlide
-                  ? 'border-[#BCE4F4]/30 text-[#BCE4F4] hover:bg-white/10'
-                  : 'border-[#6B1F2B]/25 text-[#6B1F2B] hover:bg-[#FFF0F0]'
-              }`}
+              className="round"
+              onClick={prev}
+              disabled={currentIdx === 0}
+              aria-label="Slide sebelumnya"
             >
-              <SkipForward className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Lewati</span>
+              ←
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleNext}
-            disabled={!canGoNext}
-            aria-label={isMidStep ? 'Tampilkan tahap berikutnya' : 'Slide berikutnya'}
-            className={`min-w-[40px] min-h-[38px] px-3.5 inline-flex items-center justify-center gap-1 text-xs font-bold transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed whitespace-nowrap ${
-              isDarkSlide
-                ? 'bg-[#BCE4F4] text-[#052C65] hover:bg-white'
-                : 'bg-[#6B1F2B] text-white hover:bg-[#4E151E]'
-            }`}
-          >
-            <span className="hidden sm:inline">
-              {isMidStep
-                ? `Lanjut (${narrativeStep + 1}/${slideMeta.narrativeSteps})`
-                : 'Next'}
-            </span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </footer>
-
-      {/* 23-Slide Chapter-Grouped Index Overlay (G key) */}
-      {overviewOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Indeks Seluruh 23 Slide Portofolio"
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm p-4 sm:p-8 flex items-center justify-center"
-          onClick={() => setOverviewOpen(false)}
-        >
-          <div
-            className="bg-[#FFFDF8] text-[#2B1B1B] w-full max-w-6xl max-h-[90dvh] border border-[#6B1F2B]/25 flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-[#6B1F2B]/15 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="portfolio-display text-xl sm:text-2xl font-bold text-[#6B1F2B]">
-                  Peta 23 Slide — Portofolio Akademik SobatBunda
-                </h2>
-                <p className="text-xs text-[#2B1B1B]/72 mt-0.5">
-                  Pintasan: Panah / Space (Navigasi bertahap), F (Fullscreen), G (Indeks), Esc (Tutup)
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setRevealAll((v) => !v)}
-                  className={`px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                    revealAll
-                      ? 'bg-[#6B1F2B] text-white border-[#6B1F2B]'
-                      : 'border-[#6B1F2B]/25 text-[#6B1F2B] hover:bg-[#FFF0F0]'
-                  }`}
-                >
-                  {revealAll ? '✓ Tampilkan Semua Tahap Aktif' : 'Tampilkan Semua Tahap'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOverviewOpen(false)}
-                  aria-label="Tutup indeks slide"
-                  className="p-2 border border-[#6B1F2B]/20 hover:bg-[#FFF0F0] text-[#6B1F2B] cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 overflow-y-auto pf-scroll-subtle space-y-6">
-              {PORTFOLIO_CHAPTERS.map((chap) => {
-                const slidesInChapter = PORTFOLIO_SLIDES.filter((s) => s.chapter === chap.id);
-                return (
-                  <section key={chap.id} className="space-y-2.5">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#052C65] border-b border-[#052C65]/15 pb-1.5">
-                      Bab {chap.roman} — {chap.label}
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                      {slidesInChapter.map((s) => {
-                        const isActive = s.number === currentSlide;
-                        return (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => goToSlide(s.number)}
-                            className={`text-left p-3.5 border transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
-                              isActive
-                                ? 'bg-[#6B1F2B] text-white border-[#6B1F2B]'
-                                : 'bg-[#FFF7E8] text-[#2B1B1B] border-[#6B1F2B]/15 hover:bg-[#EAF7FC]'
-                            }`}
-                          >
-                            <div>
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className={`portfolio-tabular text-[11px] font-bold ${
-                                    isActive ? 'text-[#FCC4C4]' : 'text-[#6B1F2B]'
-                                  }`}
-                                >
-                                  Slide {String(s.number).padStart(2, '0')}
-                                </span>
-                                <span
-                                  className="w-5 h-2.5 border border-black/15 shrink-0"
-                                  style={{ backgroundColor: s.theme.bg }}
-                                  aria-hidden="true"
-                                />
-                              </div>
-                              <p className="portfolio-display text-sm font-bold mt-1 leading-snug">
-                                {s.title}
-                              </p>
-                            </div>
-                            <p
-                              className={`text-[10px] line-clamp-1 ${
-                                isActive ? 'text-white/75' : 'text-[#2B1B1B]/60'
-                              }`}
-                            >
-                              {s.narrativeSteps > 1
-                                ? `${s.narrativeSteps} tahap penyampaian`
-                                : 'Tampilan penuh'}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              className="round primary"
+              onClick={next}
+              disabled={
+                currentIdx === TOTAL_SLIDES - 1 &&
+                !(currentIdx === EDITORIAL_ENGINE_SLIDE_INDEX && !flowRunning)
+              }
+              aria-label="Slide berikutnya"
+            >
+              →
+            </button>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* Interactive Evidence / Article / Product Inspector Lightbox */}
+      {/* Presenter Notes Drawer (N key) */}
+      <div
+        className={`sb-notes pf-no-print ${notesOpen ? 'open' : ''}`}
+        aria-hidden={!notesOpen}
+      >
+        <button
+          type="button"
+          className="sb-notes-close"
+          onClick={() => setNotesOpen(false)}
+          aria-label="Tutup presenter notes"
+        >
+          ×
+        </button>
+        <h3>
+          Presenter notes · {String(currentSlide.number).padStart(2, '0')}
+        </h3>
+        <p className="kicker opacity-75">{currentSlide.shortTitle}</p>
+        {currentSlide.presenterNotes.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+      </div>
+
+      {/* Fullscreen Visual Slide Index Overlay (G key) */}
+      <aside
+        className={`sb-index pf-no-print ${indexOpen ? 'open' : ''}`}
+        aria-hidden={!indexOpen}
+      >
+        <button
+          type="button"
+          className="close"
+          onClick={() => setIndexOpen(false)}
+          aria-label="Tutup indeks"
+        >
+          ×
+        </button>
+        <div className="kicker text-[#BCE4F4]">STIE Surakarta · {TOTAL_SLIDES} interactive scenes</div>
+        <h2>Choose your moment.</h2>
+
+        {PORTFOLIO_CHAPTERS.map((chap) => {
+          const items = PORTFOLIO_SLIDES.filter((s) => s.chapter === chap.id);
+          return (
+            <div key={chap.id} className="sb-index-chapter">
+              <div className="sb-index-chapter-title">
+                Bab {chap.roman} — {chap.label}
+              </div>
+              <div className="sb-index-list">
+                {items.map((slide) => {
+                  const sIdx = slide.number - 1;
+                  const bgMap: Record<string, string> = {
+                    cream: 'var(--cream)',
+                    pink: 'var(--pink)',
+                    blue: 'var(--blue)',
+                    navy: 'var(--navy)',
+                    wine: 'var(--wine)',
+                  };
+                  const fgMap: Record<string, string> = {
+                    cream: 'var(--wine)',
+                    pink: 'var(--wine)',
+                    blue: 'var(--navy)',
+                    navy: 'var(--cream)',
+                    wine: 'var(--cream)',
+                  };
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      aria-current={sIdx === currentIdx ? 'true' : undefined}
+                      onClick={() => go(sIdx)}
+                    >
+                      <div
+                        className="sb-thumb"
+                        style={{
+                          background: bgMap[slide.surface],
+                          color: fgMap[slide.surface],
+                          border: slide.surface === 'navy' ? '1px solid rgba(188,228,244,0.35)' : undefined,
+                        }}
+                      >
+                        {slide.thumbImage && (
+                          <img src={slide.thumbImage} alt="" referrerPolicy="no-referrer" />
+                        )}
+                        <span>{slide.headline.split('.')[0]}</span>
+                      </div>
+                      <b>
+                        {String(slide.number).padStart(2, '0')} · {slide.shortTitle}
+                      </b>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </aside>
+
+      {/* Evidence Lightbox */}
       {lightbox && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={lightbox.title}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm p-4 sm:p-8 flex items-center justify-center"
+          className="sb-modal-backdrop pf-no-print"
+          data-interactive="true"
           onClick={() => setLightbox(null)}
         >
-          <div
-            className="bg-[#FFFDF8] text-[#2B1B1B] w-full max-w-3xl max-h-[88dvh] border border-[#6B1F2B]/25 flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 border-b border-[#6B1F2B]/15 flex items-start justify-between gap-4">
-              <div className="space-y-1">
+          <div className="sb-modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sb-modal-head">
+              <div>
                 <EvidenceStatusText tier={lightbox.tier} />
-                <h2 className="portfolio-display text-lg sm:text-xl font-bold text-[#2B1B1B]">
-                  {lightbox.title}
-                </h2>
-                <p className="text-xs text-[#2B1B1B]/72">{lightbox.subtitle}</p>
+                <h3 className="sb-modal-title">{lightbox.title}</h3>
+                <p className="text-xs text-[#2B1B1B]/72 mt-1">{lightbox.subtitle}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setLightbox(null)}
-                aria-label="Tutup jendela bukti"
-                className="p-2 border border-[#6B1F2B]/20 hover:bg-[#FFF0F0] text-[#6B1F2B] cursor-pointer shrink-0"
+                aria-label="Tutup lightbox"
+                className="sb-modal-close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-
-            <div className="p-6 overflow-y-auto pf-scroll-subtle space-y-4">
+            <div className="sb-modal-body pf-scroll-subtle space-y-4">
               {lightbox.image && (
-                <div className="overflow-hidden border border-[#6B1F2B]/15 bg-[#FFF7E8] max-h-[340px] flex items-center justify-center">
+                <div className="bg-[#FFF7E8] border border-[#6B1F2B]/15 max-h-[340px] flex items-center justify-center overflow-hidden">
                   <img
                     src={lightbox.image}
                     alt={lightbox.title}
@@ -810,17 +672,15 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
                   />
                 </div>
               )}
-
-              <div className="space-y-2.5 text-sm text-[#2B1B1B]/85 leading-relaxed">
+              <div className="space-y-2.5 text-sm text-[#2B1B1B]/88 leading-relaxed">
                 {lightbox.bodyParagraphs.map((para) => (
                   <p key={para}>{para}</p>
                 ))}
               </div>
-
               {lightbox.metaPairs && lightbox.metaPairs.length > 0 && (
                 <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-[#6B1F2B]/15 text-xs">
                   {lightbox.metaPairs.map((pair) => (
-                    <div key={pair.label} className="bg-[#FFF7E8] p-3 border border-[#6B1F2B]/12">
+                    <div key={pair.label} className="bg-[#FFF7E8] p-3 border border-[#6B1F2B]/15">
                       <dt className="font-bold text-[#6B1F2B]">{pair.label}</dt>
                       <dd className="text-[#2B1B1B]/85 mt-0.5 break-all">{pair.value}</dd>
                     </div>
@@ -831,6 +691,6 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 };
