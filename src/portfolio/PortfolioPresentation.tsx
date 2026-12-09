@@ -18,23 +18,25 @@ import {
 import { Slide03BehindScenes } from './slides/Slide03BehindScenes';
 import { Slide04DigitalEcosystem } from './slides/Slide04DigitalEcosystem';
 import { Slide07ProductDossier } from './slides/Slide07ProductDossier';
+import { Slide08CustomerJourney } from './slides/Slide08CustomerJourney';
 import {
   Slide05ProductCatalog,
   Slide06AudiencePersona,
-  Slide07OmnichannelFunnel,
   Slide08VisualConcept,
 } from './slides/Chapter2Slides';
 import {
   Slide09KeywordResearch,
-  Slide10TechFoundation,
   Slide11BlogStrategy,
   Slide12BlogShowcase,
   Slide13TechnicalSeoAudit,
 } from './slides/Chapter3Slides';
+import { Slide12BlogArchitecture } from './slides/Slide12BlogArchitecture';
+import { Slide13SeoStrategy } from './slides/Slide13SeoStrategy';
+import { Slide16LiveBlogSearch } from './slides/Slide16LiveBlogSearch';
+import { Slide17StorefrontLab } from './slides/Slide17StorefrontLab';
+import { Slide18TikTokLiveExecution } from './slides/Slide18TikTokLiveExecution';
 import {
   Slide14PaidMediaBlueprint,
-  Slide15TikTokLive,
-  Slide16EcommerceExecution,
   Slide17MetricsIntegrity,
   Slide18UnitEconomics,
 } from './slides/Chapter4Slides';
@@ -84,16 +86,18 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide07ProductDossier,
   Slide05ProductCatalog,
   Slide06AudiencePersona,
-  Slide07OmnichannelFunnel,
+  Slide08CustomerJourney,
+  Slide17StorefrontLab,
   Slide08VisualConcept,
   Slide09KeywordResearch,
-  Slide10TechFoundation,
+  Slide12BlogArchitecture,
+  Slide13SeoStrategy,
   Slide11BlogStrategy,
   Slide12BlogShowcase,
+  Slide16LiveBlogSearch,
   Slide13TechnicalSeoAudit,
   Slide14PaidMediaBlueprint,
-  Slide15TikTokLive,
-  Slide16EcommerceExecution,
+  Slide18TikTokLiveExecution,
   Slide17MetricsIntegrity,
   Slide18UnitEconomics,
   Slide19EvidenceGallery,
@@ -401,7 +405,13 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           'Digital ecosystem': 'sb-s04-eco',
           'Product dossier': 'sb-s07-dossier',
           'Product exhibition': 'sb-s05',
+          'Customer journey': 'sb-s08-journey',
+          'Blog architecture': 'sb-s12-blog',
+          'SEO strategy': 'sb-s13-seo',
+          'Live blog search': 'sb-s16-search',
           'Editorial engine': `sb-s11 ${flowRunning ? 'running' : ''}`,
+          'Storefront Lab': 'sb-s17-storefront',
+          'TikTok Live execution': 'sb-s18-tiktok',
           'Campaign metrics': 'sb-s17',
           'Closing statement': 'sb-s24',
         };
