@@ -1,148 +1,125 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  CheckCircle2,
-  ClipboardList,
+  AlertCircle,
+  Award,
+  Heart,
   Maximize2,
-  MessageSquareQuote,
+  ShoppingBag,
   Sparkles,
-  Target,
 } from 'lucide-react';
 import { KEYNOTE_ASSETS } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
 
 /**
- * Easy-to-swap UTS TikTok Live configuration.
- * Replace placeholder strings or provide `evidenceScreenshotUrl` when Live Center export is ready.
+ * Easy-to-update TikTok Live session configuration.
+ * Keep actual unverified metrics strictly as placeholders until Live Center export is attached.
  */
-export interface LiveMetricBubbleItem {
-  id: string;
-  label: string;
-  value: string;
-  micro?: string;
-  scale: 'xl' | 'lg' | 'md-lg' | 'md' | 'sm-md' | 'sm';
-  tone: 'blue' | 'pink' | 'ivory' | 'blue-soft' | 'pink-soft' | 'cream-navy' | 'navy-tint';
-  slotClass: string;
-}
-
-export const TIKTOK_LIVE_UTS_DATA = {
+export const TIKTOK_LIVE_EXECUTION_DATA = {
   account: '@sobatbunda.ofc',
-  durationLabel: '60 Menit Praktikum UTS',
+  liveTitle: 'Demo Tekstur MPASI 6M+ & 8M+',
   evidenceScreenshotUrl: undefined as string | undefined,
   metrics: [
-    {
-      id: 'views',
-      label: 'Total Views',
-      value: '[Total Views]',
-      micro: 'Jangkauan tayangan sesi Live 60 menit',
-      scale: 'xl',
-      tone: 'blue',
-      slotClass: 'is-b-views',
-    },
-    {
-      id: 'likes',
-      label: 'Likes',
-      value: '[Likes]',
-      micro: 'Interaksi apresiasi layar oleh penonton',
-      scale: 'lg',
-      tone: 'pink',
-      slotClass: 'is-b-likes',
-    },
-    {
-      id: 'pcv',
-      label: 'PCV',
-      value: '[PCV]',
-      micro: 'Peak Concurrent Viewers · puncak penonton aktif',
-      scale: 'md-lg',
-      tone: 'ivory',
-      slotClass: 'is-b-pcv',
-    },
-    {
-      id: 'clicks',
-      label: 'Product Clicks',
-      value: '[Product Clicks]',
-      micro: 'Klik Keranjang Kuning saat demo varian',
-      scale: 'md',
-      tone: 'blue-soft',
-      slotClass: 'is-b-clicks',
-    },
-    {
-      id: 'watch',
-      label: 'Avg Watch Time',
-      value: '[Avg Watch Time]',
-      micro: 'Rata-rata durasi tonton per penonton',
-      scale: 'md',
-      tone: 'pink-soft',
-      slotClass: 'is-b-watch',
-    },
-    {
-      id: 'comments',
-      label: 'Comments',
-      value: '[Comments]',
-      micro: 'Pertanyaan aktif di kolom chat Live',
-      scale: 'sm-md',
-      tone: 'cream-navy',
-      slotClass: 'is-b-comments',
-    },
-    {
-      id: 'orders',
-      label: 'Orders / GMV',
-      value: '[Orders / GMV]',
-      micro: 'Data transaksi menunggu ekspor Seller Center',
-      scale: 'sm',
-      tone: 'navy-tint',
-      slotClass: 'is-b-orders',
-    },
-  ] as LiveMetricBubbleItem[],
-};
+    { id: 'duration', value: '60 min', label: 'Live Duration' },
+    { id: 'views', value: '[Views]', label: 'Total Views' },
+    { id: 'watch', value: '[Avg Watch]', label: 'Avg Watch Time' },
+    { id: 'clicks', value: '[Clicks]', label: 'Product Clicks' },
+  ],
+} as const;
 
-const CRITICAL_AUDIENCE_QUESTIONS = [
+interface LiveCommentItem {
+  user: string;
+  text: string;
+  tone?: 'pink' | 'blue' | 'cream';
+}
+
+const LIVE_AUDIENCE_COMMENTS: LiveCommentItem[] = [
+  { user: '@bunda.nadia', text: 'Ini aman buat bayi 6 bulan ya kak?', tone: 'cream' },
+  { user: '@mamiraka', text: 'Kalau anakku GTM cocok varian yang mana?', tone: 'pink' },
+  { user: '@dina_mpasi', text: 'Kremesan sama abon bedanya apa sih?', tone: 'blue' },
+  { user: '@ibu.hana', text: 'Ini teksturnya gampang lumer gak?', tone: 'cream' },
+  { user: '@ayra.mom', text: 'Ada MSG atau pengawetnya gak?', tone: 'pink' },
+  { user: '@kia_little', text: 'Kalau buat booster BB enaknya pilih yang mana?', tone: 'blue' },
+  { user: '@bundakei', text: 'Anakku susah makan, yang paling aman coba yang mana?', tone: 'cream' },
+  { user: '@mamanathan', text: 'Bisa buat campuran bubur gak?', tone: 'blue' },
+  { user: '@tania.r', text: 'Ini amis nggak kak jujur aja', tone: 'pink' },
+  { user: '@lala_mpasi', text: 'Kalau baru mulai MPASI cocoknya abon atau kremesan dulu?', tone: 'cream' },
+  { user: '@bundazayn', text: 'Yang 6 bulan boleh varian ikan?', tone: 'blue' },
+  { user: '@fitri_home', text: 'Ini awet berapa lama setelah dibuka?', tone: 'cream' },
+  { user: '@mommyleo', text: 'Kalau alergi ikan gimana?', tone: 'pink' },
+  { user: '@nisa.parenting', text: 'Yang paling laku yang mana kak?', tone: 'blue' },
+  { user: '@vivi_k', text: 'Bedanya ukuran 80g sama 125g apa cuma banyaknya aja?', tone: 'cream' },
+  { user: '@bundarafi', text: 'Buat anak yang suka pilih-pilih makanan cocok yang mana?', tone: 'pink' },
+];
+
+const INSIGHT_CARDS = [
   {
-    q: '“Ini aman untuk bayi 6 bulan ya?”',
-    guide: 'Arahkan 6M+ ke Abon berserat halus (Ayam/Lele); Kremesan mulai usia 8M+.',
+    key: 'A',
+    title: 'Live Concept',
+    tone: 'blue',
+    icon: Sparkles,
+    items: [
+      'Pink & blue setup',
+      'Baby bowl, spoon, cute headband',
+      'Product demo for texture explanation',
+    ],
   },
   {
-    q: '“Kalau anak lagi GTM, varian mana yang paling cocok?”',
-    guide: 'Rekomendasikan rotasi 3 rasa gurih alami (Otak Sapi, Hati Ayam, Ikan Kembung).',
+    key: 'B',
+    title: 'Audience Challenge',
+    tone: 'cream',
+    icon: AlertCircle,
+    items: [
+      'Banyak pertanyaan spontan',
+      'Objection handling belum konsisten',
+      'Produk perlu dijelaskan lebih sederhana',
+    ],
   },
   {
-    q: '“Ini ada MSG atau pengawet nggak?”',
-    guide: '0% MSG sintetis & tanpa pengawet; kering awet suhu ruang dalam ziplock.',
-  },
-  {
-    q: '“Teksturnya gampang lumer nggak?”',
-    guide: 'Abon langsung menyatu di bubur hangat; Kremesan renyah lembut lalu lumer.',
-  },
-  {
-    q: '“Bedanya kremesan dan abon apa?”',
-    guide: 'Abon berserat daging lembut (6M+); Kremesan butiran kriuk ringan (8M+).',
-  },
-  {
-    q: '“Kalau buat booster berat badan, varian mana yang biasa dipilih?”',
-    guide: 'Kremesan Otak Sapi, Daging Sapi, dan Ikan Gabus sebagai variasi protein harian.',
-  },
-  {
-    q: '“Produk ini amis nggak?”',
-    guide: 'Diolah bersih dengan bumbu rempah alami dan tiris minyak oil-spinner.',
+    key: 'C',
+    title: 'Main Evaluation',
+    tone: 'pink',
+    icon: Award,
+    items: [
+      'Host cukup komunikatif',
+      'Product knowledge harus lebih dalam',
+      'Jawaban perlu lebih yakin & terarah',
+    ],
   },
 ] as const;
+
+const FLOATING_HEARTS = [
+  { id: 'h1', color: '#FCC4C4', delay: '0s', duration: '3.6s', x: '4px' },
+  { id: 'h2', color: '#BCE4F4', delay: '0.9s', duration: '4.1s', x: '-6px' },
+  { id: 'h3', color: '#F59A9A', delay: '1.8s', duration: '3.8s', x: '7px' },
+  { id: 'h4', color: '#FFF7E8', delay: '2.6s', duration: '4.3s', x: '-4px' },
+  { id: 'h5', color: '#FCC4C4', delay: '3.2s', duration: '3.9s', x: '3px' },
+];
 
 export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
   isActive,
   onOpenLightbox,
 }) => {
-  const [stageView, setStageView] = useState<'moment' | 'display'>('moment');
-  const [hoveredBubbleId, setHoveredBubbleId] = useState<string>('views');
-  const [activeQuestionIdx, setActiveQuestionIdx] = useState<number>(0);
-
-  const activeBubble =
-    TIKTOK_LIVE_UTS_DATA.metrics.find((m) => m.id === hoveredBubbleId) ||
-    TIKTOK_LIVE_UTS_DATA.metrics[0];
-
-  const activeQuestion =
-    CRITICAL_AUDIENCE_QUESTIONS[activeQuestionIdx] || CRITICAL_AUDIENCE_QUESTIONS[0];
-
   const stopBubble = (e: React.SyntheticEvent) => {
     e.stopPropagation();
+  };
+
+  const openEvidenceLightbox = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onOpenLightbox({
+      title: 'TikTok Live Execution — 60-Minute Practical Exam',
+      subtitle: `${TIKTOK_LIVE_EXECUTION_DATA.account} · Live Center Documentation`,
+      tier: TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl ? 'verified' : 'pending',
+      image: TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl,
+      bodyParagraphs: [
+        'Sesi siaran langsung praktikum UTS 60 menit @sobatbunda.ofc menguji demonstrasi tekstur produk Abon (6M+) & Kremesan (8M+) dengan setup studio pink & biru serta interaksi langsung terhadap pertanyaan spontan orang tua.',
+        'Angka Views, Avg Watch Time, dan Product Clicks tetap dipertahankan sebagai placeholder jujur sampai ekspor resmi TikTok Live Center dilampirkan.',
+      ],
+      metaPairs: [
+        { label: 'Durasi Sesi', value: '60 Menit Live' },
+        { label: 'Akun Resmi', value: TIKTOK_LIVE_EXECUTION_DATA.account },
+        { label: 'Status Data', value: 'Menunggu Ekspor Live Center' },
+      ],
+    });
   };
 
   return (
@@ -151,12 +128,10 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
       data-interactive="true"
       data-live={isActive ? 'true' : 'false'}
     >
-      {/* Editorial Top Header */}
+      {/* Minimal Editorial Header */}
       <header className="sb-tlive-head">
         <div>
-          <div className="sb-tlive-eyebrow">
-            UTS MILESTONE · 60-MINUTE PRACTICAL EXAM
-          </div>
+          <div className="sb-tlive-eyebrow">UTS MILESTONE · TIKTOK LIVE</div>
           <h2 className="sb-tlive-title">
             <span className="maskword">
               <span>TikTok Live Execution.</span>
@@ -164,344 +139,164 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
           </h2>
         </div>
 
-        <div className="sb-tlive-meta-line">
-          <span>{TIKTOK_LIVE_UTS_DATA.account}</span>
+        <button
+          type="button"
+          onClick={openEvidenceLightbox}
+          className="sb-tlive-proof-trigger"
+          aria-label="Buka dokumentasi TikTok Live Center"
+        >
+          <span>{TIKTOK_LIVE_EXECUTION_DATA.account}</span>
           <span aria-hidden="true">·</span>
-          <span>Live Selling &amp; Audience Engagement</span>
-          <span aria-hidden="true">·</span>
-          <span className="is-accent">Menunggu Ekspor Live Center</span>
-        </div>
+          <span>Live Center Notes</span>
+          <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        </button>
       </header>
 
-      {/* Main 3-Part Integrated Stage Composition */}
-      <div className="sb-tlive-showcase">
-        {/* 1. LEFT SIDE — Official Proof Panel */}
-        <section
-          className="sb-tlive-proof-board"
-          aria-label="Panel Bukti Resmi TikTok Live Center"
-        >
-          <span className="sb-tlive-pin-tape" aria-hidden="true" />
-          <div className="sb-tlive-proof-top">
-            <div>
-              <h3 className="sb-tlive-proof-title">TikTok Live Center Evidence</h3>
-              <p className="sb-tlive-proof-sub">
-                Area dokumentasi tangkapan layar resmi performa sesi siaran langsung.
-              </p>
-            </div>
-            {TIKTOK_LIVE_UTS_DATA.evidenceScreenshotUrl && onOpenLightbox && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenLightbox({
-                    title: 'TikTok Live Center Official Screenshot',
-                    subtitle: 'UTS Live Execution Proof · @sobatbunda.ofc',
-                    tier: 'verified',
-                    image: TIKTOK_LIVE_UTS_DATA.evidenceScreenshotUrl,
-                    bodyParagraphs: [
-                      'Tangkapan layar resmi performa sesi Praktikum UTS TikTok Live 60 menit @sobatbunda.ofc.',
-                    ],
-                    metaPairs: [
-                      { label: 'Durasi', value: '60 Menit' },
-                      { label: 'Kanal', value: 'TikTok LIVE @sobatbunda.ofc' },
-                    ],
-                  });
-                }}
-                className="sb-tlive-zoom-btn"
-                aria-label="Perbesar bukti TikTok Live Center"
-              >
-                <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+      {/* Main 2-Zone Breathable Stage: Left Phone Mockup + Right 3 Insight Cards */}
+      <div className="sb-tlive-main" onClick={stopBubble}>
+        {/* LEFT — Large Dominant Smartphone Mockup (TikTok Live Screen) */}
+        <div className="sb-tlive-phone-col">
+          <div className="sb-tlive-phone-glow" aria-hidden="true" />
 
-          {TIKTOK_LIVE_UTS_DATA.evidenceScreenshotUrl ? (
-            <div className="sb-tlive-proof-img-wrap">
+          <div
+            className="sb-tlive-phone"
+            role="region"
+            aria-label="Simulasi layar siaran langsung TikTok Live SobatBunda"
+          >
+            {/* Speaker Notch */}
+            <div className="sb-tlive-notch" aria-hidden="true" />
+
+            {/* Live Video Feed Visual */}
+            <div className="sb-tlive-screen">
               <img
-                src={TIKTOK_LIVE_UTS_DATA.evidenceScreenshotUrl}
-                alt="Tangkapan layar resmi performa TikTok Live Center SobatBunda"
-                className="w-full h-full object-cover"
+                src={KEYNOTE_ASSETS.heroBundaBayi}
+                alt="Visual sesi TikTok Live SobatBunda demonstrasi produk MPASI"
+                className="sb-tlive-video-img"
               />
-            </div>
-          ) : (
-            <div className="sb-tlive-proof-placeholder">
-              <div className="sb-tlive-proof-bar">
-                <span className="sb-tlive-proof-domain">livecenter.tiktok.com</span>
-                <span className="sb-tlive-proof-status">Siap Unggah</span>
-              </div>
+              <div className="sb-tlive-video-scrim" aria-hidden="true" />
 
-              <div className="sb-tlive-proof-grid">
-                <div className="sb-tlive-proof-cell">
-                  <small>Durasi Sesi</small>
-                  <strong>60:00 mnt</strong>
+              {/* Top Broadcast Bar */}
+              <div className="sb-tlive-top-overlay">
+                <div className="sb-tlive-host-pill">
+                  <span className="sb-tlive-avatar-dot" aria-hidden="true">SB</span>
+                  <div className="sb-tlive-host-meta">
+                    <strong>{TIKTOK_LIVE_EXECUTION_DATA.account}</strong>
+                    <span>{TIKTOK_LIVE_EXECUTION_DATA.liveTitle}</span>
+                  </div>
                 </div>
-                <div className="sb-tlive-proof-cell">
-                  <small>Total Views</small>
-                  <strong>[Total Views]</strong>
-                </div>
-                <div className="sb-tlive-proof-cell">
-                  <small>Peak Viewers</small>
-                  <strong>[PCV]</strong>
-                </div>
-                <div className="sb-tlive-proof-cell">
-                  <small>Keranjang Kuning</small>
-                  <strong>[Product Clicks]</strong>
+
+                <div className="sb-tlive-live-pill">
+                  <span className="sb-tlive-live-tag">LIVE</span>
+                  <span className="sb-tlive-live-min">60m</span>
                 </div>
               </div>
 
-              <div className="sb-tlive-proof-slot">
-                <span>Slot Tangkapan Layar Resmi TikTok Live Center</span>
-                <small>Ganti `evidenceScreenshotUrl` saat ekspor tim dilampirkan</small>
+              {/* Subtle Prop Visual Accent Tag */}
+              <div className="sb-tlive-prop-note" aria-hidden="true">
+                <span className="sb-tlive-prop-bow" />
+                <span>Setup pink &amp; biru · demo mangkuk bayi</span>
               </div>
-            </div>
-          )}
-        </section>
 
-        {/* 2. CENTER — Live Moment Showcase ("The Main Stage") */}
-        <section
-          className="sb-tlive-stage-wrap"
-          aria-label="Panggung Momen Siaran Langsung SobatBunda"
-        >
-          <div className="sb-tlive-stage-halo" aria-hidden="true" />
+              {/* Bottom Live Chat + Floating Hearts + Basket UI */}
+              <div className="sb-tlive-bottom-overlay">
+                <div className="sb-tlive-chat-row">
+                  {/* Continuous Seamless Upward-Scrolling Audience Comments */}
+                  <div
+                    className="sb-tlive-chat-viewport"
+                    aria-label="Komentar audiens saat sesi TikTok Live"
+                  >
+                    <div className="sb-tlive-chat-track">
+                      {[0, 1].map((dupIdx) => (
+                        <div
+                          key={dupIdx}
+                          className="sb-tlive-chat-group"
+                          aria-hidden={dupIdx === 1}
+                        >
+                          {LIVE_AUDIENCE_COMMENTS.map((c, idx) => (
+                            <div
+                              key={`${dupIdx}-${idx}`}
+                              className={`sb-tlive-chat-bubble is-${c.tone || 'cream'}`}
+                            >
+                              <span className="sb-tlive-chat-user">{c.user}</span>{' '}
+                              <span className="sb-tlive-chat-text">{c.text}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
-          <div className="sb-tlive-vertical-stage">
-            {/* Soft Studio Top Broadcast Strip */}
-            <div className="sb-tlive-stage-bar">
-              <div className="sb-tlive-host-tag">
-                <span className="sb-tlive-live-badge">LIVE · 60M</span>
-                <strong>@sobatbunda.ofc</strong>
-              </div>
-              <div className="sb-tlive-stage-switch" onClick={stopBubble}>
-                <button
-                  type="button"
-                  onClick={() => setStageView('moment')}
-                  className={stageView === 'moment' ? 'is-active' : ''}
-                >
-                  Live Visual
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStageView('display')}
-                  className={stageView === 'display' ? 'is-active' : ''}
-                >
-                  Set Produk
-                </button>
-              </div>
-            </div>
-
-            {/* Portrait Main Visual Showcase */}
-            <div className="sb-tlive-stage-media">
-              <img
-                src={
-                  stageView === 'moment'
-                    ? KEYNOTE_ASSETS.heroBaby
-                    : KEYNOTE_ASSETS.paketBundlingShowcase
-                }
-                alt={
-                  stageView === 'moment'
-                    ? 'Suasana demonstrasi hangat SobatBunda saat siaran langsung MPASI'
-                    : 'Susunan produk kemasan Momacy Abon dan Kremesan saat siaran langsung'
-                }
-                className="sb-tlive-stage-img"
-              />
-              <div className="sb-tlive-stage-scrim" aria-hidden="true" />
-
-              {/* Cute Brand Styling Props Accents (Utensils + Headband Bow + Pink & Blue Props) */}
-              <div className="sb-tlive-props-overlay">
-                <div className="sb-tlive-props-caption">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>
-                    {stageView === 'moment'
-                      ? 'Demo tekstur MPASI · properti pink & biru + alat makan bayi'
-                      : 'Display produk Momacy 6M+ Abon & 8M+ Kremesan siap etalase'}
-                  </span>
+                  {/* Subtle Floating Hearts Ambience */}
+                  <div className="sb-tlive-hearts-col" aria-hidden="true">
+                    {FLOATING_HEARTS.map((h) => (
+                      <span
+                        key={h.id}
+                        className="sb-tlive-heart-item"
+                        style={
+                          {
+                            '--h-delay': h.delay,
+                            '--h-dur': h.duration,
+                            '--h-x': h.x,
+                            color: h.color,
+                          } as React.CSSProperties
+                        }
+                      >
+                        <Heart className="w-4 h-4 fill-current" />
+                      </span>
+                    ))}
+                  </div>
                 </div>
 
-                {/* Clean Vector Illustration Strip: Headband Bow + Feeding Bowl & Spoon + Packaging Accent */}
-                <svg
-                  className="sb-tlive-props-svg"
-                  viewBox="0 0 240 46"
-                  aria-hidden="true"
-                >
-                  {/* Cute Pink Headband Bow Prop */}
-                  <g transform="translate(26 23)">
-                    <path
-                      d="M-12 6 C-12 -6, 12 -6, 12 6"
-                      fill="none"
-                      stroke="#FFF7E8"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M-2 -4 C-11 -11, -13 -1, -2 -1 Z"
-                      fill="#FCC4C4"
-                      stroke="#6B1F2B"
-                      strokeWidth="1.2"
-                    />
-                    <path
-                      d="M2 -4 C11 -11, 13 -1, 2 -1 Z"
-                      fill="#FCC4C4"
-                      stroke="#6B1F2B"
-                      strokeWidth="1.2"
-                    />
-                    <circle cx="0" cy="-2" r="2.6" fill="#6B1F2B" />
-                  </g>
-
-                  {/* Soft Baby Blue Feeding Bowl + Pastel Spoon Prop */}
-                  <g transform="translate(116 24)">
-                    <path
-                      d="M-18 -2 L18 -2 C18 11, -18 11, -18 -2 Z"
-                      fill="#BCE4F4"
-                      stroke="#052C65"
-                      strokeWidth="1.4"
-                    />
-                    <ellipse cx="0" cy="-2" rx="18" ry="4" fill="#FFF7E8" stroke="#052C65" strokeWidth="1.2" />
-                    <path
-                      d="M8 -2 L21 -14 C23 -16, 26 -13, 24 -11 L13 -1"
-                      fill="#FCC4C4"
-                      stroke="#6B1F2B"
-                      strokeWidth="1.2"
-                    />
-                  </g>
-
-                  {/* Momacy Dual Sample Jars (Pink + Blue Prop Tags) */}
-                  <g transform="translate(200 22)">
-                    <rect x="-15" y="-10" width="13" height="20" rx="3" fill="#FFF7E8" stroke="#052C65" strokeWidth="1.2" />
-                    <rect x="-15" y="-13" width="13" height="4" rx="1.5" fill="#BCE4F4" stroke="#052C65" strokeWidth="1" />
-                    <rect x="2" y="-8" width="13" height="18" rx="3" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.2" />
-                    <rect x="2" y="-11" width="13" height="4" rx="1.5" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1" />
-                  </g>
-                </svg>
+                {/* TikTok Live Footer Interaction Bar */}
+                <div className="sb-tlive-input-bar" aria-hidden="true">
+                  <div className="sb-tlive-input-fake">Tanya seputar MPASI...</div>
+                  <div className="sb-tlive-bag-btn">
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* 3. RIGHT / UPPER AREA — Animated Floating Bubble Performance Metrics */}
-        <section
-          className="sb-tlive-bubbles-panel"
-          aria-label="Visualisasi gelembung metrik performa TikTok Live"
-          onClick={stopBubble}
-        >
-          <div className="sb-tlive-bubbles-header">
-            <span className="sb-tlive-panel-kicker">LIVE PERFORMANCE METRICS</span>
-            <span className="sb-tlive-panel-hint">Arahkan kursor untuk sorot metrik</span>
-          </div>
-
-          <div className="sb-tlive-bubble-field">
-            {/* Sparse subtle ambient accent dots */}
-            <span className="sb-tlive-ambient-dot is-dot-1" aria-hidden="true" />
-            <span className="sb-tlive-ambient-dot is-dot-2" aria-hidden="true" />
-            <span className="sb-tlive-ambient-dot is-dot-3" aria-hidden="true" />
-
-            {TIKTOK_LIVE_UTS_DATA.metrics.map((metric) => {
-              const isFocused = hoveredBubbleId === metric.id;
+        {/* RIGHT — Clean Breathable Story Summary (3 Concise Insight Cards + Small Metric Chips) */}
+        <div className="sb-tlive-summary-col">
+          <div className="sb-tlive-cards-stack">
+            {INSIGHT_CARDS.map((card, idx) => {
+              const Icon = card.icon;
               return (
-                <button
-                  key={metric.id}
-                  type="button"
-                  onMouseEnter={() => setHoveredBubbleId(metric.id)}
-                  onFocus={() => setHoveredBubbleId(metric.id)}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setHoveredBubbleId(metric.id);
-                  }}
-                  aria-pressed={isFocused}
-                  className={`sb-tlive-bubble is-scale-${metric.scale} is-tone-${metric.tone} ${metric.slotClass} ${
-                    isFocused ? 'is-focused' : ''
-                  }`}
+                <article
+                  key={card.key}
+                  className={`sb-tlive-card is-tone-${card.tone}`}
+                  style={{ '--card-delay': `${0.14 + idx * 0.1}s` } as React.CSSProperties}
                 >
-                  <strong className="sb-tlive-bubble-val">{metric.value}</strong>
-                  <span className="sb-tlive-bubble-lbl">{metric.label}</span>
-                </button>
+                  <div className="sb-tlive-card-head">
+                    <span className="sb-tlive-card-badge" aria-hidden="true">
+                      {card.key}
+                    </span>
+                    <h3 className="sb-tlive-card-title">{card.title}</h3>
+                    <Icon className="sb-tlive-card-icon" aria-hidden="true" />
+                  </div>
+                  <ul className="sb-tlive-card-list">
+                    {card.items.map((phrase) => (
+                      <li key={phrase}>{phrase}</li>
+                    ))}
+                  </ul>
+                </article>
               );
             })}
           </div>
 
-          {/* Interactive Focused Bubble Readout */}
-          <div className="sb-tlive-bubble-readout">
-            <strong>{activeBubble.label}:</strong>{' '}
-            <span>{activeBubble.micro}</span>
+          {/* Optional Minimalist Metric Chips Supporting the Story */}
+          <div className="sb-tlive-chips-row" aria-label="Ringkasan metrik sesi Live">
+            {TIKTOK_LIVE_EXECUTION_DATA.metrics.map((metric) => (
+              <div key={metric.id} className="sb-tlive-chip">
+                <strong>{metric.value}</strong>
+                <span>{metric.label}</span>
+              </div>
+            ))}
           </div>
-        </section>
-      </div>
-
-      {/* Bottom 3 Supporting Insight Blocks */}
-      <div className="sb-tlive-bottom-grid" onClick={stopBubble}>
-        {/* BLOCK A — Live Concept & Props */}
-        <article className="sb-tlive-block is-block-a">
-          <div className="sb-tlive-block-head">
-            <ClipboardList className="w-4 h-4 shrink-0 text-[#6B1F2B]" aria-hidden="true" />
-            <h3>Block A · Live Concept &amp; Props</h3>
-          </div>
-          <ul className="sb-tlive-concept-list">
-            <li>
-              <strong>Ujian Praktik 60 Menit:</strong> Simulasi siaran langsung terstruktur @sobatbunda.ofc.
-            </li>
-            <li>
-              <strong>Set Pink &amp; Blue + Produk:</strong> Penataan meja selaras branding dan display kemasan Momacy.
-            </li>
-            <li>
-              <strong>Alat Makan &amp; Bando Lucu:</strong> Sendok-mangkok bayi untuk demo tekstur + aksesori host agar mudah diingat.
-            </li>
-          </ul>
-        </article>
-
-        {/* BLOCK B — Critical Audience Questions */}
-        <article className="sb-tlive-block is-block-b">
-          <div className="sb-tlive-block-head">
-            <MessageSquareQuote className="w-4 h-4 shrink-0 text-[#052C65]" aria-hidden="true" />
-            <h3>Block B · Critical Audience Questions</h3>
-          </div>
-
-          <div className="sb-tlive-q-wall" role="listbox" aria-label="Pertanyaan kritis penonton">
-            {CRITICAL_AUDIENCE_QUESTIONS.map((item, idx) => {
-              const isSelected = idx === activeQuestionIdx;
-              return (
-                <button
-                  key={item.q}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveQuestionIdx(idx);
-                  }}
-                  className={`sb-tlive-q-bubble ${isSelected ? 'is-selected' : ''}`}
-                >
-                  {item.q}
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="sb-tlive-q-guide">
-            <strong>Arah Jawaban:</strong> {activeQuestion.guide}
-          </p>
-        </article>
-
-        {/* BLOCK C — Host Evaluation */}
-        <article className="sb-tlive-block is-block-c">
-          <div className="sb-tlive-block-head">
-            <Target className="w-4 h-4 shrink-0 text-[#6B1F2B]" aria-hidden="true" />
-            <h3>Block C · Host Evaluation</h3>
-          </div>
-
-          <div className="sb-tlive-eval-wrap">
-            <div className="sb-tlive-eval-positive">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#5E8366]" aria-hidden="true" />
-              <p>
-                <strong>Kekuatan:</strong> Host komunikatif, visual selaras merek, mampu membuka interaksi &amp; menjelaskan gambaran umum produk.
-              </p>
-            </div>
-            <div className="sb-tlive-eval-focus">
-              <strong>Area Penguatan Product Knowledge:</strong>
-              <span>
-                Manfaat tiap varian · kesesuaian usia (6M+ vs 8M+) · objection handling · perbedaan <em>Kremesan vs Abon</em> · ketepatan jawaban gizi MPASI.
-              </span>
-            </div>
-          </div>
-        </article>
+        </div>
       </div>
     </div>
   );

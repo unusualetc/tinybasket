@@ -15,6 +15,7 @@ import {
   enrichArticlesWithScheduleDates,
   getLocalPublishedArticles,
 } from '../server/editorial/persistenceStore.ts';
+import { verifyCronOrAdminAuth } from '../server/editorial/auth.ts';
 
 function escapeHtmlText(str: string): string {
   return String(str || '')
@@ -137,6 +138,13 @@ async function readDistHtmlTemplate(): Promise<string | null> {
 export default async function handler(req: any, res: any) {
   const rawSlug = Array.isArray(req.query?.slug) ? req.query.slug[0] : req.query?.slug;
   const slug = typeof rawSlug === 'string' ? rawSlug.trim().replace(/^\/+|\/+$/g, '') : '';
+  const refreshFlag = String(req.query?.refresh || '').trim().toLowerCase();
+  if (refreshFlag === '1' || refreshFlag === 'true') {
+    const auth = verifyCronOrAdminAuth(req);
+    if (auth.authorized) {
+      contentProvider.clearCacheIfAllowed();
+    }
+  }
 
   try {
     const [cmsArticles, localArticles] = await Promise.all([
@@ -306,7 +314,7 @@ export default async function handler(req: any, res: any) {
     }
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
     return res.status(200).send(html);
   } catch (err) {
     console.error('[Vercel API] Error in /api/article-page:', err);

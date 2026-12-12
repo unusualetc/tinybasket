@@ -11,6 +11,7 @@ import {
   isExpiringNotionFileUrl,
   isPrivateNotionBlock,
 } from '../../src/lib/notion.ts';
+import { selectAuthoritativeCoverCandidate } from '../../src/data/articleStockImages.ts';
 import { PRODUCTION_BASE_URL } from '../../src/lib/sitemapCore.ts';
 import { redactSecrets, resolveRuntimeExecutionConfig } from './articleGenerator.ts';
 import {
@@ -266,14 +267,24 @@ export function parseNotionPageToManuscript(
     richTextToPlain(props['Meta Description']?.rich_text) ||
     undefined;
 
-  const rawCoverCandidate =
-    props['Cover Image']?.url ||
-    props['Cover']?.url ||
-    props['Cover Image']?.files?.[0]?.external?.url ||
-    props['Cover Image']?.files?.[0]?.file?.url ||
-    page.cover?.external?.url ||
-    page.cover?.file?.url ||
-    '';
+  const coverCandidateList = [
+    props['Cover Image']?.url,
+    props['Cover']?.url,
+    props['Cover Image']?.files?.[0]?.external?.url,
+    props['Cover Image']?.files?.[0]?.file?.url,
+    props['Cover']?.files?.[0]?.external?.url,
+    props['Cover']?.files?.[0]?.file?.url,
+    richTextToPlain(props['Cover Image']?.rich_text),
+    richTextToPlain(props['Cover']?.rich_text),
+    page.cover?.external?.url,
+    page.cover?.file?.url,
+  ];
+  const { selectedUrl: selectedCoverUrl, hadOnlyExpiring } =
+    selectAuthoritativeCoverCandidate(coverCandidateList);
+  const firstNonEmptyCover =
+    coverCandidateList.find((u) => typeof u === 'string' && u.trim().length > 0)?.trim() || '';
+  const rawCoverCandidate = selectedCoverUrl || (hadOnlyExpiring ? firstNonEmptyCover : '');
+  const coverIsExpiringOnly = !selectedCoverUrl && hadOnlyExpiring;
 
   const coverImageAlt =
     richTextToPlain(props['Alt Text']?.rich_text) ||
@@ -318,7 +329,7 @@ export function parseNotionPageToManuscript(
     seoTitle,
     seoDescription,
     coverImageRaw: rawCoverCandidate || undefined,
-    coverImageIsExpiringNotionUrl: isExpiringNotionFileUrl(rawCoverCandidate),
+    coverImageIsExpiringNotionUrl: coverIsExpiringOnly || isExpiringNotionFileUrl(rawCoverCandidate),
     coverImageAlt,
     targetPublishDate: targetPublishDateRaw ? toDateOnlyWIB(targetPublishDateRaw) || undefined : undefined,
     scheduledDate: scheduledDateRaw ? toDateOnlyWIB(scheduledDateRaw) || undefined : undefined,
@@ -506,7 +517,7 @@ export function assessManuscriptInfraRecoveryEligibility(
     };
   }
 
-  if (src !== 'Human + AI Edited') {
+  if (src === 'AI Generated' || (!isPriorityIncidentPage && src !== 'Human + AI Edited')) {
     return {
       eligible: false,
       isPriorityIncidentPage,
@@ -561,10 +572,23 @@ export function assessManuscriptInfraRecoveryEligibility(
       `${combinedNotes} | ${logTexts}`
     );
 
+  const hasTransientExecutionFailurePattern =
+    /gemini.*(?:timeout|timed out|429|500|502|503|504|resource_exhausted|deadline)|runtime budget|anggaran waktu|rate limit|http\s*(?:429|500|502|503|504)\b|transient_network_error|cover\s+url.*(?:timeout|timed out|gagal)/i.test(
+      `${combinedNotes} | ${logTexts}`
+    );
+
+  const hasPrioritySelfCorrectionFixableEvidence =
+    isPriorityIncidentPage &&
+    /jumlah\s+kata\s+artikel\s+terlalu\s+pendek|488\s+kata|kurang\s+dari\s+500\s+kata|keyword\s+cannibalization|referensi|invalid\s+ip/i.test(
+      `${combinedNotes} | ${logTexts}`
+    );
+
   const hasInfraEvidence =
     isReferenceInfrastructureFailureText(combinedNotes) ||
     isReferenceInfrastructureFailureText(logTexts) ||
-    hasLegacyRefFailurePattern;
+    hasLegacyRefFailurePattern ||
+    hasTransientExecutionFailurePattern ||
+    hasPrioritySelfCorrectionFixableEvidence;
 
   if (!hasInfraEvidence) {
     return {

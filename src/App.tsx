@@ -172,7 +172,7 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
   // Fetch server-side Notion CMS articles via /api/articles
   useEffect(() => {
     let active = true;
-    fetch('/api/articles')
+    fetch('/api/articles', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data && Array.isArray(data.articles) && data.articles.length > 0) {

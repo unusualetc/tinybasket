@@ -9,6 +9,7 @@ import {
 import { findMissedScheduleDates } from '../../server/editorial/dailyPublisher.ts';
 import { getKeywordQueuePreview } from '../../server/editorial/keywordStrategy.ts';
 import {
+  buildEditorialStatisticsSummary,
   buildHybridEditorialStatusSummary,
   getAutomationSettings,
   getExistingCatalogSummaries,
@@ -58,7 +59,6 @@ export default async function handler(req: any, res: any) {
       logs,
       includeTodayIfAfter8WIB: true,
     });
-    const pendingEditorialReviewDates = Array.from(occupancy.heldDrafts.values());
     const lastSuccessfulPublication = await getLastSuccessfulPublication(
       occupancy.enrichedCatalog
     );
@@ -67,6 +67,14 @@ export default async function handler(req: any, res: any) {
       occupancy.enrichedCatalog,
       logs
     );
+
+    const statsSummary = buildEditorialStatisticsSummary({
+      occupancy,
+      hybridEditorial,
+      missedScheduleDates,
+      availableKeywordsCount: remainingKeywordQueue.length,
+      totalQueuedKeywords: keywordQueue.length,
+    });
 
     return res.status(200).json({
       ok: true,
@@ -88,16 +96,10 @@ export default async function handler(req: any, res: any) {
       },
       lastSuccessfulPublication,
       missedScheduleDates,
-      pendingEditorialReviewDates,
+      pendingEditorialReviewDates: statsSummary.pendingEditorialReviewDates,
+      scheduleStatus: statsSummary.scheduleStatus,
       logs: logs.slice(0, 30),
-      stats: {
-        totalCatalogArticles: occupancy.enrichedCatalog.length,
-        availableKeywordsCount: remainingKeywordQueue.length,
-        remainingKeywordsCount: remainingKeywordQueue.length,
-        totalQueuedKeywords: keywordQueue.length,
-        missedSchedulesCount: missedScheduleDates.length,
-        pendingEditorialReviewCount: pendingEditorialReviewDates.length,
-      },
+      stats: statsSummary.stats,
       remainingKeywordQueue,
       keywordQueue,
     });

@@ -73,6 +73,7 @@ import {
   type PersistArticleResult,
 } from './persistenceStore.ts';
 import {
+  assessPediatricMedicalRisk,
   evaluateHybridEditorialSafetyAndQC,
   runArticleQualityControl,
   sanitizeEditorialHtml,
@@ -81,6 +82,7 @@ import {
 import { verifyExternalReferencesSafely } from './referenceVerifier.ts';
 
 export const MAX_CATCHUP_PER_RUN = 2;
+export const MAX_ALTERNATIVE_TOPIC_ATTEMPTS = 2;
 export const SCHEDULE_RECOVERY_FLOOR_DATE = '2026-12-02';
 const DEFAULT_LOOKBACK_DAYS = 5;
 const MAX_QC_ATTEMPTS = 2;
@@ -91,7 +93,7 @@ export interface DailyPublisherTestHooks {
     article: Parameters<typeof persistArticleToCMS>[0],
     targetStatus: 'Published' | 'Draft',
     qcNotes?: string[],
-    options?: { existingCatalog?: ExistingArticleSummary[] }
+    options?: Parameters<typeof persistArticleToCMS>[3]
   ) => Promise<PersistArticleResult>;
   nowFn?: () => Date;
   deployHookFn?: () => Promise<boolean>;
@@ -149,6 +151,10 @@ export interface DailyPublishResponse {
   failureStage?: EditorialFailureStage;
   recoverableError?: boolean;
   recoveryAttempts?: number;
+  alternativeTopicFallbackUsed?: boolean;
+  alternativeAttempts?: number;
+  heldDraftsCount?: number;
+  heldDraftSlugs?: string[];
   queueAttempts?: EditorialQueueAttemptRecord[];
   attempts: number;
   executionDurationMs: number;
@@ -417,344 +423,545 @@ async function publishSingleScheduledArticle(params: {
 
     // 2. Load schedule-enriched catalog & select non-cannibalizing researched keyword
     const existingCatalog =
-      sharedCatalog || (await getScheduleOccupancy()).enrichedCatalog;
+      sharedCatalog ? sharedCatalog : [...(await getScheduleOccupancy()).enrichedCatalog];
     const usedKeywords =
-      sharedUsedKeywords || (await getUsedKeywords());
+      sharedUsedKeywords ? sharedUsedKeywords : [...(await getUsedKeywords())];
     let modelStats: Record<string, ModelPerformanceStat> =
       _testHooks?.gemini?.modelStats ||
       sharedModelStats ||
       (await getModelPerformanceStats().catch(() => ({})));
 
-    const brief = await selectNextKeywordStrategy(
-      existingCatalog,
-      usedKeywords,
-      forceKeyword
-    );
+    const maxTopicRuns = forceKeyword ? 1 : 1 + MAX_ALTERNATIVE_TOPIC_ATTEMPTS;
+    const triedKeywords: string[] = [];
+    const heldDraftSlugs: string[] = [];
+    let lastHeldDraftResponse: DailyPublishResponse | null = null;
+    let totalTopicAttempts = 0;
 
-    if (!brief) {
-      const dur = Date.now() - startedAtMs;
-      const ordered = prioritizeEditorialModels(EDITORIAL_MODEL_CANDIDATES, modelStats).map(
-        (c) => c.model
-      );
-      const log = await appendRunLog({
-        mode,
-        scheduledDate: scheduledDateWIB,
-        publishedDate: publishedDateWIB,
-        status: 'skipped_no_unique_keyword',
-        attempts: 0,
-        retryCount: 0,
-        primaryModel: PRIMARY_EDITORIAL_MODEL,
-        fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
-        prioritizedOrder: ordered,
-        executionDurationMs: dur,
-        runtimeBudgetMs: budgetMs,
-        perModelTimeoutMs: runtimeCfg.defaultPerModelTimeoutMs,
-        message:
-          'Seluruh keyword pada antrean saat ini sudah tercakup. Tambahkan topik baru ke antrean riset untuk mencegah cannibalization.',
-      });
-      return {
-        ok: true,
-        status: 'skipped_no_unique_keyword',
-        message: log.message,
-        dateWIB: publishedDateWIB,
-        scheduledDate: scheduledDateWIB,
-        publishedDate: publishedDateWIB,
-        attempts: 0,
-        executionDurationMs: dur,
-        log,
-      };
-    }
-
-    // 3. Generate + Full Quality Control loop (leaving headroom for QC + Notion persistence)
-    let lastError: string | undefined;
-    let lastTelemetry: GenerationTelemetry | undefined;
-    let qcFeedbackForRetry: string[] | undefined;
-    let latestCandidate:
-      | {
-          article: Awaited<ReturnType<typeof generateArticleWithGemini>>['article'];
-          qc: QualityControlResult;
-          telemetry: GenerationTelemetry;
+    for (let topicIdx = 0; topicIdx < maxTopicRuns; topicIdx++) {
+      if (topicIdx > 0) {
+        const remainingForFallback = budgetMs - (Date.now() - startedAtMs);
+        if (remainingForFallback <= 6_000) {
+          break;
         }
-      | null = null;
+      }
 
-    let qcRounds = 0;
-    for (let round = 1; round <= MAX_QC_ATTEMPTS; round++) {
-      const elapsed = Date.now() - startedAtMs;
-      const remainingBudget = budgetMs - elapsed;
-      if (remainingBudget <= 4000) {
+      const brief = await selectNextKeywordStrategy(
+        existingCatalog,
+        usedKeywords,
+        topicIdx === 0 ? forceKeyword : undefined,
+        topicIdx > 0
+          ? { preferLowRisk: true, excludeKeywords: triedKeywords }
+          : triedKeywords.length > 0
+          ? { excludeKeywords: triedKeywords }
+          : undefined
+      );
+
+      if (!brief) {
+        if (topicIdx === 0) {
+          const dur = Date.now() - startedAtMs;
+          const ordered = prioritizeEditorialModels(EDITORIAL_MODEL_CANDIDATES, modelStats).map(
+            (c) => c.model
+          );
+          const log = await appendRunLog({
+            mode,
+            scheduledDate: scheduledDateWIB,
+            publishedDate: publishedDateWIB,
+            status: 'skipped_no_unique_keyword',
+            attempts: 0,
+            retryCount: 0,
+            primaryModel: PRIMARY_EDITORIAL_MODEL,
+            fallbackModels: [...FALLBACK_EDITORIAL_MODELS],
+            prioritizedOrder: ordered,
+            executionDurationMs: dur,
+            runtimeBudgetMs: budgetMs,
+            perModelTimeoutMs: runtimeCfg.defaultPerModelTimeoutMs,
+            message:
+              'Seluruh keyword pada antrean saat ini sudah tercakup. Tambahkan topik baru ke antrean riset untuk mencegah cannibalization.',
+          });
+          return {
+            ok: true,
+            status: 'skipped_no_unique_keyword',
+            message: log.message,
+            dateWIB: publishedDateWIB,
+            scheduledDate: scheduledDateWIB,
+            publishedDate: publishedDateWIB,
+            attempts: 0,
+            executionDurationMs: dur,
+            log,
+          };
+        }
         break;
       }
 
-      qcRounds = round;
-      try {
-        const genRes = await generateArticleWithGemini({
-          brief,
-          existingArticles: existingCatalog,
-          qcRetryFeedback: qcFeedbackForRetry,
-          scheduledDate: scheduledDateWIB,
-          budgetMs: remainingBudget,
-          modelStats,
-          _testHooks: _testHooks?.gemini,
-        });
+      triedKeywords.push(brief.focusKeyword.trim().toLowerCase());
+      totalTopicAttempts = topicIdx + 1;
 
-        lastTelemetry = genRes.telemetry;
-        if (!dryRun && genRes.telemetry.attempts.length > 0) {
-          modelStats = await recordModelAttemptStats(genRes.telemetry.attempts).catch(
-            () => modelStats
-          );
-          if (sharedModelStats) {
-            Object.assign(sharedModelStats, modelStats);
+      // 3. Generate + Full Quality Control loop (leaving headroom for QC + Notion persistence)
+      let lastError: string | undefined;
+      let lastTelemetry: GenerationTelemetry | undefined;
+      let qcFeedbackForRetry: string[] | undefined;
+      let latestCandidate:
+        | {
+            article: Awaited<ReturnType<typeof generateArticleWithGemini>>['article'];
+            qc: QualityControlResult;
+            telemetry: GenerationTelemetry;
+            references: ArticleReference[];
           }
-        }
+        | null = null;
 
-        const articleWithActualDates = {
-          ...genRes.article,
-          publishedDate: publishedDateWIB,
-          updatedDate: publishedDateWIB,
-          scheduledDate: scheduledDateWIB,
-        };
-
-        const qc = runArticleQualityControl({
-          article: articleWithActualDates,
-          references: genRes.references,
-          existingCatalog,
-        });
-
-        latestCandidate = {
-          article: {
-            ...articleWithActualDates,
-            contentHtml: qc.sanitizedContentHtml,
-            wordCount: qc.wordCount,
-            qcStatus: qc.passed ? 'passed' : 'draft_review',
-            qcNotes: qc.failures.length > 0 ? qc.failures : qc.warnings,
-            status: qc.saveAsStatus,
-          },
-          qc,
-          telemetry: genRes.telemetry,
-        };
-
-        if (qc.passed) {
+      let qcRounds = 0;
+      for (let round = 1; round <= MAX_QC_ATTEMPTS; round++) {
+        const elapsed = Date.now() - startedAtMs;
+        const remainingBudget = budgetMs - elapsed;
+        if (remainingBudget <= 4000) {
           break;
         }
 
-        if (qc.requiresMedicalReview && round === MAX_QC_ATTEMPTS) {
-          break;
-        }
+        qcRounds = round;
+        try {
+          const genRes = await generateArticleWithGemini({
+            brief,
+            existingArticles: existingCatalog,
+            qcRetryFeedback: qcFeedbackForRetry,
+            scheduledDate: scheduledDateWIB,
+            budgetMs: remainingBudget,
+            modelStats,
+            _testHooks: _testHooks?.gemini,
+          });
 
-        qcFeedbackForRetry = qc.failures;
-        const afterQcRemaining = budgetMs - (Date.now() - startedAtMs);
-        if (round < MAX_QC_ATTEMPTS && afterQcRemaining > 16000) {
-          await sleep(300 * round);
-        } else {
-          break;
-        }
-      } catch (err: any) {
-        lastError = redactSecrets(err?.message || String(err));
-        if (err instanceof GeminiEditorialError) {
-          lastTelemetry = err.telemetry;
-          if (!dryRun && err.telemetry.attempts.length > 0) {
-            modelStats = await recordModelAttemptStats(err.telemetry.attempts).catch(
+          lastTelemetry = genRes.telemetry;
+          if (!dryRun && genRes.telemetry.attempts.length > 0) {
+            modelStats = await recordModelAttemptStats(genRes.telemetry.attempts).catch(
               () => modelStats
             );
             if (sharedModelStats) {
               Object.assign(sharedModelStats, modelStats);
             }
           }
-          break;
-        }
-        const afterErrRemaining = budgetMs - (Date.now() - startedAtMs);
-        if (round < MAX_QC_ATTEMPTS && afterErrRemaining > 14000) {
-          await sleep(400 * round);
-        } else {
-          break;
+
+          const articleWithActualDates = {
+            ...genRes.article,
+            publishedDate: publishedDateWIB,
+            updatedDate: publishedDateWIB,
+            scheduledDate: scheduledDateWIB,
+          };
+
+          const qc = runArticleQualityControl({
+            article: articleWithActualDates,
+            references: genRes.references,
+            existingCatalog,
+          });
+
+          latestCandidate = {
+            article: {
+              ...articleWithActualDates,
+              contentHtml: qc.sanitizedContentHtml,
+              wordCount: qc.wordCount,
+              qcStatus: qc.passed ? 'passed' : 'draft_review',
+              qcNotes: qc.failures.length > 0 ? qc.failures : qc.warnings,
+              status: qc.saveAsStatus,
+            },
+            qc,
+            telemetry: genRes.telemetry,
+            references: genRes.references,
+          };
+
+          if (qc.passed) {
+            break;
+          }
+
+          if (qc.requiresMedicalReview) {
+            break;
+          }
+
+          qcFeedbackForRetry = qc.failures;
+          const afterQcRemaining = budgetMs - (Date.now() - startedAtMs);
+          if (round < MAX_QC_ATTEMPTS && afterQcRemaining > 16000) {
+            await sleep(300 * round);
+          } else {
+            break;
+          }
+        } catch (err: any) {
+          lastError = redactSecrets(err?.message || String(err));
+          if (err instanceof GeminiEditorialError) {
+            lastTelemetry = err.telemetry;
+            if (!dryRun && err.telemetry.attempts.length > 0) {
+              modelStats = await recordModelAttemptStats(err.telemetry.attempts).catch(
+                () => modelStats
+              );
+              if (sharedModelStats) {
+                Object.assign(sharedModelStats, modelStats);
+              }
+            }
+            break;
+          }
+          const afterErrRemaining = budgetMs - (Date.now() - startedAtMs);
+          if (round < MAX_QC_ATTEMPTS && afterErrRemaining > 14000) {
+            await sleep(400 * round);
+          } else {
+            break;
+          }
         }
       }
-    }
 
-    // 4. Complete generation failure -> NO daily done lock, NO keyword marked used
-    if (!latestCandidate) {
-      const dur = Date.now() - startedAtMs;
-      const lastTried =
-        lastTelemetry?.lastAttemptedModel || lastTelemetry?.modelUsed;
-      const log = await appendRunLog({
-        mode,
-        scheduledDate: scheduledDateWIB,
-        publishedDate: publishedDateWIB,
-        status: 'failed',
-        topic: brief.category,
-        focusKeyword: brief.focusKeyword,
-        keywordSource: brief.researchSource,
-        attempts: lastTelemetry?.attemptsOnGeneration ?? qcRounds,
-        retryCount: lastTelemetry?.retryCount ?? 0,
-        primaryModel: lastTelemetry?.primaryModel || PRIMARY_EDITORIAL_MODEL,
-        fallbackModels: lastTelemetry?.fallbackModels || [...FALLBACK_EDITORIAL_MODELS],
-        prioritizedOrder: lastTelemetry?.prioritizedOrder,
-        modelUsed: lastTelemetry?.modelUsed || lastTried,
-        lastAttemptedModel: lastTried,
-        fallbackUsed:
-          lastTelemetry?.fallbackUsed ??
-          Boolean(lastTried && lastTried !== PRIMARY_EDITORIAL_MODEL),
-        fallbackReason: lastTelemetry?.fallbackReason || lastError,
-        httpStatus: lastTelemetry?.httpStatus,
-        executionDurationMs: dur,
-        runtimeBudgetMs: lastTelemetry?.runtimeBudgetMs ?? budgetMs,
-        perModelTimeoutMs:
-          lastTelemetry?.perModelTimeoutMs ?? runtimeCfg.defaultPerModelTimeoutMs,
-        modelAttempts: lastTelemetry?.attempts,
-        error: lastError || 'Gagal menghasilkan artikel setelah mencoba seluruh model Gemini.',
-        message: `Gagal menghasilkan artikel untuk jadwal ${scheduledDateWIB}: ${lastError || 'Unknown error'}`,
+      // 4. Complete generation failure -> NO daily done lock, NO keyword marked used
+      if (!latestCandidate) {
+        if (lastHeldDraftResponse) {
+          break;
+        }
+        const dur = Date.now() - startedAtMs;
+        const lastTried =
+          lastTelemetry?.lastAttemptedModel || lastTelemetry?.modelUsed;
+        const log = await appendRunLog({
+          mode,
+          scheduledDate: scheduledDateWIB,
+          publishedDate: publishedDateWIB,
+          status: 'failed',
+          topic: brief.category,
+          focusKeyword: brief.focusKeyword,
+          keywordSource: brief.researchSource,
+          attempts: lastTelemetry?.attemptsOnGeneration ?? qcRounds,
+          retryCount: lastTelemetry?.retryCount ?? 0,
+          primaryModel: lastTelemetry?.primaryModel || PRIMARY_EDITORIAL_MODEL,
+          fallbackModels: lastTelemetry?.fallbackModels || [...FALLBACK_EDITORIAL_MODELS],
+          prioritizedOrder: lastTelemetry?.prioritizedOrder,
+          modelUsed: lastTelemetry?.modelUsed || lastTried,
+          lastAttemptedModel: lastTried,
+          fallbackUsed:
+            lastTelemetry?.fallbackUsed ??
+            Boolean(lastTried && lastTried !== PRIMARY_EDITORIAL_MODEL),
+          fallbackReason: lastTelemetry?.fallbackReason || lastError,
+          httpStatus: lastTelemetry?.httpStatus,
+          executionDurationMs: dur,
+          runtimeBudgetMs: lastTelemetry?.runtimeBudgetMs ?? budgetMs,
+          perModelTimeoutMs:
+            lastTelemetry?.perModelTimeoutMs ?? runtimeCfg.defaultPerModelTimeoutMs,
+          modelAttempts: lastTelemetry?.attempts,
+          error: lastError || 'Gagal menghasilkan artikel setelah mencoba seluruh model Gemini.',
+          message: `Gagal menghasilkan artikel untuk jadwal ${scheduledDateWIB}: ${lastError || 'Unknown error'}`,
+        });
+        return {
+          ok: false,
+          status: 'failed',
+          message: log.message,
+          dateWIB: publishedDateWIB,
+          scheduledDate: scheduledDateWIB,
+          publishedDate: publishedDateWIB,
+          attempts: log.attempts,
+          executionDurationMs: dur,
+          telemetry: lastTelemetry,
+          log,
+        };
+      }
+
+      const { article, qc, telemetry, references } = latestCandidate;
+      const { sanitizedContentHtml: _omitHtml, ...qcSummary } = qc;
+      const safetyAssessment = assessPediatricMedicalRisk({
+        title: article.title,
+        excerpt: article.excerpt,
+        contentHtml: article.contentHtml,
+        category: article.category,
+        references,
       });
-      return {
-        ok: false,
-        status: 'failed',
-        message: log.message,
-        dateWIB: publishedDateWIB,
-        scheduledDate: scheduledDateWIB,
-        publishedDate: publishedDateWIB,
-        attempts: log.attempts,
-        executionDurationMs: dur,
-        telemetry: lastTelemetry,
-        log,
-      };
-    }
 
-    const { article, qc, telemetry } = latestCandidate;
-    const { sanitizedContentHtml: _omitHtml, ...qcSummary } = qc;
+      const heldEditorialStatus: EditorialStatus = safetyAssessment.requiresMedicalHold
+        ? 'Medical Hold'
+        : qc.requiresMedicalReview || safetyAssessment.requiresEditorialReview
+        ? 'Pending Editorial Review'
+        : 'QC Failed / Revision Needed';
 
-    // 5. Dry Run mode returns complete simulation output without mutating CMS/locks/keywords
-    if (dryRun) {
-      const dur = Date.now() - startedAtMs;
-      return {
-        ok: true,
-        status: qc.passed ? 'published' : 'saved_as_draft_qc_failed',
-        message: qc.passed
-          ? `[Dry Run] Artikel (${telemetry.modelUsed}) lolos Quality Control (${qc.wordCount} kata) untuk jadwal ${scheduledDateWIB} dan siap dipublikasikan dengan tanggal aktual ${publishedDateWIB}.`
-          : `[Dry Run] Artikel (${telemetry.modelUsed}) tidak lolos Quality Control dan akan disimpan sebagai Draft: ${qc.failures.join('; ')}`,
-        dateWIB: publishedDateWIB,
-        scheduledDate: scheduledDateWIB,
-        publishedDate: publishedDateWIB,
-        attempts: telemetry.attemptsOnGeneration,
-        executionDurationMs: dur,
-        telemetry,
-        article: {
+      // 5. Dry Run mode returns complete simulation output without mutating CMS/locks/keywords
+      if (dryRun) {
+        if (qc.passed) {
+          const dur = Date.now() - startedAtMs;
+          return {
+            ok: true,
+            status: 'published',
+            alternativeTopicFallbackUsed: topicIdx > 0,
+            alternativeAttempts: topicIdx,
+            ...(heldDraftSlugs.length > 0 ? { heldDraftsCount: heldDraftSlugs.length, heldDraftSlugs } : {}),
+            message: `[Dry Run] Artikel (${telemetry.modelUsed}) lolos Quality Control (${qc.wordCount} kata) untuk jadwal ${scheduledDateWIB} dan siap dipublikasikan dengan tanggal aktual ${publishedDateWIB}.`,
+            dateWIB: publishedDateWIB,
+            scheduledDate: scheduledDateWIB,
+            publishedDate: publishedDateWIB,
+            attempts: telemetry.attemptsOnGeneration,
+            executionDurationMs: dur,
+            telemetry,
+            article: {
+              title: article.title,
+              slug: article.slug,
+              category: article.category,
+              publishedDate: article.publishedDate,
+              scheduledDate: article.scheduledDate,
+              status: 'Published',
+              wordCount: qc.wordCount,
+              focusKeyword: article.focusKeyword,
+            },
+            qc: qcSummary,
+          };
+        }
+
+        heldDraftSlugs.push(article.slug);
+        existingCatalog.unshift({
+          id: article.id,
           title: article.title,
           slug: article.slug,
-          category: article.category,
+          status: 'Draft',
+          editorialStatus: heldEditorialStatus,
+          contentSource: 'AI Generated',
+          medicalRiskLevel: safetyAssessment.level,
           publishedDate: article.publishedDate,
-          scheduledDate: article.scheduledDate,
-          status: qc.saveAsStatus,
-          wordCount: qc.wordCount,
           focusKeyword: article.focusKeyword,
-        },
-        qc: qcSummary,
-      };
-    }
+          tags: article.tags,
+          plainExcerpt: article.excerpt,
+          source: 'local',
+        });
 
-    // 6. Persist to CMS (with duplicate slug & scheduledDate check)
-    const persistFn = _testHooks?.persistFn || persistArticleToCMS;
-    const persistRes = await persistFn(
-      article,
-      qc.saveAsStatus,
-      qc.passed ? qc.warnings : qc.failures,
-      { existingCatalog }
-    );
+        const dur = Date.now() - startedAtMs;
+        lastHeldDraftResponse = {
+          ok: true,
+          status: 'saved_as_draft_qc_failed',
+          pendingEditorialReview: true,
+          editorialStatus: heldEditorialStatus,
+          medicalRiskLevel: safetyAssessment.level,
+          contentSource: 'AI Generated',
+          alternativeTopicFallbackUsed: topicIdx > 0,
+          alternativeAttempts: topicIdx,
+          heldDraftsCount: heldDraftSlugs.length,
+          heldDraftSlugs: [...heldDraftSlugs],
+          message: `[Dry Run] Artikel (${telemetry.modelUsed}) tidak lolos Quality Control dan akan disimpan sebagai Draft (${heldEditorialStatus}): ${qc.failures.join('; ')}`,
+          dateWIB: publishedDateWIB,
+          scheduledDate: undefined,
+          publishedDate: publishedDateWIB,
+          attempts: telemetry.attemptsOnGeneration,
+          executionDurationMs: dur,
+          telemetry,
+          article: {
+            title: article.title,
+            slug: article.slug,
+            category: article.category,
+            publishedDate: article.publishedDate,
+            scheduledDate: undefined,
+            status: 'Draft',
+            wordCount: qc.wordCount,
+            focusKeyword: article.focusKeyword,
+            editorialStatus: heldEditorialStatus,
+          },
+          qc: qcSummary,
+        };
+        if (topicIdx + 1 < maxTopicRuns) {
+          continue;
+        }
+        return lastHeldDraftResponse;
+      }
 
-    if (!persistRes.success) {
-      const dur = Date.now() - startedAtMs;
-      const log = await appendRunLog({
-        mode,
-        scheduledDate: scheduledDateWIB,
-        publishedDate: publishedDateWIB,
-        status: 'failed',
-        topic: brief.category,
-        focusKeyword: brief.focusKeyword,
-        keywordSource: brief.researchSource,
-        slug: article.slug,
-        wordCount: qc.wordCount,
-        attempts: telemetry.attemptsOnGeneration,
-        retryCount: telemetry.retryCount,
-        primaryModel: telemetry.primaryModel,
-        fallbackModels: telemetry.fallbackModels,
-        prioritizedOrder: telemetry.prioritizedOrder,
-        modelUsed: telemetry.modelUsed,
-        lastAttemptedModel: telemetry.lastAttemptedModel,
-        fallbackUsed: telemetry.fallbackUsed,
-        fallbackReason: telemetry.fallbackReason,
-        httpStatus: telemetry.httpStatus,
-        executionDurationMs: dur,
-        runtimeBudgetMs: telemetry.runtimeBudgetMs,
-        perModelTimeoutMs: telemetry.perModelTimeoutMs,
-        modelAttempts: telemetry.attempts,
-        qcPassed: qc.passed,
-        qcFailures: qc.failures,
-        qcWarnings: qc.warnings,
-        error: persistRes.error,
-        message: `Artikel berhasil dibuat (${qc.wordCount} kata) namun gagal disimpan ke CMS: ${persistRes.error}`,
-      });
-      return {
-        ok: false,
-        status: 'failed',
-        message: log.message,
-        dateWIB: publishedDateWIB,
-        scheduledDate: scheduledDateWIB,
-        publishedDate: publishedDateWIB,
-        attempts: telemetry.attemptsOnGeneration,
-        executionDurationMs: dur,
-        telemetry,
-        qc: qcSummary,
-        log,
-      };
-    }
+      // 6. Persist to CMS (Passing publishes with scheduledDate; failing holds cleanly as Draft WITHOUT claiming slot)
+      const persistFn = _testHooks?.persistFn || persistArticleToCMS;
+      const isPassingPublish = qc.passed && qc.saveAsStatus === 'Published';
+      const articleToPersist = isPassingPublish
+        ? article
+        : {
+            ...article,
+            scheduledDate: undefined,
+            status: 'Draft' as const,
+          };
 
-    // 7. Only mark keyword used AFTER article is safely persisted
-    await markKeywordUsed(brief.focusKeyword);
+      const persistRes = await persistFn(
+        articleToPersist,
+        isPassingPublish ? 'Published' : 'Draft',
+        qc.passed ? qc.warnings : qc.failures,
+        {
+          existingCatalog,
+          contentSource: 'AI Generated',
+          editorialStatus: isPassingPublish ? 'Published' : heldEditorialStatus,
+          medicalRiskLevel: isPassingPublish ? safetyAssessment.level : safetyAssessment.level,
+          qcStatus: isPassingPublish
+            ? 'Passed'
+            : heldEditorialStatus === 'Pending Editorial Review'
+            ? 'Needs Review'
+            : 'Failed',
+          skipScheduleAssignment: !isPassingPublish,
+          heldIntendedScheduleDate: isPassingPublish ? undefined : scheduledDateWIB,
+        }
+      );
 
-    if (sharedCatalog) {
-      sharedCatalog.unshift({
-        id: persistRes.notionPageId || article.id,
-        title: article.title,
-        slug: article.slug,
-        status: qc.saveAsStatus,
-        publishedDate: article.publishedDate,
-        scheduledDate: article.scheduledDate,
-        focusKeyword: article.focusKeyword,
-        tags: article.tags,
-        plainExcerpt: article.excerpt,
+      if (!persistRes.success) {
+        if (lastHeldDraftResponse) {
+          break;
+        }
+        const dur = Date.now() - startedAtMs;
+        const log = await appendRunLog({
+          mode,
+          scheduledDate: scheduledDateWIB,
+          publishedDate: publishedDateWIB,
+          status: 'failed',
+          topic: brief.category,
+          focusKeyword: brief.focusKeyword,
+          keywordSource: brief.researchSource,
+          slug: article.slug,
+          wordCount: qc.wordCount,
+          attempts: telemetry.attemptsOnGeneration,
+          retryCount: telemetry.retryCount,
+          primaryModel: telemetry.primaryModel,
+          fallbackModels: telemetry.fallbackModels,
+          prioritizedOrder: telemetry.prioritizedOrder,
+          modelUsed: telemetry.modelUsed,
+          lastAttemptedModel: telemetry.lastAttemptedModel,
+          fallbackUsed: telemetry.fallbackUsed,
+          fallbackReason: telemetry.fallbackReason,
+          httpStatus: telemetry.httpStatus,
+          executionDurationMs: dur,
+          runtimeBudgetMs: telemetry.runtimeBudgetMs,
+          perModelTimeoutMs: telemetry.perModelTimeoutMs,
+          modelAttempts: telemetry.attempts,
+          qcPassed: qc.passed,
+          qcFailures: qc.failures,
+          qcWarnings: qc.warnings,
+          error: persistRes.error,
+          message: `Artikel berhasil dibuat (${qc.wordCount} kata) namun gagal disimpan ke CMS: ${persistRes.error}`,
+        });
+        return {
+          ok: false,
+          status: 'failed',
+          message: log.message,
+          dateWIB: publishedDateWIB,
+          scheduledDate: scheduledDateWIB,
+          publishedDate: publishedDateWIB,
+          attempts: telemetry.attemptsOnGeneration,
+          executionDurationMs: dur,
+          telemetry,
+          qc: qcSummary,
+          log,
+        };
+      }
+
+      // 7. Only mark keyword used AFTER article is safely persisted
+      await markKeywordUsed(brief.focusKeyword);
+
+      existingCatalog.unshift({
+        id: persistRes.notionPageId || articleToPersist.id,
+        title: articleToPersist.title,
+        slug: articleToPersist.slug,
+        status: isPassingPublish ? 'Published' : 'Draft',
+        editorialStatus: isPassingPublish ? 'Published' : heldEditorialStatus,
+        contentSource: 'AI Generated',
+        medicalRiskLevel: safetyAssessment.level,
+        publishedDate: articleToPersist.publishedDate,
+        scheduledDate: isPassingPublish ? scheduledDateWIB : undefined,
+        focusKeyword: articleToPersist.focusKeyword,
+        tags: articleToPersist.tags,
+        plainExcerpt: articleToPersist.excerpt,
+        reviewNotes: (qc.passed ? qc.warnings : qc.failures).join(' | '),
         source: persistRes.storageTarget === 'notion' ? 'notion' : 'local',
       });
-    }
-    if (sharedUsedKeywords) {
-      sharedUsedKeywords.push(brief.focusKeyword.trim().toLowerCase());
-    }
+      usedKeywords.push(brief.focusKeyword.trim().toLowerCase());
 
-    if (qc.saveAsStatus === 'Published') {
-      await markDailyPublishCompleted(scheduledDateWIB, article.slug, {
-        publishedDate: article.publishedDate,
-        title: article.title,
-      });
-      await saveLastSuccessfulPublication({
-        title: article.title,
-        slug: article.slug,
-        category: article.category,
-        publishedDate: article.publishedDate,
-        scheduledDate: article.scheduledDate,
-        publishedAtIso: new Date().toISOString(),
-        modelUsed: telemetry.modelUsed,
-        fallbackUsed: telemetry.fallbackUsed,
-        notionPageId: persistRes.notionPageId,
-        storageTarget: persistRes.storageTarget,
-      });
-      contentProvider.clearCache();
-      const deployHookTriggered = skipDeployHook
-        ? false
-        : await triggerOptionalDeployHook(_testHooks?.deployHookFn);
+      if (isPassingPublish) {
+        await markDailyPublishCompleted(scheduledDateWIB, article.slug, {
+          publishedDate: article.publishedDate,
+          title: article.title,
+        });
+        await saveLastSuccessfulPublication({
+          title: article.title,
+          slug: article.slug,
+          category: article.category,
+          publishedDate: article.publishedDate,
+          scheduledDate: article.scheduledDate,
+          publishedAtIso: new Date().toISOString(),
+          modelUsed: telemetry.modelUsed,
+          fallbackUsed: telemetry.fallbackUsed,
+          contentSource: 'AI Generated',
+          notionPageId: persistRes.notionPageId,
+          storageTarget: persistRes.storageTarget,
+        });
+        contentProvider.clearCache();
+        const deployHookTriggered = skipDeployHook
+          ? false
+          : await triggerOptionalDeployHook(_testHooks?.deployHookFn);
+        const dur = Date.now() - startedAtMs;
+
+        const log = await appendRunLog({
+          mode,
+          scheduledDate: scheduledDateWIB,
+          publishedDate: article.publishedDate,
+          status: 'published',
+          contentSource: 'AI Generated',
+          editorialAction: 'ai_fallback_generate',
+          editorialStatus: 'Published',
+          medicalRiskLevel: safetyAssessment.level,
+          topic: brief.category,
+          focusKeyword: brief.focusKeyword,
+          keywordSource: brief.researchSource,
+          slug: article.slug,
+          wordCount: qc.wordCount,
+          attempts: telemetry.attemptsOnGeneration,
+          retryCount: telemetry.retryCount,
+          primaryModel: telemetry.primaryModel,
+          fallbackModels: telemetry.fallbackModels,
+          prioritizedOrder: telemetry.prioritizedOrder,
+          modelUsed: telemetry.modelUsed,
+          lastAttemptedModel: telemetry.lastAttemptedModel,
+          fallbackUsed: telemetry.fallbackUsed,
+          fallbackReason: telemetry.fallbackReason,
+          httpStatus: telemetry.httpStatus,
+          executionDurationMs: dur,
+          runtimeBudgetMs: telemetry.runtimeBudgetMs,
+          perModelTimeoutMs: telemetry.perModelTimeoutMs,
+          modelAttempts: telemetry.attempts,
+          qcPassed: true,
+          qcWarnings: qc.warnings,
+          notionPageId: persistRes.notionPageId,
+          storageTarget: persistRes.storageTarget,
+          message: `Berhasil menerbitkan artikel "${article.title}" (${qc.wordCount} kata, model ${telemetry.modelUsed}${telemetry.fallbackUsed ? ' [fallback]' : ''}${topicIdx > 0 ? `, topik alternatif ke-${topicIdx}` : ''}) ke ${persistRes.storageTarget} (jadwal ${scheduledDateWIB}, terbit ${article.publishedDate}).`,
+        });
+
+        return {
+          ok: true,
+          status: 'published',
+          alternativeTopicFallbackUsed: topicIdx > 0,
+          alternativeAttempts: topicIdx,
+          ...(heldDraftSlugs.length > 0 ? { heldDraftsCount: heldDraftSlugs.length, heldDraftSlugs } : {}),
+          message: log.message,
+          dateWIB: publishedDateWIB,
+          scheduledDate: scheduledDateWIB,
+          publishedDate: article.publishedDate,
+          contentSource: 'AI Generated',
+          editorialStatus: 'Published',
+          medicalRiskLevel: safetyAssessment.level,
+          attempts: telemetry.attemptsOnGeneration,
+          executionDurationMs: dur,
+          telemetry,
+          article: {
+            title: article.title,
+            slug: article.slug,
+            category: article.category,
+            publishedDate: article.publishedDate,
+            scheduledDate: article.scheduledDate,
+            status: 'Published',
+            wordCount: qc.wordCount,
+            focusKeyword: article.focusKeyword,
+            notionPageId: persistRes.notionPageId,
+            storageTarget: persistRes.storageTarget,
+            contentSource: 'AI Generated',
+            editorialStatus: 'Published',
+          },
+          qc: qcSummary,
+          deployHookTriggered,
+          log,
+        };
+      }
+
+      // QC failed -> preserved safely as Draft without claiming today's schedule slot; try low-risk alternative if budget permits
+      heldDraftSlugs.push(article.slug);
       const dur = Date.now() - startedAtMs;
-
       const log = await appendRunLog({
         mode,
-        scheduledDate: scheduledDateWIB,
         publishedDate: article.publishedDate,
-        status: 'published',
+        status: 'saved_as_draft_qc_failed',
+        contentSource: 'AI Generated',
+        editorialAction: 'ai_fallback_generate',
+        editorialStatus: heldEditorialStatus,
+        medicalRiskLevel: safetyAssessment.level,
         topic: brief.category,
         focusKeyword: brief.focusKeyword,
         keywordSource: brief.researchSource,
@@ -774,19 +981,28 @@ async function publishSingleScheduledArticle(params: {
         runtimeBudgetMs: telemetry.runtimeBudgetMs,
         perModelTimeoutMs: telemetry.perModelTimeoutMs,
         modelAttempts: telemetry.attempts,
-        qcPassed: true,
+        qcPassed: false,
+        qcFailures: qc.failures,
         qcWarnings: qc.warnings,
         notionPageId: persistRes.notionPageId,
         storageTarget: persistRes.storageTarget,
-        message: `Berhasil menerbitkan artikel "${article.title}" (${qc.wordCount} kata, model ${telemetry.modelUsed}${telemetry.fallbackUsed ? ' [fallback]' : ''}) ke ${persistRes.storageTarget} (jadwal ${scheduledDateWIB}, terbit ${article.publishedDate}).`,
+        message: `Artikel "${article.title}" (edisi target ${scheduledDateWIB}) disimpan sebagai Draft (${heldEditorialStatus}) untuk tinjauan editorial/medis: ${qc.failures.join('; ')}`,
       });
 
-      return {
+      lastHeldDraftResponse = {
         ok: true,
-        status: 'published',
+        status: 'saved_as_draft_qc_failed',
+        pendingEditorialReview: true,
+        editorialStatus: heldEditorialStatus,
+        medicalRiskLevel: safetyAssessment.level,
+        contentSource: 'AI Generated',
+        alternativeTopicFallbackUsed: topicIdx > 0,
+        alternativeAttempts: topicIdx,
+        heldDraftsCount: heldDraftSlugs.length,
+        heldDraftSlugs: [...heldDraftSlugs],
         message: log.message,
         dateWIB: publishedDateWIB,
-        scheduledDate: scheduledDateWIB,
+        scheduledDate: undefined,
         publishedDate: article.publishedDate,
         attempts: telemetry.attemptsOnGeneration,
         executionDurationMs: dur,
@@ -796,78 +1012,41 @@ async function publishSingleScheduledArticle(params: {
           slug: article.slug,
           category: article.category,
           publishedDate: article.publishedDate,
-          scheduledDate: article.scheduledDate,
-          status: 'Published',
+          scheduledDate: undefined,
+          status: 'Draft',
           wordCount: qc.wordCount,
           focusKeyword: article.focusKeyword,
           notionPageId: persistRes.notionPageId,
           storageTarget: persistRes.storageTarget,
+          contentSource: 'AI Generated',
+          editorialStatus: heldEditorialStatus,
         },
         qc: qcSummary,
-        deployHookTriggered,
         log,
       };
     }
 
-    // QC failed -> saved safely as Draft for human medical/editorial review.
-    const dur = Date.now() - startedAtMs;
-    const log = await appendRunLog({
-      mode,
-      scheduledDate: scheduledDateWIB,
-      publishedDate: article.publishedDate,
-      status: 'saved_as_draft_qc_failed',
-      topic: brief.category,
-      focusKeyword: brief.focusKeyword,
-      keywordSource: brief.researchSource,
-      slug: article.slug,
-      wordCount: qc.wordCount,
-      attempts: telemetry.attemptsOnGeneration,
-      retryCount: telemetry.retryCount,
-      primaryModel: telemetry.primaryModel,
-      fallbackModels: telemetry.fallbackModels,
-      prioritizedOrder: telemetry.prioritizedOrder,
-      modelUsed: telemetry.modelUsed,
-      lastAttemptedModel: telemetry.lastAttemptedModel,
-      fallbackUsed: telemetry.fallbackUsed,
-      fallbackReason: telemetry.fallbackReason,
-      httpStatus: telemetry.httpStatus,
-      executionDurationMs: dur,
-      runtimeBudgetMs: telemetry.runtimeBudgetMs,
-      perModelTimeoutMs: telemetry.perModelTimeoutMs,
-      modelAttempts: telemetry.attempts,
-      qcPassed: false,
-      qcFailures: qc.failures,
-      qcWarnings: qc.warnings,
-      notionPageId: persistRes.notionPageId,
-      storageTarget: persistRes.storageTarget,
-      message: `Artikel "${article.title}" disimpan sebagai Draft untuk tinjauan karena gagal Quality Control: ${qc.failures.join('; ')}`,
-    });
+    if (lastHeldDraftResponse) {
+      return {
+        ...lastHeldDraftResponse,
+        alternativeTopicFallbackUsed: totalTopicAttempts > 1,
+        alternativeAttempts: Math.max(0, totalTopicAttempts - 1),
+        heldDraftsCount: heldDraftSlugs.length,
+        heldDraftSlugs: [...heldDraftSlugs],
+        executionDurationMs: Date.now() - startedAtMs,
+      };
+    }
 
+    const dur = Date.now() - startedAtMs;
     return {
       ok: true,
-      status: 'saved_as_draft_qc_failed',
-      pendingEditorialReview: true,
-      message: log.message,
+      status: 'skipped_no_unique_keyword',
+      message: 'Tidak ada topik unik yang tersedia untuk menghasilkan artikel.',
       dateWIB: publishedDateWIB,
       scheduledDate: scheduledDateWIB,
-      publishedDate: article.publishedDate,
-      attempts: telemetry.attemptsOnGeneration,
+      publishedDate: publishedDateWIB,
+      attempts: 0,
       executionDurationMs: dur,
-      telemetry,
-      article: {
-        title: article.title,
-        slug: article.slug,
-        category: article.category,
-        publishedDate: article.publishedDate,
-        scheduledDate: article.scheduledDate,
-        status: 'Draft',
-        wordCount: qc.wordCount,
-        focusKeyword: article.focusKeyword,
-        notionPageId: persistRes.notionPageId,
-        storageTarget: persistRes.storageTarget,
-      },
-      qc: qcSummary,
-      log,
     };
   } catch (err: any) {
     const dur = Date.now() - startedAtMs;

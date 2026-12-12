@@ -575,6 +575,10 @@ export const Slide23ApprovalSheet: React.FC<SlideRenderProps> = ({ onGoToSlide }
  * SLIDE 24 — Cinematic Closing Statement (V2-Lite .s6 Exact Composition)
  */
 export const Slide24Closing: React.FC<SlideRenderProps> = ({ onGoToSlide }) => {
+  const approvalIdx = PORTFOLIO_SLIDES.findIndex(
+    (s) => s.shortTitle === 'Academic approval'
+  );
+
   return (
     <>
       <div className="closing-photo">
@@ -598,18 +602,15 @@ export const Slide24Closing: React.FC<SlideRenderProps> = ({ onGoToSlide }) => {
         <p>Lebih dari sekadar sebuah toko.</p>
         <div className="thank-row" data-interactive="true">
           <span className="thank">Thank you.</span>
-          <button
-            type="button"
-            onClick={() => {
-              const approvalIdx = PORTFOLIO_SLIDES.findIndex(
-                (s) => s.shortTitle === 'Academic approval'
-              );
-              onGoToSlide(approvalIdx >= 0 ? approvalIdx : PORTFOLIO_SLIDES.length - 2);
-            }}
-            className="sb-quiet-action text-[#FFF7E8]"
-          >
-            <span>Lembar Pengesahan ↗</span>
-          </button>
+          {approvalIdx >= 0 && (
+            <button
+              type="button"
+              onClick={() => onGoToSlide(approvalIdx)}
+              className="sb-quiet-action text-[#FFF7E8]"
+            >
+              <span>Lembar Pengesahan ↗</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onGoToSlide(0)}

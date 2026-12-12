@@ -547,8 +547,8 @@ const CLAIM_CONCEPT_PAIRS: Array<{ id: string; msRe: RegExp; refRe: RegExp }> = 
   },
   {
     id: 'fish_dha_mercury',
-    msRe: /\b(omega-?3|dha|epa|merkuri|ikan kembung|ikan salmon)\b/i,
-    refRe: /\b(omega|dha|mercury|fish|seafood|merkuri)\b/i,
+    msRe: /\b(omega-?3|dha|epa|merkuri|ikan\s+laut|ikan\s+kembung|ikan\s+salmon|ikan\s+tuna|ikan\s+tongkol|ikan\s+teri|ikan\s+cakalang|ikan\s+tenggiri|ikan\s+kakap)\b/i,
+    refRe: /\b(omega|dha|mercury|fish|seafood|merkuri|ikan)\b/i,
   },
   {
     id: 'sugar_salt',
@@ -1087,19 +1087,19 @@ export const CURATED_AUTHORITATIVE_REFERENCES: readonly CuratedReferenceEntry[] 
     organization: 'Ikatan Dokter Anak Indonesia (IDAI)',
     title: 'Pemberian Makanan Pendamping Air Susu Ibu (MPASI)',
     url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
-    topicTags: ['mpasi', 'makanan pendamping', 'protein hewani', 'tekstur', 'jadwal', 'bayi', 'feeding rules'],
+    topicTags: ['mpasi', 'makanan pendamping', 'protein hewani', 'tekstur', 'jadwal', 'bayi', 'feeding rules', 'ikan laut', 'ikan kembung', 'ikan teri', 'teri nasi', 'ikan gabus', 'omega-3', 'dha'],
   },
   {
     organization: 'World Health Organization (WHO)',
     title: 'Infant and Young Child Feeding',
     url: 'https://www.who.int/news-room/fact-sheets/detail/infant-and-young-child-feeding',
-    topicTags: ['mpasi', 'complementary feeding', 'infant', 'protein', 'iron', 'zat besi', 'bayi', 'nutrisi'],
+    topicTags: ['mpasi', 'complementary feeding', 'infant', 'protein', 'iron', 'zat besi', 'bayi', 'nutrisi', 'ikan laut', 'seafood', 'omega-3', 'dha', 'merkuri'],
   },
   {
     organization: 'World Health Organization (WHO)',
     title: 'Guideline for Complementary Feeding of Infants and Young Children 6–23 Months of Age',
     url: 'https://www.who.int/publications/i/item/9789240081864',
-    topicTags: ['complementary feeding', 'mpasi', 'protein hewani', 'stunting', 'gizi', 'zat besi', 'bayi'],
+    topicTags: ['complementary feeding', 'mpasi', 'protein hewani', 'stunting', 'gizi', 'zat besi', 'bayi', 'ikan laut', 'ikan', 'dha'],
   },
   {
     organization: 'World Health Organization (WHO)',
@@ -1129,7 +1129,7 @@ export const CURATED_AUTHORITATIVE_REFERENCES: readonly CuratedReferenceEntry[] 
     organization: 'American Academy of Pediatrics (HealthyChildren.org)',
     title: 'Starting Solid Foods',
     url: 'https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/Starting-Solid-Foods.aspx',
-    topicTags: ['mpasi pertama', '6 bulan', 'alergi', 'alergen', 'madu', 'botulisme', 'tersedak', 'garam', 'gula'],
+    topicTags: ['mpasi pertama', '6 bulan', 'alergi', 'alergen', 'madu', 'botulisme', 'tersedak', 'garam', 'gula', 'ikan laut', 'seafood', 'merkuri'],
   },
   {
     organization: 'UNICEF',

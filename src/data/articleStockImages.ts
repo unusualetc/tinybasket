@@ -75,19 +75,124 @@ export const ARTICLE_STOCK_COVER_BY_SLUG: Record<string, string> = {
     articleStockImages.standarDapur,
 };
 
-const LEGACY_OR_PRODUCT_PATTERN =
-  /(?:^https?:\/\/sobatbunda\.id\/|^\/?src\/assets\/images\/|\/assets\/|kremesan-|abon-|paket-bundling|section-gizi|momen-makan|hero-ibu|hero-bunda|hero-banner|section-dapur|section-ugc|section-bayi|section-kremesan|section-abon|kategori-kremesan|kategori-abon|\/art_|^art_|artikel-ide-padu-padan|artikel-pilih-pilih-makanan|artikel-cara-simpan-stok|artikel-suasana-makan)/i;
+const LEGACY_INTERNAL_PATH_OR_FILE_PATTERN =
+  /(?:^\/?src\/assets\/images\/|\/src\/assets\/images\/|\/assets\/|\/images\/(?:brand|products|sections|categories|articles|hero)\/|kremesan-|abon-|paket-bundling|section-gizi|momen-makan|hero-ibu|hero-bunda|hero-banner|section-dapur|section-ugc|section-bayi|section-kremesan|section-abon|kategori-kremesan|kategori-abon|\/art_|^art_|artikel-ide-padu-padan|artikel-pilih-pilih-makanan|artikel-cara-simpan-stok|artikel-suasana-makan)/i;
+
+const LEGACY_LOCAL_HOSTS = new Set([
+  'sobatbunda.id',
+  'www.sobatbunda.id',
+]);
+
+const SITE_LOCAL_HOSTS = new Set([
+  'sobatbunda.vercel.app',
+  'localhost',
+  '127.0.0.1',
+]);
+
+function isExpiringSignedUrl(rawUrl: string): boolean {
+  const lower = rawUrl.trim().toLowerCase();
+  if (!lower) return false;
+  return (
+    lower.includes('prod-files-secure.s3') ||
+    lower.includes('secure.notion-static.com') ||
+    lower.includes('file.notion.so') ||
+    (lower.includes('amazonaws.com') &&
+      (lower.includes('x-amz-signature=') || lower.includes('x-amz-credential=')))
+  );
+}
+
+function normalizeImageIdentity(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return `${parsed.origin.toLowerCase()}${parsed.pathname.replace(/\/+$/, '').toLowerCase()}`;
+  } catch {
+    return rawUrl.trim().toLowerCase();
+  }
+}
+
+const STOCK_FALLBACK_IDENTITIES = new Set(
+  Object.values(articleStockImages).map((u) => normalizeImageIdentity(u))
+);
+
+/**
+ * Mengidentifikasi apakah URL merupakan gambar stok bawaan Unsplash/Pexels dari `articleStockImages`.
+ */
+export function isStockFallbackCoverUrl(url?: string | null): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return false;
+  return STOCK_FALLBACK_IDENTITIES.has(normalizeImageIdentity(trimmed));
+}
 
 /**
  * Mengidentifikasi URL lama (`sobatbunda.id`), path lokal `/src/assets/images/...`,
- * atau foto yang masih tertaut ke aset katalog produk (`kremesan-*`, `abon-*`, `paket-bundling*`).
+ * atau path aset lokal/produk internal di host milik SobatBunda (`sobatbunda.vercel.app`, `localhost`).
+ * URL eksternal valid (`i.postimg.cc`, `images.unsplash.com`, Cloudinary, dll.) TIDAK pernah ditandai legacy.
  */
 export function isLegacyLocalOrProductImageUrl(url?: string | null): boolean {
   if (!url || typeof url !== 'string') return true;
   const trimmed = url.trim();
   if (!trimmed) return true;
   if (!/^https?:\/\//i.test(trimmed)) return true;
-  return LEGACY_OR_PRODUCT_PATTERN.test(trimmed);
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return true;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (LEGACY_LOCAL_HOSTS.has(host)) {
+    return true;
+  }
+
+  if (SITE_LOCAL_HOSTS.has(host)) {
+    const pathnameAndQuery = `${parsed.pathname}${parsed.search}`.toLowerCase();
+    return LEGACY_INTERNAL_PATH_OR_FILE_PATTERN.test(pathnameAndQuery);
+  }
+
+  return false;
+}
+
+/**
+ * Memilih URL cover terbaik dari kandidat Notion (`Cover Image`, `Cover`, `page.cover`):
+ * - Mengabaikan URL kosong, legacy/lokal, dan signed Notion S3 sementara.
+ * - Jika kandidat pertama adalah stock fallback (`articleStockImages`) tetapi ada kandidat
+ *   berikutnya berupa URL kustom non-stock (misalnya `i.postimg.cc`), utamakan URL kustom tersebut.
+ */
+export function selectAuthoritativeCoverCandidate(
+  candidates: Array<string | null | undefined>
+): { selectedUrl: string; hadOnlyExpiring: boolean } {
+  const validNonStock: string[] = [];
+  const validStock: string[] = [];
+  let sawExpiring = false;
+
+  for (const raw of candidates) {
+    if (!raw || typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (isExpiringSignedUrl(trimmed)) {
+      sawExpiring = true;
+      continue;
+    }
+    if (isLegacyLocalOrProductImageUrl(trimmed)) {
+      continue;
+    }
+    if (isStockFallbackCoverUrl(trimmed)) {
+      validStock.push(trimmed);
+    } else {
+      validNonStock.push(trimmed);
+    }
+  }
+
+  if (validNonStock.length > 0) {
+    return { selectedUrl: validNonStock[0], hadOnlyExpiring: false };
+  }
+  if (validStock.length > 0) {
+    return { selectedUrl: validStock[0], hadOnlyExpiring: false };
+  }
+  return { selectedUrl: '', hadOnlyExpiring: sawExpiring };
 }
 
 /**
@@ -110,15 +215,15 @@ export function getArticleStockFallback(category?: string, slug?: string): strin
 
 /**
  * Resolusi URL gambar sampul artikel:
- * - Mempertahankan URL eksternal valid (Unsplash, Pexels, Pixabay, Cloudinary, Notion files)
- * - Otomatis memetakan URL legacy/lokal/produk ke foto stok Unsplash/Pexels yang relevan
+ * - Mempertahankan URL eksternal valid (Postimg, Unsplash, Pexels, Pixabay, Cloudinary, dll.)
+ * - Otomatis memetakan URL legacy/lokal/produk atau URL Notion sementara ke foto stok yang relevan
  */
 export function resolveArticleCoverImage(
   coverImage?: string | null,
   category?: string,
   slug?: string
 ): string {
-  if (!coverImage || isLegacyLocalOrProductImageUrl(coverImage)) {
+  if (!coverImage || isExpiringSignedUrl(coverImage) || isLegacyLocalOrProductImageUrl(coverImage)) {
     return getArticleStockFallback(category, slug);
   }
   return coverImage.trim();

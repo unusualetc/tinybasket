@@ -6,6 +6,7 @@ import {
   rankTopPublishedArticles,
   type ScoredPortfolioArticle,
 } from '../articleQualityScore';
+import { ResilientArticleImage } from '../../components/ui/ResilientArticleImage';
 import type { SlideRenderProps } from './EditorialShared';
 
 function renderHeadlineWords(text: string): React.ReactNode {
@@ -171,10 +172,11 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
       >
         <div className="sb-lgs-thumb-wrap">
           <div className="sb-lgs-thumb-mask">
-            <img
-              src={item.resolvedCover}
+            <ResilientArticleImage
+              coverImage={item.resolvedCover}
+              category={item.article.category}
+              slug={item.article.slug}
               alt={item.article.coverImageAlt || item.article.title}
-              referrerPolicy="no-referrer"
             />
           </div>
           <span className="sb-lgs-rank portfolio-tabular">#{rank}</span>

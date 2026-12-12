@@ -3,24 +3,27 @@ import React from 'react';
 export type JourneyStageId = 'discover' | 'explore' | 'shop' | 'return';
 
 /**
- * Custom SobatBunda storybook ambient scenery behind the winding path:
- * drifting cream/white clouds, gentle storybook hills, swaying miniature trees,
- * wildflowers, and playful subtle doodles.
+ * Rich, organic SobatBunda storybook meadow & sky landscape behind the winding path:
+ * layered rolling cream/baby-blue/pink-salmon hills, staggered drifting clouds,
+ * independently swaying storybook trees, wildflowers, and gentle sparkles.
  */
 export const JourneyAmbientScenery: React.FC = () => {
   return (
     <div className="sb-jrn-scenery" aria-hidden="true">
-      {/* Gentle drifting storybook clouds */}
+      {/* Warm sunlit sky halo */}
+      <div className="sb-jrn-sun-glow" />
+
+      {/* Gentle drifting storybook clouds at independent speeds */}
       <svg
         className="sb-jrn-cloud sb-jrn-cloud-1"
-        viewBox="0 0 180 72"
+        viewBox="0 0 200 78"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <path
-          d="M28 56H150C162 56 170 47 170 37C170 28 162 20 152 20C149 9 138 2 126 3C117 3 109 8 105 15C100 10 92 7 84 8C71 9 61 18 59 30C47 28 36 35 34 45C24 46 20 51 28 56Z"
+          d="M32 62H166C180 62 189 52 189 41C189 31 180 22 169 22C165 10 153 3 139 4C129 4 120 10 115 17C110 11 101 8 92 9C78 10 67 20 65 33C52 31 39 39 37 50C26 51 22 57 32 62Z"
           fill="#FFFFFF"
-          fillOpacity="0.82"
+          fillOpacity="0.88"
           stroke="#052C65"
           strokeOpacity="0.14"
           strokeWidth="1.8"
@@ -29,14 +32,14 @@ export const JourneyAmbientScenery: React.FC = () => {
 
       <svg
         className="sb-jrn-cloud sb-jrn-cloud-2"
-        viewBox="0 0 140 58"
+        viewBox="0 0 156 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <path
-          d="M20 46H118C127 46 134 39 134 31C134 24 128 18 120 18C117 9 109 4 99 5C91 5 84 10 81 16C76 12 69 10 62 12C53 14 47 22 47 30C37 29 29 35 28 42C22 43 18 45 20 46Z"
+          d="M22 51H132C142 51 150 43 150 34C150 26 143 19 134 19C131 9 121 4 110 5C101 5 94 10 90 17C84 12 76 11 69 13C59 15 52 24 52 33C41 32 32 39 31 46C24 47 19 49 22 51Z"
           fill="#BCE4F4"
-          fillOpacity="0.34"
+          fillOpacity="0.42"
           stroke="#052C65"
           strokeOpacity="0.12"
           strokeWidth="1.6"
@@ -45,88 +48,116 @@ export const JourneyAmbientScenery: React.FC = () => {
 
       <svg
         className="sb-jrn-cloud sb-jrn-cloud-3"
-        viewBox="0 0 130 52"
+        viewBox="0 0 144 58"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <path
-          d="M18 42H110C119 42 124 36 124 29C124 22 118 17 111 17C107 9 98 5 89 6C82 7 76 11 73 16C66 13 58 14 53 19C43 19 36 25 35 33C26 33 19 37 18 42Z"
+          d="M20 47H122C132 47 138 40 138 32C138 25 131 19 123 19C119 10 109 6 99 7C91 8 85 12 81 18C73 14 65 16 59 21C48 21 40 28 39 37C29 37 21 41 20 47Z"
           fill="#FCC4C4"
-          fillOpacity="0.28"
+          fillOpacity="0.34"
           stroke="#6B1F2B"
           strokeOpacity="0.12"
           strokeWidth="1.5"
         />
       </svg>
 
-      {/* Soft rolling meadow contour */}
+      {/* Organic rolling storybook hills */}
       <svg
         className="sb-jrn-hills"
-        viewBox="0 0 1200 220"
+        viewBox="0 0 1200 280"
         preserveAspectRatio="none"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <path
-          d="M0 164C160 112 310 128 465 158C635 190 790 105 975 124C1075 134 1150 156 1200 168V220H0V164Z"
+          d="M0 170C140 108 310 124 472 162C645 202 820 98 1020 126C1105 138 1160 154 1200 166V280H0V170Z"
           fill="#BCE4F4"
-          fillOpacity="0.24"
+          fillOpacity="0.32"
         />
         <path
-          d="M0 186C190 150 385 186 580 172C765 158 940 138 1200 182V220H0V186Z"
+          d="M0 202C185 154 360 198 565 182C772 166 955 136 1200 186V280H0V202Z"
           fill="#FCC4C4"
-          fillOpacity="0.18"
+          fillOpacity="0.22"
+        />
+        <path
+          d="M0 232C240 208 465 248 730 226C950 208 1090 218 1200 236V280H0V232Z"
+          fill="#FFF7E8"
+          fillOpacity="0.6"
         />
       </svg>
 
       {/* Swaying miniature storybook tree left */}
       <svg
         className="sb-jrn-tree sb-jrn-tree-left"
-        viewBox="0 0 64 82"
+        viewBox="0 0 72 92"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <path d="M32 76V46" stroke="#6B1F2B" strokeWidth="3.2" strokeLinecap="round" />
-        <path d="M32 58L24 51" stroke="#6B1F2B" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx="32" cy="30" r="17" fill="#BCE4F4" stroke="#052C65" strokeWidth="2" />
-        <circle cx="20" cy="36" r="11" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.8" />
-        <circle cx="44" cy="37" r="10" fill="#DDF3FC" stroke="#052C65" strokeWidth="1.8" />
-        <circle cx="28" cy="24" r="3" fill="#FFF7E8" />
-        <circle cx="38" cy="33" r="2.5" fill="#FCC4C4" />
+        <ellipse cx="36" cy="84" rx="18" ry="4.5" fill="#052C65" fillOpacity="0.1" />
+        <path d="M36 83V49" stroke="#6B1F2B" strokeWidth="3.6" strokeLinecap="round" />
+        <path d="M36 63L26 55" stroke="#6B1F2B" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="36" cy="32" r="19" fill="#BCE4F4" stroke="#052C65" strokeWidth="2.2" />
+        <circle cx="22" cy="39" r="12.5" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.9" />
+        <circle cx="50" cy="40" r="11.5" fill="#DDF3FC" stroke="#052C65" strokeWidth="1.9" />
+        <circle cx="31" cy="25" r="3.4" fill="#FFF7E8" />
+        <circle cx="43" cy="35" r="2.8" fill="#FCC4C4" />
+      </svg>
+
+      {/* Swaying midground tree between Explore and Shop */}
+      <svg
+        className="sb-jrn-tree sb-jrn-tree-mid"
+        viewBox="0 0 58 76"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path d="M29 71V44" stroke="#6B1F2B" strokeWidth="2.8" strokeLinecap="round" />
+        <path d="M29 29C19 29 14 38 19 46H39C44 38 39 29 29 29Z" fill="#DDF3FC" stroke="#052C65" strokeWidth="1.8" />
+        <circle cx="29" cy="24" r="12.5" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.8" />
+        <circle cx="25" cy="21" r="2.5" fill="#FFF7E8" />
       </svg>
 
       {/* Swaying miniature storybook tree right */}
       <svg
         className="sb-jrn-tree sb-jrn-tree-right"
-        viewBox="0 0 58 76"
+        viewBox="0 0 68 86"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <path d="M29 70V42" stroke="#6B1F2B" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="29" cy="28" r="15" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="2" />
-        <circle cx="18" cy="34" r="9.5" fill="#FCE0E0" stroke="#6B1F2B" strokeWidth="1.8" />
-        <circle cx="40" cy="33" r="9.5" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.8" />
-        <circle cx="26" cy="23" r="2.6" fill="#FFF7E8" />
+        <ellipse cx="34" cy="79" rx="16" ry="4" fill="#6B1F2B" fillOpacity="0.1" />
+        <path d="M34 78V46" stroke="#6B1F2B" strokeWidth="3.4" strokeLinecap="round" />
+        <circle cx="34" cy="30" r="17" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="2.1" />
+        <circle cx="21" cy="37" r="11" fill="#FCE0E0" stroke="#6B1F2B" strokeWidth="1.9" />
+        <circle cx="47" cy="36" r="10.5" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.9" />
+        <circle cx="30" cy="24" r="3" fill="#FFF7E8" />
       </svg>
 
-      {/* Small storybook flowers */}
-      <svg className="sb-jrn-flower sb-jrn-flower-1" viewBox="0 0 28 36" fill="none">
-        <path d="M14 34V16" stroke="#052C65" strokeOpacity="0.45" strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="14" cy="9" r="3.4" fill="#FCC4C4" stroke="#052C65" strokeWidth="1.3" />
-        <circle cx="9.5" cy="13" r="3.4" fill="#FCC4C4" stroke="#052C65" strokeWidth="1.3" />
-        <circle cx="18.5" cy="13" r="3.4" fill="#FCC4C4" stroke="#052C65" strokeWidth="1.3" />
-        <circle cx="14" cy="12.5" r="2.6" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.2" />
+      {/* Small meadow wildflowers */}
+      <svg className="sb-jrn-flower sb-jrn-flower-1" viewBox="0 0 30 38" fill="none">
+        <path d="M15 36V17" stroke="#052C65" strokeOpacity="0.45" strokeWidth="1.9" strokeLinecap="round" />
+        <circle cx="15" cy="9.5" r="3.6" fill="#FCC4C4" stroke="#052C65" strokeWidth="1.4" />
+        <circle cx="10" cy="14" r="3.6" fill="#FCC4C4" stroke="#052C65" strokeWidth="1.4" />
+        <circle cx="20" cy="14" r="3.6" fill="#FCC4C4" stroke="#052C65" strokeWidth="1.4" />
+        <circle cx="15" cy="13.5" r="2.8" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.3" />
       </svg>
 
-      <svg className="sb-jrn-flower sb-jrn-flower-2" viewBox="0 0 28 36" fill="none">
-        <path d="M14 34V16" stroke="#052C65" strokeOpacity="0.45" strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="14" cy="9" r="3.4" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.3" />
-        <circle cx="9.5" cy="13" r="3.4" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.3" />
-        <circle cx="18.5" cy="13" r="3.4" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.3" />
-        <circle cx="14" cy="12.5" r="2.6" fill="#FFF7E8" stroke="#052C65" strokeWidth="1.2" />
+      <svg className="sb-jrn-flower sb-jrn-flower-2" viewBox="0 0 30 38" fill="none">
+        <path d="M15 36V17" stroke="#052C65" strokeOpacity="0.45" strokeWidth="1.9" strokeLinecap="round" />
+        <circle cx="15" cy="9.5" r="3.6" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.4" />
+        <circle cx="10" cy="14" r="3.6" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.4" />
+        <circle cx="20" cy="14" r="3.6" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.4" />
+        <circle cx="15" cy="13.5" r="2.8" fill="#FFF7E8" stroke="#052C65" strokeWidth="1.3" />
       </svg>
 
-      {/* Gentle storybook sparkle doodles */}
+      <svg className="sb-jrn-flower sb-jrn-flower-3" viewBox="0 0 30 38" fill="none">
+        <path d="M15 36V17" stroke="#6B1F2B" strokeOpacity="0.4" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="15" cy="10" r="3.2" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.3" />
+        <circle cx="10.5" cy="14" r="3.2" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.3" />
+        <circle cx="19.5" cy="14" r="3.2" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.3" />
+        <circle cx="15" cy="13.5" r="2.6" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.2" />
+      </svg>
+
+      {/* Subtle floating sparkles */}
       <svg className="sb-jrn-doodle sb-jrn-doodle-1" viewBox="0 0 24 24" fill="none">
         <path
           d="M12 2L14 9.5L21.5 12L14 14.5L12 22L10 14.5L2.5 12L10 9.5L12 2Z"
@@ -150,298 +181,464 @@ export const JourneyAmbientScenery: React.FC = () => {
   );
 };
 
+/**
+ * Illustrated Sari character with synchronized anatomical pivots so legs, arms,
+ * tote bag, torso, and head move as a single cohesive figure along the path.
+ */
+export const SariTravelerIllustration: React.FC = () => {
+  return (
+    <svg
+      className="sb-jrn-sari-svg"
+      viewBox="0 0 96 128"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      {/* Back leg pivoted cleanly inside hip socket */}
+      <g className="sb-jrn-sari-leg-back">
+        <rect x="43" y="75" width="9" height="27" rx="4.5" fill="#04224F" stroke="#052C65" strokeWidth="2" />
+        <path
+          d="M42 100H54C56.2 100 58 101.8 58 104C58 105.5 56.8 106.5 55.2 106.5H42.5C41 106.5 40 105.3 40 103.8V101.5C40 100.7 40.9 100 42 100Z"
+          fill="#591722"
+          stroke="#052C65"
+          strokeWidth="1.8"
+        />
+      </g>
+
+      {/* Back arm pivoted cleanly at shoulder */}
+      <g className="sb-jrn-sari-arm-back">
+        <path
+          d="M45 48C42 55 41 62 43 68"
+          stroke="#BCE4F4"
+          strokeWidth="8.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M45 48C42 55 41 62 43 68"
+          stroke="#052C65"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <circle cx="43.5" cy="70.5" r="4" fill="#FDE1CF" stroke="#052C65" strokeWidth="1.8" />
+      </g>
+
+      {/* Upper body / tunic / skirt overlapping hip & shoulder sockets */}
+      <g className="sb-jrn-sari-body">
+        {/* Flowing pleated tunic in Baby Blue */}
+        <path
+          d="M36 45C36 41 58 41 58 45L62 79C55 82 40 82 33 79L36 45Z"
+          fill="#BCE4F4"
+          stroke="#052C65"
+          strokeWidth="2.3"
+          strokeLinejoin="round"
+        />
+        {/* Soft tunic pocket & belt trim */}
+        <path d="M35.5 64H59.5" stroke="#6B1F2B" strokeWidth="2.6" strokeLinecap="round" />
+        <rect x="44" y="61.5" width="7" height="5" rx="1.6" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.5" />
+        {/* Pink Salmon collar bow */}
+        <path
+          d="M42 44.5L47.5 47.5L53 44.5"
+          stroke="#6B1F2B"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="47.5" cy="46.5" r="2.4" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.4" />
+
+        {/* Front leg pivoted inside hip */}
+        <g className="sb-jrn-sari-leg-front">
+          <rect x="43.5" y="75" width="9.5" height="27.5" rx="4.7" fill="#052C65" stroke="#052C65" strokeWidth="2" />
+          <path
+            d="M42.5 100.5H55.5C57.8 100.5 59.5 102.3 59.5 104.5C59.5 106 58.3 107 56.6 107H43C41.5 107 40.5 105.8 40.5 104.3V102C40.5 101.1 41.4 100.5 42.5 100.5Z"
+            fill="#6B1F2B"
+            stroke="#052C65"
+            strokeWidth="1.9"
+          />
+        </g>
+
+        {/* Head & Hair Group */}
+        <g className="sb-jrn-sari-head">
+          {/* Neck */}
+          <rect x="44" y="36" width="7" height="8" rx="3" fill="#FDE1CF" stroke="#052C65" strokeWidth="1.8" />
+          {/* Hair back bun */}
+          <circle cx="33" cy="23" r="8" fill="#2B1B1B" stroke="#052C65" strokeWidth="2" />
+          {/* Ribbon bow on bun */}
+          <circle cx="37.5" cy="21" r="3.4" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.5" />
+          {/* Face */}
+          <circle cx="48" cy="24" r="14" fill="#FDE1CF" stroke="#052C65" strokeWidth="2.2" />
+          {/* Hair bangs & crown */}
+          <path
+            d="M34.5 22C35 12 43 8.5 52 9.5C58 10.2 61.8 14.5 62 20C57.5 18 53 16 49 16.5C44.5 17 40 21 34.5 22Z"
+            fill="#2B1B1B"
+            stroke="#052C65"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          {/* Rosy cheeks */}
+          <ellipse cx="44" cy="27.5" rx="2.6" ry="1.5" fill="#FCC4C4" />
+          <ellipse cx="56" cy="27.5" rx="2.6" ry="1.5" fill="#FCC4C4" />
+          {/* Friendly eyes & warm smile */}
+          <circle cx="46.5" cy="23.5" r="1.7" fill="#052C65" className="sb-jrn-sari-eye" />
+          <circle cx="55.5" cy="23.5" r="1.7" fill="#052C65" className="sb-jrn-sari-eye" />
+          <path
+            d="M48 29C50 31.2 53.5 31.2 55.2 29"
+            stroke="#6B1F2B"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+        </g>
+
+        {/* Front arm & carried Pink Salmon SobatBunda mini tote */}
+        <g className="sb-jrn-sari-arm-front">
+          {/* Sleeve & arm */}
+          <path
+            d="M48 48C50 56 52 63 54 69"
+            stroke="#DDF3FC"
+            strokeWidth="9"
+            strokeLinecap="round"
+          />
+          <path
+            d="M48 48C50 56 52 63 54 69"
+            stroke="#052C65"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          {/* Shoulder cap seam */}
+          <circle cx="48" cy="48" r="4.6" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.8" />
+          {/* Hand */}
+          <circle cx="54" cy="70.5" r="4" fill="#FDE1CF" stroke="#052C65" strokeWidth="1.8" />
+          {/* Cute Pink Salmon tote bag */}
+          <path
+            d="M52 72.5C52 69 57 69 57 72.5"
+            stroke="#6B1F2B"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M47 73.5H62L63.5 87H45.5L47 73.5Z"
+            fill="#FCC4C4"
+            stroke="#6B1F2B"
+            strokeWidth="1.9"
+            strokeLinejoin="round"
+          />
+          <circle cx="54.5" cy="80.5" r="2.3" fill="#FFF7E8" />
+        </g>
+      </g>
+    </svg>
+  );
+};
+
 interface StopIllustrationProps {
   stage: JourneyStageId;
   active: boolean;
 }
 
 /**
- * Custom playful storybook SVG landmarks for each of the 4 stops.
- * Each stop contains dedicated CSS targets for stage-specific microanimations.
+ * Enlarged storybook destination landmarks, each with its distinct signature animation:
+ * - Discover: phone screen glow + animated typing search bar + result card pop
+ * - Explore: opening MPASI book cover & flipping pages + nutrition/product info reveal
+ * - Shop: hinged storefront door swinging open + jar & pouch dropping into shopping bag
+ * - Return: glowing cozy house window + gentle blooming heart + steam warmth
  */
 export const StopIllustration: React.FC<StopIllustrationProps> = ({ stage, active }) => {
   if (stage === 'discover') {
-    // 01 Discover: smartphone, search bar (typing animation), educational content card
     return (
       <svg
         className={`sb-jrn-illu is-discover ${active ? 'is-stage-active' : ''}`}
-        viewBox="0 0 118 92"
+        viewBox="0 0 144 112"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        {/* Ground shadow pad */}
-        <ellipse cx="59" cy="84" rx="44" ry="5.5" fill="#BCE4F4" fillOpacity="0.65" />
+        <ellipse cx="72" cy="102" rx="54" ry="6.5" fill="#BCE4F4" fillOpacity="0.7" />
 
-        {/* Educational article card popping beside phone */}
+        {/* Screen glow halo when active */}
+        <circle className="sb-jrn-phone-halo" cx="48" cy="54" r="36" fill="#BCE4F4" fillOpacity="0.45" />
+
+        {/* Pop-out educational MPASI card */}
         <g className="sb-jrn-edu-card">
           <rect
-            x="64"
-            y="18"
-            width="44"
-            height="46"
-            rx="7"
+            x="78"
+            y="20"
+            width="54"
+            height="58"
+            rx="9"
             fill="#FCC4C4"
             stroke="#6B1F2B"
-            strokeWidth="2"
+            strokeWidth="2.2"
           />
-          <rect x="70" y="24" width="32" height="14" rx="3" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.3" />
-          <circle cx="77" cy="31" r="3" fill="#BCE4F4" />
-          <path d="M83 29H97M83 33H94" stroke="#6B1F2B" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M70 45H101M70 51H96M70 57H89" stroke="#6B1F2B" strokeWidth="1.8" strokeLinecap="round" />
+          <rect x="85" y="28" width="40" height="17" rx="4" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.5" />
+          <circle cx="94" cy="36.5" r="3.8" fill="#BCE4F4" />
+          <path d="M101 34H119M101 39H115" stroke="#6B1F2B" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M85 54H124M85 62H118M85 69H110" stroke="#6B1F2B" strokeWidth="2.1" strokeLinecap="round" />
         </g>
 
         {/* Smartphone body */}
         <rect
-          x="16"
+          x="18"
           y="10"
-          width="52"
-          height="72"
-          rx="10"
+          width="64"
+          height="90"
+          rx="12"
           fill="#052C65"
           stroke="#052C65"
-          strokeWidth="2"
+          strokeWidth="2.2"
         />
-        <rect x="20" y="16" width="44" height="58" rx="6" fill="#FFF7E8" />
-        <rect x="36" y="12.5" width="12" height="2.2" rx="1.1" fill="#BCE4F4" />
+        <rect className="sb-jrn-phone-screen" x="23" y="17" width="54" height="73" rx="7" fill="#FFF7E8" />
+        <rect x="42" y="13" width="16" height="2.6" rx="1.3" fill="#BCE4F4" />
 
-        {/* Animated Search Bar inside phone */}
+        {/* Animated Google-like MPASI Search Bar */}
         <rect
-          x="23.5"
-          y="22"
-          width="37"
-          height="13"
-          rx="6.5"
+          x="27"
+          y="24"
+          width="46"
+          height="16"
+          rx="8"
           fill="#BCE4F4"
           stroke="#052C65"
-          strokeWidth="1.4"
+          strokeWidth="1.6"
         />
-        <circle cx="29.5" cy="28.5" r="2.6" stroke="#052C65" strokeWidth="1.4" />
-        <path d="M31.4 30.4L33.2 32.2" stroke="#052C65" strokeWidth="1.4" strokeLinecap="round" />
-        {/* Typing dots/line inside search bar */}
-        <rect className="sb-jrn-search-type" x="35.5" y="27.2" width="17" height="2.6" rx="1.3" fill="#052C65" />
-        <rect className="sb-jrn-search-cursor" x="54.2" y="25.2" width="1.6" height="6.5" rx="0.8" fill="#6B1F2B" />
+        <circle cx="34.5" cy="32" r="3" stroke="#052C65" strokeWidth="1.6" />
+        <path d="M36.8 34.2L39 36.4" stroke="#052C65" strokeWidth="1.6" strokeLinecap="round" />
+        <rect className="sb-jrn-search-type" x="41.5" y="30.2" width="22" height="3.4" rx="1.7" fill="#052C65" />
+        <rect className="sb-jrn-search-cursor" x="65" y="27.8" width="2" height="8.2" rx="1" fill="#6B1F2B" />
 
-        {/* Video/article preview thumbnails inside phone */}
-        <rect x="24" y="40" width="36" height="16" rx="4" fill="#FCC4C4" fillOpacity="0.6" stroke="#6B1F2B" strokeWidth="1.3" />
-        <path d="M39 44.5L46 48L39 51.5V44.5Z" fill="#6B1F2B" />
-        <path d="M25 61H57M25 66H48" stroke="#052C65" strokeOpacity="0.65" strokeWidth="2" strokeLinecap="round" />
+        {/* Video / article preview inside phone */}
+        <rect
+          x="28"
+          y="46"
+          width="44"
+          height="21"
+          rx="5"
+          fill="#FCC4C4"
+          fillOpacity="0.7"
+          stroke="#6B1F2B"
+          strokeWidth="1.5"
+        />
+        <path d="M46.5 52L55.5 56.5L46.5 61V52Z" fill="#6B1F2B" />
+        <path d="M29 74H68M29 81H57" stroke="#052C65" strokeOpacity="0.7" strokeWidth="2.2" strokeLinecap="round" />
       </svg>
     );
   }
 
   if (stage === 'explore') {
-    // 02 Explore: MPASI education book, product packaging (jar/pouch), TikTok LIVE smartphone
     return (
       <svg
         className={`sb-jrn-illu is-explore ${active ? 'is-stage-active' : ''}`}
-        viewBox="0 0 124 94"
+        viewBox="0 0 148 114"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <ellipse cx="62" cy="86" rx="48" ry="5.5" fill="#FCC4C4" fillOpacity="0.55" />
+        <ellipse cx="74" cy="104" rx="58" ry="6.5" fill="#FCC4C4" fillOpacity="0.6" />
 
-        {/* Open MPASI Education Book */}
+        {/* Open MPASI Educational Book */}
         <g className="sb-jrn-book-group">
           <path
-            d="M12 40C24 35 37 36 45 42V76C36 71 23 70 12 75V40Z"
+            className="sb-jrn-book-leaf-left"
+            d="M14 48C29 42 44 43 54 51V92C43 86 27 85 14 91V48Z"
             fill="#FFF7E8"
             stroke="#052C65"
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinejoin="round"
           />
+          <path d="M21 59H46M21 67H43M21 75H39" stroke="#052C65" strokeWidth="2" strokeLinecap="round" />
           <path
             className="sb-jrn-book-page"
-            d="M45 42C53 36 66 35 78 40V75C67 70 54 71 45 76V42Z"
+            d="M54 51C64 43 79 42 94 48V91C81 85 65 86 54 92V51Z"
             fill="#BCE4F4"
             stroke="#052C65"
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinejoin="round"
           />
-          <path d="M18 49H38M18 55H36M18 61H33" stroke="#052C65" strokeWidth="1.7" strokeLinecap="round" />
-          <circle cx="61.5" cy="52" r="6" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.5" />
-          <path d="M52 64H71" stroke="#052C65" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="74" cy="63" r="7.5" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.7" />
+          <path d="M62 78H86" stroke="#052C65" strokeWidth="2" strokeLinecap="round" />
         </g>
 
-        {/* TikTok LIVE mini smartphone on right */}
-        <g>
-          <rect x="82" y="14" width="32" height="54" rx="7" fill="#052C65" />
-          <rect x="85" y="19" width="26" height="44" rx="4" fill="#FFF7E8" />
-          <rect x="88" y="22" width="15" height="6.5" rx="2" fill="#6B1F2B" />
-          <circle className="sb-jrn-live-dot" cx="91.5" cy="25.2" r="1.6" fill="#FCC4C4" />
-          <path d="M95 25.2H100" stroke="#FFF7E8" strokeWidth="1.3" strokeLinecap="round" />
-          {/* Host silhouette inside LIVE */}
-          <circle cx="98" cy="40" r="6" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.4" />
-          <path d="M90 56C91 50 105 50 106 56" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.4" strokeLinecap="round" />
-        </g>
-
-        {/* Popping Product Jar & Pouch center-top */}
+        {/* Product info card + jar & pouch revealing */}
         <g className="sb-jrn-pkg-pop">
-          {/* Jar */}
-          <rect x="44" y="16" width="24" height="27" rx="5" fill="#FFF7E8" stroke="#052C65" strokeWidth="2" />
-          <rect x="42" y="12" width="28" height="6.5" rx="3" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.8" />
-          <rect x="47.5" y="23.5" width="17" height="12" rx="2.5" fill="#BCE4F4" />
-          <path d="M50 28.5H62M52 32H60" stroke="#052C65" strokeWidth="1.4" strokeLinecap="round" />
-
-          {/* Small Pouch beside jar */}
-          <path
-            d="M65 25H81L83 45H63L65 25Z"
-            fill="#FCC4C4"
-            stroke="#6B1F2B"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
+          <rect
+            x="48"
+            y="14"
+            width="44"
+            height="34"
+            rx="6"
+            fill="#FFF7E8"
+            stroke="#052C65"
+            strokeWidth="2.1"
           />
-          <circle cx="73" cy="35" r="3.4" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.2" />
+          <rect x="46" y="10" width="24" height="7" rx="3.2" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.8" />
+          <rect x="53" y="23" width="20" height="14" rx="3" fill="#BCE4F4" />
+          <path d="M56 28.5H69M58 33H67" stroke="#052C65" strokeWidth="1.6" strokeLinecap="round" />
+          {/* Nutrition badge circle */}
+          <circle cx="81" cy="30" r="6" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.6" />
+          <path d="M78.5 30L80.2 31.8L83.8 28.2" stroke="#6B1F2B" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+
+        {/* TikTok LIVE mini smartphone */}
+        <g>
+          <rect x="98" y="16" width="38" height="66" rx="9" fill="#052C65" />
+          <rect x="102" y="22" width="30" height="54" rx="5" fill="#FFF7E8" />
+          <rect x="105.5" y="26" width="19" height="8" rx="2.5" fill="#6B1F2B" />
+          <circle className="sb-jrn-live-dot" cx="109.5" cy="30" r="2" fill="#FCC4C4" />
+          <path d="M113.5 30H121" stroke="#FFF7E8" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="117" cy="48" r="7" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.6" />
+          <path d="M107 67C108.5 60 125.5 60 127 67" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.6" strokeLinecap="round" />
         </g>
       </svg>
     );
   }
 
   if (stage === 'shop') {
-    // 03 Shop: mini storefront SobatBunda, shopping bag, jar, and pouch dropping in
     return (
       <svg
         className={`sb-jrn-illu is-shop ${active ? 'is-stage-active' : ''}`}
-        viewBox="0 0 124 94"
+        viewBox="0 0 148 114"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <ellipse cx="62" cy="86" rx="48" ry="5.5" fill="#BCE4F4" fillOpacity="0.65" />
+        <ellipse cx="74" cy="104" rx="58" ry="6.5" fill="#BCE4F4" fillOpacity="0.7" />
 
         {/* Mini Storefront */}
-        <rect x="14" y="34" width="60" height="46" rx="5" fill="#FFF7E8" stroke="#052C65" strokeWidth="2" />
-        {/* Storefront window & door */}
-        <rect x="21" y="45" width="25" height="20" rx="3" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.6" />
-        <rect x="51" y="45" width="16" height="35" rx="2.5" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.6" />
-        <circle cx="63" cy="63" r="1.6" fill="#6B1F2B" />
+        <rect x="16" y="40" width="72" height="56" rx="6" fill="#FFF7E8" stroke="#052C65" strokeWidth="2.2" />
+        {/* Storefront display window */}
+        <rect x="24" y="53" width="28" height="24" rx="4" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.8" />
+        <path d="M29 61L35 55M31 67L41 57" stroke="#FFF7E8" strokeWidth="2" strokeLinecap="round" />
+
+        {/* Glowing warm shop doorway interior behind animated door */}
+        <rect x="59" y="52" width="21" height="44" rx="3" fill="#FFE7AE" stroke="#052C65" strokeWidth="1.6" />
+        {/* Swinging Pink Salmon Storefront Door */}
+        <g className="sb-jrn-shop-door">
+          <rect x="59" y="52" width="21" height="44" rx="3" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.9" />
+          <circle cx="75" cy="74" r="2" fill="#6B1F2B" />
+        </g>
 
         {/* Striped Awning */}
         <path
-          d="M10 34L17 18H71L78 34H10Z"
+          d="M11 40L20 20H84L93 40H11Z"
           fill="#FCC4C4"
           stroke="#6B1F2B"
-          strokeWidth="2"
+          strokeWidth="2.2"
           strokeLinejoin="round"
         />
-        <path d="M24 18L21 34M38 18L36 34M51 18L53 34M64 18L67 34" stroke="#FFF7E8" strokeWidth="3.5" />
+        <path d="M28 20L24 40M45 20L42 40M61 20L63 40M77 20L81 40" stroke="#FFF7E8" strokeWidth="4" />
         <path
-          d="M10 34C10 38 18 38 19 34C20 38 28 38 29 34C30 38 38 38 39 34C40 38 48 38 49 34C50 38 58 38 59 34C60 38 68 38 69 34C70 38 78 38 78 34"
+          d="M11 40C11 45 21 45 22 40C23 45 33 45 34 40C35 45 45 45 46 40C47 45 57 45 58 40C59 45 69 45 70 40C71 45 81 45 82 40C83 45 92 45 93 40"
           stroke="#6B1F2B"
-          strokeWidth="2"
+          strokeWidth="2.1"
           fill="#FFF7E8"
         />
 
         {/* Dropping Jar & Pouch into Shopping Bag */}
         <g className="sb-jrn-drop-jar">
-          <rect x="78" y="13" width="16" height="19" rx="3.5" fill="#FFF7E8" stroke="#052C65" strokeWidth="1.7" />
-          <rect x="76.5" y="10" width="19" height="4.5" rx="2" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.4" />
+          <rect x="94" y="14" width="19" height="23" rx="4" fill="#FFF7E8" stroke="#052C65" strokeWidth="1.9" />
+          <rect x="92" y="10" width="23" height="5.5" rx="2.5" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.6" />
         </g>
         <g className="sb-jrn-drop-pouch">
           <path
-            d="M97 15H111L113 32H95L97 15Z"
+            d="M117 17H133L135.5 38H114.5L117 17Z"
             fill="#FCC4C4"
             stroke="#6B1F2B"
-            strokeWidth="1.7"
+            strokeWidth="1.9"
             strokeLinejoin="round"
           />
         </g>
 
-        {/* Shopping Bag */}
+        {/* Baby Blue Shopping Bag */}
         <g className="sb-jrn-bag-sway">
+          <path d="M101 48C101 38 125 38 125 48" stroke="#052C65" strokeWidth="2.4" strokeLinecap="round" />
           <path
-            d="M84 40C84 32 104 32 104 40"
-            stroke="#052C65"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M74 40H114L110 80H78L74 40Z"
+            d="M89 48H137L132 96H94L89 48Z"
             fill="#BCE4F4"
             stroke="#052C65"
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinejoin="round"
           />
-          {/* Heart emblem on bag */}
           <path
-            d="M94 64C94 64 87 59 87 54.5C87 52 89 50.5 91 50.5C92.5 50.5 93.5 51.4 94 52.5C94.5 51.4 95.5 50.5 97 50.5C99 50.5 101 52 101 54.5C101 59 94 64 94 64Z"
+            d="M113 77C113 77 104 71 104 65.5C104 62.5 106.5 60.5 109 60.5C110.8 60.5 112 61.6 113 63C114 61.6 115.2 60.5 117 60.5C119.5 60.5 122 62.5 122 65.5C122 71 113 77 113 77Z"
             fill="#FCC4C4"
             stroke="#6B1F2B"
-            strokeWidth="1.4"
+            strokeWidth="1.6"
           />
         </g>
       </svg>
     );
   }
 
-  // 04 Return: home, MPASI bowl, product package, heart symbol
+  // 04 Return: cozy home whose window lights up warmly + blooming heart + warm bowl & restock jar
   return (
     <svg
       className={`sb-jrn-illu is-return ${active ? 'is-stage-active' : ''}`}
-      viewBox="0 0 124 94"
+      viewBox="0 0 148 114"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <ellipse cx="62" cy="86" rx="48" ry="5.5" fill="#FCC4C4" fillOpacity="0.6" />
+      <ellipse cx="74" cy="104" rx="58" ry="6.5" fill="#FCC4C4" fillOpacity="0.65" />
+
+      {/* Warm window light halo */}
+      <circle className="sb-jrn-window-glow" cx="46" cy="67" r="22" fill="#FFE79E" fillOpacity="0" />
 
       {/* Cozy Home Frame */}
+      <path d="M24 52V96H102V52" fill="#FFF7E8" stroke="#052C65" strokeWidth="2.2" strokeLinejoin="round" />
       <path
-        d="M22 44V80H86V44"
-        fill="#FFF7E8"
-        stroke="#052C65"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M14 46L54 18L94 46"
+        d="M14 54L63 20L112 54"
         fill="#FCC4C4"
         stroke="#6B1F2B"
-        strokeWidth="2.4"
+        strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Window inside home */}
-      <rect x="30" y="47" width="17" height="16" rx="3" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.6" />
-      <path d="M38.5 47V63M30 55H47" stroke="#052C65" strokeWidth="1.2" />
+      {/* Illuminated Cozy Window */}
+      <rect
+        className="sb-jrn-home-window"
+        x="34"
+        y="56"
+        width="22"
+        height="21"
+        rx="3.5"
+        fill="#BCE4F4"
+        stroke="#052C65"
+        strokeWidth="1.8"
+      />
+      <path d="M45 56V77M34 66.5H56" stroke="#052C65" strokeWidth="1.4" />
 
       {/* Warm MPASI Bowl with Spoon */}
       <g>
         <path
-          d="M52 63H80C79 73 73 78 66 78C59 78 53 73 52 63Z"
+          d="M62 76H95C94 88 87 94 78.5 94C70 94 63 88 62 76Z"
           fill="#BCE4F4"
           stroke="#052C65"
-          strokeWidth="1.8"
+          strokeWidth="2"
           strokeLinejoin="round"
         />
-        <path d="M56 63C59 58 73 58 76 63" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.4" />
-        <path d="M72 54L77 48" stroke="#6B1F2B" strokeWidth="2.2" strokeLinecap="round" />
-        {/* Soft steam */}
+        <path d="M67 76C70.5 70 86.5 70 90 76" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.6" />
+        <path d="M85 65L91 58" stroke="#6B1F2B" strokeWidth="2.4" strokeLinecap="round" />
         <path
           className="sb-jrn-steam"
-          d="M61 55C60 52 62 50 61 47M67 54C66 51 68 49 67 46"
+          d="M72 66C71 62 73 60 72 56M80 65C79 61 81 59 80 55"
           stroke="#6B1F2B"
-          strokeOpacity="0.55"
-          strokeWidth="1.4"
+          strokeOpacity="0.6"
+          strokeWidth="1.6"
           strokeLinecap="round"
         />
       </g>
 
       {/* Restock Momacy Jar beside house */}
       <g>
-        <rect x="86" y="52" width="22" height="27" rx="4.5" fill="#FFF7E8" stroke="#052C65" strokeWidth="1.9" />
-        <rect x="84" y="48" width="26" height="5.5" rx="2.5" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.7" />
-        <rect x="89.5" y="59" width="15" height="10" rx="2" fill="#BCE4F4" />
+        <rect x="104" y="63" width="26" height="32" rx="5" fill="#FFF7E8" stroke="#052C65" strokeWidth="2.1" />
+        <rect x="101.5" y="58" width="31" height="6.5" rx="3" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.8" />
+        <rect x="108" y="71" width="18" height="12" rx="2.5" fill="#BCE4F4" />
       </g>
 
-      {/* Blooming Heart Symbol */}
+      {/* Gently Blooming Heart Symbol */}
       <g className="sb-jrn-heart-bloom">
         <path
-          d="M99 35C99 35 88 27 88 20.5C88 17 90.8 14.5 94 14.5C96.2 14.5 98 15.8 99 17.6C100 15.8 101.8 14.5 104 14.5C107.2 14.5 110 17 110 20.5C110 27 99 35 99 35Z"
+          d="M118 42C118 42 104 32 104 23.5C104 19 107.6 15.8 111.6 15.8C114.4 15.8 116.7 17.4 118 19.8C119.3 17.4 121.6 15.8 124.4 15.8C128.4 15.8 132 19 132 23.5C132 32 118 42 118 42Z"
           fill="#FCC4C4"
           stroke="#6B1F2B"
-          strokeWidth="2"
+          strokeWidth="2.2"
           strokeLinejoin="round"
         />
       </g>

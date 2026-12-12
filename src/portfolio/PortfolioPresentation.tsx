@@ -17,35 +17,24 @@ import {
 } from './slides/Chapter1Slides';
 import { Slide03BehindScenes } from './slides/Slide03BehindScenes';
 import { Slide04DigitalEcosystem } from './slides/Slide04DigitalEcosystem';
-import { Slide07ProductDossier } from './slides/Slide07ProductDossier';
 import { Slide08CustomerJourney } from './slides/Slide08CustomerJourney';
 import {
   Slide05ProductCatalog,
   Slide06AudiencePersona,
-  Slide08VisualConcept,
 } from './slides/Chapter2Slides';
 import {
-  Slide09KeywordResearch,
   Slide11BlogStrategy,
   Slide12BlogShowcase,
-  Slide13TechnicalSeoAudit,
 } from './slides/Chapter3Slides';
 import { Slide12BlogArchitecture } from './slides/Slide12BlogArchitecture';
 import { Slide13SeoStrategy } from './slides/Slide13SeoStrategy';
 import { Slide16LiveBlogSearch } from './slides/Slide16LiveBlogSearch';
 import { Slide17StorefrontLab } from './slides/Slide17StorefrontLab';
 import { Slide18TikTokLiveExecution } from './slides/Slide18TikTokLiveExecution';
-import {
-  Slide14PaidMediaBlueprint,
-  Slide17MetricsIntegrity,
-  Slide18UnitEconomics,
-} from './slides/Chapter4Slides';
+import { Slide17MetricsIntegrity } from './slides/Chapter4Slides';
 import {
   Slide19EvidenceGallery,
-  Slide20ChallengesMitigations,
   Slide21BrandExtension,
-  Slide22GrowthRoadmap,
-  Slide23ApprovalSheet,
   Slide24Closing,
 } from './slides/Chapter5Slides';
 import { X } from 'lucide-react';
@@ -83,28 +72,19 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide02MeetTeam,
   Slide03BehindScenes,
   Slide04DigitalEcosystem,
-  Slide07ProductDossier,
   Slide05ProductCatalog,
   Slide06AudiencePersona,
   Slide08CustomerJourney,
   Slide17StorefrontLab,
-  Slide08VisualConcept,
-  Slide09KeywordResearch,
   Slide12BlogArchitecture,
   Slide13SeoStrategy,
   Slide11BlogStrategy,
   Slide12BlogShowcase,
   Slide16LiveBlogSearch,
-  Slide13TechnicalSeoAudit,
-  Slide14PaidMediaBlueprint,
   Slide18TikTokLiveExecution,
   Slide17MetricsIntegrity,
-  Slide18UnitEconomics,
   Slide19EvidenceGallery,
-  Slide20ChallengesMitigations,
   Slide21BrandExtension,
-  Slide22GrowthRoadmap,
-  Slide23ApprovalSheet,
   Slide24Closing,
 ];
 

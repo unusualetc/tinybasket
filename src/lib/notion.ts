@@ -13,8 +13,10 @@ import { htmlToNotionBlocks } from './notionBlocks.ts';
 import {
   getArticleStockFallback,
   isLegacyLocalOrProductImageUrl,
+  isStockFallbackCoverUrl,
   resolveArticleCoverImage,
   rewriteArticleHtmlImages,
+  selectAuthoritativeCoverCandidate,
 } from '../data/articleStockImages.ts';
 export { fallbackArticlesData };
 export type {
@@ -53,6 +55,7 @@ export interface ContentProvider {
   getArticlesByCategory(category: string): Promise<Article[]>;
   getRelatedArticles(article: Article, limit?: number): Promise<Article[]>;
   clearCache(): void;
+  clearCacheIfAllowed(minCooldownMs?: number): boolean;
   getStatus(): Promise<NotionStatus>;
   syncArticlesToNotion(): Promise<NotionSyncResult>;
 }
@@ -590,6 +593,8 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
  */
 export class NotionContentProvider implements ContentProvider {
   private cache: { articles: Article[]; expiresAt: number } | null = null;
+  private inflightArticlesPromise: Promise<Article[]> | null = null;
+  private lastForcedRefreshAt = 0;
   private readonly ttlMs = 1000 * 30; // 30 seconds cache for fast Notion updates
 
   private getServerCredentials(): { apiKey: string; databaseId: string } {
@@ -612,6 +617,24 @@ export class NotionContentProvider implements ContentProvider {
         fallbackArticlesData.filter((a) => a.status === 'Published')
       );
     }
+
+    if (this.inflightArticlesPromise) {
+      return this.inflightArticlesPromise;
+    }
+
+    const promise = this.fetchArticlesFromNotion(apiKey, databaseId).finally(() => {
+      if (this.inflightArticlesPromise === promise) {
+        this.inflightArticlesPromise = null;
+      }
+    });
+    this.inflightArticlesPromise = promise;
+    return promise;
+  }
+
+  private async fetchArticlesFromNotion(
+    apiKey: string,
+    databaseId: string
+  ): Promise<Article[]> {
 
     try {
       const rawResults: Array<Record<string, any>> = [];
@@ -694,16 +717,18 @@ export class NotionContentProvider implements ContentProvider {
             ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
             : [category];
           const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur SobatBunda';
-          const rawUrlPropCover =
-            props['Cover Image']?.url ||
-            props['Cover']?.url ||
-            props['Cover Image']?.files?.[0]?.external?.url ||
-            page.cover?.external?.url ||
-            '';
-          const rawCoverImage =
-            rawUrlPropCover && !isExpiringNotionFileUrl(rawUrlPropCover)
-              ? rawUrlPropCover
-              : '';
+          const { selectedUrl: rawCoverImage } = selectAuthoritativeCoverCandidate([
+            props['Cover Image']?.url,
+            props['Cover']?.url,
+            props['Cover Image']?.files?.[0]?.external?.url,
+            props['Cover Image']?.files?.[0]?.file?.url,
+            props['Cover']?.files?.[0]?.external?.url,
+            props['Cover']?.files?.[0]?.file?.url,
+            richTextToPlain(props['Cover Image']?.rich_text),
+            richTextToPlain(props['Cover']?.rich_text),
+            page.cover?.external?.url,
+            page.cover?.file?.url,
+          ]);
           const coverImage = resolveArticleCoverImage(rawCoverImage, category, slug);
           const coverImageAlt =
             richTextToPlain(props['Alt Text']?.rich_text) ||
@@ -871,6 +896,19 @@ export class NotionContentProvider implements ContentProvider {
 
   clearCache(): void {
     this.cache = null;
+    this.inflightArticlesPromise = null;
+    this.lastForcedRefreshAt = 0;
+  }
+
+  clearCacheIfAllowed(minCooldownMs = 15_000): boolean {
+    const now = Date.now();
+    if (this.lastForcedRefreshAt > 0 && now - this.lastForcedRefreshAt < minCooldownMs) {
+      return false;
+    }
+    this.lastForcedRefreshAt = now;
+    this.cache = null;
+    this.inflightArticlesPromise = null;
+    return true;
   }
 
   async getStatus(): Promise<NotionStatus> {
@@ -1088,8 +1126,8 @@ export class NotionContentProvider implements ContentProvider {
 
           let pageUpdated = false;
           try {
-            // 2A. Update legacy sobatbunda.id / local / product Cover Image URL to Unsplash/Pexels stock
-            const desiredCoverUrl = resolveArticleCoverImage(
+            // 2A. Preserve custom Notion cover URLs; only update missing/legacy/expiring covers
+            const fallbackDesiredCoverUrl = resolveArticleCoverImage(
               article.coverImage,
               article.category,
               article.slug
@@ -1098,15 +1136,33 @@ export class NotionContentProvider implements ContentProvider {
               ? existingPage.properties?.[coverPropName]?.url || ''
               : '';
             const currentBannerUrl = existingPage.cover?.external?.url || '';
+            const { selectedUrl: existingAuthoritativeCover } = selectAuthoritativeCoverCandidate([
+              currentCoverUrl,
+              existingPage.properties?.['Cover Image']?.files?.[0]?.external?.url,
+              existingPage.properties?.['Cover']?.files?.[0]?.external?.url,
+              currentBannerUrl,
+            ]);
+            const hasExistingCustomNonStockCover = Boolean(
+              existingAuthoritativeCover && !isStockFallbackCoverUrl(existingAuthoritativeCover)
+            );
+            const desiredCoverUrl = hasExistingCustomNonStockCover
+              ? existingAuthoritativeCover
+              : fallbackDesiredCoverUrl;
+
             const needsCoverPropUpdate = Boolean(
               coverPropName &&
                 schemaProps[coverPropName]?.type === 'url' &&
-                (!currentCoverUrl || isLegacyLocalOrProductImageUrl(currentCoverUrl))
+                (!currentCoverUrl ||
+                  isExpiringNotionFileUrl(currentCoverUrl) ||
+                  isLegacyLocalOrProductImageUrl(currentCoverUrl) ||
+                  (hasExistingCustomNonStockCover && currentCoverUrl !== desiredCoverUrl))
             );
             const needsPageBannerUpdate =
               !existingPage.cover ||
               (existingPage.cover?.type === 'external' &&
-                isLegacyLocalOrProductImageUrl(currentBannerUrl));
+                (isExpiringNotionFileUrl(currentBannerUrl) ||
+                  isLegacyLocalOrProductImageUrl(currentBannerUrl) ||
+                  (hasExistingCustomNonStockCover && currentBannerUrl !== desiredCoverUrl)));
 
             if (needsCoverPropUpdate || needsPageBannerUpdate) {
               const patchPayload: Record<string, any> = {};
@@ -1353,10 +1409,25 @@ export class NotionContentProvider implements ContentProvider {
           if (updatedCoverPageIds.has(page.id)) continue;
           const props = page.properties || {};
           const currentUrl = props[coverPropName]?.url || '';
+          const bannerUrl = page.cover?.external?.url || '';
           const pageCategory = props['Category']?.select?.name || 'Tips Bunda';
           const pageSlug = richTextToPlain(props['Slug']?.rich_text);
-          if (!currentUrl || isLegacyLocalOrProductImageUrl(currentUrl)) {
-            const stockUrl = getArticleStockFallback(pageCategory, pageSlug);
+          const { selectedUrl: preservedCover } = selectAuthoritativeCoverCandidate([
+            currentUrl,
+            props[coverPropName]?.files?.[0]?.external?.url,
+            bannerUrl,
+          ]);
+          const targetUrl = preservedCover || getArticleStockFallback(pageCategory, pageSlug);
+          const currentIsInvalid =
+            !currentUrl ||
+            isExpiringNotionFileUrl(currentUrl) ||
+            isLegacyLocalOrProductImageUrl(currentUrl);
+          const bannerIsInvalid =
+            !page.cover ||
+            (page.cover?.type === 'external' &&
+              (isExpiringNotionFileUrl(bannerUrl) || isLegacyLocalOrProductImageUrl(bannerUrl)));
+
+          if (currentIsInvalid || bannerIsInvalid) {
             try {
               const resFix = await notionFetch(`https://api.notion.com/v1/pages/${page.id}`, {
                 method: 'PATCH',
@@ -1366,13 +1437,21 @@ export class NotionContentProvider implements ContentProvider {
                   'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                  cover: {
-                    type: 'external',
-                    external: { url: stockUrl },
-                  },
-                  properties: {
-                    [coverPropName]: { url: stockUrl },
-                  },
+                  ...(bannerIsInvalid
+                    ? {
+                        cover: {
+                          type: 'external',
+                          external: { url: targetUrl },
+                        },
+                      }
+                    : {}),
+                  ...(currentIsInvalid
+                    ? {
+                        properties: {
+                          [coverPropName]: { url: targetUrl },
+                        },
+                      }
+                    : {}),
                 }),
               });
               if (resFix.ok) updated++;

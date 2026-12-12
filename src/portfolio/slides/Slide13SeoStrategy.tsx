@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, RotateCcw, X } from 'lucide-react';
+import { ArrowUpRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { getVerifiedArticlePortfolio } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
 
@@ -10,6 +10,8 @@ export type IngredientId =
   | 'technical'
   | 'content'
   | 'monitoring';
+
+type KitchenPhase = 'settling' | 'intro' | 'stirring';
 
 interface KitchenIngredient {
   id: IngredientId;
@@ -28,15 +30,23 @@ interface KitchenIngredient {
   outlineColor: string;
   particleShape: 'grain' | 'flake' | 'bead' | 'pearl' | 'leaf' | 'crystal';
   phrases: string[];
-  recipeNote: string;
   implementationStatus: 'Implemented' | 'Active + Scheduled';
   evidenceParagraphs: string[];
   evidenceMeta: Array<{ label: string; value: string }>;
-  actionLink?: { label: string; href: string };
 }
 
-const POUR_DURATION_MS = 2350;
-const LAND_TIME_MS = 1150;
+const INTRO_SETTLE_MS = 320;
+const STEP_DURATION_MS = 1200; // 6 * 1200ms = 7.2s (~7.52s total with settle)
+const LAND_TIME_MS = 780; // Appears in bowl cleanly inside the 500ms-900ms pouring window
+
+const ALL_INGREDIENT_IDS: IngredientId[] = [
+  'keyword',
+  'onpage',
+  'linking',
+  'technical',
+  'content',
+  'monitoring',
+];
 
 const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
   {
@@ -46,11 +56,11 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     side: 'left',
     x: 155,
     y: 112,
-    dx: 281,
-    dy: 66,
-    tiltDeg: 48,
-    enterFrom: { x: -110, y: -60 },
-    enterDelayMs: 680,
+    dx: 313,
+    dy: 54,
+    tiltDeg: 44,
+    enterFrom: { x: -75, y: -36 },
+    enterDelayMs: 60,
     accentColor: '#F3C76E',
     secondaryColor: '#FCE6A6',
     outlineColor: '#6B1F2B',
@@ -59,10 +69,7 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
       'Search intent mapping',
       'Primary & secondary keywords',
       'Topic clustering',
-      'Overlap prevention',
     ],
-    recipeNote:
-      'Klaster kata kunci MPASI dipetakan per intensi agar setiap artikel tidak saling tumpang tindih.',
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
       'Implementasi aktif pada modul server/editorial/keywordStrategy.ts: memetakan klaster kata kunci ke intensi Informational, How-To, Recipe, dan Commercial Investigation serta menyematkan deteksi kemiripan Jaccard (>= 0.55) guna mencegah duplikasi topik.',
@@ -81,34 +88,30 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     side: 'left',
     x: 125,
     y: 250,
-    dx: 311,
-    dy: -72,
-    tiltDeg: 48,
-    enterFrom: { x: -135, y: 0 },
-    enterDelayMs: 790,
+    dx: 343,
+    dy: -84,
+    tiltDeg: 44,
+    enterFrom: { x: -90, y: 0 },
+    enterDelayMs: 95,
     accentColor: '#FCC4C4',
     secondaryColor: '#F59A9A',
     outlineColor: '#6B1F2B',
     particleShape: 'flake',
     phrases: [
       'SEO title & meta',
-      'H1, H2, H3 hierarchy',
+      'H1–H3 heading hierarchy',
       'Clean URL slugs',
-      'Alt text & placement',
     ],
-    recipeNote:
-      'Judul, hierarki heading, slug bersih, dan alt text menjaga relevansi serta keterbacaan.',
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
       'Terverifikasi aktif di src/lib/seo.ts dan server/editorial/qualityControl.ts: setiap halaman blog menggunakan seoTitle, seoDescription, slug kanonikal (/artikel/[slug]), struktur heading H1–H3, penempatan kata kunci alami, serta atribut coverImageAlt.',
-      'Anda dapat memeriksa struktur halaman aktual secara langsung pada rute blog /artikel.',
+      'Struktur halaman aktual dapat diperiksa langsung pada rute blog /artikel.',
     ],
     evidenceMeta: [
       { label: 'Status', value: 'Implemented in Production' },
       { label: 'Pola Slug', value: '/artikel/[slug]' },
       { label: 'Bukti Modul', value: 'seo.ts · qualityControl.ts' },
     ],
-    actionLink: { label: 'Buka Blog /artikel', href: '/artikel' },
   },
   {
     id: 'linking',
@@ -117,11 +120,11 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     side: 'left',
     x: 165,
     y: 388,
-    dx: 271,
-    dy: -210,
-    tiltDeg: 48,
-    enterFrom: { x: -110, y: 72 },
-    enterDelayMs: 900,
+    dx: 303,
+    dy: -222,
+    tiltDeg: 44,
+    enterFrom: { x: -75, y: 42 },
+    enterDelayMs: 130,
     accentColor: '#BCE4F4',
     secondaryColor: '#76BEE0',
     outlineColor: '#052C65',
@@ -129,11 +132,8 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     phrases: [
       'Related articles',
       'Product recommendations',
-      'Article-to-category links',
-      'Link validation',
+      'Category link paths',
     ],
-    recipeNote:
-      'Tautan antarkonten dan rekomendasi produk menghubungkan pembaca edukasi menuju katalog secara alami.',
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
       'Terverifikasi aktif di server/editorial/internalLinkRegistry.ts: membangun daftar rute valid untuk halaman statis (/shop, /shop/kremesan, /shop/abon, /bandingkan), 12 produk (/product/[slug]), dan artikel terbit.',
@@ -152,23 +152,20 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     side: 'right',
     x: 1045,
     y: 112,
-    dx: -281,
-    dy: 66,
-    tiltDeg: -48,
-    enterFrom: { x: 110, y: -60 },
-    enterDelayMs: 740,
+    dx: -313,
+    dy: 54,
+    tiltDeg: -44,
+    enterFrom: { x: 75, y: -36 },
+    enterDelayMs: 80,
     accentColor: '#052C65',
     secondaryColor: '#BCE4F4',
     outlineColor: '#052C65',
     particleShape: 'pearl',
     phrases: [
       'XML Sitemap & Robots.txt',
-      'Canonical URLs',
-      'BlogPosting schema',
+      'Canonical & JSON-LD schema',
       'Prerender indexability',
     ],
-    recipeNote:
-      'Sitemap, robots, kanonikal, schema BlogPosting, dan prerender menyiapkan halaman mudah dirayapi.',
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
       'Terverifikasi aktif di repository: public/sitemap.xml & api/sitemap.ts, public/robots.txt (mengizinkan perayapan publik dan memblokir /api/), buildCanonicalUrl serta generateArticleSchema (@type BlogPosting JSON-LD) di src/lib/seo.ts.',
@@ -179,7 +176,6 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
       { label: 'Output Build', value: '52 Rute HTML Statis' },
       { label: 'Schema Aktif', value: 'BlogPosting · Product' },
     ],
-    actionLink: { label: 'Lihat /sitemap.xml', href: '/sitemap.xml' },
   },
   {
     id: 'content',
@@ -188,23 +184,20 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     side: 'right',
     x: 1075,
     y: 250,
-    dx: -311,
-    dy: -72,
-    tiltDeg: -48,
-    enterFrom: { x: 135, y: 0 },
-    enterDelayMs: 850,
+    dx: -343,
+    dy: -84,
+    tiltDeg: -44,
+    enterFrom: { x: 90, y: 0 },
+    enterDelayMs: 115,
     accentColor: '#85A78B',
     secondaryColor: '#B8D4BD',
     outlineColor: '#052C65',
     particleShape: 'leaf',
     phrases: [
-      'Educational-first',
-      'MPASI pillars',
-      'Credible health refs',
-      'Readability & quality',
+      'Educational-first MPASI',
+      'Four editorial pillars',
+      'Credible health references',
     ],
-    recipeNote:
-      'Konten mengutamakan edukasi MPASI berbasis rujukan kesehatan kredibel yang jelas dibaca orang tua.',
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
       'Terverifikasi pada pilar konten SobatBunda (Nutrisi Bayi, Resep MPASI, Tips Bunda, dan Produk SobatBunda) yang mengedepankan edukasi sebelum rekomendasi produk serta keterbacaan ramah orang tua.',
@@ -223,23 +216,20 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     side: 'right',
     x: 1035,
     y: 388,
-    dx: -271,
-    dy: -210,
-    tiltDeg: -48,
-    enterFrom: { x: 110, y: 72 },
-    enterDelayMs: 960,
+    dx: -303,
+    dy: -222,
+    tiltDeg: -44,
+    enterFrom: { x: 75, y: 42 },
+    enterDelayMs: 150,
     accentColor: '#6B1F2B',
     secondaryColor: '#FCC4C4',
     outlineColor: '#6B1F2B',
     particleShape: 'crystal',
     phrases: [
       'Google Search Console',
-      'Indexing monitoring',
-      'Impressions, clicks & CTR',
-      'Average position',
+      'Indexing & impression checks',
+      'CTR & average position',
     ],
-    recipeNote:
-      'Search Console memantau status indeks, impresi, klik, CTR, dan posisi rata-rata secara berkala.',
     implementationStatus: 'Active + Scheduled',
     evidenceParagraphs: [
       'Fondasi teknis terpasang: tag meta google-site-verification aktif di index.html dan scripts/prerender.ts guna menghubungkan domain dengan Google Search Console.',
@@ -250,7 +240,6 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
       { label: 'Laporan GSC', value: 'Scheduled / Menunggu Ekspor' },
       { label: 'Metrik Fokus', value: 'Index · Clicks · CTR · Pos' },
     ],
-    actionLink: { label: 'Cek /robots.txt', href: '/robots.txt' },
   },
 ];
 
@@ -321,7 +310,11 @@ function renderIngredientFill(item: KitchenIngredient) {
   }
 }
 
-function renderSingleParticle(shape: KitchenIngredient['particleShape'], accent: string, secondary: string) {
+function renderSingleParticle(
+  shape: KitchenIngredient['particleShape'],
+  accent: string,
+  secondary: string
+) {
   switch (shape) {
     case 'grain':
       return <ellipse cx="0" cy="0" rx="5.5" ry="3.2" fill={accent} stroke="#6B1F2B" strokeWidth="1" />;
@@ -345,154 +338,253 @@ function renderSingleParticle(shape: KitchenIngredient['particleShape'], accent:
   }
 }
 
+// Smoothly staggered drop particles tuned to the 400ms pouring window (500ms-900ms of 1.2s cycle)
 const POUR_TRAJECTORIES = [
-  { delay: '0.76s', px: -14, py: 76, rot: 28 },
-  { delay: '0.84s', px: 6, py: 84, rot: -22 },
-  { delay: '0.92s', px: -6, py: 90, rot: 45 },
-  { delay: '1.00s', px: 16, py: 80, rot: -35 },
-  { delay: '1.08s', px: 0, py: 94, rot: 18 },
-  { delay: '1.16s', px: -12, py: 86, rot: -42 },
-  { delay: '1.24s', px: 10, py: 88, rot: 34 },
-  { delay: '1.32s', px: -4, py: 78, rot: -18 },
+  { delay: '0.48s', px: 58, py: 74, rot: 24 },
+  { delay: '0.52s', px: 74, py: 84, rot: -20 },
+  { delay: '0.56s', px: 64, py: 94, rot: 36 },
+  { delay: '0.60s', px: 86, py: 80, rot: -28 },
+  { delay: '0.64s', px: 70, py: 96, rot: 18 },
 ];
 
+// All 6 ingredient spots coexist cleanly without overlap inside the bowl well (r <= 46)
 const BOWL_GARNISH_SPOTS: Record<
   IngredientId,
   Array<{ x: number; y: number; rot: number; scale: number }>
 > = {
   keyword: [
-    { x: -34, y: -18, rot: -15, scale: 0.9 },
-    { x: 18, y: -28, rot: 25, scale: 0.85 },
-    { x: -12, y: 24, rot: 40, scale: 0.9 },
-    { x: 32, y: 12, rot: -20, scale: 0.85 },
+    { x: -34, y: -14, rot: -15, scale: 0.9 },
+    { x: -16, y: 26, rot: 32, scale: 0.88 },
+    { x: 18, y: -26, rot: 25, scale: 0.86 },
   ],
   onpage: [
     { x: -24, y: -32, rot: 18, scale: 0.9 },
-    { x: 28, y: -16, rot: -28, scale: 0.85 },
-    { x: -30, y: 14, rot: 12, scale: 0.85 },
-    { x: 14, y: 30, rot: -14, scale: 0.9 },
+    { x: -32, y: 12, rot: 12, scale: 0.86 },
+    { x: 26, y: -14, rot: -28, scale: 0.86 },
   ],
   linking: [
-    { x: -14, y: -22, rot: 0, scale: 0.85 },
-    { x: 24, y: -24, rot: 0, scale: 0.85 },
+    { x: -18, y: -20, rot: 0, scale: 0.86 },
     { x: -22, y: 20, rot: 0, scale: 0.85 },
     { x: 22, y: 24, rot: 0, scale: 0.85 },
   ],
   technical: [
-    { x: -40, y: -4, rot: 0, scale: 0.85 },
-    { x: 4, y: -36, rot: 0, scale: 0.85 },
-    { x: 38, y: -2, rot: 0, scale: 0.85 },
-    { x: -4, y: 36, rot: 0, scale: 0.85 },
+    { x: 36, y: -4, rot: 0, scale: 0.86 },
+    { x: 4, y: -34, rot: 0, scale: 0.85 },
+    { x: -4, y: 34, rot: 0, scale: 0.85 },
   ],
   content: [
-    { x: -18, y: -8, rot: -24, scale: 0.95 },
-    { x: 12, y: -12, rot: 28, scale: 0.9 },
-    { x: -8, y: 12, rot: 14, scale: 0.9 },
-    { x: 18, y: 10, rot: -18, scale: 0.95 },
+    { x: 24, y: 10, rot: 24, scale: 0.94 },
+    { x: -12, y: -8, rot: -22, scale: 0.92 },
+    { x: -4, y: 16, rot: 14, scale: 0.9 },
   ],
   monitoring: [
+    { x: 28, y: 28, rot: -12, scale: 0.9 },
     { x: -28, y: 26, rot: 15, scale: 0.9 },
-    { x: 30, y: 26, rot: -12, scale: 0.9 },
-    { x: 0, y: -18, rot: 22, scale: 0.9 },
-    { x: 0, y: 2, rot: 0, scale: 0.95 },
+    { x: 4, y: -14, rot: 22, scale: 0.92 },
   ],
 };
 
 export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
   isActive,
   visitEpoch,
+  isLightboxOpen = false,
   liveArticles,
   onOpenLightbox,
 }) => {
-  const [selectedId, setSelectedId] = useState<IngredientId | null>(null);
-  const [pouringId, setPouringId] = useState<IngredientId | null>(null);
-  const [pourCycleKey, setPourCycleKey] = useState<number>(0);
-  const [isStirring, setIsStirring] = useState<boolean>(false);
-  const [mixedIds, setMixedIds] = useState<IngredientId[]>([]);
+  const [phase, setPhase] = useState<KitchenPhase>('settling');
+  const [introIdx, setIntroIdx] = useState<number>(0);
+  const [enteredIds, setEnteredIds] = useState<IngredientId[]>([]);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
+  const settleTimerRef = useRef<number | null>(null);
   const landTimerRef = useRef<number | null>(null);
-  const doneTimerRef = useRef<number | null>(null);
+  const nextStepTimerRef = useRef<number | null>(null);
+  const remainingStepMsRef = useRef<number>(STEP_DURATION_MS);
+  const stepStartedAtRef = useRef<number | null>(null);
+  const landedCurrentRef = useRef<boolean>(false);
 
   const articleCount = useMemo(
     () => getVerifiedArticlePortfolio(liveArticles).length,
     [liveArticles]
   );
 
-  const clearTimers = () => {
+  const effectivelyPaused = isPaused || isLightboxOpen;
+
+  const clearAllTimers = () => {
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
     if (landTimerRef.current !== null) {
       window.clearTimeout(landTimerRef.current);
       landTimerRef.current = null;
     }
-    if (doneTimerRef.current !== null) {
-      window.clearTimeout(doneTimerRef.current);
-      doneTimerRef.current = null;
+    if (nextStepTimerRef.current !== null) {
+      window.clearTimeout(nextStepTimerRef.current);
+      nextStepTimerRef.current = null;
     }
   };
 
   useEffect(() => {
-    return () => clearTimers();
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setPrefersReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
   }, []);
 
-  // Reset active sequence cleanly when navigating away or revisiting slide
   useEffect(() => {
-    clearTimers();
-    setPouringId(null);
-    setIsStirring(false);
-    if (!isActive) return;
-  }, [isActive, visitEpoch]);
+    return () => clearAllTimers();
+  }, []);
 
-  const activeIngredient = selectedId
-    ? KITCHEN_INGREDIENTS.find((item) => item.id === selectedId) || null
-    : null;
+  // Reset cleanly on slide entry / revisit (short Phase 1 intro -> permanent Phase 2 stir)
+  useEffect(() => {
+    clearAllTimers();
+    stepStartedAtRef.current = null;
+    remainingStepMsRef.current = STEP_DURATION_MS;
+    landedCurrentRef.current = false;
+    setIsPaused(false);
 
-  const pouringIngredient = pouringId
-    ? KITCHEN_INGREDIENTS.find((item) => item.id === pouringId) || null
-    : null;
+    if (prefersReducedMotion) {
+      setEnteredIds(ALL_INGREDIENT_IDS);
+      setIntroIdx(ALL_INGREDIENT_IDS.length - 1);
+      setPhase('stirring');
+      return;
+    }
+
+    setEnteredIds([]);
+    setIntroIdx(0);
+    setPhase('settling');
+  }, [isActive, visitEpoch, prefersReducedMotion]);
+
+  // Brief settle before Phase 1 starts
+  useEffect(() => {
+    if (!isActive || prefersReducedMotion || phase !== 'settling' || effectivelyPaused) {
+      return;
+    }
+
+    settleTimerRef.current = window.setTimeout(() => {
+      settleTimerRef.current = null;
+      remainingStepMsRef.current = STEP_DURATION_MS;
+      landedCurrentRef.current = false;
+      setIntroIdx(0);
+      setPhase('intro');
+    }, INTRO_SETTLE_MS);
+
+    return () => {
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+    };
+  }, [isActive, prefersReducedMotion, phase, effectivelyPaused]);
+
+  // Phase 1: Sequential entry of 6 jars (1.2s each, ~7.2s total), keeping every poured ingredient
+  useEffect(() => {
+    if (!isActive || prefersReducedMotion || phase !== 'intro') {
+      return;
+    }
+
+    if (effectivelyPaused) {
+      if (landTimerRef.current !== null) {
+        window.clearTimeout(landTimerRef.current);
+        landTimerRef.current = null;
+      }
+      if (nextStepTimerRef.current !== null) {
+        window.clearTimeout(nextStepTimerRef.current);
+        nextStepTimerRef.current = null;
+      }
+      if (stepStartedAtRef.current !== null) {
+        const elapsed = Date.now() - stepStartedAtRef.current;
+        remainingStepMsRef.current = Math.max(0, remainingStepMsRef.current - elapsed);
+        stepStartedAtRef.current = null;
+      }
+      return;
+    }
+
+    const activeJar = KITCHEN_INGREDIENTS[introIdx];
+    const remaining = Math.max(40, remainingStepMsRef.current);
+    const alreadyElapsed = STEP_DURATION_MS - remaining;
+    stepStartedAtRef.current = Date.now();
+
+    if (!landedCurrentRef.current && activeJar) {
+      const waitLand = Math.max(16, LAND_TIME_MS - alreadyElapsed);
+      landTimerRef.current = window.setTimeout(() => {
+        landTimerRef.current = null;
+        if (landedCurrentRef.current) return;
+        landedCurrentRef.current = true;
+        setEnteredIds((prev) =>
+          prev.includes(activeJar.id) ? prev : [...prev, activeJar.id]
+        );
+      }, waitLand);
+    }
+
+    nextStepTimerRef.current = window.setTimeout(() => {
+      nextStepTimerRef.current = null;
+      stepStartedAtRef.current = null;
+
+      if (activeJar) {
+        setEnteredIds((prev) =>
+          prev.includes(activeJar.id) ? prev : [...prev, activeJar.id]
+        );
+      }
+
+      if (introIdx >= KITCHEN_INGREDIENTS.length - 1) {
+        // All 6 ingredients added -> enter permanent Phase 2 steady stirring loop (NEVER resets)
+        setEnteredIds((prev) =>
+          prev.length === ALL_INGREDIENT_IDS.length ? prev : ALL_INGREDIENT_IDS
+        );
+        setPhase('stirring');
+      } else {
+        remainingStepMsRef.current = STEP_DURATION_MS;
+        landedCurrentRef.current = false;
+        setIntroIdx((prev) => prev + 1);
+      }
+    }, remaining);
+
+    return () => {
+      if (landTimerRef.current !== null) {
+        window.clearTimeout(landTimerRef.current);
+        landTimerRef.current = null;
+      }
+      if (nextStepTimerRef.current !== null) {
+        window.clearTimeout(nextStepTimerRef.current);
+        nextStepTimerRef.current = null;
+      }
+    };
+  }, [isActive, prefersReducedMotion, phase, introIdx, effectivelyPaused]);
 
   const stopBubble = (e: React.SyntheticEvent) => {
     e.stopPropagation();
   };
 
-  const handleSelectIngredient = (id: IngredientId, e: React.SyntheticEvent) => {
+  const pouringIngredient =
+    isActive && !prefersReducedMotion && phase === 'intro'
+      ? KITCHEN_INGREDIENTS[introIdx] || null
+      : null;
+
+  const isPhase2Stirring = isActive && phase === 'stirring';
+
+  const handleTogglePause = (e: React.MouseEvent) => {
     e.stopPropagation();
-    // Enforce strictly one pouring sequence at a time
-    if (pouringId !== null) return;
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReduced || !isActive) {
-      setSelectedId(id);
-      setMixedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-      return;
-    }
-
-    clearTimers();
-    setPouringId(id);
-    setPourCycleKey((k) => k + 1);
-    setIsStirring(false);
-
-    landTimerRef.current = window.setTimeout(() => {
-      setMixedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-      setIsStirring(true);
-      setSelectedId(id);
-    }, LAND_TIME_MS);
-
-    doneTimerRef.current = window.setTimeout(() => {
-      setPouringId(null);
-      setIsStirring(false);
-    }, POUR_DURATION_MS);
+    setIsPaused((prev) => !prev);
   };
 
-  const handleResetBowl = (e: React.MouseEvent) => {
+  const handleReplayIntro = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (pouringId !== null) return;
-    setSelectedId(null);
-    setMixedIds([]);
+    clearAllTimers();
+    stepStartedAtRef.current = null;
+    remainingStepMsRef.current = STEP_DURATION_MS;
+    landedCurrentRef.current = false;
+    setIsPaused(false);
+    setEnteredIds([]);
+    setIntroIdx(0);
+    setPhase('intro');
   };
 
-  const openEvidenceModal = (item: KitchenIngredient, e: React.MouseEvent) => {
+  const openJarEvidence = (item: KitchenIngredient, e: React.SyntheticEvent) => {
     e.stopPropagation();
     onOpenLightbox({
       title: `${item.no} — ${item.label}`,
@@ -519,28 +611,26 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
     });
   };
 
-  // Paint non-pouring jars first, then active pouring jar on top so it never clips under neighbors
-  const orderedJars = useMemo(() => {
-    if (!pouringId) return KITCHEN_INGREDIENTS;
-    return [
-      ...KITCHEN_INGREDIENTS.filter((j) => j.id !== pouringId),
-      ...KITCHEN_INGREDIENTS.filter((j) => j.id === pouringId),
-    ];
-  }, [pouringId]);
-
   const pourOrigin = pouringIngredient
     ? pouringIngredient.side === 'left'
-      ? { x: 468, y: 152, dir: 1 }
-      : { x: 732, y: 152, dir: -1 }
+      ? { x: 486, y: 156, dir: 1 }
+      : { x: 714, y: 156, dir: -1 }
     : null;
+
+  const captionIngredient =
+    phase === 'stirring' || prefersReducedMotion
+      ? null
+      : KITCHEN_INGREDIENTS[introIdx] || KITCHEN_INGREDIENTS[0];
 
   return (
     <div
       className="sb-kit-canvas"
       data-interactive="true"
       data-live={isActive ? 'true' : 'false'}
+      data-phase={phase}
+      data-paused={effectivelyPaused ? 'true' : 'false'}
     >
-      {/* Minimal Editorial Header (~12% canvas height) */}
+      {/* Minimal Editorial Header */}
       <header className="sb-kit-head">
         <div className="sb-kit-head-left">
           <div className="sb-kit-eyebrow">OUR RECIPE FOR ORGANIC GROWTH</div>
@@ -554,7 +644,38 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
           </div>
         </div>
 
-        <nav className="sb-kit-head-links" aria-label="Tautan verifikasi SEO produksi">
+        <nav className="sb-kit-head-links" aria-label="Kontrol animasi dan tautan SEO">
+          <button
+            type="button"
+            onClick={handleTogglePause}
+            className="sb-kit-playbtn"
+            aria-pressed={isPaused}
+            aria-label={isPaused ? 'Lanjutkan animasi' : 'Jeda animasi'}
+          >
+            {isPaused ? (
+              <>
+                <Play className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Lanjut</span>
+              </>
+            ) : (
+              <>
+                <Pause className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Jeda</span>
+              </>
+            )}
+          </button>
+          {isPhase2Stirring && !prefersReducedMotion && (
+            <button
+              type="button"
+              onClick={handleReplayIntro}
+              className="sb-kit-playbtn is-subtle"
+              aria-label="Putar ulang masuknya 6 bahan"
+              title="Putar ulang intro bahan"
+            >
+              <RotateCcw className="w-3 h-3 shrink-0" aria-hidden="true" />
+            </button>
+          )}
+          <span className="sb-kit-sep" aria-hidden="true">·</span>
           <a
             href="/artikel"
             target="_blank"
@@ -598,16 +719,8 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
         </nav>
       </header>
 
-      {/* Main Flat-Lay Kitchen Stage (~88% canvas height) */}
-      <div
-        className="sb-kit-stage"
-        onClick={(e) => {
-          e.stopPropagation();
-          if (pouringId === null && selectedId !== null) {
-            setSelectedId(null);
-          }
-        }}
-      >
+      {/* Main Flat-Lay Kitchen Stage */}
+      <div className="sb-kit-stage" onClick={stopBubble}>
         <div className="sb-kit-frame">
           <svg
             key={visitEpoch}
@@ -615,24 +728,21 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
             viewBox="0 0 1200 540"
             preserveAspectRatio="xMidYMid meet"
             role="img"
-            aria-label="Ilustrasi meja dapur flat-lay SobatBunda dengan enam toples strategi SEO, serbet gingham pink, mangkuk biru bayi, dan sendok salmon"
+            aria-label="Ilustrasi meja dapur flat-lay SobatBunda: enam toples bahan SEO dituangkan ke mangkuk biru bayi lalu diaduk perlahan oleh sendok salmon secara berkelanjutan"
           >
             <defs>
-              {/* Warm Cream Overhead Tabletop Lighting */}
               <radialGradient id="sbKitTableGlow" cx="38%" cy="32%" r="72%">
                 <stop offset="0%" stopColor="#FFFDF8" stopOpacity="0.95" />
                 <stop offset="58%" stopColor="#FFF7E8" stopOpacity="0.85" />
                 <stop offset="100%" stopColor="#F8ECD4" stopOpacity="0.95" />
               </radialGradient>
 
-              {/* Soft Tabletop Shadows */}
               <radialGradient id="sbKitSoftShadow" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor="#6B1F2B" stopOpacity="0.16" />
                 <stop offset="72%" stopColor="#6B1F2B" stopOpacity="0.06" />
                 <stop offset="100%" stopColor="#6B1F2B" stopOpacity="0" />
               </radialGradient>
 
-              {/* Authentic Pink Gingham Cloth Pattern */}
               <pattern
                 id="sbKitGingham"
                 width="32"
@@ -645,7 +755,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                 <rect width="16" height="16" fill="#F8A8A8" fillOpacity="0.35" />
               </pattern>
 
-              {/* Baby Blue Ceramic Bowl Gradients */}
               <radialGradient id="sbKitBowlOuter" cx="38%" cy="34%" r="68%">
                 <stop offset="0%" stopColor="#D9F1FA" />
                 <stop offset="68%" stopColor="#BCE4F4" />
@@ -658,7 +767,22 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                 <stop offset="100%" stopColor="#B8E1F2" />
               </radialGradient>
 
-              {/* Subtle Glass Jar Gradient */}
+              <radialGradient id="sbKitBlendedPorridge" cx="44%" cy="40%" r="64%">
+                <stop offset="0%" stopColor="#F9ECD2" />
+                <stop offset="52%" stopColor="#F1D9BC" />
+                <stop offset="100%" stopColor="#E6C9B2" />
+              </radialGradient>
+
+              <radialGradient id="sbKitBlendedPastel" cx="56%" cy="46%" r="62%">
+                <stop offset="0%" stopColor="#F4D7CC" />
+                <stop offset="48%" stopColor="#EAE4CE" />
+                <stop offset="100%" stopColor="#D8E5EC" />
+              </radialGradient>
+
+              <clipPath id="sbKitPorridgeClip">
+                <circle cx="0" cy="2" r="55.5" />
+              </clipPath>
+
               <linearGradient id="sbKitGlassBody" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.94" />
                 <stop offset="55%" stopColor="#FFFDF8" stopOpacity="0.88" />
@@ -666,7 +790,7 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
               </linearGradient>
             </defs>
 
-            {/* 1. Tabletop Surface + Ambient Subtle Particles */}
+            {/* 1. Tabletop Surface */}
             <g className="sb-kit-tabletop">
               <rect
                 x="14"
@@ -679,23 +803,13 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                 strokeOpacity="0.08"
                 strokeWidth="1.5"
               />
-              {/* Quiet tabletop board seams */}
               <line x1="28" y1="184" x2="1172" y2="184" stroke="#6B1F2B" strokeOpacity="0.045" strokeWidth="1" />
               <line x1="28" y1="358" x2="1172" y2="358" stroke="#6B1F2B" strokeOpacity="0.045" strokeWidth="1" />
-
-              {/* Few gentle ambient decorative particles */}
-              <g className="sb-kit-ambient-particles" aria-hidden="true">
-                <circle className="sb-kit-amb-dot is-a1" cx="338" cy="116" r="3" fill="#FCC4C4" />
-                <circle className="sb-kit-amb-dot is-a2" cx="858" cy="108" r="2.6" fill="#BCE4F4" />
-                <circle className="sb-kit-amb-dot is-a3" cx="312" cy="364" r="2.8" fill="#F3C76E" />
-                <circle className="sb-kit-amb-dot is-a4" cx="888" cy="348" r="2.5" fill="#85A78B" />
-              </g>
             </g>
 
-            {/* 2. Pink Gingham Napkin (Choreography Step 1: Unfolds onto tabletop) */}
+            {/* 2. Pink Gingham Napkin */}
             <g transform="translate(600, 240)">
               <g className="sb-kit-napkin">
-                {/* Cast cloth shadow */}
                 <rect
                   x="-182"
                   y="-144"
@@ -706,7 +820,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                   fillOpacity="0.09"
                   transform="translate(7, 10)"
                 />
-                {/* Main woven gingham napkin */}
                 <rect
                   x="-186"
                   y="-148"
@@ -718,7 +831,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                   strokeOpacity="0.28"
                   strokeWidth="1.8"
                 />
-                {/* Fine stitched hem */}
                 <rect
                   x="-174"
                   y="-136"
@@ -731,7 +843,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                   strokeWidth="1.2"
                   strokeDasharray="5 5"
                 />
-                {/* Soft folded cloth crease */}
                 <path
                   d="M-164 102 Q-90 124 -28 134"
                   fill="none"
@@ -743,13 +854,10 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
               </g>
             </g>
 
-            {/* 3. Large Baby Blue Feeding Bowl (Choreography Step 2: Slides into center) */}
+            {/* 3. Large Baby Blue Feeding Bowl + Permanent Accumulated Ingredients + Phase 2 Swirl */}
             <g transform="translate(600, 240)">
               <g className="sb-kit-bowl">
-                {/* Soft directional ceramic shadow */}
                 <circle cx="8" cy="12" r="126" fill="url(#sbKitSoftShadow)" />
-
-                {/* Outer rim */}
                 <circle
                   cx="0"
                   cy="0"
@@ -758,7 +866,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                   stroke="#052C65"
                   strokeWidth="2.2"
                 />
-                {/* Ceramic rim edge bevel */}
                 <circle
                   cx="0"
                   cy="0"
@@ -768,7 +875,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                   strokeOpacity="0.26"
                   strokeWidth="1.4"
                 />
-                {/* Recessed inner well */}
                 <circle
                   cx="0"
                   cy="2"
@@ -778,7 +884,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                   strokeOpacity="0.55"
                   strokeWidth="1.2"
                 />
-                {/* Glossy ceramic rim specular highlight */}
                 <path
                   d="M-78 -72 A106 106 0 0 1 28 -104"
                   fill="none"
@@ -787,96 +892,355 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                   strokeWidth="4.2"
                   strokeLinecap="round"
                 />
-                {/* Delicate bowl rim stamp */}
                 <circle cx="0" cy="-109.5" r="2.8" fill="#6B1F2B" fillOpacity="0.55" />
 
-                {/* Bowl Recipe Contents Base + Mixed Ingredient Flecks */}
-                <g className="sb-kit-bowl-contents">
+                {/* Porridge Base + Unified Blended Color + Liquid Swirl & Dissolving Ingredients */}
+                <g className="sb-kit-bowl-contents" clipPath="url(#sbKitPorridgeClip)">
+                  {/* Pale cream base */}
+                  <circle cx="0" cy="2" r="56" fill="#FFF4DC" fillOpacity="0.95" />
+
+                  {/* Gradual warm creamy blended porridge tone from all 6 ingredients */}
                   <circle
                     cx="0"
                     cy="2"
                     r="56"
-                    fill="#FFF4DC"
-                    fillOpacity={mixedIds.length > 0 ? 0.92 : 0.62}
+                    fill="url(#sbKitBlendedPorridge)"
+                    className={`sb-kit-blended-base ${isPhase2Stirring ? 'is-blended' : ''}`}
                   />
-                  <path
-                    d="M-24 -6 C-12 -22, 18 -20, 22 -2 C26 16, -6 24, -18 10"
-                    fill="none"
-                    stroke="#F4D89A"
-                    strokeOpacity={mixedIds.length > 0 ? 0.72 : 0.36}
-                    strokeWidth="3"
-                    strokeLinecap="round"
+                  <circle
+                    cx="0"
+                    cy="2"
+                    r="56"
+                    fill="url(#sbKitBlendedPastel)"
+                    className={`sb-kit-blended-tint ${isPhase2Stirring ? 'is-blended' : ''}`}
                   />
 
-                  {/* Stirring ripple rings when spoon stirs */}
-                  {isStirring && (
-                    <g className="sb-kit-stir-ripples" aria-hidden="true">
-                      <circle
-                        cx="0"
-                        cy="2"
-                        r="46"
-                        fill="none"
-                        stroke="#BCE4F4"
-                        strokeWidth="2"
-                        strokeDasharray="16 14"
-                      />
-                      <circle
-                        cx="0"
-                        cy="2"
-                        r="62"
-                        fill="none"
-                        stroke="#FCC4C4"
-                        strokeWidth="1.6"
-                        strokeDasharray="10 18"
-                      />
+                  {/* Soft marbled pastel swirl ribbons representing the 6 dissolved ingredients */}
+                  <g className={`sb-kit-marbled-swirl ${isPhase2Stirring ? 'is-active' : ''}`}>
+                    <path
+                      d="M-38 -18 C-14 -38, 28 -30, 34 -2 C40 24, -8 40, -32 16"
+                      fill="none"
+                      stroke="#F3D6A4"
+                      strokeOpacity="0.42"
+                      strokeWidth="13"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M28 -26 C42 -4, 30 34, -4 36 C-28 36, -38 8, -22 -14"
+                      fill="none"
+                      stroke="#F2CFCB"
+                      strokeOpacity="0.34"
+                      strokeWidth="12"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M-24 24 C-6 40, 32 24, 32 -6 C32 -28, 2 -38, -18 -24"
+                      fill="none"
+                      stroke="#D3E5ED"
+                      strokeOpacity="0.34"
+                      strokeWidth="11"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M-12 -32 C16 -36, 36 -10, 22 18 C8 38, -28 24, -30 -4"
+                      fill="none"
+                      stroke="#DCE6D2"
+                      strokeOpacity="0.32"
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M-26 -4 C-14 -24, 16 -22, 22 2 C26 22, -6 28, -20 12"
+                      fill="none"
+                      stroke="#E9C7B7"
+                      strokeOpacity="0.28"
+                      strokeWidth="9"
+                      strokeLinecap="round"
+                    />
+                  </g>
+
+                  {/* Circular liquid drag ripple synchronized with spoon stir */}
+                  <g className={`sb-kit-porridge-swirl ${isPhase2Stirring ? 'is-active' : ''}`}>
+                    <path
+                      d="M-20 -8 C-10 -22, 16 -20, 20 -2 C24 14, -4 22, -16 8"
+                      fill="none"
+                      stroke="#FFF6E5"
+                      strokeOpacity={isPhase2Stirring ? 0.62 : 0.4}
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M8 -30 A32 32 0 0 1 31 12"
+                      fill="none"
+                      stroke="#FFF9EE"
+                      strokeOpacity={isPhase2Stirring ? 0.56 : 0}
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M-28 16 A32 32 0 0 1 -10 -30"
+                      fill="none"
+                      stroke="#F7DFC4"
+                      strokeOpacity={isPhase2Stirring ? 0.48 : 0}
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </g>
+
+                  {/* Poured Ingredients — Visible on entry, then gradually dissolve into unified creamy mix */}
+                  <g className={`sb-kit-mixed-layer ${isPhase2Stirring ? 'is-swirling' : ''}`}>
+                    {enteredIds.map((mId) => {
+                      const item = KITCHEN_INGREDIENTS.find((k) => k.id === mId);
+                      if (!item) return null;
+                      const spots = BOWL_GARNISH_SPOTS[mId];
+                      return (
+                        <g key={mId} className="sb-kit-bowl-garnish">
+                          {spots.map((sp, idx) => (
+                            <g
+                              key={idx}
+                              transform={`translate(${sp.x}, ${sp.y}) rotate(${sp.rot}) scale(${sp.scale})`}
+                            >
+                              <g
+                                className={`${
+                                  idx === 2
+                                    ? 'sb-kit-garnish-fleck'
+                                    : idx === 1
+                                    ? 'sb-kit-garnish-body is-mid'
+                                    : 'sb-kit-garnish-body'
+                                } ${isPhase2Stirring ? 'is-blending' : ''}`}
+                              >
+                                {renderSingleParticle(
+                                  item.particleShape,
+                                  item.accentColor,
+                                  item.secondaryColor
+                                )}
+                              </g>
+                            </g>
+                          ))}
+                        </g>
+                      );
+                    })}
+
+                    {/* Subtle tiny seasoning specks visible in the final blended texture */}
+                    <g
+                      className={`sb-kit-tiny-specks ${isPhase2Stirring ? 'is-active' : ''}`}
+                      aria-hidden="true"
+                    >
+                      <circle cx="-18" cy="-12" r="1.7" fill="#D9A85C" fillOpacity="0.65" />
+                      <circle cx="16" cy="-16" r="1.5" fill="#D98B8B" fillOpacity="0.6" />
+                      <circle cx="24" cy="12" r="1.6" fill="#6F9476" fillOpacity="0.62" />
+                      <circle cx="-10" cy="22" r="1.5" fill="#466996" fillOpacity="0.52" />
+                      <circle cx="4" cy="-2" r="1.4" fill="#8C4852" fillOpacity="0.55" />
                     </g>
-                  )}
-
-                  {/* Accumulated garnishes from poured ingredients */}
-                  {mixedIds.map((mId) => {
-                    const item = KITCHEN_INGREDIENTS.find((k) => k.id === mId);
-                    if (!item) return null;
-                    const spots = BOWL_GARNISH_SPOTS[mId];
-                    return (
-                      <g key={mId} className="sb-kit-bowl-garnish">
-                        {spots.map((sp, idx) => (
-                          <g
-                            key={idx}
-                            transform={`translate(${sp.x}, ${sp.y}) rotate(${sp.rot}) scale(${sp.scale})`}
-                          >
-                            {renderSingleParticle(
-                              item.particleShape,
-                              item.accentColor,
-                              item.secondaryColor
-                            )}
-                          </g>
-                        ))}
-                      </g>
-                    );
-                  })}
+                  </g>
                 </g>
               </g>
             </g>
 
-            {/* 4. Pink Salmon Baby Spoon (Separate connected group orbiting bowl center (600, 240)) */}
-            <g transform="translate(600, 240)">
+            {/* 5. Six Illustrated Ingredient Jars (Always permanently mounted in fixed order) */}
+            <g className="sb-kit-jars-layer">
+              {KITCHEN_INGREDIENTS.map((jar) => {
+                const isPouring = pouringIngredient?.id === jar.id;
+                const isEntered = enteredIds.includes(jar.id);
+
+                return (
+                  <g
+                    key={jar.id}
+                    transform={`translate(${jar.x}, ${jar.y})`}
+                    style={
+                      {
+                        '--dx': `${jar.dx}px`,
+                        '--dy': `${jar.dy}px`,
+                        '--tilt': `${jar.tiltDeg}deg`,
+                      } as React.CSSProperties
+                    }
+                    className={`sb-kit-jar-root is-side-${jar.side} ${
+                      isPouring ? 'is-pouring' : ''
+                    } ${isEntered ? 'is-added' : ''}`}
+                  >
+                    <g className="sb-kit-jar-enter">
+                      {/* Grounded Coaster Mat */}
+                      <circle
+                        cx="0"
+                        cy="8"
+                        r="46"
+                        fill={isPouring ? '#FCE6A6' : '#FFFDF8'}
+                        fillOpacity={isPouring ? 0.68 : 0.76}
+                        stroke={isPouring ? '#6B1F2B' : '#052C65'}
+                        strokeOpacity={isPouring ? 0.62 : isEntered ? 0.24 : 0.14}
+                        strokeWidth={isPouring ? 2 : 1.2}
+                        strokeDasharray={isEntered || isPouring ? 'none' : '4 4'}
+                      />
+
+                      {/* Interactive Jar Hit Area (Opens Evidence Lightbox without resetting bowl) */}
+                      <g
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${jar.no} ${jar.label}: klik untuk melihat bukti implementasi`}
+                        className="sb-kit-jar-hit"
+                        onClick={(e) => openJarEvidence(jar, e)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openJarEvidence(jar, e);
+                          }
+                        }}
+                      >
+                        <rect x="-56" y="-52" width="112" height="132" fill="transparent" />
+
+                        <g className="sb-kit-jar-anim-wrap">
+                          {/* Lid Group */}
+                          <g className="sb-kit-jar-lid" aria-hidden="true">
+                            <ellipse
+                              cx="0"
+                              cy="-27"
+                              rx="26"
+                              ry="9.5"
+                              fill="#F4E3C3"
+                              stroke="#052C65"
+                              strokeWidth="1.8"
+                            />
+                            <ellipse
+                              cx="0"
+                              cy="-31"
+                              rx="23"
+                              ry="7.5"
+                              fill={jar.secondaryColor}
+                              stroke="#052C65"
+                              strokeWidth="1.4"
+                            />
+                            <circle
+                              cx="0"
+                              cy="-32"
+                              r="4.2"
+                              fill="#FFF7E8"
+                              stroke="#052C65"
+                              strokeWidth="1.2"
+                            />
+                          </g>
+
+                          {/* Travel + Tilt Body */}
+                          <g className="sb-kit-jar-travel">
+                            <g className="sb-kit-jar-tilt">
+                              <g className="sb-kit-jar-body">
+                                <ellipse
+                                  cx="3"
+                                  cy="10"
+                                  rx="33"
+                                  ry="31"
+                                  fill="#6B1F2B"
+                                  fillOpacity="0.12"
+                                />
+                                <rect
+                                  x="-31"
+                                  y="-22"
+                                  width="62"
+                                  height="58"
+                                  rx="20"
+                                  fill="url(#sbKitGlassBody)"
+                                  stroke="#052C65"
+                                  strokeWidth="2"
+                                />
+                                <g className="sb-kit-jar-ingredients">
+                                  {renderIngredientFill(jar)}
+                                </g>
+                                <ellipse
+                                  cx="0"
+                                  cy="-22"
+                                  rx="23"
+                                  ry="7.5"
+                                  fill="#EAF6FC"
+                                  stroke="#052C65"
+                                  strokeWidth="1.8"
+                                />
+                                <ellipse
+                                  cx="0"
+                                  cy="-22"
+                                  rx="17"
+                                  ry="4.8"
+                                  fill="#FFFDF8"
+                                  stroke="#052C65"
+                                  strokeOpacity="0.32"
+                                  strokeWidth="1"
+                                />
+                                <path
+                                  d="M-22 -10 L-22 22"
+                                  stroke="#FFFFFF"
+                                  strokeOpacity="0.88"
+                                  strokeWidth="3.2"
+                                  strokeLinecap="round"
+                                />
+                                <rect
+                                  x="-14"
+                                  y="22"
+                                  width="28"
+                                  height="12"
+                                  rx="4"
+                                  fill="#FFF7E8"
+                                  stroke={jar.outlineColor}
+                                  strokeWidth="1.2"
+                                />
+                                <text
+                                  x="0"
+                                  y="31"
+                                  textAnchor="middle"
+                                  className="sb-kit-jar-no-txt"
+                                  fill={jar.outlineColor}
+                                >
+                                  {jar.no}
+                                </text>
+                              </g>
+                            </g>
+                          </g>
+                        </g>
+                      </g>
+
+                      {/* Permanently Visible Jar Label */}
+                      <g
+                        className="sb-kit-jar-label-grp"
+                        onClick={(e) => openJarEvidence(jar, e)}
+                      >
+                        <rect
+                          x="-66"
+                          y="49"
+                          width="132"
+                          height="24"
+                          rx="6"
+                          fill={isPouring ? '#6B1F2B' : '#FFFDF8'}
+                          fillOpacity={isPouring ? 1 : 0.94}
+                          stroke={isPouring ? '#6B1F2B' : '#052C65'}
+                          strokeOpacity={isPouring ? 1 : 0.18}
+                          strokeWidth="1.2"
+                        />
+                        <text
+                          x="0"
+                          y="64.5"
+                          textAnchor="middle"
+                          className="sb-kit-jar-label-txt"
+                          fill={isPouring ? '#FFF7E8' : '#052C65'}
+                        >
+                          {jar.label}
+                        </text>
+                      </g>
+                    </g>
+                  </g>
+                );
+              })}
+            </g>
+
+            {/* 5. Pink Salmon Baby Spoon (Dips into bowl center and stirs through the mixture on top layer) */}
+            <g transform="translate(600, 240)" className="sb-kit-spoon-layer">
               <g className="sb-kit-spoon-enter">
-                <g
-                  key={`stir-${pourCycleKey}`}
-                  className={`sb-kit-spoon-stir ${isStirring ? 'is-stirring' : ''}`}
-                >
-                  <g className="sb-kit-spoon-idle">
-                    {/* Angled physically connected baby spoon: scoop inside bowl, handle across rim */}
+                <g className={`sb-kit-spoon-dip ${isPhase2Stirring ? 'is-stirring' : ''}`}>
+                  <g className={`sb-kit-spoon-orbit ${isPhase2Stirring ? 'is-stirring' : ''}`}>
                     <g transform="rotate(28)">
-                      {/* Cast shadow */}
-                      <g transform="translate(4, 6)" opacity="0.16">
+                      <g transform="translate(4, 7)" opacity="0.2">
                         <ellipse cx="0" cy="-42" rx="20" ry="26" fill="#6B1F2B" />
                         <path
                           d="M-6 -20 L-7 34 L-9 116 A9 9 0 0 0 9 116 L7 34 L6 -20 Z"
                           fill="#6B1F2B"
                         />
                       </g>
-                      {/* Continuous connected silicone spoon body */}
                       <path
                         d="M0 -68 C13 -68, 21 -56, 20 -40 C19 -28, 10 -20, 6 -16 L8 42 L10 118 A10 10 0 0 1 -10 118 L-8 42 L-6 -16 C-10 -20, -19 -28, -20 -40 C-21 -56, -13 -68, 0 -68 Z"
                         fill="#FCC4C4"
@@ -884,7 +1248,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                         strokeWidth="2"
                         strokeLinejoin="round"
                       />
-                      {/* Concave inner scoop bowl */}
                       <ellipse
                         cx="0"
                         cy="-43"
@@ -893,7 +1256,12 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                         fill="#F69E9E"
                         fillOpacity="0.62"
                       />
-                      {/* Soft ceramic/silicone specular highlight */}
+                      {/* Subtle creamy immersion sheen along scoop tip while stirring inside porridge */}
+                      <path
+                        d="M-15 -50 C-15 -62, -6 -66.5, 0 -66.5 C6 -66.5, 15 -62, 15 -50 C10 -43, -10 -43, -15 -50 Z"
+                        fill="#F5DFC2"
+                        className={`sb-kit-scoop-immersion ${isPhase2Stirring ? 'is-active' : ''}`}
+                      />
                       <path
                         d="M-8 -56 C-11 -48, -11 -36, -6 -28"
                         fill="none"
@@ -918,220 +1286,10 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
               </g>
             </g>
 
-            {/* 5. Six Illustrated Ingredient Jars (Separate SVG groups: jar body, lid, ingredients) */}
-            <g className="sb-kit-jars-layer">
-              {orderedJars.map((jar) => {
-                const isSelected = selectedId === jar.id;
-                const isPouring = pouringId === jar.id;
-                const isMixed = mixedIds.includes(jar.id);
-
-                return (
-                  <g
-                    key={jar.id}
-                    transform={`translate(${jar.x}, ${jar.y})`}
-                    style={
-                      {
-                        '--enter-x': `${jar.enterFrom.x}px`,
-                        '--enter-y': `${jar.enterFrom.y}px`,
-                        '--enter-delay': `${jar.enterDelayMs}ms`,
-                        '--dx': `${jar.dx}px`,
-                        '--dy': `${jar.dy}px`,
-                        '--tilt': `${jar.tiltDeg}deg`,
-                      } as React.CSSProperties
-                    }
-                    className={`sb-kit-jar-root is-side-${jar.side} ${
-                      isSelected ? 'is-selected' : ''
-                    } ${isPouring ? 'is-pouring' : ''} ${
-                      pouringId && !isPouring ? 'is-locked' : ''
-                    }`}
-                  >
-                    <g className="sb-kit-jar-enter">
-                      {/* Grounded Coaster Mat on Tabletop */}
-                      <circle
-                        cx="0"
-                        cy="8"
-                        r="46"
-                        fill={isSelected ? '#FCE6A6' : '#FFFDF8'}
-                        fillOpacity={isSelected ? 0.65 : 0.72}
-                        stroke={isSelected ? '#6B1F2B' : '#052C65'}
-                        strokeOpacity={isSelected ? 0.55 : 0.14}
-                        strokeWidth={isSelected ? 1.8 : 1.2}
-                        strokeDasharray={isMixed && !isSelected ? 'none' : '4 4'}
-                      />
-
-                      {/* Clickable Hit Area & Hover Scale Container */}
-                      <g
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`${jar.no} ${jar.label}: klik untuk menuang bahan strategi SEO`}
-                        aria-pressed={isSelected}
-                        className="sb-kit-jar-hit"
-                        onClick={(e) => handleSelectIngredient(jar.id, e)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handleSelectIngredient(jar.id, e);
-                          }
-                        }}
-                      >
-                        <rect x="-56" y="-52" width="112" height="132" fill="transparent" />
-
-                        {/* Separate Lid Group — Moves completely off to side before jar tilts */}
-                        <g className="sb-kit-jar-lid" aria-hidden="true">
-                          <ellipse
-                            cx="0"
-                            cy="-27"
-                            rx="26"
-                            ry="9.5"
-                            fill="#F4E3C3"
-                            stroke="#052C65"
-                            strokeWidth="1.8"
-                          />
-                          <ellipse
-                            cx="0"
-                            cy="-31"
-                            rx="23"
-                            ry="7.5"
-                            fill={jar.secondaryColor}
-                            stroke="#052C65"
-                            strokeWidth="1.4"
-                          />
-                          <circle
-                            cx="0"
-                            cy="-32"
-                            r="4.2"
-                            fill="#FFF7E8"
-                            stroke="#052C65"
-                            strokeWidth="1.2"
-                          />
-                        </g>
-
-                        {/* Separate Travel & Pour Tilt Groups */}
-                        <g className="sb-kit-jar-travel">
-                          <g className="sb-kit-jar-tilt">
-                            {/* Separate Jar Body Group */}
-                            <g className="sb-kit-jar-body">
-                              {/* Soft jar shadow */}
-                              <ellipse
-                                cx="3"
-                                cy="10"
-                                rx="33"
-                                ry="31"
-                                fill="#6B1F2B"
-                                fillOpacity="0.12"
-                              />
-                              {/* Rounded Pantry Glass Body */}
-                              <rect
-                                x="-31"
-                                y="-22"
-                                width="62"
-                                height="58"
-                                rx="20"
-                                fill="url(#sbKitGlassBody)"
-                                stroke="#052C65"
-                                strokeWidth="2"
-                              />
-                              {/* Separate Ingredients Group Inside Jar */}
-                              <g className="sb-kit-jar-ingredients">
-                                {renderIngredientFill(jar)}
-                              </g>
-                              {/* Jar Neck Rim */}
-                              <ellipse
-                                cx="0"
-                                cy="-22"
-                                rx="23"
-                                ry="7.5"
-                                fill="#EAF6FC"
-                                stroke="#052C65"
-                                strokeWidth="1.8"
-                              />
-                              <ellipse
-                                cx="0"
-                                cy="-22"
-                                rx="17"
-                                ry="4.8"
-                                fill="#FFFDF8"
-                                stroke="#052C65"
-                                strokeOpacity="0.32"
-                                strokeWidth="1"
-                              />
-                              {/* Front Glass Highlight & Etched Number Tag */}
-                              <path
-                                d="M-22 -10 L-22 22"
-                                stroke="#FFFFFF"
-                                strokeOpacity="0.88"
-                                strokeWidth="3.2"
-                                strokeLinecap="round"
-                              />
-                              <rect
-                                x="-14"
-                                y="22"
-                                width="28"
-                                height="12"
-                                rx="4"
-                                fill="#FFF7E8"
-                                stroke={jar.outlineColor}
-                                strokeWidth="1.2"
-                              />
-                              <text
-                                x="0"
-                                y="31"
-                                textAnchor="middle"
-                                className="sb-kit-jar-no-txt"
-                                fill={jar.outlineColor}
-                              >
-                                {jar.no}
-                              </text>
-                            </g>
-                          </g>
-                        </g>
-                      </g>
-
-                      {/* Choreography Step 5: Ingredient Label Directly Below Jar (Never Tilts) */}
-                      <g
-                        className="sb-kit-jar-label-grp"
-                        onClick={(e) => handleSelectIngredient(jar.id, e)}
-                      >
-                        <rect
-                          x="-66"
-                          y="49"
-                          width="132"
-                          height="24"
-                          rx="6"
-                          fill={isSelected ? '#6B1F2B' : '#FFFDF8'}
-                          fillOpacity={isSelected ? 1 : 0.94}
-                          stroke={isSelected ? '#6B1F2B' : '#052C65'}
-                          strokeOpacity={isSelected ? 1 : 0.18}
-                          strokeWidth="1.2"
-                        />
-                        <text
-                          x="0"
-                          y="64.5"
-                          textAnchor="middle"
-                          className="sb-kit-jar-label-txt"
-                          fill={isSelected ? '#FFF7E8' : '#052C65'}
-                        >
-                          {jar.label}
-                        </text>
-                        {isMixed && (
-                          <circle
-                            cx="57"
-                            cy="61"
-                            r="3.2"
-                            fill={isSelected ? '#FCC4C4' : '#85A78B'}
-                          />
-                        )}
-                      </g>
-                    </g>
-                  </g>
-                );
-              })}
-            </g>
-
-            {/* 6. Pouring Ingredient Particles Layer (Layered above active jar mouth & bowl well) */}
+            {/* 6. Phase-1 Pouring Stream Particles */}
             {pouringIngredient && pourOrigin && (
               <g
-                key={`pour-${pourCycleKey}`}
+                key={`pour-${pouringIngredient.id}`}
                 className="sb-kit-pour-stream"
                 aria-hidden="true"
               >
@@ -1145,7 +1303,7 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                       style={
                         {
                           '--pour-delay': pt.delay,
-                          '--pour-x': `${(42 + pt.px) * pourOrigin.dir}px`,
+                          '--pour-x': `${pt.px * pourOrigin.dir}px`,
                           '--pour-y': `${pt.py}px`,
                           '--pour-rot': `${pt.rot}deg`,
                         } as React.CSSProperties
@@ -1163,87 +1321,38 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
             )}
           </svg>
 
-          {/* 7. Compact Editorial Recipe Note (Docked cleanly below bowl, never obscures bowl/jars) */}
-          <div className="sb-kit-note-dock">
-            {activeIngredient ? (
-              <aside
-                key={activeIngredient.id}
-                className="sb-kit-recipe-note"
-                role="region"
-                aria-label={`Resep strategi ${activeIngredient.label}`}
-                onClick={stopBubble}
-              >
-                <div className="sb-kit-note-top">
-                  <div className="sb-kit-note-heading">
-                    <span className="sb-kit-note-no">{activeIngredient.no}</span>
-                    <h3 className="sb-kit-note-title">{activeIngredient.label}</h3>
-                    <span className="sb-kit-note-status">
-                      · {activeIngredient.implementationStatus}
-                    </span>
-                  </div>
-
-                  <div className="sb-kit-note-actions">
-                    <button
-                      type="button"
-                      onClick={(e) => openEvidenceModal(activeIngredient, e)}
-                      className="sb-kit-note-action"
-                    >
-                      <span>Evidence</span>
-                      <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    </button>
-                    {mixedIds.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleResetBowl}
-                        className="sb-kit-note-iconbtn"
-                        aria-label="Bersihkan isi mangkuk"
-                        title="Reset mangkuk"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedId(null);
-                      }}
-                      className="sb-kit-note-iconbtn"
-                      aria-label="Tutup catatan resep"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
+          {/* 7. Minimal Phase-Synced Caption */}
+          <div className="sb-kit-note-dock" aria-live="polite">
+            {captionIngredient ? (
+              <div key={captionIngredient.id} className="sb-kit-active-caption">
+                <div className="sb-kit-caption-heading">
+                  <span className="sb-kit-caption-no">{captionIngredient.no}</span>
+                  <span className="sb-kit-caption-dash" aria-hidden="true">—</span>
+                  <span className="sb-kit-caption-title">{captionIngredient.label}</span>
                 </div>
-
-                {/* Max 3–4 short keyword phrases */}
-                <div className="sb-kit-note-phrases">
-                  {activeIngredient.phrases.slice(0, 4).map((phrase, idx) => (
+                <div className="sb-kit-caption-phrases">
+                  {captionIngredient.phrases.slice(0, 3).map((phrase, idx) => (
                     <React.Fragment key={phrase}>
                       {idx > 0 && <span aria-hidden="true">·</span>}
                       <span>{phrase}</span>
                     </React.Fragment>
                   ))}
                 </div>
-
-                {/* Strictly <= 15 words explanatory note */}
-                <p className="sb-kit-note-copy">{activeIngredient.recipeNote}</p>
-              </aside>
+              </div>
             ) : (
-              <div className="sb-kit-idle-cue">
-                <span>Klik salah satu toples bumbu untuk menuang strategi ke mangkuk</span>
-                {mixedIds.length > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <button
-                      type="button"
-                      onClick={handleResetBowl}
-                      className="sb-kit-idle-reset"
-                    >
-                      Kosongkan mangkuk ({mixedIds.length}/6)
-                    </button>
-                  </>
-                )}
+              <div key="blended" className="sb-kit-active-caption is-blended">
+                <div className="sb-kit-caption-heading">
+                  <span className="sb-kit-caption-no">6/6</span>
+                  <span className="sb-kit-caption-dash" aria-hidden="true">—</span>
+                  <span className="sb-kit-caption-title">Organic SEO Recipe Blended</span>
+                </div>
+                <div className="sb-kit-caption-phrases">
+                  <span>Keyword &amp; intent</span>
+                  <span aria-hidden="true">·</span>
+                  <span>On-page &amp; linking</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Technical &amp; Search Console</span>
+                </div>
               </div>
             )}
           </div>

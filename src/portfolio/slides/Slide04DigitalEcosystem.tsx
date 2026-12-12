@@ -1,13 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowUpRight,
   BookOpen,
   FileText,
   FolderLock,
-  RefreshCw,
+  RotateCw,
   ShoppingBag,
-  Sparkles,
-  Video,
 } from 'lucide-react';
 import {
   DIGITAL_ECOSYSTEM_CHANNELS,
@@ -17,6 +16,8 @@ import {
   type EcosystemChannelId,
 } from '../portfolioData';
 import { siteConfig } from '../../data/siteConfig';
+import { resolveArticleCoverImage } from '../../data/articleStockImages';
+import { ResilientArticleImage } from '../../components/ui/ResilientArticleImage';
 import type { SlideRenderProps } from './EditorialShared';
 
 type StageTheme = 'pink' | 'blue' | 'cream' | 'lavender';
@@ -49,13 +50,11 @@ function getSafeOnlineStatus(): boolean {
  * Top full-width headline · Large horizontal pastel spotlight stage (~88% width) · Horizontal 4-channel selector rail below.
  */
 export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
-  isActive,
   liveArticles,
   onOpenLightbox,
 }) => {
   const [selectedId, setSelectedId] = useState<EcosystemChannelId>('tiktok-shop');
   const [isOnline, setIsOnline] = useState<boolean>(() => getSafeOnlineStatus());
-  const [embedStatus, setEmbedStatus] = useState<'idle' | 'loading' | 'loaded' | 'fallback'>('idle');
   const [driveFallback, setDriveFallback] = useState<boolean>(false);
 
   const activeIdx = Math.max(
@@ -78,23 +77,6 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
     };
   }, []);
 
-  // Lazy-load official TikTok embed ONLY when Slide 04 is active and TikTok is selected
-  useEffect(() => {
-    if (!isActive || selectedId !== 'tiktok') {
-      setEmbedStatus('idle');
-      return;
-    }
-    if (!isOnline || !activeChannel.embedUrl) {
-      setEmbedStatus('fallback');
-      return;
-    }
-    setEmbedStatus('loading');
-    const timeout = window.setTimeout(() => {
-      setEmbedStatus((prev) => (prev === 'loading' ? 'fallback' : prev));
-    }, 5200);
-    return () => window.clearTimeout(timeout);
-  }, [isActive, selectedId, isOnline, activeChannel.embedUrl]);
-
   const handleSelectChannel = (
     e: React.MouseEvent<HTMLButtonElement>,
     id: EcosystemChannelId
@@ -110,11 +92,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
 
   const provenanceLabel = (() => {
     if (activeChannel.id === 'tiktok-shop') return 'Catalog Preview';
-    if (activeChannel.id === 'tiktok') {
-      return isOnline && (embedStatus === 'loading' || embedStatus === 'loaded')
-        ? 'Live Embed'
-        : 'Verified Visual Fallback';
-    }
+    if (activeChannel.id === 'tiktok') return 'Account & Feed Preview';
     if (activeChannel.id === 'blog') return 'Live Editorial Article Preview';
     return hasConfiguredUrl ? 'Live Document Preview' : 'Optional Document Preview';
   })();
@@ -145,11 +123,14 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
 
         {/* 2. Large Horizontal Pastel Spotlight Stage (~88% content width) */}
         <section
-          className={`sb-eco-stage theme-${stageTheme}`}
+          className={`sb-eco-stage theme-${stageTheme} ${activeChannel.id === 'tiktok' ? 'is-tiktok' : ''}`}
           aria-live="polite"
           aria-label={`Sorotan kanal ${activeChannel.name}`}
         >
-          <div key={activeChannel.id} className="sb-eco-stage-grid">
+          <div
+            key={activeChannel.id}
+            className={`sb-eco-stage-grid ${activeChannel.id === 'tiktok' ? 'is-tiktok' : ''}`}
+          >
             {/* Left Editorial Zone: Channel Provenance + Short Headline + 1 Lead + Single Primary CTA */}
             <div className="sb-eco-copy">
               <div className="sb-eco-provenance">
@@ -186,7 +167,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
               </div>
             </div>
 
-            {/* Right Immersive Channel Preview (Domain-Native, Zero Forced Smartphone Chrome) */}
+            {/* Right Immersive Channel Preview */}
             <div className="sb-eco-media">
               {activeChannel.id === 'tiktok-shop' && (
                 <ShopPhotographyPreview
@@ -196,15 +177,9 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
               )}
 
               {activeChannel.id === 'tiktok' && (
-                <TikTokVerticalPreview
+                <TikTokOfficialEmbed
                   channel={activeChannel}
-                  embedStatus={embedStatus}
                   isOnline={isOnline}
-                  onLoaded={() => setEmbedStatus('loaded')}
-                  onForceFallback={() => setEmbedStatus('fallback')}
-                  onRetryEmbed={() =>
-                    setEmbedStatus(isOnline && activeChannel.embedUrl ? 'loading' : 'fallback')
-                  }
                 />
               )}
 
@@ -344,89 +319,257 @@ const ShopPhotographyPreview: React.FC<{
   );
 };
 
-/* ---------------- 02. TikTok — Vertical Media Preview (Live Embed / Safe Fallback) ---------------- */
-const TikTokVerticalPreview: React.FC<{
+/* ---------------- 02. TikTok — Official Creator Profile Embed ---------------- */
+const NATIVE_TIKTOK_WIDTH = 540;
+
+declare global {
+  interface Window {
+    tiktokEmbed?: {
+      lib?: {
+        render?: (elements?: Element[]) => void;
+      };
+    };
+  }
+}
+
+const TikTokOfficialEmbed: React.FC<{
   channel: EcosystemChannelConfig;
-  embedStatus: 'idle' | 'loading' | 'loaded' | 'fallback';
   isOnline: boolean;
-  onLoaded: () => void;
-  onForceFallback: () => void;
-  onRetryEmbed: () => void;
-}> = ({ channel, embedStatus, isOnline, onLoaded, onForceFallback, onRetryEmbed }) => {
-  const showIframe =
-    isOnline && Boolean(channel.embedUrl) && (embedStatus === 'loading' || embedStatus === 'loaded');
+}> = ({ channel, isOnline }) => {
+  const [embedState, setEmbedState] = useState<'loading' | 'loaded' | 'error'>(() =>
+    isOnline ? 'loading' : 'error'
+  );
+  const [retryCount, setRetryCount] = useState<number>(0);
+  const [fitMetrics, setFitMetrics] = useState<{
+    fitW: number;
+    fitH: number;
+    scale: number;
+  }>({
+    fitW: NATIVE_TIKTOK_WIDTH,
+    fitH: 480,
+    scale: 1,
+  });
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const scalerRef = useRef<HTMLDivElement | null>(null);
+  const blockquoteRef = useRef<HTMLQuoteElement | null>(null);
+
+  const recalculateScale = useCallback(() => {
+    const stageEl = stageRef.current;
+    const scalerEl = scalerRef.current;
+    if (!stageEl || !scalerEl) return;
+
+    const availW = Math.max(200, stageEl.clientWidth - 8);
+    const availH = Math.max(180, stageEl.clientHeight - 8);
+
+    const iframeEl = scalerEl.querySelector('iframe');
+    const iframeHeight = iframeEl ? Math.ceil(iframeEl.offsetHeight || iframeEl.clientHeight) : 0;
+    const natW = Math.max(NATIVE_TIKTOK_WIDTH, scalerEl.scrollWidth || NATIVE_TIKTOK_WIDTH);
+    const natH = Math.max(scalerEl.scrollHeight || 0, iframeHeight, 420);
+
+    const nextScale = Math.min(1, availW / natW, availH / natH);
+    const roundedScale = Number(nextScale.toFixed(4));
+    const nextFitW = Math.round(natW * roundedScale);
+    const nextFitH = Math.round(natH * roundedScale);
+
+    setFitMetrics((prev) => {
+      if (
+        Math.abs(prev.scale - roundedScale) < 0.002 &&
+        Math.abs(prev.fitW - nextFitW) <= 1 &&
+        Math.abs(prev.fitH - nextFitH) <= 1
+      ) {
+        return prev;
+      }
+      return { fitW: nextFitW, fitH: nextFitH, scale: roundedScale };
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isOnline) {
+      setEmbedState('error');
+      return;
+    }
+
+    let cancelled = false;
+    setEmbedState('loading');
+
+    const blockquoteEl = blockquoteRef.current;
+    if (!blockquoteEl) return;
+
+    // Reset blockquote clean state in case a previous embed run partially mutated it
+    blockquoteEl.querySelectorAll('iframe').forEach((node) => node.remove());
+
+    let iframeObserver: ResizeObserver | null = null;
+    const attachIframeListeners = (iframe: HTMLIFrameElement) => {
+      setEmbedState('loaded');
+      recalculateScale();
+      iframe.addEventListener('load', recalculateScale);
+      if (typeof ResizeObserver !== 'undefined') {
+        iframeObserver?.disconnect();
+        iframeObserver = new ResizeObserver(recalculateScale);
+        iframeObserver.observe(iframe);
+      }
+    };
+
+    const mutObserver = new MutationObserver(() => {
+      const iframe = blockquoteEl.querySelector('iframe');
+      if (iframe && !cancelled) {
+        attachIframeListeners(iframe);
+      }
+    });
+    mutObserver.observe(blockquoteEl, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'height', 'width'],
+    });
+
+    // Remove previous TikTok embed script so mounting blockquote hydrates cleanly
+    document
+      .querySelectorAll('script[src*="tiktok.com/embed.js"]')
+      .forEach((s) => s.parentNode?.removeChild(s));
+
+    const script = document.createElement('script');
+    script.src = 'https://www.tiktok.com/embed.js';
+    script.async = true;
+
+    const triggerLibRenderIfNeeded = () => {
+      if (cancelled) return;
+      const hasIframe = Boolean(blockquoteEl.querySelector('iframe'));
+      if (!hasIframe && window.tiktokEmbed?.lib?.render) {
+        try {
+          window.tiktokEmbed.lib.render([blockquoteEl]);
+        } catch {
+          // Ignore hydration exceptions; timeout handles error state
+        }
+      }
+    };
+
+    script.onload = () => {
+      window.setTimeout(triggerLibRenderIfNeeded, 120);
+    };
+
+    script.onerror = () => {
+      if (!cancelled) setEmbedState('error');
+    };
+
+    document.body.appendChild(script);
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      const iframe = blockquoteEl.querySelector('iframe');
+      if (!iframe) {
+        setEmbedState('error');
+      } else {
+        attachIframeListeners(iframe);
+      }
+    }, 9500);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallbackTimer);
+      mutObserver.disconnect();
+      iframeObserver?.disconnect();
+    };
+  }, [isOnline, retryCount, recalculateScale]);
+
+  useEffect(() => {
+    recalculateScale();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', recalculateScale);
+      return () => window.removeEventListener('resize', recalculateScale);
+    }
+
+    const observer = new ResizeObserver(recalculateScale);
+    if (stageRef.current) observer.observe(stageRef.current);
+    if (scalerRef.current) observer.observe(scalerRef.current);
+    window.addEventListener('resize', recalculateScale);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', recalculateScale);
+    };
+  }, [recalculateScale, embedState]);
+
+  const handleRetry = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setRetryCount((n) => n + 1);
+  };
 
   return (
-    <div className="sb-eco-tiktok-stage">
-      <div className="sb-eco-vertical-frame">
-        {showIframe ? (
-          <>
-            <iframe
-              src={channel.embedUrl}
-              title={`Official TikTok Embed ${siteConfig.contact.tiktok}`}
-              loading="lazy"
-              allow="encrypted-media;"
-              referrerPolicy="strict-origin-when-cross-origin"
-              onLoad={onLoaded}
-              onError={onForceFallback}
-              className="sb-eco-vertical-iframe"
-            />
-            {embedStatus === 'loading' && (
-              <div className="sb-eco-vertical-loading">
-                <Sparkles className="w-5 h-5 animate-pulse" aria-hidden="true" />
-                <span>Memuat official TikTok embed...</span>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onForceFallback();
-              }}
-              className="sb-eco-vertical-toggle"
-            >
-              Lihat Visual Fallback
-            </button>
-          </>
-        ) : (
-          <div className="sb-eco-vertical-fallback">
-            <img
-              src={channel.fallbackImage || KEYNOTE_ASSETS.bikinWaktuMakanSeru}
-              alt={`Pratinjau vertikal TikTok ${siteConfig.contact.tiktok}`}
-              referrerPolicy="no-referrer"
-            />
-            <div className="sb-eco-vertical-scrim" />
-            <div className="sb-eco-vertical-caption">
-              <div className="sb-eco-vertical-meta">
-                <Video className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{siteConfig.contact.tiktok}</span>
-                <span aria-hidden="true">·</span>
-                <span>{!isOnline ? 'Offline Fallback' : 'Verified Visual'}</span>
-              </div>
-              <h4>Demo Tekstur MPASI &amp; Sesi LIVE Interaktif</h4>
-              {isOnline && channel.embedUrl && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRetryEmbed();
-                  }}
-                  className="sb-eco-retry-btn"
-                >
-                  <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                  <span>Coba Muat Live Embed</span>
-                </button>
-              )}
+    <div ref={stageRef} className="sb-eco-tiktok-stage">
+      {embedState === 'error' ? (
+        <div className="sb-eco-tiktok-error" role="status">
+          <AlertCircle className="w-6 h-6 shrink-0" aria-hidden="true" />
+          <div className="sb-eco-tiktok-error-copy">
+            <h4>Pratinjau resmi TikTok tidak dapat dimuat</h4>
+            <p>
+              Browser atau koneksi saat ini membatasi pemuatan embed dari tiktok.com. Gunakan tombol{' '}
+              <strong>{channel.ctaLabel}</strong> di sebelah kiri atau coba muat ulang.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="sb-eco-retry-btn"
+          >
+            <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Muat Ulang Embed</span>
+          </button>
+        </div>
+      ) : (
+        <>
+          {embedState === 'loading' && (
+            <div className="sb-eco-tiktok-loading" role="status">
+              <span>Memuat profil resmi TikTok @sobatbunda.ofc…</span>
+            </div>
+          )}
+
+          <div
+            className={`sb-eco-tiktok-fit-box ${embedState === 'loaded' ? 'is-loaded' : ''}`}
+            style={
+              {
+                '--tt-fit-w': `${fitMetrics.fitW}px`,
+                '--tt-fit-h': `${fitMetrics.fitH}px`,
+                '--tt-scale': String(fitMetrics.scale),
+              } as React.CSSProperties
+            }
+          >
+            <div ref={scalerRef} className="sb-eco-tiktok-scaler">
+              <blockquote
+                key={`tt-embed-${retryCount}`}
+                ref={blockquoteRef}
+                className="tiktok-embed"
+                cite="https://www.tiktok.com/@sobatbunda.ofc"
+                data-unique-id="sobatbunda.ofc"
+                data-embed-type="creator"
+                style={{
+                  maxWidth: '560px',
+                  minWidth: '288px',
+                  width: `${NATIVE_TIKTOK_WIDTH}px`,
+                  margin: 0,
+                }}
+              >
+                <section>
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href="https://www.tiktok.com/@sobatbunda.ofc?refer=creator_embed"
+                  >
+                    @sobatbunda.ofc
+                  </a>
+                </section>
+              </blockquote>
             </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };
 
 /* ---------------- 03. Blog Edukasi — Editorial Article Spread ---------------- */
-const BlogEditorialPreview: React.FC<{
+export const BlogEditorialPreview: React.FC<{
   channel: EcosystemChannelConfig;
   liveArticles: SlideRenderProps['liveArticles'];
   onOpenLightbox: SlideRenderProps['onOpenLightbox'];
@@ -463,16 +606,17 @@ const BlogEditorialPreview: React.FC<{
             e.stopPropagation();
             openArticle(
               leadArticle,
-              leadArticle.coverImage || channel.fallbackImage || KEYNOTE_ASSETS.editorialKitchen
+              resolveArticleCoverImage(leadArticle.coverImage, leadArticle.category, leadArticle.slug)
             );
           }}
           className="sb-eco-blog-lead"
         >
           <div className="sb-eco-blog-lead-img">
-            <img
-              src={leadArticle.coverImage || channel.fallbackImage || KEYNOTE_ASSETS.editorialKitchen}
-              alt={leadArticle.title}
-              referrerPolicy="no-referrer"
+            <ResilientArticleImage
+              coverImage={leadArticle.coverImage}
+              category={leadArticle.category}
+              slug={leadArticle.slug}
+              alt={leadArticle.coverImageAlt || leadArticle.title}
             />
           </div>
           <div className="sb-eco-blog-lead-copy">
@@ -491,7 +635,7 @@ const BlogEditorialPreview: React.FC<{
       {secondaryArticles.length > 0 && (
         <div className="sb-eco-blog-secondary">
           {secondaryArticles.map((art) => {
-            const thumb = art.coverImage || channel.fallbackImage || KEYNOTE_ASSETS.editorialKitchen;
+            const thumb = resolveArticleCoverImage(art.coverImage, art.category, art.slug);
             return (
               <button
                 key={art.slug}
@@ -502,7 +646,12 @@ const BlogEditorialPreview: React.FC<{
                 }}
                 className="sb-eco-blog-row"
               >
-                <img src={thumb} alt={art.title} referrerPolicy="no-referrer" />
+                <ResilientArticleImage
+                  coverImage={art.coverImage}
+                  category={art.category}
+                  slug={art.slug}
+                  alt={art.coverImageAlt || art.title}
+                />
                 <div className="min-w-0 flex-1">
                   <div className="sb-eco-blog-meta">
                     <span>{art.category}</span>

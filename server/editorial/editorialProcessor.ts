@@ -326,26 +326,61 @@ export async function validateCoverImageSafely(params: {
   }
 
   try {
+    const coverHeaders = {
+      'User-Agent': 'SobatBundaEditorialVerifier/1.0',
+      Accept: 'image/*,*/*;q=0.8',
+    };
     let fetchRes = await fetchHttpsWithPinnedDns({
       initialUrl: candidate,
       method: 'HEAD',
-      timeoutMs: 2500,
-      maxRedirects: 2,
+      headers: coverHeaders,
+      timeoutMs: 3000,
+      maxRedirects: 3,
       validateUrlFn: isSafeHttpsExternalUrl,
       dnsLookupFn: _testHooks?.referenceVerifier?.dnsLookupFn,
+      httpsRequestFn: _testHooks?.referenceVerifier?.httpsRequestFn,
     });
-    if (fetchRes.ok && (fetchRes.response.status === 405 || fetchRes.response.status === 403)) {
-      fetchRes = await fetchHttpsWithPinnedDns({
+
+    const needsGetFallback =
+      !fetchRes.ok ||
+      fetchRes.response.status === 400 ||
+      fetchRes.response.status === 403 ||
+      fetchRes.response.status === 405 ||
+      fetchRes.response.status >= 500 ||
+      !fetchRes.response.headers['content-type'];
+
+    if (needsGetFallback) {
+      const getRes = await fetchHttpsWithPinnedDns({
         initialUrl: candidate,
         method: 'GET',
-        timeoutMs: 2500,
+        headers: {
+          ...coverHeaders,
+          Range: 'bytes=0-1023',
+        },
+        timeoutMs: 5000,
         maxBytes: 1024,
-        maxRedirects: 2,
+        maxRedirects: 3,
         validateUrlFn: isSafeHttpsExternalUrl,
         dnsLookupFn: _testHooks?.referenceVerifier?.dnsLookupFn,
+        httpsRequestFn: _testHooks?.referenceVerifier?.httpsRequestFn,
       });
+      if (getRes.ok || !fetchRes.ok) {
+        fetchRes = getRes;
+      }
     }
+
     if (!fetchRes.ok) {
+      const isTransient =
+        fetchRes.failureCategory === 'transient_network_error' ||
+        fetchRes.failureCategory === 'internal_infrastructure_error';
+      if (isTransient) {
+        return {
+          url: candidate,
+          altText: fallbackAlt,
+          preservedOriginal: true,
+          fallbackUsed: false,
+        };
+      }
       return {
         url: fallbackUrl,
         altText: fallbackAlt,
@@ -354,10 +389,20 @@ export async function validateCoverImageSafely(params: {
         rejectionReason: fetchRes.reason,
       };
     }
+
+    const status = fetchRes.response.status;
     const contentType = (fetchRes.response.headers['content-type'] || '').toLowerCase();
-    if (fetchRes.response.ok && (!contentType || contentType.startsWith('image/'))) {
+    if (status >= 200 && status < 300 && (!contentType || contentType.startsWith('image/'))) {
       return {
         url: fetchRes.response.finalUrl || candidate,
+        altText: fallbackAlt,
+        preservedOriginal: true,
+        fallbackUsed: false,
+      };
+    }
+    if (status === 429 || status >= 500) {
+      return {
+        url: candidate,
         altText: fallbackAlt,
         preservedOriginal: true,
         fallbackUsed: false,
@@ -368,15 +413,15 @@ export async function validateCoverImageSafely(params: {
       altText: fallbackAlt,
       preservedOriginal: false,
       fallbackUsed: true,
-      rejectionReason: `Cover URL mengembalikan status ${fetchRes.response.status} (${contentType || 'unknown'}).`,
+      rejectionReason: `Cover URL mengembalikan status ${status} (${contentType || 'unknown'}).`,
     };
   } catch (err: any) {
     return {
-      url: fallbackUrl,
+      url: candidate,
       altText: fallbackAlt,
-      preservedOriginal: false,
-      fallbackUsed: true,
-      rejectionReason: `Cover URL tidak dapat diakses (${err?.message || err}).`,
+      preservedOriginal: true,
+      fallbackUsed: false,
+      rejectionReason: `Cover URL dipertahankan saat verifikasi jaringan mengalami gangguan sementara (${err?.message || err}).`,
     };
   }
 }

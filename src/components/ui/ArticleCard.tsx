@@ -1,12 +1,9 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
-import {
-  getArticleStockFallback,
-  resolveArticleCoverImage,
-} from '../../data/articleStockImages';
 import { getArticleEditionDate } from '../../lib/articleSort';
 import { formatDateID } from '../../lib/utils';
+import { ResilientArticleImage } from './ResilientArticleImage';
 
 interface ArticleCardProps {
   article: Article;
@@ -34,20 +31,13 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
     return (
       <article className="relative organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8]">
         <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8]">
-          <img
-            src={resolveArticleCoverImage(article.coverImage, article.category, article.slug)}
+          <ResilientArticleImage
+            coverImage={article.coverImage}
+            category={article.category}
+            slug={article.slug}
             alt={article.coverImageAlt || article.title}
-            referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
-            onError={(e) => {
-              const img = e.currentTarget;
-              const fallback = getArticleStockFallback(article.category, article.slug);
-              if (img.dataset.fallbackApplied !== '1' && fallback) {
-                img.dataset.fallbackApplied = '1';
-                img.src = fallback;
-              }
-            }}
             className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
           />
         </div>
@@ -94,20 +84,13 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
     <article className="relative organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8]">
       <div>
         <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
-          <img
-            src={resolveArticleCoverImage(article.coverImage, article.category, article.slug)}
+          <ResilientArticleImage
+            coverImage={article.coverImage}
+            category={article.category}
+            slug={article.slug}
             alt={article.coverImageAlt || article.title}
-            referrerPolicy="no-referrer"
             loading="lazy"
             decoding="async"
-            onError={(e) => {
-              const img = e.currentTarget;
-              const fallback = getArticleStockFallback(article.category, article.slug);
-              if (img.dataset.fallbackApplied !== '1' && fallback) {
-                img.dataset.fallbackApplied = '1';
-                img.src = fallback;
-              }
-            }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
           />
         </div>

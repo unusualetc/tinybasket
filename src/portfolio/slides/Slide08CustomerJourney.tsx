@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { type SlideRenderProps } from './EditorialShared';
-import { PERSONA_CUTOUT_CONFIG } from './personaCutoutConfig';
 import {
   JourneyAmbientScenery,
+  SariTravelerIllustration,
   StopIllustration,
   type JourneyStageId,
 } from './JourneyIllustrations';
@@ -12,98 +11,89 @@ interface JourneyStageSpec {
   id: JourneyStageId;
   num: string;
   label: string;
-  stageTag: string;
-  subtitle: string;
+  funnelCategory: string;
+  customerThought: string;
+  strategyPhrases: [string, string, string];
+  kpiLabel: string;
   placement: 'above' | 'below';
   anchor: { x: number; y: number };
   targetProgress: number;
-  searchIntent: string;
-  blogSeo: string;
-  adsAnalytics: string;
-  ecommerceLive: string;
-  kpi: string;
-  activeNow: string;
-  plannedNext: string;
 }
 
-const JOURNEY_PATH_D =
-  'M 110 220 C 215 220, 240 118, 360 118 C 480 118, 515 226, 635 226 C 755 226, 792 118, 892 118';
+const VIEWBOX_W = 1200;
+const VIEWBOX_H = 450;
 
-const REPEAT_LOOP_PATH_D = 'M 892 104 C 818 18, 520 18, 386 98';
+const JOURNEY_PATH_D =
+  'M 145 292 C 258 292, 290 164, 425 164 C 560 164, 608 298, 745 298 C 882 298, 934 164, 1055 164';
+
+const REPEAT_LOOP_PATH_D = 'M 1055 144 C 955 24, 600 24, 452 138';
 
 const JOURNEY_STAGES: JourneyStageSpec[] = [
   {
     id: 'discover',
     num: '01',
     label: 'Discover',
-    stageTag: 'TOFU · Awareness',
-    subtitle: 'Bunda mulai mencari solusi menu harian dan rasa aman saat fase MPASI.',
+    funnelCategory: 'TOFU · Awareness',
+    customerThought: '“Butuh ide menu MPASI harian yang aman dan tidak bikin anak bosan.”',
+    strategyPhrases: [
+      'Artikel edukasi GTM',
+      'Rencana Search Ads edukasi',
+      'Konten pengenalan & LIVE',
+    ],
+    kpiLabel: 'Target KPI: Views & New Users',
     placement: 'above',
-    anchor: { x: 110, y: 220 },
+    anchor: { x: 145, y: 292 },
     targetProgress: 0,
-    searchIntent: 'Mencari ide variasi menu MPASI.',
-    blogSeo: 'Edukasi GTM dan variasi lauk.',
-    adsAnalytics: 'GSC impressions dan Search Ads edukasi.',
-    ecommerceLive: 'Konten edukasi dan jadwal LIVE.',
-    kpi: 'Views & New Users.',
-    activeNow: 'Artikel edukasi GTM, variasi lauk MPASI, & hook analitik dasar.',
-    plannedNext: 'Kampanye Search Ads edukasi, pembacaan GSC impressions, & jadwal LIVE rutin.',
   },
   {
     id: 'explore',
     num: '02',
     label: 'Explore',
-    stageTag: 'MOFU · Interest',
-    subtitle: 'Bunda membandingkan kandungan protein, tekstur, dan izin pangan sebelum memilih.',
+    funnelCategory: 'MOFU · Interest',
+    customerThought: '“Apa komposisinya aman, proteinnya jelas, dan teksturnya pas?”',
+    strategyPhrases: [
+      'Panduan varian & izin pangan',
+      'Hook event GA4 klik CTA',
+      'Rencana demo tekstur LIVE',
+    ],
+    kpiLabel: 'Target KPI: Watch Time & CTR',
     placement: 'below',
-    anchor: { x: 360, y: 118 },
+    anchor: { x: 425, y: 164 },
     targetProgress: 0.34,
-    searchIntent: 'Membandingkan komposisi dan label produk.',
-    blogSeo: 'Mengenal varian, komposisi, dan cara memeriksa izin.',
-    adsAnalytics: 'GA4 engagement dan klik CTA.',
-    ecommerceLive: 'Demo tekstur dan FAQ LIVE.',
-    kpi: 'Watch Time & CTR.',
-    activeNow: 'Halaman katalog varian, panduan cek izin pangan, & hook event GA4 klik CTA.',
-    plannedNext: 'Sesi demo tekstur terjadwal di TikTok LIVE serta evaluasi CTR & Watch Time.',
   },
   {
     id: 'shop',
     num: '03',
     label: 'Shop',
-    stageTag: 'BOFU · Action',
-    subtitle: 'Bunda siap memilih ukuran jar atau pouch serta paket bundling hemat.',
+    funnelCategory: 'BOFU · Action',
+    customerThought: '“Ukuran atau paket bundling mana yang paling hemat untuk dicoba?”',
+    strategyPhrases: [
+      'CTA katalog & TikTok Shop',
+      'Paket bundling 12 varian',
+      'Rencana High-Intent Ads',
+    ],
+    kpiLabel: 'Target KPI: CVR, Orders & ROAS',
     placement: 'above',
-    anchor: { x: 635, y: 226 },
+    anchor: { x: 745, y: 298 },
     targetProgress: 0.67,
-    searchIntent: 'Mencari varian dan paket hemat.',
-    blogSeo: 'CTA menuju katalog atau TikTok Shop.',
-    adsAnalytics: 'High-intent Search Ads dan CPA.',
-    ecommerceLive: 'Pin SKU, bundling, dan voucher.',
-    kpi: 'CVR, Orders & ROAS.',
-    activeNow: 'Tautan CTA blog menuju katalog/TikTok Shop & struktur paket bundling 12 varian.',
-    plannedNext: 'High-intent Search Ads, voucher LIVE, serta pelaporan terukur CPA, CVR & ROAS.',
   },
   {
     id: 'return',
     num: '04',
     label: 'Return',
-    stageTag: 'Retention · Repeat',
-    subtitle: 'Stok habis, si kecil cocok, dan Bunda kembali untuk mencoba varian baru.',
+    funnelCategory: 'Retention · Repeat',
+    customerThought: '“Si kecil lahap — stok menipis, saatnya restock dan coba rasa baru.”',
+    strategyPhrases: [
+      'Inspirasi 10 varian Kremesan',
+      'Alur restock kanal resmi',
+      'Rencana segmen returning',
+    ],
+    kpiLabel: 'Target KPI: Repeat Order & Rating',
     placement: 'below',
-    anchor: { x: 892, y: 118 },
+    anchor: { x: 1055, y: 164 },
     targetProgress: 1,
-    searchIntent: 'Restock dan mencoba varian lain.',
-    blogSeo: 'Ide sajian 10 varian Kremesan.',
-    adsAnalytics: 'Returning visitors dan CPA.',
-    ecommerceLive: 'Ulasan jujur dan repeat order.',
-    kpi: 'Repeat Order & Rating.',
-    activeNow: 'Katalog 10 varian Kremesan & alur pemesanan ulang melalui kanal resmi.',
-    plannedNext: 'Segmentasi returning visitors/CPA & dorongan ulasan jujur untuk repeat order.',
   },
 ];
-
-const VIEWBOX_W = 1000;
-const VIEWBOX_H = 320;
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -111,8 +101,7 @@ function easeInOutCubic(t: number): number {
 
 export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, visitEpoch }) => {
   const [activeIdx, setActiveIdx] = useState<number>(0);
-  const [sariImgError, setSariImgError] = useState<boolean>(false);
-  const [totalPathLen, setTotalPathLen] = useState<number>(1020);
+  const [totalPathLen, setTotalPathLen] = useState<number>(1180);
   const [traversedProgress, setTraversedProgress] = useState<number>(0);
   const [sariCoords, setSariCoords] = useState<{ xPct: number; yPct: number; facing: 1 | -1 }>({
     xPct: (JOURNEY_STAGES[0].anchor.x / VIEWBOX_W) * 100,
@@ -122,14 +111,14 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
   const [isWalking, setIsWalking] = useState<boolean>(false);
 
   const pathRef = useRef<SVGPathElement | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const stopProgressRef = useRef<number[]>(JOURNEY_STAGES.map((s) => s.targetProgress));
   const currentProgressRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
 
-  const sariPersona = PERSONA_CUTOUT_CONFIG.sari;
   const activeStage = JOURNEY_STAGES[activeIdx];
 
-  // Sample exact curve parameter t closest to each stop anchor once SVG path mounts
+  // Sample exact curve parameter t closest to each destination anchor once SVG mounts
   useEffect(() => {
     const pathEl = pathRef.current;
     if (!pathEl) return;
@@ -138,7 +127,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
 
     setTotalPathLen(len);
 
-    const samples = 240;
+    const samples = 260;
     const sampledPoints: { t: number; x: number; y: number }[] = [];
     for (let i = 0; i <= samples; i++) {
       const t = i / samples;
@@ -173,7 +162,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     });
   }, []);
 
-  // Reset cleanly to Discover on revisiting the slide so signature opening choreography plays smoothly
+  // Reset cleanly to Discover when entering the slide
   useEffect(() => {
     if (!isActive) return;
     setActiveIdx(0);
@@ -194,7 +183,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     }
   }, [isActive, visitEpoch]);
 
-  // Smooth SVG path traversal animation for Sari cutout (never teleports)
+  // Smooth continuous SVG path traversal for Sari along the curved trail
   useEffect(() => {
     const pathEl = pathRef.current;
     if (!pathEl) return;
@@ -219,16 +208,17 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       currentProgressRef.current = targetT;
       setTraversedProgress(targetT);
       const pt = pathEl.getPointAtLength(len * targetT);
-      setSariCoords((prev) => ({
+      setSariCoords({
         xPct: (pt.x / VIEWBOX_W) * 100,
         yPct: (pt.y / VIEWBOX_H) * 100,
         facing: targetT >= startT ? 1 : -1,
-      }));
+      });
       setIsWalking(false);
       return;
     }
 
-    const duration = Math.min(1150, Math.max(580, Math.abs(targetT - startT) * 1250));
+    const distanceRatio = Math.abs(targetT - startT);
+    const duration = Math.min(1450, Math.max(680, distanceRatio * 1650));
     const facingDir: 1 | -1 = targetT >= startT ? 1 : -1;
     let startTime: number | null = null;
     setIsWalking(true);
@@ -273,25 +263,19 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     setActiveIdx(idx);
   };
 
-  const handlePrevStage = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setActiveIdx((prev) => Math.max(0, prev - 1));
-  };
-
-  const handleNextStage = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setActiveIdx((prev) => Math.min(JOURNEY_STAGES.length - 1, prev + 1));
-  };
-
   const handleStopKeyDown = (e: React.KeyboardEvent, idx: number) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
       e.stopPropagation();
-      setActiveIdx(Math.min(JOURNEY_STAGES.length - 1, idx + 1));
+      const nextIdx = Math.min(JOURNEY_STAGES.length - 1, idx + 1);
+      setActiveIdx(nextIdx);
+      tabRefs.current[nextIdx]?.focus();
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
-      setActiveIdx(Math.max(0, idx - 1));
+      const prevIdx = Math.max(0, idx - 1);
+      setActiveIdx(prevIdx);
+      tabRefs.current[prevIdx]?.focus();
     }
   };
 
@@ -299,7 +283,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
 
   return (
     <div className="sb-jrn-canvas" data-interactive="true">
-      {/* Header */}
+      {/* Compact Editorial Slide Title */}
       <header className="sb-jrn-head">
         <div>
           <div className="sb-jrn-eyebrow">THE CUSTOMER JOURNEY</div>
@@ -310,19 +294,10 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
           </h2>
         </div>
 
-        <div className="sb-jrn-legend" aria-label="Keterangan status implementasi">
-          <span>
-            <i className="sb-jrn-dot is-active" aria-hidden="true" />
-            Fondasi aktif di web &amp; katalog
-          </span>
-          <span>
-            <i className="sb-jrn-dot is-planned" aria-hidden="true" />
-            Skema kampanye &amp; KPI target
-          </span>
-        </div>
+        <p className="sb-jrn-hint">Klik destinasi untuk mengikuti perjalanan Sari</p>
       </header>
 
-      {/* Main Storybook Map Stage (all 4 stops always visible, never covered) */}
+      {/* ~85% Illustrated Storybook Landscape */}
       <div
         className="sb-jrn-board"
         role="region"
@@ -354,79 +329,79 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
                   d="M2 2L10 6L2 10"
                   fill="none"
                   stroke="#6B1F2B"
-                  strokeWidth="2.1"
+                  strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </marker>
             </defs>
 
-            {/* Repeat Purchase Circular Return Loop (Return -> Explore/Shop) */}
+            {/* Repeat Purchase Highlight Arc (Return -> Explore) */}
             <path
               className={`sb-jrn-loop-path ${activeStage.id === 'return' ? 'is-highlighted' : ''}`}
               d={REPEAT_LOOP_PATH_D}
               stroke="#6B1F2B"
-              strokeWidth="2.4"
-              strokeDasharray="7 6"
+              strokeWidth="2.8"
+              strokeDasharray="8 6"
               strokeLinecap="round"
               markerEnd="url(#sb-jrn-loop-arrow)"
             />
 
-            {/* Soft path outer board-game border */}
+            {/* Soft Warm Cream Road Cushion */}
             <path
               className="sb-jrn-road-bed"
               d={JOURNEY_PATH_D}
-              stroke="#FFFFFF"
-              strokeWidth="22"
+              stroke="#FFFDF8"
+              strokeWidth="28"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
 
-            {/* Unvisited base organic trail */}
+            {/* Unvisited Baby Blue Storybook Path */}
             <path
               ref={pathRef}
               className="sb-jrn-road-base"
               d={JOURNEY_PATH_D}
               stroke="#BCE4F4"
-              strokeOpacity="0.65"
-              strokeWidth="12"
+              strokeOpacity="0.72"
+              strokeWidth="15"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
 
-            {/* Traversed colored path synced continuously with Sari's movement */}
+            {/* Traversed Pink Salmon Path Synced to Sari */}
             <path
               className="sb-jrn-road-traversed"
               d={JOURNEY_PATH_D}
               stroke="#FCC4C4"
-              strokeWidth="12"
+              strokeWidth="15"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray={totalPathLen}
               strokeDashoffset={dashOffset}
             />
 
-            {/* Dotted storybook trail center */}
+            {/* Storybook Center Stitching */}
             <path
               className="sb-jrn-road-stitch"
               d={JOURNEY_PATH_D}
               stroke="#052C65"
               strokeOpacity="0.28"
-              strokeWidth="2"
-              strokeDasharray="4 9"
+              strokeWidth="2.2"
+              strokeDasharray="5 10"
               strokeLinecap="round"
             />
           </svg>
 
-          {/* Repeat loop micro-caption */}
+          {/* Repeat Loop Micro-Label */}
           <div
             className={`sb-jrn-loop-label ${activeStage.id === 'return' ? 'is-highlighted' : ''}`}
             aria-hidden="true"
           >
-            Loop Repeat Order · Restock &amp; Coba Varian Baru
+            Siklus Repeat Order
           </div>
 
-          {/* Interactive 4 Stops */}
+          {/* All Four Destinations Permanently Visible */}
           <div className="sb-jrn-stops-layer" role="tablist" aria-label="Tahapan Customer Journey">
             {JOURNEY_STAGES.map((stage, idx) => {
               const isSelected = idx === activeIdx;
@@ -437,10 +412,13 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
               return (
                 <button
                   key={stage.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  aria-controls="sb-jrn-paper-panel"
+                  aria-controls="sb-jrn-story-bar"
                   id={`sb-jrn-tab-${stage.id}`}
                   onClick={(e) => handleSelectStage(e, idx)}
                   onKeyDown={(e) => handleStopKeyDown(e, idx)}
@@ -449,12 +427,10 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
                     isSelected ? 'is-selected' : ''
                   } ${isVisited ? 'is-visited' : ''}`}
                 >
-                  {/* Milestone peg directly on the organic trail */}
                   <span className="sb-jrn-stop-peg" aria-hidden="true">
                     <span>{stage.num}</span>
                   </span>
 
-                  {/* Custom Illustration + Stop Title Anchor */}
                   <span className="sb-jrn-stop-visual">
                     <span className="sb-jrn-stop-illu-wrap">
                       <StopIllustration stage={stage.id} active={isSelected} />
@@ -463,7 +439,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
                       <span className="sb-jrn-stop-name">
                         {stage.num} — {stage.label}
                       </span>
-                      <span className="sb-jrn-stop-tag">{stage.stageTag}</span>
+                      <span className="sb-jrn-stop-tag">{stage.funnelCategory}</span>
                     </span>
                   </span>
                 </button>
@@ -471,7 +447,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             })}
           </div>
 
-          {/* Animated Sari Cutout Character following the SVG curve */}
+          {/* Living Anatomical Sari Character Walking Along the Path */}
           <div
             className={`sb-jrn-sari ${isWalking ? 'is-walking' : ''}`}
             style={{
@@ -485,121 +461,42 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
               className="sb-jrn-sari-cutout"
               style={{ transform: `scaleX(${sariCoords.facing})` }}
             >
-              {!sariImgError ? (
-                <img
-                  src={sariPersona.photoSrc}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="sb-jrn-sari-img"
-                  onError={() => setSariImgError(true)}
-                />
-              ) : (
-                <svg className="sb-jrn-sari-fallback" viewBox="0 0 64 78" fill="none">
-                  <circle cx="32" cy="24" r="15" fill="#FCC4C4" stroke="#052C65" strokeWidth="2.5" />
-                  <path
-                    d="M14 70C15 50 49 50 50 70Z"
-                    fill="#BCE4F4"
-                    stroke="#052C65"
-                    strokeWidth="2.5"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="27" cy="23" r="1.8" fill="#052C65" />
-                  <circle cx="37" cy="23" r="1.8" fill="#052C65" />
-                  <path
-                    d="M28 29C30 31.5 34 31.5 36 29"
-                    stroke="#6B1F2B"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              )}
+              <SariTravelerIllustration />
             </div>
             <span className="sb-jrn-sari-tag">Sari · Bunda</span>
           </div>
         </div>
       </div>
 
-      {/* Non-overlapping Editorial Paper Reveal Below the Map */}
-      <div className="sb-jrn-paper-dock">
-        <article
-          key={activeStage.id}
-          id="sb-jrn-paper-panel"
-          role="tabpanel"
-          aria-labelledby={`sb-jrn-tab-${activeStage.id}`}
-          className="sb-jrn-paper"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="sb-jrn-paper-lead">
-            <div className="sb-jrn-paper-kicker">
-              <span>{activeStage.num}</span>
-              <span>{activeStage.stageTag}</span>
-            </div>
-            <h3 className="sb-jrn-paper-title">{activeStage.label}</h3>
-            <p className="sb-jrn-paper-sub">{activeStage.subtitle}</p>
+      {/* Strict Minimal Active-Stage Editorial Ribbon */}
+      <footer
+        key={activeStage.id}
+        id="sb-jrn-story-bar"
+        role="tabpanel"
+        aria-labelledby={`sb-jrn-tab-${activeStage.id}`}
+        className="sb-jrn-story-bar"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sb-jrn-story-stage">
+          <span className="sb-jrn-story-num">
+            {activeStage.num} — {activeStage.label}
+          </span>
+          <span className="sb-jrn-story-funnel">{activeStage.funnelCategory}</span>
+        </div>
 
-            <div className="sb-jrn-paper-controls">
-              <button
-                type="button"
-                onClick={handlePrevStage}
-                disabled={activeIdx === 0}
-                className="sb-jrn-nav-btn"
-                aria-label="Tahap sebelumnya"
-              >
-                <ChevronLeft size={14} aria-hidden="true" />
-                <span>Previous Stage</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleNextStage}
-                disabled={activeIdx === JOURNEY_STAGES.length - 1}
-                className="sb-jrn-nav-btn"
-                aria-label="Tahap berikutnya"
-              >
-                <span>Next Stage</span>
-                <ChevronRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+        <p className="sb-jrn-story-thought">{activeStage.customerThought}</p>
 
-          <div className="sb-jrn-paper-columns">
-            <div className="sb-jrn-cell">
-              <span className="sb-jrn-cell-label">Search Intent</span>
-              <p className="sb-jrn-cell-copy">{activeStage.searchIntent}</p>
-            </div>
-            <div className="sb-jrn-cell">
-              <span className="sb-jrn-cell-label">Blog &amp; SEO</span>
-              <p className="sb-jrn-cell-copy">{activeStage.blogSeo}</p>
-            </div>
-            <div className="sb-jrn-cell">
-              <span className="sb-jrn-cell-label">Google Ads &amp; Analytics</span>
-              <p className="sb-jrn-cell-copy">{activeStage.adsAnalytics}</p>
-            </div>
-            <div className="sb-jrn-cell">
-              <span className="sb-jrn-cell-label">E-Commerce &amp; LIVE</span>
-              <p className="sb-jrn-cell-copy">{activeStage.ecommerceLive}</p>
-            </div>
-          </div>
+        <div className="sb-jrn-story-phrases" aria-label="Poin strategi tahap ini">
+          {activeStage.strategyPhrases.map((phrase, i) => (
+            <React.Fragment key={phrase}>
+              {i > 0 && <span className="sb-jrn-story-sep" aria-hidden="true">·</span>}
+              <span>{phrase}</span>
+            </React.Fragment>
+          ))}
+        </div>
 
-          <div className="sb-jrn-paper-kpi">
-            <div className="sb-jrn-kpi-box">
-              <span className="sb-jrn-cell-label">KPI Kerangka Pantauan</span>
-              <strong className="sb-jrn-kpi-val">{activeStage.kpi}</strong>
-              <span className="sb-jrn-kpi-note">Indikator target, bukan angka realisasi</span>
-            </div>
-
-            <div className="sb-jrn-status-split">
-              <div>
-                <span className="sb-jrn-status-tag is-active">Sudah Berjalan</span>
-                <p>{activeStage.activeNow}</p>
-              </div>
-              <div>
-                <span className="sb-jrn-status-tag is-planned">Direncanakan</span>
-                <p>{activeStage.plannedNext}</p>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
+        <div className="sb-jrn-story-kpi">{activeStage.kpiLabel}</div>
+      </footer>
     </div>
   );
 };

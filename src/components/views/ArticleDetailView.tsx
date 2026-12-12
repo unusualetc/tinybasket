@@ -13,15 +13,12 @@ import {
 } from '../../lib/articleSort';
 import type { Product } from '../../data/products';
 import { siteConfig } from '../../data/siteConfig';
-import {
-  getArticleStockFallback,
-  resolveArticleCoverImage,
-  rewriteArticleHtmlImages,
-} from '../../data/articleStockImages';
+import { rewriteArticleHtmlImages } from '../../data/articleStockImages';
 import { formatDateID, formatPrice } from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
+import { ResilientArticleImage } from '../ui/ResilientArticleImage';
 
 interface ArticleDetailViewProps {
   article?: Article;
@@ -174,19 +171,12 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
           {/* Hero Image */}
           <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-6 sm:mb-10 bg-[#FFF7E8] shadow-xs">
-            <img
-              src={resolveArticleCoverImage(article.coverImage, article.category, article.slug)}
+            <ResilientArticleImage
+              coverImage={article.coverImage}
+              category={article.category}
+              slug={article.slug}
               alt={article.coverImageAlt || article.title}
-              referrerPolicy="no-referrer"
               fetchPriority="high"
-              onError={(e) => {
-                const img = e.currentTarget;
-                const fallback = getArticleStockFallback(article.category, article.slug);
-                if (img.dataset.fallbackApplied !== '1' && fallback) {
-                  img.dataset.fallbackApplied = '1';
-                  img.src = fallback;
-                }
-              }}
               className="w-full h-full object-cover"
             />
           </div>

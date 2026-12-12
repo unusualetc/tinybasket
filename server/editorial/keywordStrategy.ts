@@ -243,6 +243,295 @@ const CURATED_KEYWORD_QUEUE: Array<
     suggestedProducts: ['kremesan-ikan-kembung', 'abon-ayam'],
     priority: 74,
   },
+  // --- Expanded Practical Editorial Queue (+32 unique non-cannibalizing topics) ---
+  {
+    focusKeyword: 'resep puree kentang telur puyuh lembut untuk bayi 6 bulan',
+    secondaryKeywords: ['telur puyuh mpasi 6 bulan', 'karbohidrat kentang mpasi', 'menu lembut pagi bayi'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '6M+',
+    suggestedProducts: ['abon-ayam', 'abon-ikan-lele'],
+    priority: 97,
+  },
+  {
+    focusKeyword: 'cara membuat kaldu tulang ayam kampung bening stok freezer mpasi',
+    secondaryKeywords: ['kaldu ceker mpasi', 'freezer cube kaldu bayi', 'penyedap alami mpasi'],
+    category: 'Tips Bunda',
+    searchIntent: 'how-to',
+    targetAge: '6-24M',
+    suggestedProducts: ['abon-ayam', 'kremesan-ayam-kampung'],
+    priority: 95,
+  },
+  {
+    focusKeyword: 'panduan porsi karbohidrat protein dan lemak seimbang piring bayi 7 bulan',
+    secondaryKeywords: ['takaran gizi mpasi 7 bulan', 'komposisi empat kuadran mpasi', 'panduan who porsi bayi'],
+    category: 'Nutrisi Bayi',
+    searchIntent: 'informational',
+    targetAge: '6-12M',
+    suggestedProducts: ['abon-ayam', 'abon-ikan-lele'],
+    priority: 93,
+  },
+  {
+    focusKeyword: 'resep bubur jagung manis tahu sutera kaldu daging untuk 7 bulan',
+    secondaryKeywords: ['jagung manis mpasi saring', 'paduan nabati hewani bayi', 'sarapan gurih 7 bulan'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '6-12M',
+    suggestedProducts: ['abon-ayam'],
+    priority: 91,
+  },
+  {
+    focusKeyword: 'cara membersihkan dan mengukus brokoli wortel agar vitamin tidak hilang',
+    secondaryKeywords: ['sayur kukus mpasi bayi', 'teknik blanching sayuran bayi', 'menu sayur awal mpasi'],
+    category: 'Tips Bunda',
+    searchIntent: 'how-to',
+    targetAge: '6-12M',
+    suggestedProducts: ['abon-ikan-lele', 'kremesan-daging-sapi'],
+    priority: 89,
+  },
+  {
+    focusKeyword: 'ide menu sarapan cepat 15 menit pakai stok nasi beku dan abon bayi',
+    secondaryKeywords: ['nasi beku mpasi aman', 'sarapan pagi ibu bekerja', 'lauk tabur praktis bayi'],
+    category: 'Tips Bunda',
+    searchIntent: 'how-to',
+    targetAge: '6-24M',
+    suggestedProducts: ['abon-ayam', 'abon-ikan-lele'],
+    priority: 88,
+  },
+  {
+    focusKeyword: 'resep perkedel tahu panggang lembut tanpa goreng untuk bayi 9 bulan',
+    secondaryKeywords: ['camilan gurih tinggi protein bayi', 'olahan tahu kukus panggang mpasi', 'snack sore 9 bulan'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '9M+',
+    suggestedProducts: ['kremesan-ayam-kampung', 'kremesan-teri-nasi'],
+    priority: 87,
+  },
+  {
+    focusKeyword: 'berapa lama makanan matang bayi aman disimpan di kulkas dan chiller',
+    secondaryKeywords: ['aturan suhu simpan mpasi', 'durasi simpan bubur kulkas', 'memanaskan ulang mpasi aman'],
+    category: 'Tips Bunda',
+    searchIntent: 'informational',
+    targetAge: '6-24M',
+    suggestedProducts: ['abon-ayam', 'kremesan-ikan-kembung'],
+    priority: 86,
+  },
+  {
+    focusKeyword: 'variasi karbohidrat lokal ubi ungu singkong talas pengganti nasi untuk bayi',
+    secondaryKeywords: ['pengganti beras mpasi', 'energi ubi ungu bayi', 'menu karbohidrat bervariasi'],
+    category: 'Nutrisi Bayi',
+    searchIntent: 'informational',
+    targetAge: '6-24M',
+    suggestedProducts: ['abon-ikan-lele', 'kremesan-ikan-gabus'],
+    priority: 85,
+  },
+  {
+    focusKeyword: 'resep mie kuah bayam telur kocok tekstur cincang untuk anak 10 bulan',
+    secondaryKeywords: ['mpasi mi telur kuah kaldu', 'latihan seruput anak 10 bulan', 'menu makan siang balita'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '9M+',
+    suggestedProducts: ['kremesan-ayam-kampung', 'kremesan-daging-sapi'],
+    priority: 84,
+  },
+  {
+    focusKeyword: 'strategi meal prep bahan protein mentah per porsi harian di freezer rumah',
+    secondaryKeywords: ['kemasan portioning daging bayi', 'mencairkan daging beku di chiller', 'food prep ibu sibuk'],
+    category: 'Tips Bunda',
+    searchIntent: 'how-to',
+    targetAge: '6-24M',
+    suggestedProducts: ['kremesan-daging-sapi', 'kremesan-hati-ayam'],
+    priority: 83,
+  },
+  {
+    focusKeyword: 'manfaat kolin pada kuning telur ayam dan puyuh untuk perkembangan memori bayi',
+    secondaryKeywords: ['kolin telur mpasi', 'nutrisi kuning telur matang', 'sarapan otak bayi'],
+    category: 'Nutrisi Bayi',
+    searchIntent: 'informational',
+    targetAge: '6-24M',
+    suggestedProducts: ['abon-ayam', 'kremesan-otak-sapi'],
+    priority: 82,
+  },
+  {
+    focusKeyword: 'resep tim nasi merah daging kambing muda empuk beraroma rempah ringan',
+    secondaryKeywords: ['olahan daging kambing bayi', 'rempah aman tanpa pedas mpasi', 'protein merah variatif'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '8M+',
+    suggestedProducts: ['kremesan-daging-sapi'],
+    priority: 81,
+  },
+  {
+    focusKeyword: 'panduan memilih wadah makan silikon dan mangkuk suction ramah bayi belajar makan',
+    secondaryKeywords: ['perlengkapan makan mpasi aman', 'mangkuk food grade bpa free', 'latihan pegang sendok bayi'],
+    category: 'Tips Bunda',
+    searchIntent: 'informational',
+    targetAge: '6-18M',
+    suggestedProducts: ['abon-ayam', 'kremesan-ikan-kembung'],
+    priority: 80,
+  },
+  {
+    focusKeyword: 'ide camilan sore tinggi kalori dari alpukat pisang dan santan segar 7 bulan',
+    secondaryKeywords: ['snack tinggi kalori bayi', 'alpukat santan mpasi', 'buah lemak sehat sore'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '6-12M',
+    suggestedProducts: ['abon-ayam'],
+    priority: 79,
+  },
+  {
+    focusKeyword: 'peran vitamin c buah lokal jambu tomat jeruk saat dipasangkan dengan lauk hewani',
+    secondaryKeywords: ['kombinasi vitamin c mpasi', 'buah pendamping makan siang', 'penyerapan mineral harian'],
+    category: 'Nutrisi Bayi',
+    searchIntent: 'informational',
+    targetAge: '6-24M',
+    suggestedProducts: ['kremesan-hati-ayam', 'kremesan-daging-sapi'],
+    priority: 78,
+  },
+  {
+    focusKeyword: 'resep orak arik salmon kentang kukus tekstur kasar untuk bayi 9 bulan',
+    secondaryKeywords: ['olahan salmon kukus bayi', 'menu makan malam 9 bulan', 'omega 3 ikan salmon'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '9M+',
+    suggestedProducts: ['kremesan-ikan-kembung', 'kremesan-ikan-tenggiri'],
+    priority: 77,
+  },
+  {
+    focusKeyword: 'cara membuat jadwal mingguan rotasi tujuh lauk hewani tanpa bingung belanja',
+    secondaryKeywords: ['daftar belanja mpasi seminggu', 'jadwal lauk harian bayi', 'rotasi ayam ikan daging telur'],
+    category: 'Tips Bunda',
+    searchIntent: 'how-to',
+    targetAge: '6-24M',
+    suggestedProducts: ['abon-ayam', 'abon-ikan-lele', 'kremesan-daging-sapi'],
+    priority: 76,
+  },
+  {
+    focusKeyword: 'mengenal kebutuhan cairan dan air putih bertahap setelah bayi mulai makan padat',
+    secondaryKeywords: ['takaran minum air bayi 6 bulan', 'gelas sedotan bayi mpasi', 'hidrasi sehat harian'],
+    category: 'Nutrisi Bayi',
+    searchIntent: 'informational',
+    targetAge: '6-12M',
+    suggestedProducts: ['abon-ikan-lele'],
+    priority: 75,
+  },
+  {
+    focusKeyword: 'resep bubur sumsum gurih kuah soto bening ayam suwir halus 8 bulan',
+    secondaryKeywords: ['soto bening tanpa garam berlebih', 'bumbu aromatik mpasi serai salam', 'bubur gurih tradisional'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '8M+',
+    suggestedProducts: ['kremesan-ayam-kampung'],
+    priority: 74,
+  },
+  {
+    focusKeyword: 'tips melatih koordinasi tangan bayi memegang finger food kukus berbentuk stik',
+    secondaryKeywords: ['potongan aman finger food 8 bulan', 'stik wortel labu kukus lunak', 'latihan jimpit pincer grasp'],
+    category: 'Tips Bunda',
+    searchIntent: 'how-to',
+    targetAge: '8-12M',
+    suggestedProducts: ['kremesan-ikan-tenggiri', 'kremesan-teri-nasi'],
+    priority: 73,
+  },
+  {
+    focusKeyword: 'mengolah bandeng presto tanpa duri dan kakap putih segar untuk menu ikan 8 bulan',
+    secondaryKeywords: ['ikan bandeng tanpa duri bayi', 'pilihan ikan daging putih mpasi', 'memeriksa duri halus ikan'],
+    category: 'Nutrisi Bayi',
+    searchIntent: 'how-to',
+    targetAge: '8M+',
+    suggestedProducts: ['kremesan-ikan-kembung', 'kremesan-ikan-gabus'],
+    priority: 72,
+  },
+  {
+    focusKeyword: 'resep nasi kepal nori mini tabur kremesan teri nasi untuk bekal piknik balita',
+    secondaryKeywords: ['onigiri mini balita 1 tahun', 'bekal jalan jalan praktis', 'nasi kepal gurih anak'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '12M+',
+    suggestedProducts: ['kremesan-teri-nasi', 'abon-ayam'],
+    priority: 71,
+  },
+  {
+    focusKeyword: 'cara mengenalkan bumbu aromatik dapur seperti daun jeruk sereh lengkuas di mpasi',
+    secondaryKeywords: ['bumbu dapur alami bayi', 'mpasi harum tanpa penyedap', 'bawang merah putih tumis mpasi'],
+    category: 'Tips Bunda',
+    searchIntent: 'how-to',
+    targetAge: '6-24M',
+    suggestedProducts: ['kremesan-bebek', 'kremesan-ayam-kampung'],
+    priority: 70,
+  },
+  {
+    focusKeyword: 'transisi menu keluarga usia 12 bulan agar anak terbiasa tekstur nasi utuh',
+    secondaryKeywords: ['naik tekstur 12 bulan nasi biasa', 'porsi makan balita 1 tahun', 'menu meja makan keluarga'],
+    category: 'Parenting',
+    searchIntent: 'informational',
+    targetAge: '12M+',
+    suggestedProducts: ['kremesan-daging-sapi', 'kremesan-bebek', 'abon-ayam'],
+    priority: 69,
+  },
+  {
+    focusKeyword: 'resep schotel makaroni panggang lembut keju rendah natrium untuk anak 12 bulan',
+    secondaryKeywords: ['olahan pasta lembut balita', 'menu variasi bosan nasi', 'panggang lembut keju bayi'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '12M+',
+    suggestedProducts: ['kremesan-daging-sapi', 'abon-ayam'],
+    priority: 68,
+  },
+  {
+    focusKeyword: 'pentingnya mencuci tangan alat masak dan talenan terpisah saat menyiapkan makan bayi',
+    secondaryKeywords: ['higienitas dapur mpasi', 'pisahkan talenan daging dan buah', 'keamanan pangan rumah tangga'],
+    category: 'Tips Bunda',
+    searchIntent: 'how-to',
+    targetAge: '6-36M',
+    suggestedProducts: ['abon-ayam', 'kremesan-ikan-kembung'],
+    priority: 67,
+  },
+  {
+    focusKeyword: 'peran tempe kukus dan kacang hijau kupas sebagai pendamping protein utama mpasi',
+    secondaryKeywords: ['tempe kukus lembut bayi', 'kombinasi protein nabati hewani', 'menu bubur kacang hijau bayi'],
+    category: 'Nutrisi Bayi',
+    searchIntent: 'informational',
+    targetAge: '7M+',
+    suggestedProducts: ['abon-ayam', 'abon-ikan-lele'],
+    priority: 66,
+  },
+  {
+    focusKeyword: 'resep sop kimlo bening udang kupas cincang dan soun lembut untuk 10 bulan',
+    secondaryKeywords: ['olahan udang cincang mpasi', 'kuah hangat bening bayi', 'menu makan malam 10 bulan'],
+    category: 'Resep MPASI',
+    searchIntent: 'recipe',
+    targetAge: '10M+',
+    suggestedProducts: ['kremesan-ikan-tenggiri', 'kremesan-teri-nasi'],
+    priority: 65,
+  },
+  {
+    focusKeyword: 'cara melibatkan balita menyiapkan bahan sederhana di dapur agar lebih antusias makan',
+    secondaryKeywords: ['aktivitas sensorik dapur anak', 'membangun selera makan balita', 'parenting positif waktu makan'],
+    category: 'Parenting',
+    searchIntent: 'informational',
+    targetAge: '12-36M',
+    suggestedProducts: ['kremesan-ayam-kampung', 'abon-ayam'],
+    priority: 64,
+  },
+  {
+    focusKeyword: 'panduan memilih minyak masak sehat lokal seperti minyak kelapa murni untuk tumisan mpasi',
+    secondaryKeywords: ['minyak kelapa vs minyak zaitun mpasi', 'lemak masak untuk menumis bayi', 'titik asap minyak sehat'],
+    category: 'Nutrisi Bayi',
+    searchIntent: 'informational',
+    targetAge: '6-24M',
+    suggestedProducts: ['abon-ayam', 'kremesan-otak-sapi'],
+    priority: 63,
+  },
+  {
+    focusKeyword: 'cara praktis mengombinasikan taburan abon dan kremesan untuk bekal sekolah PAUD anak',
+    secondaryKeywords: ['bekal praktis sekolah paud', 'lauk tabur cepat pagi hari', 'variasi bekal nasi hangat'],
+    category: 'Produk SobatBunda',
+    searchIntent: 'commercial-investigation',
+    targetAge: '12-36M',
+    suggestedProducts: ['abon-ayam', 'kremesan-ikan-kembung', 'kremesan-teri-nasi'],
+    priority: 62,
+  },
 ];
 
 function normalizeTokens(text: string): Set<string> {
@@ -445,10 +734,27 @@ async function fetchGoogleTrendsIndonesiaTerms(): Promise<string[]> {
   }
 }
 
+const CLINICAL_REVIEW_TOPIC_PATTERN =
+  /\b(alergi|anafilaksis|probiotik|multivitamin|suplemen|herbal|temulawak|madu|stunting|anemia|speech\s+delay|terlambat\s+bicara|gagal\s+tumbuh|autisme|adhd|kurang\s+gizi|gizi\s+buruk)\b/i;
+
+export function isLowClinicalRiskTopic(candidate: {
+  focusKeyword: string;
+  secondaryKeywords?: string[];
+}): boolean {
+  const combined = `${candidate.focusKeyword} ${(candidate.secondaryKeywords || []).join(' ')}`;
+  return !CLINICAL_REVIEW_TOPIC_PATTERN.test(combined);
+}
+
+export interface KeywordSelectionOptions {
+  preferLowRisk?: boolean;
+  excludeKeywords?: string[];
+}
+
 export async function selectNextKeywordStrategy(
   existingArticles: ExistingArticleSummary[],
   usedKeywords: string[],
-  forcedKeyword?: string
+  forcedKeyword?: string,
+  options?: KeywordSelectionOptions
 ): Promise<KeywordBrief | null> {
   if (forcedKeyword && forcedKeyword.trim()) {
     const clean = forcedKeyword.trim();
@@ -474,15 +780,26 @@ export async function selectNextKeywordStrategy(
     };
   }
 
+  const combinedUsed = Array.from(
+    new Set([
+      ...usedKeywords.map((k) => k.trim().toLowerCase()).filter(Boolean),
+      ...(options?.excludeKeywords || []).map((k) => k.trim().toLowerCase()).filter(Boolean),
+    ])
+  );
+
   // Filter curated queue by anti-cannibalization
-  const nonOverlappingCandidates = CURATED_KEYWORD_QUEUE.filter((candidate) => {
+  let nonOverlappingCandidates = CURATED_KEYWORD_QUEUE.filter((candidate) => {
     const check = isKeywordCannibalizing(
       candidate.focusKeyword,
       existingArticles,
-      usedKeywords
+      combinedUsed
     );
     return !check.overlaps;
   });
+
+  if (options?.preferLowRisk) {
+    nonOverlappingCandidates = nonOverlappingCandidates.filter((c) => isLowClinicalRiskTopic(c));
+  }
 
   if (nonOverlappingCandidates.length === 0) {
     return null;
@@ -543,6 +860,7 @@ export function getKeywordQueuePreview(
       category: item.category,
       searchIntent: item.searchIntent,
       available: !overlap.overlaps,
+      lowClinicalRisk: isLowClinicalRiskTopic(item),
       skipReason: overlap.reason || null,
     };
   });

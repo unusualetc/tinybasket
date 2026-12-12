@@ -917,7 +917,7 @@ function buildSlugToScheduleMap(params: {
   const chronologicalLogs = [...params.logs].reverse();
   for (const log of chronologicalLogs) {
     if (!log.slug) continue;
-    if (log.status !== 'published' && log.status !== 'saved_as_draft_qc_failed') continue;
+    if (log.status !== 'published') continue;
     const resolvedSched = toDateOnlyWIB(log.scheduledDate || log.dateWIB);
     if (resolvedSched) {
       slugToSchedule.set(log.slug.trim().toLowerCase(), resolvedSched);
@@ -1038,6 +1038,10 @@ export async function getExistingCatalogSummaries(): Promise<ExistingArticleSumm
           title: art.title,
           slug: art.slug,
           status: art.status,
+          ...(art.editorialStatus ? { editorialStatus: art.editorialStatus } : {}),
+          ...(art.contentSource ? { contentSource: art.contentSource } : {}),
+          ...(art.medicalRiskLevel ? { medicalRiskLevel: art.medicalRiskLevel } : {}),
+          ...(art.qcNotes?.length ? { reviewNotes: art.qcNotes.join(' | ') } : {}),
           publishedDate: art.publishedDate,
           scheduledDate: art.scheduledDate,
           focusKeyword: art.focusKeyword,
@@ -1100,40 +1104,24 @@ export function isSummaryPubliclyPublished(item: ExistingArticleSummary): boolea
 
 /**
  * Determines whether a non-published item should hold a scheduled daily edition slot.
- * Hardened for Hybrid Editorial System:
- * - Unfinished manual drafts ("Draft - Manual Input", empty status without scheduledDate),
- *   queued human edits ("Ready for AI Edit", "Editing in Progress", "Pending Editorial Review",
- *   "Ready to Publish"), human "Medical Hold", "QC Failed / Revision Needed", and
- *   items with only "Target Publish Date" NEVER block daily slots or catch-up runs.
- * - Preserves slot-holding ONLY for AI-generated fallback drafts ("saved_as_draft_qc_failed")
- *   that already have an assigned `Scheduled Date` so AI retries do not duplicate them.
+ * Hardened for Hybrid Editorial + Alternative-Topic Fallback:
+ * - Unfinished manual drafts ("Draft - Manual Input"), queued human edits, human "Medical Hold",
+ *   "Pending Editorial Review", "QC Failed / Revision Needed", and AI fallback drafts held for
+ *   clinical/editorial review ("saved_as_draft_qc_failed") NEVER block daily edition slots or
+ *   missed-schedule catch-up runs. Held drafts remain stored separately as Draft + Editorial Status.
  */
-export function isHeldDraftBlockingSchedule(item: ExistingArticleSummary): boolean {
-  if (!item.scheduledDate) return false;
-  if (isSummaryPubliclyPublished(item)) return false;
-  const statusLower = (item.status || '').trim().toLowerCase();
-  if (statusLower !== 'draft' && statusLower !== 'not started' && statusLower !== 'in progress') {
-    return false;
-  }
-  const sourceLower = (item.contentSource || '').trim().toLowerCase();
-  if (sourceLower === 'human written' || sourceLower === 'human + ai edited') {
-    return false;
-  }
-  const edLower = (item.editorialStatus || '').trim().toLowerCase();
-  if (edLower && PRIVATE_EDITORIAL_STATUSES.has(edLower)) {
-    return false;
-  }
-  return true;
+export function isHeldDraftBlockingSchedule(_item: ExistingArticleSummary): boolean {
+  return false;
 }
 
 /**
- * Authoritative resolution of BOTH:
+ * Authoritative resolution of:
  * - `completed`: schedules that have a Published/Done article assigned to that `scheduledDate`
- * - `heldDrafts`: schedules whose AI-generated fallback article was saved as `Draft` pending editorial/medical review
+ * - `heldDrafts`: empty unless an explicit slot-blocking draft exists (AI/clinical held drafts are
+ *   preserved separately in Notion/editorial status without blocking daily publication slots)
  *
  * CRITICAL: Uses `scheduledDate` (resolved via Notion property, KV `completed_schedules`,
  * and `logs.scheduledDate || logs.dateWIB`) before falling back to `publishedDate`.
- * Never treats `Target Publish Date`, human `Medical Hold`, or unfinished human drafts as completed/blocking!
  */
 export async function getScheduleOccupancy(params?: {
   catalog?: ExistingArticleSummary[];
@@ -1193,22 +1181,10 @@ export async function getScheduleOccupancy(params?: {
           completedAtIso: new Date().toISOString(),
         });
       }
-    } else if (
-      isHeldDraftBlockingSchedule(item) &&
-      !completed.has(effectiveSchedule) &&
-      !heldDrafts.has(effectiveSchedule)
-    ) {
-      heldDrafts.set(effectiveSchedule, {
-        scheduleDate: effectiveSchedule,
-        slug: item.slug,
-        publishedDate: toDateOnlyWIB(item.publishedDate) || effectiveSchedule,
-        title: item.title,
-        reason: `Artikel "${item.title}" tertahan sebagai Draft menunggu review editorial/medis.`,
-      });
     }
   }
 
-  // 3. Also honor legacy/recent `published` and AI `saved_as_draft_qc_failed` logs
+  // 3. Also honor published run logs (when Notion entry exists or offline dev)
   for (const log of logs) {
     const logSched = toDateOnlyWIB(log.scheduledDate || log.dateWIB);
     if (!logSched) continue;
@@ -1227,24 +1203,6 @@ export async function getScheduleOccupancy(params?: {
         publishedDate: toDateOnlyWIB(log.publishedDate || log.dateWIB) || logSched,
         completedAtIso: log.timestampIso,
       });
-    } else if (
-      log.status === 'saved_as_draft_qc_failed' &&
-      log.contentSource !== 'Human Written' &&
-      log.contentSource !== 'Human + AI Edited' &&
-      log.slug &&
-      !completed.has(logSched) &&
-      !heldDrafts.has(logSched)
-    ) {
-      const existingItem = summaryBySlug.get(log.slug.trim().toLowerCase());
-      if (existingItem && isHeldDraftBlockingSchedule(existingItem)) {
-        heldDrafts.set(logSched, {
-          scheduleDate: logSched,
-          slug: log.slug,
-          publishedDate: toDateOnlyWIB(log.publishedDate || log.dateWIB) || logSched,
-          title: existingItem.title,
-          reason: `Artikel "${existingItem.title}" tersimpan sebagai Draft review medis; tidak membuat duplikat atau melewati persetujuan editorial.`,
-        });
-      }
     }
   }
 
@@ -1466,10 +1424,14 @@ export async function persistArticleToCMS(
     editorialStatus?: EditorialStatus;
     medicalRiskLevel?: MedicalRiskLevel;
     qcStatus?: EditorialQCStatus;
+    skipScheduleAssignment?: boolean;
+    heldIntendedScheduleDate?: string;
   }
 ): Promise<PersistArticleResult> {
   const notion = getNotionCredentials();
-  const effectiveScheduledDate = article.scheduledDate || toDateOnlyWIB(article.publishedDate);
+  const effectiveScheduledDate = options?.skipScheduleAssignment
+    ? undefined
+    : article.scheduledDate || toDateOnlyWIB(article.publishedDate);
 
   // Use schedule-enriched catalog + logs/completedSchedules so publishedDate never collides with scheduledDate
   const [rawLogs, completedMap, baseCatalog] = await Promise.all([
@@ -1575,7 +1537,11 @@ export async function persistArticleToCMS(
       };
 
       const enrichedQcNotes = [
-        ...(effectiveScheduledDate ? [`[Scheduled Date: ${effectiveScheduledDate}]`] : []),
+        ...(effectiveScheduledDate
+          ? [`[Scheduled Date: ${effectiveScheduledDate}]`]
+          : options?.heldIntendedScheduleDate
+          ? [`[Held for Review — Intended Edition: ${options.heldIntendedScheduleDate}]`]
+          : []),
         ...qcNotes,
       ];
 
@@ -1816,12 +1782,17 @@ export async function persistArticleToCMS(
     };
   }
 
-  const persistedArticle: Article = {
+  const persistedArticle = {
     ...article,
     scheduledDate: effectiveScheduledDate,
     status: targetStatus,
     qcNotes,
-    source: 'local',
+    editorialStatus:
+      options?.editorialStatus ||
+      (targetStatus === 'Published' ? ('Published' as EditorialStatus) : ('Pending Editorial Review' as EditorialStatus)),
+    contentSource: options?.contentSource || ('AI Generated' as ContentSource),
+    ...(options?.medicalRiskLevel ? { medicalRiskLevel: options.medicalRiskLevel } : {}),
+    source: 'local' as const,
   };
   local.localArticles = [persistedArticle, ...local.localArticles];
   await writeLocalStore(local);
@@ -1920,6 +1891,81 @@ export function buildHybridEditorialStatusSummary(
     pendingHumanActions,
     recentlyProcessedManuscripts,
     latestEditorialResult: recentlyProcessedManuscripts[0] || null,
+  };
+}
+
+export interface PendingEditorialReviewEntry {
+  pageId: string;
+  title: string;
+  slug: string;
+  contentSource: string;
+  medicalRiskLevel?: string;
+  intendedScheduleDate: string | null;
+  publishedDate: string | null;
+  scheduleDate: string | null;
+  reason: string;
+  blocksDailySchedule: false;
+}
+
+export function buildEditorialStatisticsSummary(params: {
+  occupancy: ScheduleOccupancyState;
+  hybridEditorial: ReturnType<typeof buildHybridEditorialStatusSummary>;
+  missedScheduleDates: string[];
+  availableKeywordsCount: number;
+  totalQueuedKeywords: number;
+}) {
+  const { occupancy, hybridEditorial, missedScheduleDates, availableKeywordsCount, totalQueuedKeywords } = params;
+
+  const pendingEditorialReviewItems: PendingEditorialReviewEntry[] = occupancy.enrichedCatalog
+    .filter((item) => (item.editorialStatus || '').trim() === 'Pending Editorial Review')
+    .map((item) => ({
+      pageId: item.id,
+      title: item.title,
+      slug: item.slug,
+      contentSource: item.contentSource || 'Unknown',
+      medicalRiskLevel: item.medicalRiskLevel,
+      intendedScheduleDate: toDateOnlyWIB(item.scheduledDate || item.targetPublishDate || '') || null,
+      publishedDate: toDateOnlyWIB(item.publishedDate || '') || null,
+      scheduleDate: toDateOnlyWIB(item.scheduledDate || item.targetPublishDate || '') || null,
+      reason:
+        item.reviewNotes ||
+        `Artikel "${item.title}" tertahan di antrean Pending Editorial Review dan tidak menghalangi slot publikasi harian.`,
+      blocksDailySchedule: false as const,
+    }));
+
+  const pendingCount = pendingEditorialReviewItems.length;
+  // Guarantee exact alignment between queueCounts and stats
+  hybridEditorial.queueCounts['Pending Editorial Review'] = pendingCount;
+
+  const completedScheduleDates = Array.from(occupancy.completed.keys()).sort();
+  const publishedCatalogArticlesCount = occupancy.enrichedCatalog.filter((item) =>
+    isSummaryPubliclyPublished(item)
+  ).length;
+
+  return {
+    pendingEditorialReviewDates: pendingEditorialReviewItems,
+    scheduleStatus: {
+      completedCount: completedScheduleDates.length,
+      completedDates: completedScheduleDates,
+      missedCount: missedScheduleDates.length,
+      missedDates: missedScheduleDates,
+      pendingEditorialReviewCount: pendingCount,
+      medicalHoldCount: hybridEditorial.queueCounts['Medical Hold'] || 0,
+      qcFailedCount: hybridEditorial.queueCounts['QC Failed / Revision Needed'] || 0,
+      heldDraftsBlockSchedules: false,
+    },
+    stats: {
+      totalCatalogArticles: occupancy.enrichedCatalog.length,
+      publishedCatalogArticlesCount,
+      completedSchedulesCount: completedScheduleDates.length,
+      availableKeywordsCount,
+      remainingKeywordsCount: availableKeywordsCount,
+      totalQueuedKeywords,
+      missedSchedulesCount: missedScheduleDates.length,
+      pendingEditorialReviewCount: pendingCount,
+      medicalHoldCount: hybridEditorial.queueCounts['Medical Hold'] || 0,
+      qcFailedRevisionCount: hybridEditorial.queueCounts['QC Failed / Revision Needed'] || 0,
+    },
   };
 }
 

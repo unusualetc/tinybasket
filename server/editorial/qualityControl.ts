@@ -221,10 +221,18 @@ export function assessPediatricMedicalRisk(params: {
 
   const plainBody = contentHtml
     .replace(/<section\b[^>]*class=["'][^"']*article-references[^"']*["'][^>]*>[\s\S]*?<\/section>/gi, ' ')
+    .replace(/<\/(?:p|li|h[1-6]|blockquote|aside|div|tr)>/gi, '. ')
+    .replace(/<br\s*\/?>/gi, '. ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const lowerAll = `${title} ${excerpt} ${plainBody}`.toLowerCase();
+  const lowerAll = `${title}. ${excerpt}. ${plainBody}`.toLowerCase();
+  const clauseSegments = lowerAll
+    .split(/[.!?\n;•]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const RAW_OR_HIGH_MERCURY_AVOIDANCE_RE =
+    /\b(hindari|menghindari|dihindari|jangan\s+(?:beri|berikan|diberikan|konsumsi|sajikan|pilih|pakai|gunakan)|dilarang|tidak\s+(?:boleh|dianjurkan|disarankan|aman|direkomendasikan)|bukan\s+untuk\s+bayi|pantang|waspadai|waspada|risiko\s+(?:merkuri|bakteri|kontaminasi|infeksi)|tinggi\s+merkuri|kadar\s+merkuri\s+tinggi|mengandung\s+merkuri\s+tinggi|masak\s+hingga\s+matang|harus\s+matang\s+sempurna|pastikan\s+matang\s+sempurna)\b/i;
 
   const reasons: string[] = [];
   const matchedRules: string[] = [];
@@ -234,6 +242,18 @@ export function assessPediatricMedicalRisk(params: {
 
   // 1. Therapeutic / diagnostic / raw / unsafe food patterns
   for (const rule of UNVERIFIED_MEDICAL_PATTERNS) {
+    if (rule.id === 'raw_or_high_mercury_food') {
+      const hasUnwarnedUnsafeClause = clauseSegments.some(
+        (clause) => rule.pattern.test(clause) && !RAW_OR_HIGH_MERCURY_AVOIDANCE_RE.test(clause)
+      );
+      if (hasUnwarnedUnsafeClause) {
+        matchedRules.push(rule.id);
+        reasons.push(rule.reason);
+        requiresMedicalHold = true;
+        level = 'High';
+      }
+      continue;
+    }
     if (rule.pattern.test(lowerAll)) {
       matchedRules.push(rule.id);
       reasons.push(rule.reason);

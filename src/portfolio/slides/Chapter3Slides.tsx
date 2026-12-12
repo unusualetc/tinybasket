@@ -5,7 +5,9 @@ import {
   getVerifiedArticlePortfolio,
 } from '../portfolioData';
 import type { Article } from '../../lib/articlesData';
+import { resolveArticleCoverImage } from '../../data/articleStockImages';
 import { resolveSectionImage } from '../../data/sectionImages';
+import { ResilientArticleImage } from '../../components/ui/ResilientArticleImage';
 import {
   EvidenceStatusText,
   KeynoteModal,
@@ -629,10 +631,11 @@ export const Slide12BlogShowcase: React.FC<SlideRenderProps> = ({
               </div>
 
               <div className="aspect-[16/9] max-h-[175px] overflow-hidden bg-[#BCE4F4]/30">
-                <img
-                  src={resolveSectionImage(spotlight.coverImage, spotlight.category)}
+                <ResilientArticleImage
+                  coverImage={spotlight.coverImage}
+                  category={spotlight.category}
+                  slug={spotlight.slug}
                   alt={spotlight.coverImageAlt || spotlight.title}
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -654,7 +657,7 @@ export const Slide12BlogShowcase: React.FC<SlideRenderProps> = ({
                     title: spotlight.title,
                     subtitle: `${spotlight.category} · ${spotlight.publishedDate} · /artikel/${spotlight.slug}`,
                     tier: 'verified',
-                    image: resolveSectionImage(spotlight.coverImage, spotlight.category),
+                    image: resolveArticleCoverImage(spotlight.coverImage, spotlight.category, spotlight.slug),
                     bodyParagraphs: [
                       spotlight.excerpt,
                       spotlight.highlightedTip ? `Tips Inti Artikel: "${spotlight.highlightedTip}"` : '',

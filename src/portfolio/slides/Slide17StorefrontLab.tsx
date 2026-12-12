@@ -1,224 +1,238 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
-  Check,
-  Eye,
-  RefreshCw,
+  Camera,
+  PackageCheck,
+  Palette,
   Search,
   ShieldCheck,
-  Sparkles,
   Store,
-  Video,
 } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
-import { productsData } from '../../data/products';
-import { getCatalogComparisonRows, type SupplierComparisonItem } from '../portfolioData';
-import { formatIdr, type SlideRenderProps } from './EditorialShared';
-import { ShelfPackagingArt } from './ShelfPackagingArt';
+import type { SlideRenderProps } from './EditorialShared';
 
-type OptimizationMode = 'discoverability' | 'trust' | 'hero';
-type DeviceViewMode = 'catalog-preview' | 'creator-embed';
+type OptimizationMode = 'discoverability' | 'branding' | 'trust' | 'bundling';
 
-interface HotspotConfig {
+interface HighlightBox {
+  id: string;
+  label: string;
+  top: string;
+  left: string;
+  width: string;
+  height: string;
+  tone: 'blue' | 'pink' | 'navy' | 'burgundy';
+}
+
+interface StrategyConfig {
   id: OptimizationMode;
   no: string;
   label: string;
-  shortTag: string;
-  paperHint: string;
-  rationale: string;
-  arrowDirection: 'right' | 'left';
+  phrases: string;
+  wing: 'left' | 'right';
+  screenshotSrc: string;
+  screenshotAlt: string;
+  highlights: HighlightBox[];
   icon: React.ReactNode;
 }
 
-const HOTSPOTS: HotspotConfig[] = [
+const SCREENSHOT_DAGING_SAPI =
+  '/assets/aistudio/WhatsApp_Image_2026-12-11_at_23.04.21__2__044c0453.jpeg';
+const SCREENSHOT_TERI_NASI =
+  '/assets/aistudio/WhatsApp_Image_2026-12-11_at_23.04.21_a7c7cb3a.jpeg';
+const SCREENSHOT_BUNDLING =
+  '/assets/aistudio/WhatsApp_Image_2026-12-11_at_23.04.21__1__fdb6ce77.jpeg';
+
+const STRATEGIES: StrategyConfig[] = [
   {
     id: 'discoverability',
     no: '01',
     label: 'Discoverability',
-    shortTag: 'Judul & Kata Kunci',
-    paperHint: 'Merek + Jenis + Varian + Ukuran',
-    rationale:
-      'Struktur judul listing Momacy disusun mengikuti kata kunci pencarian Bunda agar mudah muncul di hasil organik.',
-    arrowDirection: 'right',
+    phrases: 'Keyword-first titles · Search relevance.',
+    wing: 'left',
+    screenshotSrc: SCREENSHOT_DAGING_SAPI,
+    screenshotAlt:
+      'Tangkapan layar aktual TikTok Shop listing MPASI Kremesan Daging Sapi 80g & 125g MOMACY',
+    highlights: [
+      {
+        id: 'title',
+        label: 'Actual Title',
+        top: '67.8%',
+        left: '2.2%',
+        width: '86.5%',
+        height: '6.8%',
+        tone: 'burgundy',
+      },
+    ],
     icon: <Search className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   {
-    id: 'trust',
+    id: 'branding',
     no: '02',
+    label: 'Visual Branding',
+    phrases: 'Baby blue & pink · Consistent catalog identity.',
+    wing: 'left',
+    screenshotSrc: SCREENSHOT_TERI_NASI,
+    screenshotAlt:
+      'Tangkapan layar aktual TikTok Shop listing MPASI Kremesan Teri Nasi 80g & 125g MOMACY',
+    highlights: [
+      {
+        id: 'banner',
+        label: 'Catalog Identity',
+        top: '11.4%',
+        left: '1%',
+        width: '98%',
+        height: '46.2%',
+        tone: 'blue',
+      },
+    ],
+    icon: <Palette className="w-3.5 h-3.5" aria-hidden="true" />,
+  },
+  {
+    id: 'trust',
+    no: '03',
     label: 'Product Trust',
-    shortTag: 'Label & Info Aman',
-    paperHint: 'Usia, komposisi, alergen & simpan',
-    rationale:
-      'Informasi usia 8M+, komposisi 42% otak sapi, alergen telur, berat 125g, dan aturan simpan ditulis jelas tanpa klaim fiktif.',
-    arrowDirection: 'right',
+    phrases: 'Product information · Package sizes · Label transparency.',
+    wing: 'right',
+    screenshotSrc: SCREENSHOT_DAGING_SAPI,
+    screenshotAlt:
+      'Tangkapan layar aktual TikTok Shop listing Kremesan Daging Sapi menampilkan label usia 9+ bulan dan ukuran 80g & 125g',
+    highlights: [
+      {
+        id: 'info-icons',
+        label: 'Product Info',
+        top: '22.8%',
+        left: '4.5%',
+        width: '16.0%',
+        height: '22.8%',
+        tone: 'navy',
+      },
+      {
+        id: 'age-label',
+        label: '9+ Bulan',
+        top: '23.0%',
+        left: '79.5%',
+        width: '17.0%',
+        height: '7.4%',
+        tone: 'burgundy',
+      },
+      {
+        id: 'sizes',
+        label: '80g & 125g',
+        top: '48.8%',
+        left: '72.0%',
+        width: '26.5%',
+        height: '7.6%',
+        tone: 'blue',
+      },
+    ],
     icon: <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   {
-    id: 'hero',
-    no: '03',
-    label: 'Hero Products',
-    shortTag: '3 SKU Prioritas',
-    paperHint: 'Hero, Working Mom & Entry',
-    rationale:
-      'Etalase menyorot Otak Sapi 125g (Hero), Ayam Kampung 125g (Working Mom), dan Ikan Gabus 80g (Entry Product).',
-    arrowDirection: 'left',
-    icon: <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />,
+    id: 'bundling',
+    no: '04',
+    label: 'Smart Bundling',
+    phrases: 'Need-based packages · Cross-selling · AOV strategy.',
+    wing: 'right',
+    screenshotSrc: SCREENSHOT_BUNDLING,
+    screenshotAlt:
+      'Tangkapan layar aktual TikTok Shop Paket Bundling MPASI Tulang Kuat & Tumbuh Gigi',
+    highlights: [
+      {
+        id: 'bundle-banner',
+        label: '3-Variant Bundle',
+        top: '11.4%',
+        left: '1%',
+        width: '98%',
+        height: '46.2%',
+        tone: 'pink',
+      },
+      {
+        id: 'bundle-title',
+        label: 'Bundle Listing',
+        top: '70.4%',
+        left: '2.2%',
+        width: '87.5%',
+        height: '7.2%',
+        tone: 'burgundy',
+      },
+    ],
+    icon: <PackageCheck className="w-3.5 h-3.5" aria-hidden="true" />,
   },
 ];
 
-const HERO_SKUS_META: {
-  slug: string;
-  displayTitle: string;
-  roleTitle: string;
-  price: number;
-  segmentNote: string;
-}[] = [
-  {
-    slug: 'kremesan-otak-sapi',
-    displayTitle: 'Otak Sapi 125g',
-    roleTitle: 'Hero Product',
-    price: 61000,
-    segmentNote: 'Penggerak nilai keranjang & pencarian BB booster (DHA, lemak esensial).',
-  },
-  {
-    slug: 'kremesan-ayam-kampung',
-    displayTitle: 'Ayam Kampung 125g',
-    roleTitle: 'Working Mom Segment',
-    price: 52000,
-    segmentNote: 'Pilihan praktis stok lauk harian keluarga dengan rasa kaldu familiar.',
-  },
-  {
-    slug: 'kremesan-ikan-gabus',
-    displayTitle: 'Gabus 80g',
-    roleTitle: 'Entry Product',
-    price: 43000,
-    segmentNote: 'Pintu coba kemasan 80g tinggi albumin dengan margin kotor tertinggi.',
-  },
-];
-
-const TRUST_CHECKLIST = [
-  {
-    label: 'Usia',
-    value: '8 bulan+ (8M+), renyah lembut.',
-  },
-  {
-    label: 'Komposisi',
-    value: '42% Otak Sapi Segar, Kaldu, Telur, Rempah.',
-  },
-  {
-    label: 'Alergen',
-    value: 'Mengandung Kuning Telur.',
-  },
-  {
-    label: 'Berat',
-    value: '125 g (tersedia juga 80 g).',
-  },
-  {
-    label: 'Simpan',
-    value: 'Suhu ruang kering & tutup rapat.',
-  },
-  {
-    label: 'Kedaluwarsa',
-    value: '30 hari pasca-buka · Cek segel.',
-  },
-];
-
-function getSafeOnlineStatus(): boolean {
-  if (typeof navigator === 'undefined') return true;
-  return navigator.onLine !== false;
+interface TitleFormulaToken {
+  id: string;
+  role: string;
+  text: string;
+  separatorAfter?: string;
+  toneClass: string;
 }
+
+const TITLE_FORMULA_TOKENS: TitleFormulaToken[] = [
+  {
+    id: 'primary-kw',
+    role: 'Primary Keyword',
+    text: 'MPASI Kremesan',
+    toneClass: 'is-tok-1',
+  },
+  {
+    id: 'variant',
+    role: 'Product Variant',
+    text: 'Daging Sapi',
+    toneClass: 'is-tok-2',
+  },
+  {
+    id: 'size',
+    role: 'Package Size',
+    text: '80g & 125g',
+    separatorAfter: '|',
+    toneClass: 'is-tok-3',
+  },
+  {
+    id: 'secondary-kw',
+    role: 'Secondary Keyword',
+    text: 'Lauk Praktis Bayi',
+    separatorAfter: '|',
+    toneClass: 'is-tok-4',
+  },
+  {
+    id: 'brand',
+    role: 'Brand',
+    text: 'MOMACY',
+    toneClass: 'is-tok-5',
+  },
+];
 
 export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, visitEpoch }) => {
   const [mode, setMode] = useState<OptimizationMode>('discoverability');
-  const [deviceView, setDeviceView] = useState<DeviceViewMode>('catalog-preview');
-  const [selectedHeroSlug, setSelectedHeroSlug] = useState<string>('kremesan-otak-sapi');
-  const [isOnline, setIsOnline] = useState<boolean>(() => getSafeOnlineStatus());
-  const [embedStatus, setEmbedStatus] = useState<'idle' | 'loading' | 'loaded' | 'fallback'>('idle');
-
-  const catalogRows = useMemo(() => getCatalogComparisonRows(), []);
-  const otakSapiCatalog = useMemo(
-    () => productsData.find((p) => p.slug === 'kremesan-otak-sapi'),
-    []
-  );
-
-  const heroPackages = useMemo(() => {
-    return HERO_SKUS_META.map((meta) => {
-      const item = catalogRows.find((r) => r.slug === meta.slug);
-      return { meta, item };
-    }).filter((entry): entry is { meta: (typeof HERO_SKUS_META)[number]; item: SupplierComparisonItem } =>
-      Boolean(entry.item)
-    );
-  }, [catalogRows]);
-
-  const activeHotspot = HOTSPOTS.find((h) => h.id === mode) || HOTSPOTS[0];
-  const leftHotspots = HOTSPOTS.slice(0, 2);
-  const rightHotspot = HOTSPOTS[2];
-  const activeHeroDetail =
-    HERO_SKUS_META.find((h) => h.slug === selectedHeroSlug) || HERO_SKUS_META[0];
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    return () => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isActive) {
-      setEmbedStatus('idle');
-      return;
-    }
+    if (!isActive) return;
     setMode('discoverability');
-    setDeviceView('catalog-preview');
-    setSelectedHeroSlug('kremesan-otak-sapi');
   }, [isActive, visitEpoch]);
 
-  useEffect(() => {
-    if (!isActive || deviceView !== 'creator-embed') {
-      setEmbedStatus('idle');
-      return;
-    }
-    if (!isOnline) {
-      setEmbedStatus('fallback');
-      return;
-    }
-    setEmbedStatus('loading');
-    const timer = window.setTimeout(() => {
-      setEmbedStatus((prev) => (prev === 'loading' ? 'fallback' : prev));
-    }, 5200);
-    return () => window.clearTimeout(timer);
-  }, [isActive, deviceView, isOnline]);
+  const activeStrategy = STRATEGIES.find((s) => s.id === mode) || STRATEGIES[0];
+  const leftStrategies = STRATEGIES.filter((s) => s.wing === 'left');
+  const rightStrategies = STRATEGIES.filter((s) => s.wing === 'right');
 
-  const handleSelectHotspot = (e: React.MouseEvent, nextMode: OptimizationMode) => {
+  const handleSelectStrategy = (e: React.MouseEvent, nextMode: OptimizationMode) => {
     e.stopPropagation();
     setMode(nextMode);
-    setDeviceView('catalog-preview');
   };
 
-  const handleHotspotKeyDown = (e: React.KeyboardEvent, idx: number) => {
+  const handleStrategyKeyDown = (e: React.KeyboardEvent, idx: number) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
       e.preventDefault();
       e.stopPropagation();
-      const next = HOTSPOTS[(idx + 1) % HOTSPOTS.length];
+      const next = STRATEGIES[(idx + 1) % STRATEGIES.length];
       setMode(next.id);
-      setDeviceView('catalog-preview');
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
       e.preventDefault();
       e.stopPropagation();
-      const prev = HOTSPOTS[(idx - 1 + HOTSPOTS.length) % HOTSPOTS.length];
+      const prev = STRATEGIES[(idx - 1 + STRATEGIES.length) % STRATEGIES.length];
       setMode(prev.id);
-      setDeviceView('catalog-preview');
     }
   };
-
-  const creatorEmbedUrl = 'https://www.tiktok.com/embed/@sobatbunda.ofc';
-  const showCreatorIframe =
-    isOnline && (embedStatus === 'loading' || embedStatus === 'loaded');
 
   return (
     <div className="sb-lab-canvas" data-interactive="true">
@@ -235,8 +249,8 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
 
         <div className="sb-lab-head-actions">
           <span className="sb-lab-discreet-note">
-            <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Visualisasi Katalog · Bukan Live TikTok Shop</span>
+            <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Actual TikTok Shop Screenshots · Not Live Embed</span>
           </span>
           <a
             href={siteConfig.purchaseSettings.tiktokShopUrl}
@@ -252,9 +266,8 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
         </div>
       </header>
 
-      {/* Editorial Product Exhibition: Left Paper Notes — Center Vertical Smartphone — Right Paper Notes */}
+      {/* Editorial 3-Column Showcase: Left Strategies (01, 02) — Center Evidence Phone — Right Strategies (03, 04) */}
       <div className="sb-lab-exhibition">
-        {/* Decorative background spoon & sparkle doodles */}
         <svg
           className="sb-lab-bg-doodle is-doodle-left"
           viewBox="0 0 120 90"
@@ -289,41 +302,42 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
           />
         </svg>
 
-        {/* LEFT WING: Organic Paper Annotations 01 & 02 */}
-        <div className="sb-lab-wing sb-lab-wing-left" role="tablist" aria-label="Anotasi optimasi etalase">
-          {leftHotspots.map((spot, idx) => {
-            const selected = mode === spot.id && deviceView === 'catalog-preview';
+        {/* LEFT WING: Strategies 01 & 02 */}
+        <div
+          className="sb-lab-wing sb-lab-wing-left"
+          role="tablist"
+          aria-label="Strategi optimasi etalase kiri"
+        >
+          {leftStrategies.map((strategy, idx) => {
+            const selected = mode === strategy.id;
             return (
-              <div key={spot.id} className={`sb-lab-note-slot is-slot-${spot.id}`}>
+              <div key={strategy.id} className={`sb-lab-note-slot is-slot-${strategy.id}`}>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={selected}
                   aria-controls="sb-lab-phone-screen"
-                  onClick={(e) => handleSelectHotspot(e, spot.id)}
-                  onKeyDown={(e) => handleHotspotKeyDown(e, idx)}
-                  className={`sb-lab-paper-note is-paper-${spot.id} ${selected ? 'is-selected' : ''}`}
+                  onClick={(e) => handleSelectStrategy(e, strategy.id)}
+                  onKeyDown={(e) => handleStrategyKeyDown(e, idx)}
+                  className={`sb-lab-paper-note is-paper-${strategy.id} ${selected ? 'is-selected' : ''}`}
                 >
                   <span className="sb-lab-paper-tape" aria-hidden="true" />
-                  <span className="sb-lab-paper-top">
-                    <span className="sb-lab-paper-no">{spot.no}</span>
-                    <span className="sb-lab-paper-tag">{spot.shortTag}</span>
-                  </span>
                   <span className="sb-lab-paper-title">
-                    {spot.icon}
-                    <span>{spot.label}</span>
+                    <span className="sb-lab-paper-no">{strategy.no}</span>
+                    <span className="sb-lab-paper-dash" aria-hidden="true">—</span>
+                    {strategy.icon}
+                    <span>{strategy.label}</span>
                   </span>
-                  <span className="sb-lab-paper-hint">{spot.paperHint}</span>
+                  <span className="sb-lab-paper-hint">{strategy.phrases}</span>
                 </button>
 
-                {/* Handwritten SVG Arrow pointing from Paper Note to Smartphone */}
                 <svg
                   className={`sb-lab-hw-arrow is-arrow-right ${selected ? 'is-drawn' : ''}`}
                   viewBox="0 0 120 52"
                   fill="none"
                   aria-hidden="true"
                 >
-                  {spot.id === 'discoverability' ? (
+                  {strategy.id === 'discoverability' ? (
                     <>
                       <path
                         className="sb-lab-arrow-shaft"
@@ -366,381 +380,165 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
           })}
         </div>
 
-        {/* CENTER FOCAL POINT: Vertically Oriented Smartphone Mockup */}
+        {/* CENTER FOCAL POINT: Real TikTok Shop Screenshot Inside Editorial Smartphone */}
         <section
           className="sb-lab-phone-stage"
-          aria-label="Smartphone demonstrasi optimasi etalase SobatBunda"
+          aria-label="Bukti tangkapan layar aktual etalase TikTok Shop SobatBunda"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Organic Warm Cream / Baby Blue Exhibition Backdrop Shape */}
           <div className="sb-lab-phone-halo" aria-hidden="true" />
 
           <div className="sb-lab-phone">
-            {/* Hardware Notch / Speaker */}
             <div className="sb-lab-phone-bezel" aria-hidden="true">
               <span className="sb-lab-phone-speaker" />
               <span className="sb-lab-phone-cam" />
             </div>
 
-            {/* In-Phone Storefront Top Bar */}
-            <div className="sb-lab-phone-topbar">
-              <div className="sb-lab-phone-brand">
-                <span className="sb-lab-phone-handle">
-                  {siteConfig.purchaseSettings.tiktokShopUsername}
-                </span>
-                <span className="sb-lab-phone-sub">
-                  {deviceView === 'catalog-preview' ? 'Simulasi Etalase' : 'Creator Embed'}
-                </span>
-              </div>
-
-              <div className="sb-lab-device-switch" role="group" aria-label="Pilih mode tampilan ponsel">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDeviceView('catalog-preview');
-                  }}
-                  className={`sb-lab-switch-btn ${
-                    deviceView === 'catalog-preview' ? 'is-active' : ''
-                  }`}
-                >
-                  Katalog
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDeviceView('creator-embed');
-                  }}
-                  className={`sb-lab-switch-btn ${
-                    deviceView === 'creator-embed' ? 'is-active' : ''
-                  }`}
-                >
-                  <Video className="w-3 h-3" aria-hidden="true" />
-                  <span>Profil</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Smartphone Screen Body */}
             <div id="sb-lab-phone-screen" className="sb-lab-phone-screen">
-              {deviceView === 'creator-embed' ? (
-                <div className="sb-lab-embed-panel">
-                  {showCreatorIframe ? (
-                    <div className="sb-lab-iframe-box">
-                      <iframe
-                        src={creatorEmbedUrl}
-                        title={`Official TikTok Creator Embed ${siteConfig.contact.tiktok}`}
-                        loading="lazy"
-                        allow="encrypted-media;"
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        onLoad={() => setEmbedStatus('loaded')}
-                        onError={() => setEmbedStatus('fallback')}
-                        className="sb-lab-iframe"
-                      />
-                      {embedStatus === 'loading' && (
-                        <div className="sb-lab-embed-loading">
-                          <Sparkles className="w-5 h-5 animate-pulse" aria-hidden="true" />
-                          <span>Memuat profil resmi @sobatbunda.ofc...</span>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="sb-lab-embed-fallback">
-                      <div className="sb-lab-fallback-head">
-                        <Video className="w-5 h-5 text-[#6B1F2B] shrink-0" aria-hidden="true" />
-                        <div>
-                          <h4>{siteConfig.contact.tiktok} · Profil TikTok</h4>
-                          <p>
-                            {!isOnline
-                              ? 'Perangkat sedang offline — menampilkan fallback aman tanpa mengubah dimensi ponsel.'
-                              : 'Embed eksternal dibatasi oleh browser/jaringan. Gunakan tombol Visit Our TikTok Shop atau muat ulang.'}
-                          </p>
-                        </div>
-                      </div>
+              <div key={activeStrategy.id} className="sb-lab-shot-stage">
+                <img
+                  src={activeStrategy.screenshotSrc}
+                  alt={activeStrategy.screenshotAlt}
+                  referrerPolicy="no-referrer"
+                  className="sb-lab-shot-img"
+                />
 
-                      <div className="sb-lab-fallback-actions">
-                        {isOnline && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEmbedStatus('loading');
-                            }}
-                            className="sb-lab-retry-btn"
-                          >
-                            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Muat Ulang</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeviceView('catalog-preview');
-                          }}
-                          className="sb-lab-back-btn"
-                        >
-                          Lihat Katalog
-                        </button>
-                      </div>
+                <div className="sb-lab-highlight-layer" aria-hidden="true">
+                  {activeStrategy.highlights.map((box, boxIdx) => (
+                    <div
+                      key={box.id}
+                      className={`sb-lab-focus-box is-tone-${box.tone}`}
+                      style={
+                        {
+                          top: box.top,
+                          left: box.left,
+                          width: box.width,
+                          height: box.height,
+                          '--delay': `${boxIdx * 90}ms`,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <span className="sb-lab-focus-tag">{box.label}</span>
                     </div>
-                  )}
+                  ))}
                 </div>
-              ) : (
-                <div key={mode} className={`sb-lab-view is-${mode}`}>
-                  {/* Compact Product Identity Strip inside Phone */}
-                  <div className="sb-lab-shared-bar">
-                    <div className="sb-lab-shared-thumb">
-                      <img
-                        src={otakSapiCatalog?.image || ''}
-                        alt="Momacy Kremesan Bayi Otak Sapi 125g"
-                        referrerPolicy="no-referrer"
-                      />
-                    </div>
-                    <div className="sb-lab-shared-meta">
-                      <div className="sb-lab-shared-kicker">
-                        <span>Katalog Momacy</span>
-                        <span className="sb-lab-age-mark">8M+</span>
-                      </div>
-                      <div className="sb-lab-shared-name">
-                        Momacy Kremesan Otak Sapi 125g
-                      </div>
-                      <div className="sb-lab-shared-price">
-                        <strong>{formatIdr(61000)}</strong>
-                        <span>Harga patuh MAP</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* MODE 01: DISCOVERABILITY */}
-                  {mode === 'discoverability' && (
-                    <div className="sb-lab-disc-stage">
-                      <div className="sb-lab-search-row">
-                        <div className="sb-lab-search-pill">
-                          <span className="sb-lab-search-label">Cari:</span>
-                          <span className="sb-lab-search-query">
-                            kremesan otak sapi bayi 125g
-                          </span>
-                        </div>
-                        <div className="sb-lab-mag-wrap" aria-hidden="true">
-                          <svg
-                            className="sb-lab-mag-svg"
-                            viewBox="0 0 42 42"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <circle
-                              cx="18"
-                              cy="18"
-                              r="11"
-                              fill="#BCE4F4"
-                              fillOpacity="0.5"
-                              stroke="#052C65"
-                              strokeWidth="2.8"
-                            />
-                            <path
-                              d="M26.5 26.5L36 36"
-                              stroke="#6B1F2B"
-                              strokeWidth="3.6"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                        </div>
-                      </div>
-
-                      <div className="sb-lab-title-anatomy">
-                        <span className="sb-lab-subkicker">Struktur Judul Produk</span>
-                        <div className="sb-lab-highlighted-headline">
-                          <span className="sb-lab-hl-token is-tok-1">
-                            <span className="sb-lab-hl-ink" aria-hidden="true" />
-                            <span className="sb-lab-hl-word">Momacy</span>
-                          </span>{' '}
-                          <span className="sb-lab-hl-token is-tok-2">
-                            <span className="sb-lab-hl-ink" aria-hidden="true" />
-                            <span className="sb-lab-hl-word">Kremesan Bayi MPASI</span>
-                          </span>{' '}
-                          <span className="sb-lab-hl-token is-tok-3">
-                            <span className="sb-lab-hl-ink" aria-hidden="true" />
-                            <span className="sb-lab-hl-word">Otak Sapi</span>
-                          </span>{' '}
-                          <span className="sb-lab-hl-token is-tok-4">
-                            <span className="sb-lab-hl-ink" aria-hidden="true" />
-                            <span className="sb-lab-hl-word">125g</span>
-                          </span>
-                        </div>
-
-                        <div className="sb-lab-token-legend">
-                          <div className="sb-lab-token-item is-step-1">
-                            <b>01 · Merek</b>
-                            <span>Momacy</span>
-                          </div>
-                          <div className="sb-lab-token-item is-step-2">
-                            <b>02 · Jenis</b>
-                            <span>Kremesan MPASI</span>
-                          </div>
-                          <div className="sb-lab-token-item is-step-3">
-                            <b>03 · Varian</b>
-                            <span>Otak Sapi (BB)</span>
-                          </div>
-                          <div className="sb-lab-token-item is-step-4">
-                            <b>04 · Ukuran</b>
-                            <span>Kemasan 125g</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* MODE 02: PRODUCT TRUST */}
-                  {mode === 'trust' && (
-                    <div className="sb-lab-trust-stage">
-                      <p className="sb-lab-trust-desc">
-                        Diolah higienis dari otak sapi segar dengan rempah daun jeruk dan serai. Kaya lemak esensial &amp; DHA untuk MPASI 8M+.
-                      </p>
-
-                      <div
-                        className="sb-lab-trust-list"
-                        role="list"
-                        aria-label="Checklist informasi produk aman"
-                      >
-                        {TRUST_CHECKLIST.map((item, idx) => (
-                          <div
-                            key={item.label}
-                            role="listitem"
-                            style={{ '--idx': idx } as React.CSSProperties}
-                            className="sb-lab-trust-row"
-                          >
-                            <span className="sb-lab-check-circle" aria-hidden="true">
-                              <Check className="w-2.5 h-2.5" />
-                            </span>
-                            <div className="sb-lab-trust-copy">
-                              <strong>{item.label}:</strong> <span>{item.value}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-
-                      <p className="sb-lab-trust-guardrail">
-                        Nomor P-IRT &amp; Halal hanya ditampilkan setelah foto segel kemasan resmi terlampir.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* MODE 03: HERO PRODUCTS */}
-                  {mode === 'hero' && (
-                    <div className="sb-lab-hero-stage">
-                      <div className="sb-lab-hero-list">
-                        {heroPackages.map(({ meta, item }, idx) => {
-                          const isSpot = meta.slug === activeHeroDetail.slug;
-                          return (
-                            <button
-                              key={meta.slug}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedHeroSlug(meta.slug);
-                              }}
-                              style={{ '--idx': idx } as React.CSSProperties}
-                              className={`sb-lab-hero-item ${isSpot ? 'is-spot' : ''}`}
-                            >
-                              <div className="sb-lab-pkg-art">
-                                <ShelfPackagingArt item={item} />
-                              </div>
-                              <div className="sb-lab-hero-meta">
-                                <span className="sb-lab-hero-role">{meta.roleTitle}</span>
-                                <strong className="sb-lab-hero-name">{meta.displayTitle}</strong>
-                                <span className="sb-lab-hero-price">{formatIdr(meta.price)}</span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div key={activeHeroDetail.slug} className="sb-lab-hero-focus">
-                        <span className="sb-lab-subkicker">{activeHeroDetail.roleTitle}</span>
-                        <p>{activeHeroDetail.segmentNote}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+              </div>
             </div>
 
-            {/* Hardware Bottom Home Bar */}
             <div className="sb-lab-phone-homebar" aria-hidden="true">
               <span />
             </div>
           </div>
         </section>
 
-        {/* RIGHT WING: Organic Paper Annotation 03 + Dynamic Editorial Note */}
-        <div className="sb-lab-wing sb-lab-wing-right">
-          <div className="sb-lab-note-slot is-slot-hero" role="tablist" aria-label="Anotasi produk unggulan">
-            {/* Handwritten SVG Arrow pointing left from Paper Note 03 to Smartphone */}
-            <svg
-              className={`sb-lab-hw-arrow is-arrow-left ${
-                mode === 'hero' && deviceView === 'catalog-preview' ? 'is-drawn' : ''
-              }`}
-              viewBox="0 0 120 52"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                className="sb-lab-arrow-shaft"
-                d="M114 16 C 84 10, 46 28, 10 24"
-                stroke="#6B1F2B"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-              <path
-                className="sb-lab-arrow-head"
-                d="M21 16 L8 24 L20 32"
-                stroke="#6B1F2B"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+        {/* RIGHT WING: Strategies 03 & 04 */}
+        <div
+          className="sb-lab-wing sb-lab-wing-right"
+          role="tablist"
+          aria-label="Strategi optimasi etalase kanan"
+        >
+          {rightStrategies.map((strategy, idx) => {
+            const selected = mode === strategy.id;
+            return (
+              <div key={strategy.id} className={`sb-lab-note-slot is-slot-${strategy.id}`}>
+                <svg
+                  className={`sb-lab-hw-arrow is-arrow-left ${selected ? 'is-drawn' : ''}`}
+                  viewBox="0 0 120 52"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  {strategy.id === 'trust' ? (
+                    <>
+                      <path
+                        className="sb-lab-arrow-shaft"
+                        d="M114 16 C 84 10, 46 28, 10 24"
+                        stroke="#052C65"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        className="sb-lab-arrow-head"
+                        d="M21 16 L8 24 L20 32"
+                        stroke="#052C65"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <path
+                        className="sb-lab-arrow-shaft"
+                        d="M114 34 C 82 40, 46 22, 10 20"
+                        stroke="#6B1F2B"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        className="sb-lab-arrow-head"
+                        d="M21 13 L8 20 L19 29"
+                        stroke="#6B1F2B"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </>
+                  )}
+                </svg>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'hero' && deviceView === 'catalog-preview'}
-              aria-controls="sb-lab-phone-screen"
-              onClick={(e) => handleSelectHotspot(e, rightHotspot.id)}
-              onKeyDown={(e) => handleHotspotKeyDown(e, 2)}
-              className={`sb-lab-paper-note is-paper-hero ${
-                mode === 'hero' && deviceView === 'catalog-preview' ? 'is-selected' : ''
-              }`}
-            >
-              <span className="sb-lab-paper-tape" aria-hidden="true" />
-              <span className="sb-lab-paper-top">
-                <span className="sb-lab-paper-no">{rightHotspot.no}</span>
-                <span className="sb-lab-paper-tag">{rightHotspot.shortTag}</span>
-              </span>
-              <span className="sb-lab-paper-title">
-                {rightHotspot.icon}
-                <span>{rightHotspot.label}</span>
-              </span>
-              <span className="sb-lab-paper-hint">{rightHotspot.paperHint}</span>
-            </button>
-          </div>
-
-          {/* Active Editorial Field Note Card (Lower-Right Paper Scrap) */}
-          <aside key={activeHotspot.id} className="sb-lab-fieldnote" aria-live="polite">
-            <div className="sb-lab-fieldnote-pin" aria-hidden="true" />
-            <div className="sb-lab-fieldnote-head">
-              <span>{activeHotspot.no}</span>
-              <span>{activeHotspot.label}</span>
-            </div>
-            <p className="sb-lab-fieldnote-copy">{activeHotspot.rationale}</p>
-            <div className="sb-lab-fieldnote-foot">
-              Klik catatan kertas di kiri/kanan untuk menggerakkan isi layar ponsel.
-            </div>
-          </aside>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls="sb-lab-phone-screen"
+                  onClick={(e) => handleSelectStrategy(e, strategy.id)}
+                  onKeyDown={(e) => handleStrategyKeyDown(e, idx + leftStrategies.length)}
+                  className={`sb-lab-paper-note is-paper-${strategy.id} ${selected ? 'is-selected' : ''}`}
+                >
+                  <span className="sb-lab-paper-tape" aria-hidden="true" />
+                  <span className="sb-lab-paper-title">
+                    <span className="sb-lab-paper-no">{strategy.no}</span>
+                    <span className="sb-lab-paper-dash" aria-hidden="true">—</span>
+                    {strategy.icon}
+                    <span>{strategy.label}</span>
+                  </span>
+                  <span className="sb-lab-paper-hint">{strategy.phrases}</span>
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
+
+      {/* Keyword-First Actual Product Title Formula Strip */}
+      <section
+        className={`sb-lab-formula-strip ${mode === 'discoverability' ? 'is-focused' : ''}`}
+        aria-label="Struktur judul listing aktual TikTok Shop"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sb-lab-formula-meta">
+          <span className="sb-lab-formula-kicker">Actual Listing Formula</span>
+          <span className="sb-lab-formula-pattern">
+            Primary Keyword + Product Variant + Package Size + Secondary Keyword + Brand
+          </span>
+        </div>
+
+        <div className="sb-lab-formula-tokens">
+          {TITLE_FORMULA_TOKENS.map((tok) => (
+            <React.Fragment key={tok.id}>
+              <div className={`sb-lab-formula-chip ${tok.toneClass}`}>
+                <span className="sb-lab-formula-word">{tok.text}</span>
+                <span className="sb-lab-formula-role">{tok.role}</span>
+              </div>
+              {tok.separatorAfter && (
+                <span className="sb-lab-formula-sep" aria-hidden="true">
+                  {tok.separatorAfter}
+                </span>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      </section>
     </div>
   );
 };
