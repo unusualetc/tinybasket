@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
 import { sortArticlesDescending } from '../../lib/articleSort';
+import { BLOG_ARTICLES_PER_PAGE, paginateBlogArticles } from '../../lib/articlePagination';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
@@ -13,7 +14,7 @@ interface ArticleListViewProps {
   onArticlesUpdated?: (articles: Article[]) => void;
 }
 
-const ARTICLES_PER_PAGE = 6;
+const ARTICLES_PER_PAGE = BLOG_ARTICLES_PER_PAGE;
 
 export const ArticleListView: React.FC<ArticleListViewProps> = ({
   articles,
@@ -56,15 +57,12 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
         })
   );
 
-  const totalPages = Math.ceil(filteredArticles.length / ARTICLES_PER_PAGE) || 1;
-  const activePage = Math.min(Math.max(1, currentPage), totalPages);
-
-  const startIndex = (activePage - 1) * ARTICLES_PER_PAGE;
-  const currentArticles = filteredArticles.slice(startIndex, startIndex + ARTICLES_PER_PAGE);
-
-  const isFirstPage = activePage === 1;
-  const featuredArticle = isFirstPage ? currentArticles[0] : null;
-  const gridArticles = isFirstPage ? currentArticles.slice(1) : currentArticles;
+  const {
+    featuredArticle,
+    gridArticles,
+    totalPages,
+    activePage,
+  } = paginateBlogArticles(filteredArticles, currentPage, ARTICLES_PER_PAGE);
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;

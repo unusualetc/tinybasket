@@ -48,7 +48,7 @@ import {
   type KeywordCannibalizationAnalysis,
   type VerifiedInternalLinkCatalog,
 } from './internalLinkRegistry.ts';
-import type { NotionManuscript } from './manuscriptStore.ts';
+import { countPlainWords, type NotionManuscript } from './manuscriptStore.ts';
 import {
   isHybridAutoPublishEnabled,
   type ExistingArticleSummary,
@@ -939,9 +939,18 @@ export async function processHumanManuscriptWithAI(params: {
     isHybridAutoPublishEnabled();
 
   const initialProvisionalSlug = normalizeSlug(manuscript.slug, manuscript.title);
+  const originalContentWordCount = countPlainWords(manuscript.originalContent || '');
+  const useOriginalContentForRecovery =
+    manuscript.wordCount < minWordCount && originalContentWordCount >= minWordCount;
+  const effectiveSourceBodyPlain = useOriginalContentForRecovery
+    ? (manuscript.originalContent || '').trim()
+    : manuscript.bodyPlain;
+  const effectiveSourceWordCount = useOriginalContentForRecovery
+    ? originalContentWordCount
+    : manuscript.wordCount;
 
   // 1. Pre-AI Completeness Gate: do NOT ask Gemini to invent/pad sparse stub notes
-  if (manuscript.wordCount < minWordCount) {
+  if (effectiveSourceWordCount < minWordCount) {
     const coverResolution = await validateCoverImageSafely({
       rawUrl: manuscript.coverImageRaw,
       isExpiringNotionUrl: manuscript.coverImageIsExpiringNotionUrl,
@@ -1062,7 +1071,13 @@ export async function processHumanManuscriptWithAI(params: {
   });
 
   const weaknessReport = analyzeManuscriptWeaknesses({
-    manuscript,
+    manuscript: useOriginalContentForRecovery
+      ? {
+          ...manuscript,
+          bodyPlain: effectiveSourceBodyPlain,
+          wordCount: effectiveSourceWordCount,
+        }
+      : manuscript,
     cannibalization: preCannibalization,
   });
 
@@ -1072,7 +1087,7 @@ export async function processHumanManuscriptWithAI(params: {
   );
   const candidateLinks = selectCandidateLinksForManuscript({
     manuscriptTitle: manuscript.title,
-    manuscriptBody: manuscript.bodyPlain,
+    manuscriptBody: effectiveSourceBodyPlain,
     catalog: linkCatalog,
   });
 
@@ -1089,7 +1104,7 @@ export async function processHumanManuscriptWithAI(params: {
     .map(([key, info]) => `- "${key}": ${info.description}`)
     .join('\n');
   const curatedRefs = selectCuratedReplacementReferences({
-    manuscriptText: `${manuscript.title} ${manuscript.bodyPlain}`,
+    manuscriptText: `${manuscript.title} ${effectiveSourceBodyPlain}`,
     maxCount: 3,
   });
   const curatedRefsText = curatedRefs
@@ -1127,7 +1142,7 @@ ATURAN KERAS:
 3. KOREKSI & KEAMANAN MEDIS:
    - Jika terdapat klaim tidak berdasar, kurang tepat, atau berisiko (misalnya makanan berisiko tersedak tanpa panduan potong/haluskan aman, keambiguan madu, atau overklaim), coba kualifikasikan dengan batasan aman IDAI/WHO, lengkapi panduan persiapan aman, atau hapus klaim tak berdasar secara jujur.
    - JANGAN PERNAH menurunkan atau menyembunyikan risiko medis! Jika inti naskah tetap mengandung pemberian madu untuk bayi <12 bulan, dosis obat/suplemen spesifik, ramuan herbal bayi <12 bulan, atau klaim kesehatan serius yang tidak dapat diverifikasi, WAJIB setel "medicalRiskLevel" ke "High" dan jelaskan alasannya di "medicalRiskReasons".
-4. Panjang body hasil suntingan (tidak termasuk metadata dan daftar referensi di akhir) target ideal 650–750 kata (batas minimal wajib QC >= 500 kata) dengan struktur 2–4 heading H2 yang mendalam dan >= 4 paragraf substantif, tanpa klise generik AI ("Di era modern ini", "Tahukah Bunda", "Tidak dapat dipungkiri", "Mari kita simak bersama") maupun pengisi berulang.
+4. Panjang body hasil suntingan (TIDAK termasuk metadata, judul, maupun blok daftar referensi <section class="article-references"> di akhir) WAJIB mencapai target ideal 650–750 kata (batas minimal keras QC >= 500 kata) dengan struktur 3–4 heading H2 yang mendalam dan masing-masing 2–3 paragraf kaya informasi (minimal 6–10 paragraf total), tanpa klise generik AI ("Di era modern ini", "Tahukah Bunda", "Tidak dapat dipungkiri", "Mari kita simak bersama") maupun pengisi berulang.
 5. INTERNAL LINKING CLOSED-SET: HANYA boleh menyematkan tautan internal (<a href="...">) yang persis sama dengan URL pada daftar terverifikasi yang diberikan (maksimal 5 tautan internal total dan maksimal 2 tautan komersial /product/ atau /shop/). JANGAN PERNAH mengarang URL atau memakai anchor fragment (#...).${
     candidateLinks.targetAgeMonths !== undefined && candidateLinks.targetAgeMonths < 8
       ? '\n   KHUSUS USIA < 8 BULAN: Naskah berfokus pada usia 6-7 bulan. DILARANG menyematkan link atau rekomendasi produk Kremesan (8M+); gunakan hanya Abon Bayi Ayam Kampung atau Abon Bayi Ikan Lele (6M+)!'
@@ -1262,9 +1277,9 @@ METADATA ASLI:
       : '(gunakan coverImageKey resmi yang paling relevan)'
   }"
 
-${preCannibalization.directiveText ? `${preCannibalization.directiveText}\n\n` : ''}${weaknessReport.summaryText ? `${weaknessReport.summaryText}\n\n` : ''}${manuscript.originalContent && manuscript.originalContent.trim() !== manuscript.bodyPlain.trim() ? `INTISARI NASKAH ASLI PENULIS (${manuscript.originalTitle || manuscript.title}) — PERTAHANKAN MAKSUD PENULIS:\n"""\n${manuscript.originalContent.slice(0, 6000)}\n"""\n\nISI NASKAH SAAT INI (${manuscript.wordCount} kata):` : `ISI NASKAH ASLI (${manuscript.wordCount} kata):`}
+${preCannibalization.directiveText ? `${preCannibalization.directiveText}\n\n` : ''}${weaknessReport.summaryText ? `${weaknessReport.summaryText}\n\n` : ''}${manuscript.originalContent && manuscript.originalContent.trim() !== effectiveSourceBodyPlain.trim() ? `INTISARI NASKAH ASLI PENULIS (${manuscript.originalTitle || manuscript.title}) — PERTAHANKAN MAKSUD PENULIS:\n"""\n${manuscript.originalContent.slice(0, 6000)}\n"""\n\nISI NASKAH SAAT INI (${effectiveSourceWordCount} kata):` : `ISI NASKAH ASLI (${effectiveSourceWordCount} kata):`}
 """
-${manuscript.bodyPlain.slice(0, 14000)}
+${effectiveSourceBodyPlain.slice(0, 14000)}
 """
 
 ${catalogGuideText}
@@ -1331,9 +1346,15 @@ ${coverChoicesText}`;
     const resolvedTitle = (parsed.title || manuscript.title).trim();
     const resolvedCategory = (parsed.category || manuscript.category || 'Tips Bunda') as ArticleCategory;
 
-    // On cannibalization conflict or correction pass, prefer Gemini's updated focusKeyword
+    const isRetryOrRecovery =
+      preCannibalization.hasConflict ||
+      attemptNumber > 0 ||
+      manuscript.editorialStatus === 'QC Failed / Revision Needed' ||
+      manuscript.contentSource === 'Human + AI Edited';
+
+    // On cannibalization conflict, failed recovery retry, or correction pass, prefer Gemini's updated focusKeyword
     const rawFocusKeyword = (
-      preCannibalization.hasConflict || attemptNumber > 0
+      isRetryOrRecovery
         ? parsed.focusKeyword || manuscript.focusKeyword
         : manuscript.focusKeyword || parsed.focusKeyword
     )?.trim();
@@ -1424,18 +1445,26 @@ ${coverChoicesText}`;
     }
 
     const rawSeoTitle = (
-      (preCannibalization.hasConflict || attemptNumber > 0
+      (isRetryOrRecovery
         ? parsed.seoTitle || manuscript.seoTitle
         : manuscript.seoTitle || parsed.seoTitle || (allowSafeFallbacks ? `${resolvedTitle} — SobatBunda` : '')) || ''
     ).trim();
-    const finalSeoTitle = rawSeoTitle
-      ? rawSeoTitle.includes('SobatBunda')
-        ? rawSeoTitle.slice(0, 72)
-        : `${rawSeoTitle.slice(0, 56)} — SobatBunda`
+    const baseSeoTitle =
+      rawSeoTitle.length >= 20
+        ? rawSeoTitle
+        : allowSafeFallbacks
+        ? `${resolvedTitle} — SobatBunda`
+        : rawSeoTitle;
+    const finalSeoTitle = baseSeoTitle
+      ? baseSeoTitle.includes('SobatBunda')
+        ? baseSeoTitle.length <= 72
+          ? baseSeoTitle
+          : `${baseSeoTitle.replace(/\s*[-—|]\s*SobatBunda\s*$/i, '').slice(0, 56).trim()} — SobatBunda`
+        : `${baseSeoTitle.slice(0, 56).trim()} — SobatBunda`
       : '';
 
     const rawDesc = (
-      (preCannibalization.hasConflict || attemptNumber > 0
+      (isRetryOrRecovery
         ? parsed.seoDescription || manuscript.seoDescription
         : manuscript.seoDescription || parsed.seoDescription || (allowSafeFallbacks ? parsed.excerpt : '')) || ''
     ).trim();
@@ -1715,9 +1744,9 @@ DRAF SEBELUMNYA YANG PERLU DIPERBAIKI:
 - Jumlah Kata Body Saat Ini (di luar metadata & <section class="article-references">): ${currentBodyWords} kata (target editorial: ${targetMinWords}–${targetMaxWords} kata; minimal QC >= 500 kata${wordDeficit > 0 ? `; kekurangan ${wordDeficit} kata` : ''})
 - H2 Saat Ini: ${evalRes.qcOutput.qc.h2Count}, Internal Link: ${evalRes.qcOutput.qc.internalLinksCount}
 
-ISI NASKAH ASLI (${manuscript.wordCount} kata) SEBAGAI ACUAN KEASLIAN MAKSUD PENULIS:
+ISI NASKAH ASLI (${effectiveSourceWordCount} kata) SEBAGAI ACUAN KEASLIAN MAKSUD PENULIS:
 """
-${(manuscript.originalContent || manuscript.bodyPlain).slice(0, 8000)}
+${(manuscript.originalContent || effectiveSourceBodyPlain).slice(0, 8000)}
 """
 
 ISI DRAF SEBELUMNYA UNTUK DISEMPURNAKAN:
@@ -1736,7 +1765,7 @@ Halaman Hub Terverifikasi:
 ${candidateHubsText}
 
 INSTRUKSI KOREKSI KETAT:
-- Target panjang body artikel (dihitung di luar metadata & blok <section class="article-references">) adalah 650–750 kata (wajib minimal >= 500 kata, >= 2 H2, >= 4 paragraf).${wordDeficit > 0 ? ` Saat ini hanya ${currentBodyWords} kata (kurang ${wordDeficit} kata menuju target ${targetMinWords}–${targetMaxWords} kata); kembangkan bagian penjelasan kandungan gizi, takaran & tekstur aman per kelompok usia, cara mengolah yang higienis, serta panduan praktis Bunda secara substantif TANPA mengarang cerita fiktif atau basa-basi berulang.` : ''}
+- Target panjang body artikel (dihitung di luar metadata & blok <section class="article-references">) adalah 650–750 kata (wajib minimal >= 500 kata, minimal 3 H2, >= 6 paragraf kaya isi).${wordDeficit > 0 ? ` Saat ini hanya ${currentBodyWords} kata (kekurangan ${wordDeficit} kata menuju target ${targetMinWords}–${targetMaxWords} kata); pastikan setiap bagian H2 berisi 2–3 paragraf detail tentang nilai gizi, takaran & tekstur aman per kelompok usia, langkah persiapan higienis, serta panduan praktis Bunda secara substantif TANPA mengarang cerita fiktif atau basa-basi berulang.` : ''}
 - Pastikan seluruh sapaan memakai "Bunda" (bukan "Mama"), bersihkan nada iklan berlebihan, dan pastikan penyebutan produk SobatBunda akurat usia (Abon Bayi 6M+, Kremesan Bayi 8M+).
 - Sematkan 1–3 tautan internal terverifikasi secara natural di paragraf artikel (termasuk artikel pembanding bila ada peringatan kanibalisasi).
 - Pastikan SEO Title (50–68 char), SEO Description (115–158 char), Excerpt (110–160 char), dan Focus Keyword lengkap serta terwakili natural di teks.

@@ -220,11 +220,37 @@ export interface ManuscriptSnapshotRecord {
   preservedAtIso: string;
 }
 
+export interface PersistedDiscoveredKeyword {
+  focusKeyword: string;
+  secondaryKeywords: string[];
+  category: ArticleCategory;
+  searchIntent: 'informational' | 'how-to' | 'recipe' | 'commercial-investigation';
+  targetAge: string;
+  suggestedProducts: string[];
+  priority: number;
+  researchSource:
+    | 'gemini_keyword_discovery'
+    | 'google_trends_indonesia'
+    | 'google_ads_keyword_planner';
+  discoveredAtIso: string;
+  trendMatchedQuery?: string | null;
+}
+
+export interface KeywordReplenishMeta {
+  lastAttemptAtIso?: string;
+  lastSuccessAtIso?: string;
+  lastAddedCount?: number;
+  lastError?: string;
+  modelUsed?: string;
+}
+
 interface LocalEditorialStoreData {
   enabled?: boolean;
   updatedAtIso?: string;
   logs: AutomationRunLog[];
   usedKeywords: string[];
+  discoveredKeywords?: PersistedDiscoveredKeyword[];
+  keywordReplenishMeta?: KeywordReplenishMeta;
   localArticles: Array<
     Article & {
       editorialStatus?: EditorialStatus | string;
@@ -241,6 +267,9 @@ interface LocalEditorialStoreData {
 const SETTINGS_KEY = 'sobatbunda:autopublish:settings';
 const LOGS_KEY = 'sobatbunda:autopublish:logs';
 const USED_KEYWORDS_KEY = 'sobatbunda:autopublish:used_keywords';
+const DISCOVERED_KEYWORDS_KEY = 'sobatbunda:autopublish:discovered_keywords';
+const KEYWORD_REPLENISH_META_KEY = 'sobatbunda:autopublish:keyword_replenish_meta';
+const KEYWORD_REPLENISH_LOCK_KEY = 'sobatbunda:autopublish:keyword_replenish_lock';
 const LAST_SUCCESS_KEY = 'sobatbunda:autopublish:last_success';
 const COMPLETED_SCHEDULES_KEY = 'sobatbunda:autopublish:completed_schedules';
 const MODEL_STATS_KEY = 'sobatbunda:autopublish:model_stats';
@@ -363,6 +392,11 @@ export async function readLocalStore(): Promise<LocalEditorialStoreData> {
       updatedAtIso: parsed.updatedAtIso,
       logs: Array.isArray(parsed.logs) ? parsed.logs : [],
       usedKeywords: Array.isArray(parsed.usedKeywords) ? parsed.usedKeywords : [],
+      discoveredKeywords: Array.isArray(parsed.discoveredKeywords) ? parsed.discoveredKeywords : [],
+      keywordReplenishMeta:
+        parsed.keywordReplenishMeta && typeof parsed.keywordReplenishMeta === 'object'
+          ? parsed.keywordReplenishMeta
+          : {},
       localArticles: Array.isArray(parsed.localArticles) ? parsed.localArticles : [],
       completedSchedules:
         parsed.completedSchedules && typeof parsed.completedSchedules === 'object'
@@ -382,6 +416,8 @@ export async function readLocalStore(): Promise<LocalEditorialStoreData> {
     return {
       logs: [],
       usedKeywords: [],
+      discoveredKeywords: [],
+      keywordReplenishMeta: {},
       localArticles: [],
       completedSchedules: {},
       modelStats: {},
@@ -661,6 +697,174 @@ export async function markKeywordUsed(keyword: string): Promise<void> {
     if (!local.usedKeywords.includes(clean)) {
       local.usedKeywords.push(clean);
       await writeLocalStore(local);
+    }
+  }
+}
+
+export async function getDiscoveredKeywords(): Promise<PersistedDiscoveredKeyword[]> {
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      const raw = await kvCommand(['GET', DISCOVERED_KEYWORDS_KEY]);
+      if (typeof raw === 'string' && raw.trim()) {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  }
+  if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    return Array.isArray(local.discoveredKeywords) ? local.discoveredKeywords : [];
+  }
+  return [];
+}
+
+export async function saveDiscoveredKeywords(
+  items: PersistedDiscoveredKeyword[]
+): Promise<void> {
+  const deduped: PersistedDiscoveredKeyword[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const key = (item.focusKeyword || '').trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    deduped.push({ ...item, focusKeyword: key });
+    if (deduped.length >= 120) break;
+  }
+
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      await kvCommand(['SET', DISCOVERED_KEYWORDS_KEY, JSON.stringify(deduped)]);
+    } catch (err) {
+      console.warn('[EditorialStore] Failed saving discovered keywords to KV:', err);
+    }
+  } else if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    local.discoveredKeywords = deduped;
+    await writeLocalStore(local);
+  }
+}
+
+export async function appendDiscoveredKeywords(
+  newItems: PersistedDiscoveredKeyword[]
+): Promise<PersistedDiscoveredKeyword[]> {
+  if (!Array.isArray(newItems) || newItems.length === 0) {
+    return getDiscoveredKeywords();
+  }
+  const existing = await getDiscoveredKeywords();
+  const seen = new Set(existing.map((e) => (e.focusKeyword || '').trim().toLowerCase()));
+  const merged = [...existing];
+  for (const item of newItems) {
+    const key = (item.focusKeyword || '').trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push({ ...item, focusKeyword: key });
+  }
+  const bounded = merged.slice(-120);
+  await saveDiscoveredKeywords(bounded);
+  return bounded;
+}
+
+export async function getKeywordReplenishMeta(): Promise<KeywordReplenishMeta> {
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      const raw = await kvCommand(['GET', KEYWORD_REPLENISH_META_KEY]);
+      if (typeof raw === 'string' && raw.trim()) {
+        const parsed = JSON.parse(raw) as KeywordReplenishMeta;
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      }
+      return {};
+    } catch {
+      return {};
+    }
+  }
+  if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    return local.keywordReplenishMeta && typeof local.keywordReplenishMeta === 'object'
+      ? local.keywordReplenishMeta
+      : {};
+  }
+  return {};
+}
+
+export async function saveKeywordReplenishMeta(meta: KeywordReplenishMeta): Promise<void> {
+  const sanitized: KeywordReplenishMeta = {
+    ...meta,
+    lastError: meta.lastError ? redactSecrets(meta.lastError) : undefined,
+  };
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      await kvCommand(['SET', KEYWORD_REPLENISH_META_KEY, JSON.stringify(sanitized)]);
+    } catch (err) {
+      console.warn('[EditorialStore] Failed saving keyword replenish meta to KV:', err);
+    }
+  } else if (!isVercelRuntime()) {
+    const local = await readLocalStore();
+    local.keywordReplenishMeta = sanitized;
+    await writeLocalStore(local);
+  }
+}
+
+export async function acquireKeywordReplenishLock(
+  ttlSeconds = 90
+): Promise<{ locked: boolean; ownerToken?: string }> {
+  const ttl = Math.max(15, Math.min(300, Math.round(ttlSeconds)));
+  const ownerToken = `kw-lock-${Date.now()}-${crypto.randomUUID()}`;
+  const nowMs = Date.now();
+
+  const localActive = localExecutionLocks.get(KEYWORD_REPLENISH_LOCK_KEY);
+  if (localActive && localActive.expiresAtMs > nowMs) {
+    return { locked: false };
+  }
+
+  localExecutionLocks.set(KEYWORD_REPLENISH_LOCK_KEY, {
+    ownerToken,
+    expiresAtMs: nowMs + ttl * 1000,
+  });
+
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      const acquired = await kvCommand([
+        'SET',
+        KEYWORD_REPLENISH_LOCK_KEY,
+        ownerToken,
+        'NX',
+        'EX',
+        ttl,
+      ]);
+      if (acquired !== 'OK') {
+        localExecutionLocks.delete(KEYWORD_REPLENISH_LOCK_KEY);
+        return { locked: false };
+      }
+    } catch (err) {
+      console.warn('[EditorialStore] KV lock check unavailable during keyword replenishment:', err);
+    }
+  }
+
+  return { locked: true, ownerToken };
+}
+
+export async function releaseKeywordReplenishLock(ownerToken?: string): Promise<void> {
+  if (!ownerToken) return;
+  const localCurrent = localExecutionLocks.get(KEYWORD_REPLENISH_LOCK_KEY);
+  if (localCurrent && localCurrent.ownerToken === ownerToken) {
+    localExecutionLocks.delete(KEYWORD_REPLENISH_LOCK_KEY);
+  }
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      const luaScript =
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end";
+      await kvCommand(['EVAL', luaScript, 1, KEYWORD_REPLENISH_LOCK_KEY, ownerToken]);
+    } catch {
+      // Lock auto-expires via TTL
     }
   }
 }

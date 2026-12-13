@@ -573,15 +573,16 @@ export function assessManuscriptInfraRecoveryEligibility(
     );
 
   const hasTransientExecutionFailurePattern =
-    /gemini.*(?:timeout|timed out|429|500|502|503|504|resource_exhausted|deadline)|runtime budget|anggaran waktu|rate limit|http\s*(?:429|500|502|503|504)\b|transient_network_error|cover\s+url.*(?:timeout|timed out|gagal)/i.test(
+    /gemini.*(?:timeout|timed out|429|500|502|503|504|resource_exhausted|deadline|gagal|autentikasi)|batas\s+waktu\s+(?:penyuntingan|generasi)|seluruh\s+model\s+gemini\s+gagal|penyuntingan\s+ai\s+tertunda|timeout\s+pada\s+model|runtime\s+budget|anggaran\s+waktu|rate\s+limit|http\s*(?:429|500|502|503|504)\b|transient_network_error|(?:econnreset|etimedout|socket\s+hang\s+up|fetch\s+failed)|cover\s+url.*(?:timeout|timed out|gagal)/i.test(
       `${combinedNotes} | ${logTexts}`
     );
 
   const hasPrioritySelfCorrectionFixableEvidence =
     isPriorityIncidentPage &&
-    /jumlah\s+kata\s+artikel\s+terlalu\s+pendek|488\s+kata|kurang\s+dari\s+500\s+kata|keyword\s+cannibalization|referensi|invalid\s+ip/i.test(
-      `${combinedNotes} | ${logTexts}`
-    );
+    (edStatus === 'QC Failed / Revision Needed' ||
+      /jumlah\s+kata|terlalu\s+pendek|488\s+kata|minimal\s+wajib|kurang\s+dari\s+500|keyword|cannibalization|referensi|invalid\s+ip|meta\s+(?:title|description)|seo|internal\s+link|external\s+link|tautan|heading|h2|paragraf|slug|cover|featured\s+image|sapaan|mama|kremesan|abon|excerpt|tertunda|gagal|timeout|qc/i.test(
+        `${combinedNotes} | ${logTexts}`
+      ));
 
   const hasInfraEvidence =
     isReferenceInfrastructureFailureText(combinedNotes) ||
