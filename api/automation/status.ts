@@ -7,12 +7,18 @@ import {
   resolveRuntimeExecutionConfig,
 } from '../../server/editorial/articleGenerator.ts';
 import { findMissedScheduleDates } from '../../server/editorial/dailyPublisher.ts';
-import { getKeywordQueuePreview } from '../../server/editorial/keywordStrategy.ts';
+import {
+  CURATED_KEYWORD_QUEUE,
+  getKeywordQueuePreview,
+  KEYWORD_REPLENISH_THRESHOLD,
+} from '../../server/editorial/keywordStrategy.ts';
 import {
   buildEditorialStatisticsSummary,
   buildHybridEditorialStatusSummary,
   getAutomationSettings,
+  getDiscoveredKeywords,
   getExistingCatalogSummaries,
+  getKeywordReplenishMeta,
   getLastSuccessfulPublication,
   getModelPerformanceStats,
   getRunLogs,
@@ -35,12 +41,22 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const [settings, logs, catalog, usedKeywords, modelStats] = await Promise.all([
+    const [
+      settings,
+      logs,
+      catalog,
+      usedKeywords,
+      modelStats,
+      discoveredKeywords,
+      keywordReplenishMeta,
+    ] = await Promise.all([
       getAutomationSettings(),
       getRunLogs(50),
       getExistingCatalogSummaries(),
       getUsedKeywords(),
       getModelPerformanceStats(),
+      getDiscoveredKeywords().catch(() => []),
+      getKeywordReplenishMeta().catch(() => ({})),
     ]);
 
     const runtimeConfig = resolveRuntimeExecutionConfig();
@@ -50,7 +66,11 @@ export default async function handler(req: any, res: any) {
     ).map((c) => c.model);
 
     const occupancy = await getScheduleOccupancy({ catalog, logs });
-    const keywordQueue = getKeywordQueuePreview(occupancy.enrichedCatalog, usedKeywords);
+    const keywordQueue = getKeywordQueuePreview(
+      occupancy.enrichedCatalog,
+      usedKeywords,
+      discoveredKeywords
+    );
     const remainingKeywordQueue = keywordQueue.filter((k) => k.available);
     const missedScheduleDates = findMissedScheduleDates({
       todayWIB: getTodayDateWIB(),
@@ -100,6 +120,14 @@ export default async function handler(req: any, res: any) {
       scheduleStatus: statsSummary.scheduleStatus,
       logs: logs.slice(0, 30),
       stats: statsSummary.stats,
+      keywordSupply: {
+        threshold: KEYWORD_REPLENISH_THRESHOLD,
+        curatedCount: CURATED_KEYWORD_QUEUE.length,
+        discoveredCount: discoveredKeywords.length,
+        availableCount: remainingKeywordQueue.length,
+        lowSupply: remainingKeywordQueue.length <= KEYWORD_REPLENISH_THRESHOLD,
+        replenishMeta: keywordReplenishMeta,
+      },
       remainingKeywordQueue,
       keywordQueue,
     });

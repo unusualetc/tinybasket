@@ -101,9 +101,19 @@ const {
   runBacklogCatchUp,
   runDailyAutoPublish,
 } = await import('../server/editorial/dailyPublisher.ts');
-const { getKeywordQueuePreview } = await import('../server/editorial/keywordStrategy.ts');
-const { validateCoverImageSafely } = await import('../server/editorial/editorialProcessor.ts');
+const {
+  CURATED_KEYWORD_QUEUE,
+  ensureKeywordSupplyReplenished,
+  getKeywordQueuePreview,
+  KEYWORD_REPLENISH_THRESHOLD,
+  selectNextKeywordStrategy,
+} = await import('../server/editorial/keywordStrategy.ts');
+const {
+  processHumanManuscriptWithAI,
+  validateCoverImageSafely,
+} = await import('../server/editorial/editorialProcessor.ts');
 const { assessPediatricMedicalRisk } = await import('../server/editorial/qualityControl.ts');
+const { PRODUCTS_CATALOG_META } = await import('../src/data/productsCatalogMeta.ts');
 const {
   acquireManuscriptProcessingLock,
   assessManuscriptInfraRecoveryEligibility,
@@ -1786,5 +1796,407 @@ test('P17. Concurrent daily cron and backlog catch-up on the same date prevent d
     else await fs.rm(LOCAL_STORE_PATH, { force: true }).catch(() => undefined);
   }
 });
+
+test('P18. Cindy priority manuscript recovery handles transient rollback notes, archived originalContent fallback, and repaired SEO precedence', async () => {
+  const cindyPageId = '42e34334-c650-8037-be94-c08c7109e517';
+  const baseBodyWords = Array.from({ length: 280 }, (_v, i) => `mpasi${i}`).join(' ');
+
+  const cindyTransientRollback = {
+    pageId: cindyPageId,
+    title: 'Cara Mengatur Tekstur MPASI 8 Bulan agar Bayi Lahap',
+    slug: 'cara-mengatur-tekstur-mpasi-8-bulan-bayi-lahap',
+    status: 'Draft',
+    editorialStatus: 'QC Failed / Revision Needed' as const,
+    contentSource: 'Human + AI Edited' as const,
+    medicalRiskLevel: 'Low' as const,
+    category: 'Tips Bunda' as const,
+    author: 'Cindy',
+    publishedDate: '2026-12-11',
+    excerpt: 'Panduan naik tekstur MPASI usia 8 bulan untuk melatih mengunyah bayi dengan aman.',
+    seoTitle: 'Judul SEO Lama',
+    seoDescription: 'Deskripsi pendek lama.',
+    focusKeyword: 'keyword lama',
+    coverImageRaw: 'https://sobatbunda.vercel.app/assets/article-tekstur.jpg',
+    coverImageAlt: 'Bayi usia 8 bulan belajar makan nasi tim tekstur lumat kasar',
+    coverImageIsExpiringNotionUrl: false,
+    bodyHtml: '<p>Ringkasan singkat.</p>',
+    bodyPlain: 'Ringkasan singkat saja di blok Notion yang sempat terpotong.',
+    wordCount: 9,
+    originalContent: `${baseBodyWords} panduan naik tekstur bertahap untuk bayi delapan bulan dengan protein hewani segar.`,
+    originalChecksum: 'abc1234567890001',
+    hasOriginalArchive: true,
+    reviewNotes: 'Penyuntingan AI tertunda karena gangguan sementara: Seluruh model Gemini gagal (timeout).',
+    qcNotes: '',
+    tags: ['mpasi 8 bulan'],
+    lastEditedTime: '2026-12-11T04:00:00.000Z',
+    sourceBlocks: [],
+  };
+
+  const eligTransient = assessManuscriptInfraRecoveryEligibility(
+    cindyTransientRollback,
+    [],
+    Date.parse('2026-12-12T03:00:00.000Z')
+  );
+  assert.equal(eligTransient.eligible, true, `Expected eligible=true, got: ${JSON.stringify(eligTransient)}`);
+  assert.equal(eligTransient.isPriorityIncidentPage, true);
+
+  // Respects manual editor block and Medical Hold even for priority incident pages
+  const medicalHoldBlocked = assessManuscriptInfraRecoveryEligibility(
+    { ...cindyTransientRollback, editorialStatus: 'Medical Hold', medicalRiskLevel: 'High' },
+    [],
+    Date.parse('2026-12-12T03:00:00.000Z')
+  );
+  assert.equal(medicalHoldBlocked.eligible, false);
+  assert.equal(medicalHoldBlocked.reason, 'medical_hold_preserved');
+
+  const newerHumanBlocked = assessManuscriptInfraRecoveryEligibility(
+    { ...cindyTransientRollback, lastEditedTime: '2026-12-12T02:00:00.000Z' },
+    [
+      {
+        id: 'log-cindy-1',
+        timestampIso: '2026-12-12T01:00:00.000Z',
+        dateWIB: '2026-12-12',
+        timeWIB: '08.00.00',
+        status: 'qc_failed_revision_needed',
+        manuscriptPageId: cindyPageId,
+        attempts: 1,
+        message: 'QC gagal',
+      },
+    ],
+    Date.parse('2026-12-12T03:00:00.000Z')
+  );
+  assert.equal(newerHumanBlocked.eligible, false);
+  assert.equal(newerHumanBlocked.reason, 'newer_human_revision_detected');
+
+  const res = await processHumanManuscriptWithAI({
+    manuscript: cindyTransientRollback,
+    existingCatalog: [],
+    publishedDateWIB: '2026-12-12',
+    allowAutoPublish: true,
+    _testHooks: {
+      skipLiveNetworkChecks: true,
+      editorialModel: 'gemini-3.5-flash-lite',
+      gemini: {
+        skipLiveVerification: true,
+        generateContentFn: async () => ({
+          text: buildSafeTopicArticleJson({
+            title: 'Panduan Naik Tekstur MPASI 8 Bulan agar Bayi Terampil Mengunyah',
+            slug: 'panduan-naik-tekstur-mpasi-8-bulan-bayi',
+            focusKeyword: 'naik tekstur mpasi delapan bulan',
+          }),
+        }),
+      },
+    },
+  });
+
+  assert.equal(res.qcOutput.qc.passed, true, `Expected Cindy recovery QC pass, got failures: ${res.qcOutput.qc.failures.join('; ')}`);
+  assert.equal(res.targetEditorialStatus, 'Published');
+  assert.equal(res.article.focusKeyword, 'naik tekstur mpasi delapan bulan');
+  assert.ok(
+    (res.article.seoTitle || '').includes('naik tekstur mpasi') || (res.article.seoTitle || '').includes('Panduan Naik Tekstur'),
+    'Repaired seoTitle from Gemini must take precedence over stale Notion property during recovery'
+  );
+});
+
+test('P19. All 57 curated keywords remain unique, all 40 refined unused topics are crisp <= 6 words, and runtime selection enforces age-safe product slugs', async () => {
+  const validSlugs = new Set(PRODUCTS_CATALOG_META.map((p) => p.slug));
+  assert.equal(CURATED_KEYWORD_QUEUE.length, 57);
+
+  const seen = new Set<string>();
+  for (const item of CURATED_KEYWORD_QUEUE) {
+    const key = item.focusKeyword.trim().toLowerCase();
+    assert.ok(!seen.has(key), `Duplicate curated keyword: ${key}`);
+    seen.add(key);
+
+    for (const prod of item.suggestedProducts) {
+      assert.ok(validSlugs.has(prod), `Invalid product slug "${prod}" on keyword "${key}"`);
+    }
+  }
+
+  // Verify the 40 refined unused curated keywords (indices 15..24 and 27..56)
+  const refinedItems = [
+    ...CURATED_KEYWORD_QUEUE.slice(15, 25),
+    ...CURATED_KEYWORD_QUEUE.slice(27),
+  ];
+  assert.equal(refinedItems.length, 40);
+
+  for (const item of refinedItems) {
+    const wc = item.focusKeyword.trim().split(/\s+/).filter(Boolean).length;
+    assert.ok(wc >= 4 && wc <= 6, `Expected refined keyword "${item.focusKeyword}" to be 4-6 words, got ${wc}`);
+    const ageMatches = (item.targetAge || '').match(/\d+/g);
+    const minAge = ageMatches && ageMatches.length > 0 ? Math.min(...ageMatches.map(Number)) : 6;
+    if (minAge < 8) {
+      const hasKremesan = item.suggestedProducts.some((p) => p.startsWith('kremesan-'));
+      assert.equal(
+        hasKremesan,
+        false,
+        `Refined keyword "${item.focusKeyword}" (targetAge ${item.targetAge}) must NOT suggest kremesan-* (<8M safety rule)`
+      );
+    }
+  }
+
+  // Runtime selection also strips kremesan-* if a legacy <8M keyword is selected
+  const forcedLegacyUnder8 = await selectNextKeywordStrategy(
+    [],
+    [],
+    'cara mengatasi bayi gtm saat tumbuh gigi secara lembut'
+  );
+  assert.ok(forcedLegacyUnder8);
+  assert.equal(
+    forcedLegacyUnder8.suggestedProducts.some((p) => p.startsWith('kremesan-')),
+    false,
+    'Runtime keyword brief for 6-18M must strip kremesan-* products'
+  );
+});
+
+test('P20. Self-replenishing keyword engine triggers at <= 15 remaining topics, enforces safety/anti-cannibalization filters, persists to store, and surfaces in /api/automation/status', async () => {
+  const priorStore = await fs.readFile(LOCAL_STORE_PATH, 'utf-8').catch(() => null);
+  const prevCron = process.env.CRON_SECRET;
+  const prevKey = process.env.NOTION_API_KEY;
+  const prevDb = process.env.NOTION_DATABASE_ID;
+  process.env.CRON_SECRET = 'sec_kw_replenish_test';
+  delete process.env.NOTION_API_KEY;
+  delete process.env.NOTION_DATABASE_ID;
+
+  await fs.mkdir(path.dirname(LOCAL_STORE_PATH), { recursive: true });
+  await fs.writeFile(
+    LOCAL_STORE_PATH,
+    JSON.stringify(
+      {
+        logs: [],
+        usedKeywords: [],
+        discoveredKeywords: [],
+        keywordReplenishMeta: {},
+        localArticles: [],
+        completedSchedules: {},
+        manuscriptSnapshots: {},
+      },
+      null,
+      2
+    ),
+    'utf-8'
+  );
+
+  try {
+    // 1. Supply > 15 -> does NOT trigger Gemini
+    let geminiCalls = 0;
+    const sufficientRes = await ensureKeywordSupplyReplenished({
+      existingArticles: [],
+      usedKeywords: [],
+      _testHooks: {
+        skipTrendsFetch: true,
+        generateContentFn: async () => {
+          geminiCalls++;
+          return { text: '{"topics":[]}' };
+        },
+      },
+    });
+    assert.equal(sufficientRes.triggered, false);
+    assert.equal(sufficientRes.reason, 'supply_sufficient');
+    assert.equal(geminiCalls, 0);
+
+    // 2. Reduce remaining supply to 10 (<= 15 threshold) -> triggers Gemini & validates output
+    const usedToLeave10 = CURATED_KEYWORD_QUEUE.slice(0, CURATED_KEYWORD_QUEUE.length - 10).map(
+      (k) => k.focusKeyword
+    );
+
+    const selected = await selectNextKeywordStrategy([], usedToLeave10, undefined, {
+      replenishThreshold: KEYWORD_REPLENISH_THRESHOLD,
+      replenishHooks: {
+        skipTrendsFetch: true,
+        nowMs: Date.parse('2026-12-13T05:00:00.000Z'),
+        generateContentFn: async () => {
+          geminiCalls++;
+          return {
+            text: JSON.stringify({
+              topics: [
+                // Valid 6M+ topic, should strip kremesan-ikan-kembung & keep/fallback abon-*
+                {
+                  focusKeyword: 'resep bubur labu kuning gurih mpasi',
+                  secondaryKeywords: ['bubur labu kuning bayi', 'menu mpasi 6 bulan'],
+                  category: 'Resep MPASI',
+                  searchIntent: 'recipe',
+                  targetAge: '6M+',
+                  suggestedProducts: ['kremesan-ikan-kembung', 'abon-ayam'],
+                  priority: 82,
+                },
+                // Rejected: high clinical risk (stunting)
+                {
+                  focusKeyword: 'cara mengatasi stunting anak usia dini',
+                  secondaryKeywords: ['pencegahan stunting bayi'],
+                  category: 'Nutrisi Bayi',
+                  searchIntent: 'informational',
+                  targetAge: '8M+',
+                  suggestedProducts: ['kremesan-ikan-gabus'],
+                  priority: 80,
+                },
+                // Rejected: disallowed word (madu)
+                {
+                  focusKeyword: 'bahaya madu untuk bayi enam bulan',
+                  secondaryKeywords: ['keamanan madu bayi'],
+                  category: 'Tips Bunda',
+                  searchIntent: 'informational',
+                  targetAge: '6M+',
+                  suggestedProducts: ['abon-ayam'],
+                  priority: 79,
+                },
+                // Valid 8M+ topic
+                {
+                  focusKeyword: 'cara mengolah brokoli kukus mpasi lembut',
+                  secondaryKeywords: ['sayur hijau mpasi bayi', 'vitamin brokoli kukus'],
+                  category: 'Resep MPASI',
+                  searchIntent: 'how-to',
+                  targetAge: '8M+',
+                  suggestedProducts: ['kremesan-ikan-tenggiri', 'kremesan-teri-nasi'],
+                  priority: 85,
+                },
+              ],
+            }),
+          };
+        },
+      },
+    });
+
+    assert.ok(selected, 'Must return a valid selected keyword brief');
+    assert.equal(geminiCalls, 1, 'Must call Gemini once when remaining supply <= 15');
+
+    const stored = JSON.parse(await fs.readFile(LOCAL_STORE_PATH, 'utf-8'));
+    const savedDiscovered = stored.discoveredKeywords || [];
+    assert.equal(savedDiscovered.length, 2, 'Only the 2 safe/non-clinical discovered keywords should persist');
+
+    const labuItem = savedDiscovered.find((d: any) =>
+      d.focusKeyword.includes('labu kuning')
+    );
+    assert.ok(labuItem);
+    assert.deepEqual(
+      labuItem.suggestedProducts,
+      ['abon-ayam'],
+      'kremesan-* must be stripped from <8M discovered keywords'
+    );
+
+    // 3. Cooldown prevents immediate re-trigger on next check
+    const cooldownRes = await ensureKeywordSupplyReplenished({
+      existingArticles: [],
+      usedKeywords: usedToLeave10,
+      _testHooks: {
+        skipTrendsFetch: true,
+        nowMs: Date.parse('2026-12-13T05:30:00.000Z'), // 30 mins later (< 6h cooldown)
+        generateContentFn: async () => {
+          geminiCalls++;
+          return { text: '{"topics":[]}' };
+        },
+      },
+    });
+    assert.equal(cooldownRes.triggered, false);
+    assert.equal(cooldownRes.reason, 'cooldown_active');
+    assert.equal(geminiCalls, 1, 'Cooldown must skip redundant Gemini discovery call');
+
+    // 4. Tight budget reserves runtime for article generation instead of calling Gemini
+    const budgetReservedRes = await ensureKeywordSupplyReplenished({
+      existingArticles: [],
+      usedKeywords: usedToLeave10,
+      budgetMs: 5_000,
+      _testHooks: {
+        skipTrendsFetch: true,
+        bypassCooldown: true,
+        generateContentFn: async () => {
+          geminiCalls++;
+          return { text: '{"topics":[]}' };
+        },
+      },
+    });
+    assert.equal(budgetReservedRes.triggered, false);
+    assert.equal(budgetReservedRes.reason, 'budget_reserved');
+    assert.equal(geminiCalls, 1);
+
+    // 5. Concurrent replenishment calls only trigger Gemini once (lock serializes stampede)
+    let concurrentGeminiCalls = 0;
+    let caller2GeminiCalls = 0;
+    const [c1, c2] = await Promise.all([
+      ensureKeywordSupplyReplenished({
+        existingArticles: [],
+        usedKeywords: usedToLeave10,
+        _testHooks: {
+          skipTrendsFetch: true,
+          bypassCooldown: true,
+          generateContentFn: async () => {
+            concurrentGeminiCalls++;
+            await new Promise((r) => setTimeout(r, 40));
+            return {
+              text: JSON.stringify({
+                topics: [
+                  {
+                    focusKeyword: 'resep bubur tempe bayam lembut bayi',
+                    secondaryKeywords: ['bubur tempe bayi', 'mpasi protein nabati'],
+                    category: 'Resep MPASI',
+                    searchIntent: 'recipe',
+                    targetAge: '6M+',
+                    suggestedProducts: ['abon-ayam'],
+                    priority: 81,
+                  },
+                ],
+              }),
+            };
+          },
+        },
+      }),
+      ensureKeywordSupplyReplenished({
+        existingArticles: [],
+        usedKeywords: usedToLeave10,
+        _testHooks: {
+          skipTrendsFetch: true,
+          bypassCooldown: true,
+          generateContentFn: async () => {
+            concurrentGeminiCalls++;
+            caller2GeminiCalls++;
+            return { text: '{"topics":[]}' };
+          },
+        },
+      }),
+    ]);
+    assert.equal(concurrentGeminiCalls, 1, 'Lock must prevent concurrent Gemini replenishment calls');
+    assert.equal(caller2GeminiCalls, 0, 'Locked concurrent caller must make 0 Gemini calls');
+    assert.ok(
+      c1.reason === 'replenish_locked' || c2.reason === 'replenish_locked',
+      'Second concurrent caller must receive replenish_locked'
+    );
+
+    // 6. Status endpoint reflects discovered keywords & keywordSupply metadata
+    const mockRes = createMockRes();
+    await statusApiHandler(
+      { method: 'GET', headers: { authorization: 'Bearer sec_kw_replenish_test' } },
+      mockRes.res
+    );
+    assert.equal(mockRes.getStatus(), 200);
+    const statusBody = mockRes.getBody();
+    assert.equal(statusBody.keywordSupply.threshold, 15);
+    assert.equal(statusBody.keywordSupply.curatedCount, 57);
+    assert.equal(statusBody.keywordSupply.discoveredCount, 3);
+    assert.ok(
+      statusBody.keywordQueue.some(
+        (k: any) =>
+          k.focusKeyword === 'cara mengolah brokoli kukus mpasi lembut' &&
+          k.researchSource === 'gemini_keyword_discovery'
+      )
+    );
+    assert.ok(
+      statusBody.keywordQueue.some(
+        (k: any) =>
+          k.focusKeyword === 'resep bubur tempe bayam lembut bayi' &&
+          k.researchSource === 'gemini_keyword_discovery'
+      )
+    );
+  } finally {
+    if (prevCron !== undefined) process.env.CRON_SECRET = prevCron;
+    else delete process.env.CRON_SECRET;
+    if (prevKey !== undefined) process.env.NOTION_API_KEY = prevKey;
+    else delete process.env.NOTION_API_KEY;
+    if (prevDb !== undefined) process.env.NOTION_DATABASE_ID = prevDb;
+    else delete process.env.NOTION_DATABASE_ID;
+    if (priorStore !== null) await fs.writeFile(LOCAL_STORE_PATH, priorStore, 'utf-8');
+    else await fs.rm(LOCAL_STORE_PATH, { force: true }).catch(() => undefined);
+  }
+});
+
 
 

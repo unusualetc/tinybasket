@@ -33,7 +33,10 @@ import {
   detectPrimaryTargetAgeMonths,
   validateAndSanitizeInternalLinks,
 } from './internalLinkRegistry.ts';
-import { selectNextKeywordStrategy } from './keywordStrategy.ts';
+import {
+  selectNextKeywordStrategy,
+  type KeywordReplenishmentTestHooks,
+} from './keywordStrategy.ts';
 import {
   acquireManuscriptProcessingLock,
   assessManuscriptInfraRecoveryEligibility,
@@ -101,6 +104,7 @@ export interface DailyPublisherTestHooks {
   hybridEnabledOverride?: boolean;
   manuscriptHooks?: ManuscriptStoreTestHooks;
   editorialHooks?: EditorialProcessorTestHooks;
+  keywordReplenish?: KeywordReplenishmentTestHooks;
 }
 
 export interface DailyPublishOptions {
@@ -445,15 +449,22 @@ async function publishSingleScheduledArticle(params: {
         }
       }
 
+      const remainingForTopic = budgetMs - (Date.now() - startedAtMs);
+      const replenishBudgetMs = Math.max(0, Math.min(15_000, remainingForTopic - 25_000));
+
       const brief = await selectNextKeywordStrategy(
         existingCatalog,
         usedKeywords,
         topicIdx === 0 ? forceKeyword : undefined,
-        topicIdx > 0
-          ? { preferLowRisk: true, excludeKeywords: triedKeywords }
-          : triedKeywords.length > 0
-          ? { excludeKeywords: triedKeywords }
-          : undefined
+        {
+          ...(topicIdx > 0 ? { preferLowRisk: true } : {}),
+          ...(triedKeywords.length > 0 ? { excludeKeywords: triedKeywords } : {}),
+          ...(dryRun ? { skipReplenish: true } : {}),
+          replenishBudgetMs,
+          ...(_testHooks?.keywordReplenish
+            ? { replenishHooks: _testHooks.keywordReplenish }
+            : {}),
+        }
       );
 
       if (!brief) {
@@ -2657,13 +2668,19 @@ async function processSingleReadyForAIEditCandidate(params: {
       ? (initialEditorialStatus as EditorialStatus)
       : 'Ready for AI Edit';
     if (!dryRun && markedEditingInProgress) {
+      const priorReviewNotes = (manuscript.reviewNotes || '').trim();
+      const transientNote = `Penyuntingan AI tertunda karena gangguan sementara: ${errMsg}`;
+      const preservedReviewNotes =
+        priorReviewNotes && !priorReviewNotes.includes(errMsg)
+          ? [`${priorReviewNotes.slice(0, 600)} | ${transientNote}`]
+          : [transientNote];
       let rollbackRes = await updateNotionManuscriptPage({
         manuscript,
         editorialStatus: rollbackEditorialStatus,
         legacyStatus: 'Draft',
         expectedLastEditedTime,
         expectedCurrentEditorialStatuses: ['Editing in Progress'],
-        reviewNotes: [`Penyuntingan AI tertunda karena gangguan sementara: ${errMsg}`],
+        reviewNotes: preservedReviewNotes,
         _testHooks: _testHooks?.manuscriptHooks,
       }).catch((rbErr: any) => ({
         ok: false,
@@ -2683,7 +2700,7 @@ async function processSingleReadyForAIEditCandidate(params: {
           legacyStatus: 'Draft',
           expectedLastEditedTime,
           expectedCurrentEditorialStatuses: ['Editing in Progress'],
-          reviewNotes: [`Penyuntingan AI tertunda karena gangguan sementara: ${errMsg}`],
+          reviewNotes: preservedReviewNotes,
           _testHooks: _testHooks?.manuscriptHooks,
         }).catch(() => rollbackRes);
       }
