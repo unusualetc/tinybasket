@@ -11,7 +11,7 @@
   ],
   "functions": {
     "api/article-page.ts": {
-      "includeFiles": "dist/*.{html,json}"
+      "includeFiles": "{dist/404.html,dist/asset-manifest.json,build/ssr/**}"
     },
     "api/cron/daily-article.ts": {
       "maxDuration": 300
@@ -21,6 +21,14 @@
     }
   },
   "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/article-page?route=home"
+    },
+    {
+      "source": "/artikel",
+      "destination": "/api/article-page?route=artikel"
+    },
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"

@@ -23,6 +23,7 @@ import { TestimonialCarousel } from '../ui/TestimonialCarousel';
 interface HomeViewProps {
   products: Product[];
   articles: Article[];
+  isLoading?: boolean;
   testimonials: Testimonial[];
   onNavigate: (href: string) => void;
   onAddToCart: (product: Product, quantity?: number, size?: string) => void;
@@ -35,6 +36,7 @@ interface HomeViewProps {
 export const HomeView: React.FC<HomeViewProps> = ({
   products,
   articles,
+  isLoading = false,
   testimonials,
   onNavigate,
   onAddToCart: _onAddToCart,
@@ -741,7 +743,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </p>
           </div>
 
-          {leadArticle && (
+          {leadArticle ? (
             <div className="space-y-6">
               <ArticleCard
                 article={leadArticle}
@@ -776,7 +778,57 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </a>
               </div>
             </div>
-          )}
+          ) : isLoading ? (
+            <div
+              aria-busy="true"
+              aria-label="Memuat cerita terbaru SobatBunda"
+              className="space-y-6 animate-pulse"
+            >
+              <div className="organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xs">
+                <div className="lg:col-span-7 rounded-2xl aspect-16/9 bg-[#F4E6D2]" />
+                <div className="lg:col-span-5 space-y-3 pr-1 sm:pr-2">
+                  <div className="h-3.5 w-36 rounded-full bg-[#F4E6D2]" />
+                  <div className="h-7 w-full rounded-xl bg-[#EFE0CA]" />
+                  <div className="h-7 w-4/5 rounded-xl bg-[#EFE0CA]" />
+                  <div className="space-y-2 pt-1">
+                    <div className="h-3.5 w-full rounded-full bg-[#F6ECDC]" />
+                    <div className="h-3.5 w-5/6 rounded-full bg-[#F6ECDC]" />
+                  </div>
+                  <div className="pt-2">
+                    <div className="h-10 w-44 rounded-full bg-[#F4E6D2]" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="hidden md:grid md:grid-cols-3 gap-6">
+                {Array.from({ length: 3 }, (_, idx) => (
+                  <div
+                    key={`home-art-skeleton-${idx}`}
+                    className="organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between shadow-xs"
+                  >
+                    <div>
+                      <div className="rounded-2xl aspect-4/3 bg-[#F4E6D2] mb-4" />
+                      <div className="h-3 w-28 rounded-full bg-[#F4E6D2] mb-2" />
+                      <div className="h-5 w-full rounded-lg bg-[#EFE0CA] mb-1.5" />
+                      <div className="h-5 w-3/4 rounded-lg bg-[#EFE0CA] mb-3" />
+                      <div className="space-y-1.5 mb-4">
+                        <div className="h-3 w-full rounded-full bg-[#F6ECDC]" />
+                        <div className="h-3 w-5/6 rounded-full bg-[#F6ECDC]" />
+                      </div>
+                    </div>
+                    <div className="pt-3 border-t border-[#4A2525]/8 flex items-center justify-between">
+                      <div className="h-3.5 w-28 rounded-full bg-[#F4E6D2]" />
+                      <div className="h-4 w-4 rounded-full bg-[#F4E6D2]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-1 sm:pt-2 text-center">
+                <div className="h-11 w-56 mx-auto rounded-full bg-[#E1F0F7]" />
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 

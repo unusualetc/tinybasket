@@ -56,6 +56,7 @@ export interface ContentProvider {
   getRelatedArticles(article: Article, limit?: number): Promise<Article[]>;
   clearCache(): void;
   clearCacheIfAllowed(minCooldownMs?: number): boolean;
+  registerCacheClearHook?(hook: () => void): void;
   getStatus(): Promise<NotionStatus>;
   syncArticlesToNotion(): Promise<NotionSyncResult>;
 }
@@ -596,6 +597,11 @@ export class NotionContentProvider implements ContentProvider {
   private inflightArticlesPromise: Promise<Article[]> | null = null;
   private lastForcedRefreshAt = 0;
   private readonly ttlMs = 1000 * 30; // 30 seconds cache for fast Notion updates
+  private readonly cacheClearHooks = new Set<() => void>();
+
+  registerCacheClearHook(hook: () => void): void {
+    this.cacheClearHooks.add(hook);
+  }
 
   private getServerCredentials(): { apiKey: string; databaseId: string } {
     const env = typeof process !== 'undefined' && process.env ? process.env : ({} as Record<string, string | undefined>);
@@ -898,6 +904,13 @@ export class NotionContentProvider implements ContentProvider {
     this.cache = null;
     this.inflightArticlesPromise = null;
     this.lastForcedRefreshAt = 0;
+    for (const hook of this.cacheClearHooks) {
+      try {
+        hook();
+      } catch {
+        // ignore cache clear listener errors
+      }
+    }
   }
 
   clearCacheIfAllowed(minCooldownMs = 15_000): boolean {
@@ -908,6 +921,13 @@ export class NotionContentProvider implements ContentProvider {
     this.lastForcedRefreshAt = now;
     this.cache = null;
     this.inflightArticlesPromise = null;
+    for (const hook of this.cacheClearHooks) {
+      try {
+        hook();
+      } catch {
+        // ignore cache clear listener errors
+      }
+    }
     return true;
   }
 

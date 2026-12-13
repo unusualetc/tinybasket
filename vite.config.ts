@@ -35,6 +35,7 @@ export default defineConfig(({ isSsrBuild }) => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    ssr: isSsrBuild ? { noExternal: true } : undefined,
     build: isSsrBuild
       ? undefined
       : {

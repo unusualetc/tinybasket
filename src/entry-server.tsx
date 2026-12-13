@@ -25,11 +25,26 @@ export interface RenderResult {
   seo: SEOData;
 }
 
-export function render(url: string, initialArticles: Article[] = []): RenderResult {
+export interface SsrArticlesMeta {
+  generatedAtMs?: number;
+  latestEditionDate?: string;
+  isFallbackOnly?: boolean;
+  cacheSource?: string;
+}
+
+export function render(
+  url: string,
+  initialArticles: Article[] = [],
+  initialArticlesMeta?: SsrArticlesMeta
+): RenderResult {
   const [pathAndQuery = '/'] = url.split('#');
   const [pathOnly = '/', search = ''] = pathAndQuery.split('?');
   const html = renderToString(
-    <App initialRoute={url} initialArticles={initialArticles} />
+    <App
+      initialRoute={url}
+      initialArticles={initialArticles}
+      initialArticlesMeta={initialArticlesMeta}
+    />
   );
   const seo = resolveRouteSEO({
     pathname: pathOnly,

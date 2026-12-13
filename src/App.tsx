@@ -9,6 +9,16 @@ import { getAllProducts, getProductBySlug, type ShopFilterCategory } from './lib
 import { getTestimonials } from './lib/site';
 import { fallbackArticlesData, type Article } from './lib/notion';
 import { sortArticlesDescending } from './lib/articleSort';
+import {
+  areArticleListsEquivalent,
+  hasReliableInitialArticles,
+  isFallbackArticleList,
+  loadValidatedArticlesFromStorage,
+  saveValidatedArticlesToStorage,
+  shouldAcceptIncomingArticles,
+  type ArticlesLoadStatus,
+  type SsrArticlesMeta,
+} from './lib/articleFreshness';
 import type { Product } from './data/products';
 import {
   resolveRouteSEO,
@@ -35,9 +45,17 @@ import { PortfolioPresentation } from './portfolio/PortfolioPresentation';
 export interface AppProps {
   initialRoute?: string;
   initialArticles?: Article[];
+  initialArticlesMeta?: SsrArticlesMeta;
 }
 
-export default function App({ initialRoute, initialArticles }: AppProps = {}) {
+const SSR_FRESH_SKIP_WINDOW_MS = 30_000;
+const NAV_REVALIDATE_MIN_INTERVAL_MS = 60_000;
+
+export default function App({
+  initialRoute,
+  initialArticles,
+  initialArticlesMeta,
+}: AppProps = {}) {
   const [currentRoute, setCurrentRoute] = useState<string>(() => {
     if (initialRoute) return initialRoute;
     if (typeof window !== 'undefined') {
@@ -46,11 +64,34 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
     return '/';
   });
 
-  const [articles, setArticles] = useState<Article[]>(() =>
-    sortArticlesDescending(
-      initialArticles && initialArticles.length > 0 ? initialArticles : fallbackArticlesData
-    )
+  const hasReliableInitial = hasReliableInitialArticles(
+    initialArticles,
+    initialArticlesMeta
   );
+  const [articles, setArticles] = useState<Article[]>(() =>
+    hasReliableInitial && initialArticles
+      ? sortArticlesDescending(initialArticles)
+      : []
+  );
+  const [articlesStatus, setArticlesStatus] = useState<ArticlesLoadStatus>(() =>
+    hasReliableInitial ? 'ready' : 'loading'
+  );
+
+  const articlesRef = useRef<Article[]>(articles);
+  articlesRef.current = articles;
+  const articlesStatusRef = useRef<ArticlesLoadStatus>(articlesStatus);
+  articlesStatusRef.current = articlesStatus;
+  const latestGeneratedAtRef = useRef<number>(
+    hasReliableInitial ? initialArticlesMeta?.generatedAtMs || Date.now() : 0
+  );
+  const lastFetchedAtRef = useRef<number>(
+    hasReliableInitial && initialArticlesMeta?.generatedAtMs
+      ? initialArticlesMeta.generatedAtMs
+      : 0
+  );
+  const etagRef = useRef<string | null>(initialArticlesMeta?.etag || null);
+  const requestSeqRef = useRef<number>(0);
+  const inflightFetchRef = useRef<Promise<void> | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
@@ -169,23 +210,160 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
     document.body.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Fetch server-side Notion CMS articles via /api/articles
-  useEffect(() => {
-    let active = true;
-    fetch('/api/articles', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data && Array.isArray(data.articles) && data.articles.length > 0) {
-          setArticles(sortArticlesDescending(data.articles));
+  const fetchArticlesSnapshot = useMemo(
+    () =>
+      async (options?: { force?: boolean; signal?: AbortSignal }) => {
+        if (typeof window === 'undefined') return;
+        if (inflightFetchRef.current && !options?.force) {
+          return inflightFetchRef.current;
         }
-      })
-      .catch(() => {
-        // Graceful fallback already initialized with fallbackArticlesData
-      });
+
+        const seq = ++requestSeqRef.current;
+        const headers: Record<string, string> = {};
+        if (etagRef.current && !options?.force) {
+          headers['If-None-Match'] = etagRef.current;
+        }
+
+        const task = (async () => {
+          try {
+            const res = await fetch('/api/articles', {
+              cache: 'no-store',
+              headers,
+              signal: options?.signal,
+            });
+            lastFetchedAtRef.current = Date.now();
+
+            if (res.status === 304) {
+              const headerEtag = res.headers.get('ETag');
+              if (headerEtag) etagRef.current = headerEtag;
+              return;
+            }
+            if (!res.ok) {
+              throw new Error(`HTTP ${res.status}`);
+            }
+
+            const data = (await res.json()) as {
+              articles?: Article[];
+              meta?: SsrArticlesMeta;
+            };
+
+            if (seq < requestSeqRef.current) {
+              return;
+            }
+
+            const headerEtag = res.headers.get('ETag') || data?.meta?.etag || null;
+            if (headerEtag) etagRef.current = headerEtag;
+
+            const incomingRaw = Array.isArray(data?.articles) ? data.articles : [];
+            if (incomingRaw.length === 0) {
+              throw new Error('Empty articles response');
+            }
+
+            const sortedIncoming = sortArticlesDescending(incomingRaw);
+            const incomingIsFallback = isFallbackArticleList(sortedIncoming, data?.meta);
+
+            if (incomingIsFallback) {
+              if (articlesStatusRef.current === 'ready') {
+                return;
+              }
+              const cached = loadValidatedArticlesFromStorage();
+              if (cached) {
+                setArticles(cached.articles);
+                setArticlesStatus('ready');
+                latestGeneratedAtRef.current = cached.meta.generatedAtMs || Date.now();
+                if (cached.meta.etag) etagRef.current = cached.meta.etag;
+                return;
+              }
+              setArticles(sortedIncoming);
+              setArticlesStatus('fallback');
+              return;
+            }
+
+            if (
+              shouldAcceptIncomingArticles({
+                currentArticles: articlesRef.current,
+                currentStatus: articlesStatusRef.current,
+                currentGeneratedAtMs: latestGeneratedAtRef.current,
+                incomingArticles: sortedIncoming,
+                incomingMeta: data?.meta,
+              })
+            ) {
+              if (!areArticleListsEquivalent(articlesRef.current, sortedIncoming)) {
+                setArticles(sortedIncoming);
+              }
+              setArticlesStatus('ready');
+              latestGeneratedAtRef.current =
+                data?.meta?.generatedAtMs || Date.now();
+              saveValidatedArticlesToStorage(sortedIncoming, {
+                ...data?.meta,
+                etag: headerEtag || data?.meta?.etag,
+              });
+            }
+          } catch (err: any) {
+            if (err?.name === 'AbortError') return;
+            if (seq < requestSeqRef.current) return;
+            if (articlesStatusRef.current === 'ready') {
+              return;
+            }
+            const cached = loadValidatedArticlesFromStorage();
+            if (cached) {
+              setArticles(cached.articles);
+              setArticlesStatus('ready');
+              latestGeneratedAtRef.current = cached.meta.generatedAtMs || Date.now();
+              if (cached.meta.etag) etagRef.current = cached.meta.etag;
+              return;
+            }
+            setArticles(sortArticlesDescending(fallbackArticlesData));
+            setArticlesStatus('fallback');
+          }
+        })().finally(() => {
+          if (inflightFetchRef.current === task) {
+            inflightFetchRef.current = null;
+          }
+        });
+
+        inflightFetchRef.current = task;
+        return task;
+      },
+    []
+  );
+
+  // Initial mount: persist validated SSR snapshot or fetch CMS articles if needed
+  useEffect(() => {
+    const controller = new AbortController();
+    if (hasReliableInitial && initialArticles) {
+      saveValidatedArticlesToStorage(initialArticles, initialArticlesMeta);
+      const ssrAgeMs = initialArticlesMeta?.generatedAtMs
+        ? Date.now() - initialArticlesMeta.generatedAtMs
+        : Number.POSITIVE_INFINITY;
+      if (ssrAgeMs < SSR_FRESH_SKIP_WINDOW_MS) {
+        return () => controller.abort();
+      }
+    }
+    void fetchArticlesSnapshot({ signal: controller.signal });
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, []);
+  }, [fetchArticlesSnapshot, hasReliableInitial, initialArticles, initialArticlesMeta]);
+
+  // Bounded revalidation when user returns to tab after idle period
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState && document.visibilityState !== 'visible') {
+        return;
+      }
+      if (Date.now() - lastFetchedAtRef.current >= NAV_REVALIDATE_MIN_INTERVAL_MS) {
+        void fetchArticlesSnapshot();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    return () => {
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [fetchArticlesSnapshot]);
 
   // Listen to browser back/forward navigation
   useEffect(() => {
@@ -274,8 +452,27 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
   const cleanPathname = pathname.replace(/\/+$/, '') || '/';
   const searchParams = new URLSearchParams(rawSearch);
 
+  // Bounded revalidation on client-side navigation to article-bearing routes
+  useEffect(() => {
+    if (
+      cleanPathname === '/' ||
+      cleanPathname === '/artikel' ||
+      cleanPathname.startsWith('/artikel/')
+    ) {
+      const stale =
+        articlesStatusRef.current === 'fallback' ||
+        Date.now() - lastFetchedAtRef.current >= NAV_REVALIDATE_MIN_INTERVAL_MS;
+      if (stale) {
+        void fetchArticlesSnapshot();
+      }
+    }
+  }, [cleanPathname, fetchArticlesSnapshot]);
+
   // Dynamic SEO, Open Graph, Twitter, Robots & Schema.org JSON-LD synchronization
   useEffect(() => {
+    if (articlesStatus === 'loading' && cleanPathname.startsWith('/artikel/')) {
+      return;
+    }
     const seo = resolveRouteSEO({
       pathname: cleanPathname,
       search: rawSearch,
@@ -347,6 +544,7 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
         <HomeView
           products={products}
           articles={articles}
+          isLoading={articlesStatus === 'loading'}
           testimonials={testimonials}
           onNavigate={navigate}
           onAddToCart={handleAddToCart}
@@ -421,9 +619,13 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
       return (
         <ArticleListView
           articles={articles}
+          isLoading={articlesStatus === 'loading'}
           initialCategory={kategoriParam}
           onNavigate={navigate}
-          onArticlesUpdated={(newArticles) => setArticles(newArticles)}
+          onArticlesUpdated={(newArticles) => {
+            setArticles(sortArticlesDescending(newArticles));
+            setArticlesStatus('ready');
+          }}
         />
       );
     }
@@ -434,6 +636,7 @@ export default function App({ initialRoute, initialArticles }: AppProps = {}) {
       return (
         <ArticleDetailView
           article={article}
+          isLoading={articlesStatus === 'loading'}
           allArticles={articles}
           allProducts={products}
           onNavigate={navigate}

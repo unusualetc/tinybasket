@@ -1,323 +1,64 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { contentProvider, type Article } from '../src/lib/notion.ts';
-import {
-  formatDateJakartaID,
-  getArticleEditionDate,
-  toDateOnlyWIB,
-} from '../src/lib/articleSort.ts';
-import { PRODUCTION_BASE_URL, buildSitemapCanonicalUrl } from '../src/lib/sitemapCore.ts';
-import {
-  resolveArticleCoverImage,
-  rewriteArticleHtmlImages,
-} from '../src/data/articleStockImages.ts';
-import {
-  enrichArticlesWithScheduleDates,
-  getLocalPublishedArticles,
-} from '../server/editorial/persistenceStore.ts';
+import { contentProvider } from '../src/lib/notion.ts';
 import { verifyCronOrAdminAuth } from '../server/editorial/auth.ts';
+import { getPublishedArticlesSnapshot } from '../server/editorial/persistenceStore.ts';
+import { renderSsrPageHtml } from '../server/editorial/ssrRenderer.ts';
 
-function escapeHtmlText(str: string): string {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
+function buildPublicRouteUrl(query: Record<string, unknown> | undefined): string {
+  const rawRoute = Array.isArray(query?.route) ? query?.route[0] : query?.route;
+  const rawSlug = Array.isArray(query?.slug) ? query?.slug[0] : query?.slug;
+  const cleanSlug =
+    typeof rawSlug === 'string' ? rawSlug.trim().replace(/^\/+|\/+$/g, '') : '';
 
-function escapeHtmlAttr(str: string): string {
-  return escapeHtmlText(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-function upsertHeadTag(html: string, pattern: RegExp, replacement: string): string {
-  if (pattern.test(html)) {
-    return html.replace(pattern, replacement);
+  let pathname = '/';
+  if (cleanSlug) {
+    pathname = `/artikel/${cleanSlug}`;
+  } else if (rawRoute === 'artikel') {
+    pathname = '/artikel';
   }
-  return html.replace('</head>', `    ${replacement}\n  </head>`);
-}
 
-function resolveAbsoluteCoverUrl(article: Article): string {
-  return resolveArticleCoverImage(article.coverImage, article.category, article.slug);
-}
-
-function buildBlogPostingJsonLd(article: Article) {
-  const articleUrl = buildSitemapCanonicalUrl(`/artikel/${article.slug}`);
-  const coverUrl = resolveAbsoluteCoverUrl(article);
-  const keywords = Array.from(
-    new Set(
-      [
-        article.focusKeyword,
-        ...(article.secondaryKeywords || []),
-        ...(article.tags || []),
-        article.category,
-      ].filter((k): k is string => Boolean(k && k.trim()))
-    )
-  ).join(', ');
-
-  return [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      '@id': `${PRODUCTION_BASE_URL}/#organization`,
-      name: 'SobatBunda',
-      url: PRODUCTION_BASE_URL,
-      logo: {
-        '@type': 'ImageObject',
-        url: `${PRODUCTION_BASE_URL}/images/brand/favicon.svg`,
-      },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      '@id': `${PRODUCTION_BASE_URL}/#website`,
-      name: 'SobatBunda',
-      url: `${PRODUCTION_BASE_URL}/`,
-      inLanguage: 'id-ID',
-      publisher: { '@id': `${PRODUCTION_BASE_URL}/#organization` },
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Beranda', item: `${PRODUCTION_BASE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: 'Blog MPASI', item: `${PRODUCTION_BASE_URL}/artikel` },
-        { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
-      ],
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BlogPosting',
-      headline: article.seoTitle || article.title,
-      description: article.seoDescription || article.excerpt,
-      image: [
-        {
-          '@type': 'ImageObject',
-          url: coverUrl,
-          caption: article.coverImageAlt || article.title,
-        },
-      ],
-      datePublished: article.publishedDate,
-      dateModified: article.updatedDate || article.publishedDate,
-      inLanguage: 'id-ID',
-      articleSection: article.category,
-      keywords,
-      ...(article.wordCount ? { wordCount: article.wordCount } : {}),
-      author: {
-        '@type': 'Organization',
-        name: article.author || 'Tim Dapur SobatBunda',
-        url: PRODUCTION_BASE_URL,
-      },
-      publisher: {
-        '@type': 'Organization',
-        '@id': `${PRODUCTION_BASE_URL}/#organization`,
-        name: 'SobatBunda',
-      },
-      mainEntityOfPage: {
-        '@type': 'WebPage',
-        '@id': articleUrl,
-      },
-    },
-  ];
-}
-
-async function readDistHtmlTemplate(): Promise<string | null> {
-  const candidates = [
-    path.join(process.cwd(), 'dist', 'index.html'),
-    path.join(process.cwd(), 'index.html'),
-  ];
-  for (const candidate of candidates) {
-    try {
-      const content = await fs.readFile(candidate, 'utf-8');
-      if (content.includes('</head>')) return content;
-    } catch {
-      // try next
+  const publicParams = new URLSearchParams();
+  if (query && typeof query === 'object') {
+    for (const [key, value] of Object.entries(query)) {
+      if (key === 'route' || key === 'slug' || key === 'refresh') continue;
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          if (typeof item === 'string') publicParams.append(key, item);
+        }
+      } else if (typeof value === 'string') {
+        publicParams.set(key, value);
+      }
     }
   }
-  return null;
+
+  const search = publicParams.toString();
+  return search ? `${pathname}?${search}` : pathname;
 }
 
 export default async function handler(req: any, res: any) {
-  const rawSlug = Array.isArray(req.query?.slug) ? req.query.slug[0] : req.query?.slug;
-  const slug = typeof rawSlug === 'string' ? rawSlug.trim().replace(/^\/+|\/+$/g, '') : '';
   const refreshFlag = String(req.query?.refresh || '').trim().toLowerCase();
+  let forceRefresh = false;
   if (refreshFlag === '1' || refreshFlag === 'true') {
     const auth = verifyCronOrAdminAuth(req);
     if (auth.authorized) {
-      contentProvider.clearCacheIfAllowed();
+      forceRefresh = contentProvider.clearCacheIfAllowed();
     }
   }
 
   try {
-    const [cmsArticles, localArticles] = await Promise.all([
-      contentProvider.getArticles(),
-      getLocalPublishedArticles(),
-    ]);
-    const mergedMap = new Map<string, Article>();
-    for (const a of [...localArticles, ...cmsArticles]) {
-      if (a.slug && !mergedMap.has(a.slug)) {
-        mergedMap.set(a.slug, a);
-      }
-    }
-    const allArticles = await enrichArticlesWithScheduleDates(
-      Array.from(mergedMap.values())
-    );
-    const article = allArticles.find((a) => a.slug === slug);
-
-    if (!article) {
-      try {
-        const notFoundHtml = await fs.readFile(
-          path.join(process.cwd(), 'dist', '404.html'),
-          'utf-8'
-        );
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-        return res.status(404).send(notFoundHtml);
-      } catch {
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return res.status(404).send(
-          `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Halaman Tidak Ditemukan (404) — SobatBunda</title><meta name="robots" content="noindex, follow"></head><body><h1>Artikel Tidak Ditemukan</h1><p><a href="/artikel">Kembali ke Blog SobatBunda</a></p></body></html>`
-        );
-      }
-    }
-
-    const templateHtml = await readDistHtmlTemplate();
-    const seoTitle = article.seoTitle || `${article.title} — SobatBunda`;
-    const seoDesc = article.seoDescription || article.excerpt;
-    const canonicalUrl = buildSitemapCanonicalUrl(`/artikel/${article.slug}`);
-    const ogImage = resolveAbsoluteCoverUrl(article);
-    const jsonLd = JSON.stringify(buildBlogPostingJsonLd(article))
-      .replace(/</g, '\\u003c')
-      .replace(/-->/g, '--\\>');
-
-    const hydratedDataScript = `<script>window.__SOBATBUNDA_SSR_ARTICLES__=${JSON.stringify(
-      allArticles
-    )
-      .replace(/</g, '\\u003c')
-      .replace(/-->/g, '--\\>')};</script>`;
-
-    const editionDate = getArticleEditionDate(article);
-    const hasSeparateEdition = Boolean(
-      article.scheduledDate &&
-        toDateOnlyWIB(article.scheduledDate) !== toDateOnlyWIB(article.publishedDate)
-    );
-    const dateMetaHtml = hasSeparateEdition
-      ? `Edisi ${escapeHtmlText(formatDateJakartaID(editionDate))} · Diterbitkan <time datetime="${escapeHtmlAttr(article.publishedDate)}">${escapeHtmlText(formatDateJakartaID(article.publishedDate))}</time>`
-      : `<time datetime="${escapeHtmlAttr(article.publishedDate)}">${escapeHtmlText(formatDateJakartaID(article.publishedDate))}</time>`;
-
-    const semanticBody = `<main class="max-w-[1100px] mx-auto px-4 py-10">
-  <nav aria-label="Breadcrumb"><a href="/">Beranda</a> / <a href="/artikel">Blog</a> / <span>${escapeHtmlText(article.title)}</span></nav>
-  <article>
-    <header>
-      <p>${escapeHtmlText(article.category)} · Oleh ${escapeHtmlText(article.author)} · ${dateMetaHtml}</p>
-      <h1>${escapeHtmlText(article.title)}</h1>
-      <p>${escapeHtmlText(article.excerpt)}</p>
-    </header>
-    <img src="${escapeHtmlAttr(ogImage)}" alt="${escapeHtmlAttr(article.coverImageAlt || article.title)}" />
-    ${article.highlightedTip ? `<aside><p>${escapeHtmlText(article.highlightedTip)}</p></aside>` : ''}
-    <div>${rewriteArticleHtmlImages(article.contentHtml, article.category, article.slug)}</div>
-  </article>
-</main>`;
-
-    let html =
-      templateHtml ||
-      `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title></title></head><body><div id="root"></div></body></html>`;
-
-    html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlText(seoTitle)}</title>`);
-    html = upsertHeadTag(
-      html,
-      /<meta\s+name="description"[\s\S]*?\/?>/i,
-      `<meta name="description" content="${escapeHtmlAttr(seoDesc)}" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+name="robots"[\s\S]*?\/?>/i,
-      `<meta name="robots" content="index, follow" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<link\s+rel="canonical"[\s\S]*?\/?>/i,
-      `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+property="og:title"[\s\S]*?\/?>/i,
-      `<meta property="og:title" content="${escapeHtmlAttr(seoTitle)}" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+property="og:description"[\s\S]*?\/?>/i,
-      `<meta property="og:description" content="${escapeHtmlAttr(seoDesc)}" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+property="og:type"[\s\S]*?\/?>/i,
-      `<meta property="og:type" content="article" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+property="og:url"[\s\S]*?\/?>/i,
-      `<meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+property="og:image"[\s\S]*?\/?>/i,
-      `<meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+name="twitter:title"[\s\S]*?\/?>/i,
-      `<meta name="twitter:title" content="${escapeHtmlAttr(seoTitle)}" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+name="twitter:description"[\s\S]*?\/?>/i,
-      `<meta name="twitter:description" content="${escapeHtmlAttr(seoDesc)}" />`
-    );
-    html = upsertHeadTag(
-      html,
-      /<meta\s+name="twitter:image"[\s\S]*?\/?>/i,
-      `<meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />`
-    );
-
-    const ldTag = `<script id="sobatbunda-jsonld" type="application/ld+json">${jsonLd}</script>`;
-    if (/<script[^>]*id="sobatbunda-jsonld"[^>]*>[\s\S]*?<\/script>/i.test(html)) {
-      html = html.replace(
-        /<script[^>]*id="sobatbunda-jsonld"[^>]*>[\s\S]*?<\/script>/i,
-        ldTag
-      );
-    } else {
-      html = html.replace('</head>', `    ${ldTag}\n  </head>`);
-    }
-
-    html = html.replace('</head>', `    ${hydratedDataScript}\n  </head>`);
-
-    const rootMarker = '<div id="root">';
-    const rootStart = html.indexOf(rootMarker);
-    if (rootStart !== -1) {
-      const scriptIdx = html.indexOf('<script type="module"', rootStart);
-      const bodyEndIdx = html.indexOf('</body>', rootStart);
-      const boundary =
-        scriptIdx !== -1 && (bodyEndIdx === -1 || scriptIdx < bodyEndIdx)
-          ? scriptIdx
-          : bodyEndIdx;
-      const closingDivIdx = boundary !== -1 ? html.lastIndexOf('</div>', boundary) : -1;
-      if (closingDivIdx !== -1 && closingDivIdx >= rootStart + rootMarker.length) {
-        html =
-          html.slice(0, rootStart) +
-          `<div id="root" data-ssr-dynamic="true">${semanticBody}</div>` +
-          html.slice(closingDivIdx + '</div>'.length);
-      } else {
-        html = html.replace(
-          /<div id="root">[\s\S]*?<\/div>/i,
-          `<div id="root" data-ssr-dynamic="true">${semanticBody}</div>`
-        );
-      }
-    }
+    const routeUrl = buildPublicRouteUrl(req.query);
+    const snapshot = await getPublishedArticlesSnapshot({ forceRefresh });
+    const rendered = await renderSsrPageHtml({ routeUrl, snapshot });
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
-    return res.status(200).send(html);
+    if (rendered.statusCode === 404 || snapshot.isFallbackOnly) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
+    }
+
+    return res.status(rendered.statusCode).send(rendered.html);
   } catch (err) {
     console.error('[Vercel API] Error in /api/article-page:', err);
-    return res.status(500).send('Terjadi kendala memuat artikel.');
+    return res.status(500).send('Terjadi kendala memuat halaman.');
   }
 }

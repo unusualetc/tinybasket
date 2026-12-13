@@ -22,6 +22,7 @@ import { ResilientArticleImage } from '../ui/ResilientArticleImage';
 
 interface ArticleDetailViewProps {
   article?: Article;
+  isLoading?: boolean;
   allArticles: Article[];
   allProducts: Product[];
   onNavigate: (href: string) => void;
@@ -30,11 +31,41 @@ interface ArticleDetailViewProps {
 
 export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
   article,
+  isLoading = false,
   allArticles,
   allProducts,
   onNavigate,
   onAddToCart,
 }) => {
+  if (!article && isLoading) {
+    return (
+      <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
+        <div
+          aria-busy="true"
+          aria-label="Memuat artikel"
+          className="max-w-[1100px] mx-auto animate-pulse"
+        >
+          <div className="h-5 w-48 rounded-full bg-[#F4E6D2] mb-4" />
+          <div className="bg-[#FFFDF8] organic-panel p-5 sm:p-10 lg:p-14 shadow-xs">
+            <div className="max-w-3xl mx-auto text-center space-y-4 mb-8">
+              <div className="h-4 w-56 mx-auto rounded-full bg-[#F4E6D2]" />
+              <div className="h-9 w-full rounded-xl bg-[#EFE0CA]" />
+              <div className="h-9 w-3/4 mx-auto rounded-xl bg-[#EFE0CA]" />
+              <div className="h-4 w-5/6 mx-auto rounded-full bg-[#F6ECDC]" />
+            </div>
+            <div className="rounded-2xl sm:rounded-3xl aspect-16/9 max-w-4xl mx-auto mb-8 bg-[#F4E6D2]" />
+            <div className="max-w-2xl mx-auto space-y-3">
+              <div className="h-4 w-full rounded-full bg-[#F6ECDC]" />
+              <div className="h-4 w-11/12 rounded-full bg-[#F6ECDC]" />
+              <div className="h-4 w-4/5 rounded-full bg-[#F6ECDC]" />
+              <div className="h-4 w-full rounded-full bg-[#F6ECDC]" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!article) {
     return (
       <div className="py-20 px-4 text-center max-w-xl mx-auto">

@@ -12,8 +12,14 @@ import {
   type EditorialStatus,
   type MedicalRiskLevel,
 } from '../../src/lib/articlesData.ts';
-import { getTodayDateWIB, parseDateJakartaMs, sortArticlesDescending, toDateOnlyWIB } from '../../src/lib/articleSort.ts';
-import { isExpiringNotionFileUrl } from '../../src/lib/notion.ts';
+import {
+  getArticleEditionDate,
+  getTodayDateWIB,
+  parseDateJakartaMs,
+  sortArticlesDescending,
+  toDateOnlyWIB,
+} from '../../src/lib/articleSort.ts';
+import { contentProvider, isExpiringNotionFileUrl } from '../../src/lib/notion.ts';
 import { htmlToNotionBlocks } from '../../src/lib/notionBlocks.ts';
 import { PRODUCTION_BASE_URL } from '../../src/lib/sitemapCore.ts';
 import {
@@ -273,13 +279,47 @@ const KEYWORD_REPLENISH_LOCK_KEY = 'sobatbunda:autopublish:keyword_replenish_loc
 const LAST_SUCCESS_KEY = 'sobatbunda:autopublish:last_success';
 const COMPLETED_SCHEDULES_KEY = 'sobatbunda:autopublish:completed_schedules';
 const MODEL_STATS_KEY = 'sobatbunda:autopublish:model_stats';
+const PUBLISHED_ARTICLES_CACHE_KEY = 'sobatbunda:public:published_articles:v1';
 const DAILY_LOCK_PREFIX = 'sobatbunda:autopublish:lock:';
 const DAILY_DONE_PREFIX = 'sobatbunda:autopublish:done:';
 
+const PUBLISHED_ARTICLES_MEMORY_TTL_MS = 30_000;
+const PUBLISHED_ARTICLES_REDIS_TTL_MS = 180_000;
+const PUBLISHED_ARTICLES_REDIS_EX_SECONDS = 86_400; // Keep stale backup 24h for temporary Notion outages
+
+export interface PublishedArticlesSnapshot {
+  articles: Article[];
+  generatedAtMs: number;
+  generatedAtIso: string;
+  latestEditionDate: string;
+  etag: string;
+  cacheSource:
+    | 'memory'
+    | 'redis'
+    | 'notion'
+    | 'local-dev'
+    | 'stale-memory'
+    | 'stale-redis'
+    | 'fallback';
+  isFallbackOnly: boolean;
+}
+
+let publishedArticlesMemoryCache: PublishedArticlesSnapshot | null = null;
+let inflightPublishedSnapshotPromise: Promise<PublishedArticlesSnapshot> | null = null;
+
 const localExecutionLocks = new Map<string, { ownerToken: string; expiresAtMs: number }>();
 
-const LOCAL_DATA_DIR = path.resolve(process.cwd(), '.data');
-const LOCAL_STORE_PATH = path.resolve(LOCAL_DATA_DIR, 'editorial-store.json');
+const DEFAULT_LOCAL_DATA_DIR = path.resolve(process.cwd(), '.data');
+const DEFAULT_LOCAL_STORE_PATH = path.resolve(DEFAULT_LOCAL_DATA_DIR, 'editorial-store.json');
+
+function resolveLocalStorePaths(): { dir: string; file: string } {
+  const override = (process.env.EDITORIAL_LOCAL_STORE_PATH || '').trim();
+  if (override) {
+    const resolvedFile = path.resolve(override);
+    return { dir: path.dirname(resolvedFile), file: resolvedFile };
+  }
+  return { dir: DEFAULT_LOCAL_DATA_DIR, file: DEFAULT_LOCAL_STORE_PATH };
+}
 
 export function isVercelRuntime(): boolean {
   return process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
@@ -381,11 +421,12 @@ export async function readLocalStore(): Promise<LocalEditorialStoreData> {
   if (isVercelRuntime()) {
     return { logs: [], usedKeywords: [], localArticles: [], completedSchedules: {}, manuscriptSnapshots: {} };
   }
+  const { dir: localDataDir, file: localStorePath } = resolveLocalStorePaths();
   try {
-    if (!LOCAL_STORE_PATH.startsWith(LOCAL_DATA_DIR + path.sep)) {
+    if (!localStorePath.startsWith(localDataDir + path.sep)) {
       throw new Error('Invalid local store path');
     }
-    const raw = await fs.readFile(LOCAL_STORE_PATH, 'utf-8');
+    const raw = await fs.readFile(localStorePath, 'utf-8');
     const parsed = JSON.parse(raw) as Partial<LocalEditorialStoreData>;
     return {
       enabled: parsed.enabled,
@@ -428,11 +469,13 @@ export async function readLocalStore(): Promise<LocalEditorialStoreData> {
 
 export async function writeLocalStore(data: LocalEditorialStoreData): Promise<void> {
   if (isVercelRuntime()) return;
-  if (!LOCAL_STORE_PATH.startsWith(LOCAL_DATA_DIR + path.sep)) {
+  const { dir: localDataDir, file: localStorePath } = resolveLocalStorePaths();
+  if (!localStorePath.startsWith(localDataDir + path.sep)) {
     throw new Error('Invalid local store path');
   }
-  await fs.mkdir(LOCAL_DATA_DIR, { recursive: true });
-  await fs.writeFile(LOCAL_STORE_PATH, JSON.stringify(data, null, 2), 'utf-8');
+  publishedArticlesMemoryCache = null;
+  await fs.mkdir(localDataDir, { recursive: true });
+  await fs.writeFile(localStorePath, JSON.stringify(data, null, 2), 'utf-8');
 }
 
 export async function getAutomationSettings(): Promise<AutomationSettings> {
@@ -592,6 +635,7 @@ export async function saveLastSuccessfulPublication(
     local.lastSuccessfulPublication = info;
     await writeLocalStore(local);
   }
+  await invalidatePublishedArticlesCache({ skipProviderClear: true });
 }
 
 export async function getLastSuccessfulPublication(
@@ -1298,6 +1342,191 @@ export async function getLocalPublishedArticles(): Promise<Article[]> {
   );
 }
 
+function computeArticlesEtag(articles: readonly Article[]): string {
+  const sig = articles
+    .map(
+      (a) =>
+        `${a.slug}|${getArticleEditionDate(a)}|${a.updatedDate || ''}|${a.title}|${a.source}`
+    )
+    .join('\n');
+  const hash = crypto.createHash('sha1').update(sig).digest('hex').slice(0, 16);
+  return `W/"articles-${articles.length}-${hash}"`;
+}
+
+export async function invalidatePublishedArticlesCache(options?: {
+  skipProviderClear?: boolean;
+}): Promise<void> {
+  publishedArticlesMemoryCache = null;
+  inflightPublishedSnapshotPromise = null;
+  if (!options?.skipProviderClear) {
+    contentProvider.clearCache();
+  }
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    try {
+      await kvCommand(['DEL', PUBLISHED_ARTICLES_CACHE_KEY]);
+    } catch {
+      // ignore transient KV error during invalidation
+    }
+  }
+}
+
+contentProvider.registerCacheClearHook?.(() => {
+  publishedArticlesMemoryCache = null;
+  inflightPublishedSnapshotPromise = null;
+  const kv = getKVCredentials();
+  if (kv.configured) {
+    void kvCommand(['DEL', PUBLISHED_ARTICLES_CACHE_KEY]).catch(() => undefined);
+  }
+});
+
+export async function getPublishedArticlesSnapshot(options?: {
+  forceRefresh?: boolean;
+}): Promise<PublishedArticlesSnapshot> {
+  const forceRefresh = Boolean(options?.forceRefresh);
+  const nowMs = Date.now();
+  const canUseMemoryCache = isVercelRuntime() || getKVCredentials().configured;
+
+  if (
+    !forceRefresh &&
+    canUseMemoryCache &&
+    publishedArticlesMemoryCache &&
+    !publishedArticlesMemoryCache.isFallbackOnly &&
+    nowMs - publishedArticlesMemoryCache.generatedAtMs <= PUBLISHED_ARTICLES_MEMORY_TTL_MS
+  ) {
+    return {
+      ...publishedArticlesMemoryCache,
+      cacheSource: 'memory',
+    };
+  }
+
+  if (!forceRefresh && inflightPublishedSnapshotPromise) {
+    return inflightPublishedSnapshotPromise;
+  }
+
+  const runner = (async (): Promise<PublishedArticlesSnapshot> => {
+    let staleKvBackup: PublishedArticlesSnapshot | null = null;
+    const kv = getKVCredentials();
+
+    if (forceRefresh) {
+      await invalidatePublishedArticlesCache({ skipProviderClear: true });
+    } else if (kv.configured) {
+      try {
+        const raw = await kvCommand(['GET', PUBLISHED_ARTICLES_CACHE_KEY]);
+        if (typeof raw === 'string' && raw.trim()) {
+          const parsed = JSON.parse(raw) as Partial<PublishedArticlesSnapshot>;
+          if (
+            parsed &&
+            Array.isArray(parsed.articles) &&
+            parsed.articles.length > 0 &&
+            !parsed.isFallbackOnly &&
+            typeof parsed.generatedAtMs === 'number'
+          ) {
+            const sortedCached = sortArticlesDescending(parsed.articles);
+            const normalizedCached: PublishedArticlesSnapshot = {
+              articles: sortedCached,
+              generatedAtMs: parsed.generatedAtMs,
+              generatedAtIso: parsed.generatedAtIso || new Date(parsed.generatedAtMs).toISOString(),
+              latestEditionDate:
+                parsed.latestEditionDate || (sortedCached[0] ? getArticleEditionDate(sortedCached[0]) : ''),
+              etag: parsed.etag || computeArticlesEtag(sortedCached),
+              cacheSource: 'redis',
+              isFallbackOnly: false,
+            };
+
+            if (Date.now() - parsed.generatedAtMs <= PUBLISHED_ARTICLES_REDIS_TTL_MS) {
+              publishedArticlesMemoryCache = normalizedCached;
+              return normalizedCached;
+            }
+            staleKvBackup = normalizedCached;
+          }
+        }
+      } catch (err) {
+        console.warn('[ArticleCache] Failed reading published articles cache from KV:', err);
+      }
+    }
+
+    const notionCreds = getNotionCredentials();
+    const [cmsArticles, localArticles] = await Promise.all([
+      contentProvider.getArticles(),
+      getLocalPublishedArticles(),
+    ]);
+
+    const hasLiveNotion = cmsArticles.some((a) => a.source === 'notion');
+    const hasLocal = localArticles.length > 0;
+
+    // Preserve last validated snapshot if Notion is configured but temporarily unavailable/errored
+    if (notionCreds.configured && !hasLiveNotion && !hasLocal) {
+      if (
+        publishedArticlesMemoryCache &&
+        !publishedArticlesMemoryCache.isFallbackOnly &&
+        publishedArticlesMemoryCache.articles.length > 0
+      ) {
+        return {
+          ...publishedArticlesMemoryCache,
+          cacheSource: 'stale-memory',
+        };
+      }
+      if (staleKvBackup && staleKvBackup.articles.length > 0) {
+        publishedArticlesMemoryCache = staleKvBackup;
+        return {
+          ...staleKvBackup,
+          cacheSource: 'stale-redis',
+        };
+      }
+    }
+
+    const mergedMap = new Map<string, Article>();
+    for (const art of [...localArticles, ...cmsArticles]) {
+      if (art.slug && !mergedMap.has(art.slug)) {
+        mergedMap.set(art.slug, art);
+      }
+    }
+
+    const enriched = await enrichArticlesWithScheduleDates(Array.from(mergedMap.values()));
+    const sorted = sortArticlesDescending(enriched);
+    const isFallbackOnly = sorted.length === 0 || !sorted.some((a) => a.source !== 'fallback');
+    const generatedAtMs = Date.now();
+    const snapshot: PublishedArticlesSnapshot = {
+      articles: sorted,
+      generatedAtMs,
+      generatedAtIso: new Date(generatedAtMs).toISOString(),
+      latestEditionDate: sorted[0] ? getArticleEditionDate(sorted[0]) : '',
+      etag: computeArticlesEtag(sorted),
+      cacheSource: hasLiveNotion ? 'notion' : hasLocal ? 'local-dev' : 'fallback',
+      isFallbackOnly,
+    };
+
+    if (!isFallbackOnly) {
+      if (canUseMemoryCache) {
+        publishedArticlesMemoryCache = snapshot;
+      }
+      if (kv.configured) {
+        try {
+          await kvCommand([
+            'SET',
+            PUBLISHED_ARTICLES_CACHE_KEY,
+            JSON.stringify(snapshot),
+            'EX',
+            PUBLISHED_ARTICLES_REDIS_EX_SECONDS,
+          ]);
+        } catch (err) {
+          console.warn('[ArticleCache] Failed writing published articles cache to KV:', err);
+        }
+      }
+    }
+
+    return snapshot;
+  })().finally(() => {
+    if (inflightPublishedSnapshotPromise === runner) {
+      inflightPublishedSnapshotPromise = null;
+    }
+  });
+
+  inflightPublishedSnapshotPromise = runner;
+  return runner;
+}
+
 export function isSummaryPubliclyPublished(item: ExistingArticleSummary): boolean {
   const statusLower = (item.status || '').trim().toLowerCase();
   if (statusLower !== 'published' && statusLower !== 'done') return false;
@@ -1567,6 +1796,7 @@ export async function markDailyPublishCompleted(
     local.completedSchedules[scheduleDateWIB] = record;
     await writeLocalStore(local);
   }
+  await invalidatePublishedArticlesCache({ skipProviderClear: true });
 }
 
 export async function releaseDailyPublishLock(
@@ -1952,6 +2182,10 @@ export async function persistArticleToCMS(
         });
       }
 
+      if (targetStatus === 'Published') {
+        await invalidatePublishedArticlesCache();
+      }
+
       return {
         success: true,
         storageTarget: 'notion',
@@ -2000,6 +2234,9 @@ export async function persistArticleToCMS(
   };
   local.localArticles = [persistedArticle, ...local.localArticles];
   await writeLocalStore(local);
+  if (targetStatus === 'Published') {
+    await invalidatePublishedArticlesCache();
+  }
 
   return {
     success: true,
