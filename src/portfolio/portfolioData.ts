@@ -390,8 +390,19 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     presenterNotes: ['Daily Ads adalah sumber agregasi utama; Creative Ads ditampilkan terpisah.', 'Rasio dihitung dari total; em dash menunjukkan data belum tersedia.', 'Atribusi bergantung pada pencatatan sumber.'],
   },
   {
-    number: 17,
-    id: 'slide-17',
+    number: 17, id: 'slide-17', chapter: 'media-ekonomi',
+    kicker: 'SOBATBUNDA / COMMERCE STRATEGY', shortTitle: 'Bundle strategy',
+    headline: 'More Value in Every Basket.', subtitleId: 'Bundling, Discount & Pricing Strategy',
+    surface: 'cream', isDark: false, transition: 'verticalPush',
+    presenterNotes: [
+      'Enam paket tersedia di website; diskon TikTok Shop sekitar 15% dilaporkan tim dan saat ini tidak aktif.',
+      'Harga paket dan harga SKU berasal dari katalog; perbedaan berat dan harga acuan ditampilkan tanpa asumsi pemetaan.',
+      'Simulator bersifat hipotetis. HPP dan kebijakan MAP perlu diverifikasi; data penjualan dan bukti diskon TikTok Shop masih ditunggu.',
+    ],
+  },
+  {
+    number: 18,
+    id: 'slide-18',
     chapter: 'refleksi-pengesahan',
     kicker: '05A / Creative archive',
     shortTitle: 'Production evidence',
@@ -408,8 +419,8 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 18,
-    id: 'slide-18',
+    number: 19,
+    id: 'slide-19',
     chapter: 'refleksi-pengesahan',
     kicker: '05C / Brand identity & packaging',
     shortTitle: 'Brand extension',
@@ -425,8 +436,8 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 19,
-    id: 'slide-19',
+    number: 20,
+    id: 'slide-20',
     chapter: 'refleksi-pengesahan',
     kicker: 'SobatBunda',
     shortTitle: 'Closing statement',
