@@ -31,6 +31,7 @@ import { Slide13SeoStrategy } from './slides/Slide13SeoStrategy';
 import { Slide16LiveBlogSearch } from './slides/Slide16LiveBlogSearch';
 import { Slide17StorefrontLab } from './slides/Slide17StorefrontLab';
 import { Slide18TikTokLiveExecution } from './slides/Slide18TikTokLiveExecution';
+import { SlideTikTokAdsPerformance } from './slides/SlideTikTokAdsPerformance';
 import { Slide17MetricsIntegrity } from './slides/Chapter4Slides';
 import {
   Slide19EvidenceGallery,
@@ -83,6 +84,7 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide16LiveBlogSearch,
   Slide18TikTokLiveExecution,
   Slide17MetricsIntegrity,
+  SlideTikTokAdsPerformance,
   Slide19EvidenceGallery,
   Slide21BrandExtension,
   Slide24Closing,
