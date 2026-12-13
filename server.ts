@@ -8,6 +8,8 @@ import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { contentProvider } from './src/lib/notion.ts';
+import { sortArticlesDescending } from './src/lib/articleSort.ts';
+import type { Article } from './src/lib/articlesData.ts';
 import { buildSitemapXmlFromSlugs, isKnownNotFoundRoute } from './src/lib/sitemapCore.ts';
 import { verifyCronOrAdminAuth } from './server/editorial/auth.ts';
 import {
@@ -44,6 +46,7 @@ import {
   getUsedKeywords,
   invalidatePublishedArticlesCache,
   setAutomationEnabled,
+  type PublishedArticlesSnapshot,
 } from './server/editorial/persistenceStore.ts';
 import { renderSsrPageHtml } from './server/editorial/ssrRenderer.ts';
 
@@ -106,6 +109,108 @@ async function startServer() {
 
   app.get('/api/analytics/tiktok-ads', tikTokAdsHandler);
 
+  const PREVIEW_REMOTE_TTL_MS = 60_000;
+  let previewRemoteCache: { snapshot: PublishedArticlesSnapshot; fetchedAtMs: number } | null = null;
+  let inflightPreviewRemotePromise: Promise<PublishedArticlesSnapshot | null> | null = null;
+
+  async function resolvePreviewPublishedSnapshot(
+    localSnapshot: PublishedArticlesSnapshot,
+    forceRefresh = false
+  ): Promise<PublishedArticlesSnapshot> {
+    if (
+      !localSnapshot.isFallbackOnly ||
+      process.env.VERCEL === '1' ||
+      process.env.NODE_ENV === 'production' ||
+      process.env.NODE_ENV === 'test'
+    ) {
+      return localSnapshot;
+    }
+
+    const nowMs = Date.now();
+    if (
+      !forceRefresh &&
+      previewRemoteCache &&
+      nowMs - previewRemoteCache.fetchedAtMs < PREVIEW_REMOTE_TTL_MS
+    ) {
+      return previewRemoteCache.snapshot;
+    }
+
+    if (!forceRefresh && inflightPreviewRemotePromise) {
+      const pending = await inflightPreviewRemotePromise;
+      return pending || localSnapshot;
+    }
+
+    const publicBaseUrl = (
+      process.env.PUBLIC_SITE_URL ||
+      process.env.VITE_PUBLIC_SITE_URL ||
+      'https://sobatbunda.vercel.app'
+    )
+      .trim()
+      .replace(/\/+$/, '');
+    if (!publicBaseUrl) {
+      return localSnapshot;
+    }
+
+    const runner: Promise<PublishedArticlesSnapshot | null> = (async (): Promise<PublishedArticlesSnapshot | null> => {
+      try {
+        const res = await fetch(`${publicBaseUrl}/api/articles`, {
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as {
+          articles?: Article[];
+          meta?: {
+            generatedAtMs?: number;
+            latestEditionDate?: string;
+            cacheSource?: PublishedArticlesSnapshot['cacheSource'];
+            isFallbackOnly?: boolean;
+            etag?: string;
+          };
+        };
+        if (
+          !Array.isArray(data?.articles) ||
+          data.articles.length === 0 ||
+          data.meta?.isFallbackOnly === true ||
+          !data.articles.some((a) => a.source !== 'fallback')
+        ) {
+          return null;
+        }
+        const sorted = sortArticlesDescending(data.articles);
+        const generatedAtMs =
+          typeof data.meta?.generatedAtMs === 'number' && data.meta.generatedAtMs > 0
+            ? data.meta.generatedAtMs
+            : Date.now();
+        const remoteSnapshot: PublishedArticlesSnapshot = {
+          articles: sorted,
+          generatedAtMs,
+          generatedAtIso: new Date(generatedAtMs).toISOString(),
+          latestEditionDate: data.meta?.latestEditionDate || localSnapshot.latestEditionDate,
+          etag: data.meta?.etag || `W/"articles-remote-${sorted.length}-${generatedAtMs}"`,
+          cacheSource: data.meta?.cacheSource || 'notion',
+          isFallbackOnly: false,
+        };
+        previewRemoteCache = {
+          snapshot: remoteSnapshot,
+          fetchedAtMs: Date.now(),
+        };
+        return remoteSnapshot;
+      } catch {
+        return null;
+      }
+    })();
+
+    inflightPreviewRemotePromise = runner;
+    try {
+      const remote = await runner;
+      return remote || localSnapshot;
+    } finally {
+      if (inflightPreviewRemotePromise === runner) {
+        inflightPreviewRemotePromise = null;
+      }
+    }
+  }
+
   // Server-side Notion CMS + Local Articles Endpoint (Never exposes NOTION_API_KEY to browser)
   app.get('/api/articles', async (req, res) => {
     try {
@@ -115,7 +220,8 @@ async function startServer() {
         verifyCronOrAdminAuth(req).authorized
           ? contentProvider.clearCacheIfAllowed()
           : false;
-      const snapshot = await getPublishedArticlesSnapshot({ forceRefresh });
+      const localSnapshot = await getPublishedArticlesSnapshot({ forceRefresh });
+      const snapshot = await resolvePreviewPublishedSnapshot(localSnapshot, forceRefresh);
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.setHeader('ETag', snapshot.etag);
 
@@ -144,7 +250,8 @@ async function startServer() {
 
   app.get('/api/articles/:slug', async (req, res) => {
     try {
-      const snapshot = await getPublishedArticlesSnapshot();
+      const localSnapshot = await getPublishedArticlesSnapshot();
+      const snapshot = await resolvePreviewPublishedSnapshot(localSnapshot);
       let article = snapshot.articles.find((a) => a.slug === req.params.slug);
       if (!article) {
         const direct = await contentProvider.getArticleBySlug(req.params.slug);

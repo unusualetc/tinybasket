@@ -268,14 +268,14 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     kicker: 'THE CONTENT ECOSYSTEM',
     shortTitle: 'Blog architecture',
     headline: 'Built to educate. Designed to scale.',
-    subtitleId: 'Pratinjau langsung blog /artikel dalam layar laptop bersama arsitektur React 19, Notion CMS, Gemini, Redis & Cron 08.00 WIB.',
+    subtitleId: 'Pratinjau langsung blog /artikel dalam layar laptop bersama arsitektur React 19 SSR, Notion CMS, Gemini QC, Redis & Cron 08.00 WIB.',
     surface: 'cream',
     isDark: false,
     transition: 'layerAssemble',
     presenterNotes: [
       'Live Blog Preview: layar laptop di sisi kanan memuat rute produksi /artikel secara langsung (same-origin iframe). Presenter dapat menggulir dan membuka artikel di dalam layar tanpa memindahkan slide, serta menekan tombol Home Blog untuk kembali ke daftar artikel.',
-      'Technology Stack 6 Fungsi: Frontend & TypeScript (React 19 + Vite 8 + TypeScript), CMS (Notion CMS sebagai antrean naskah & metadata), Hosting & Deployment (GitHub + Vercel + Vercel Cron 0 1 * * * = 08.00 WIB), AI & Automation (Gemini API server-side proxy — nol secret di browser), Database (Upstash Redis concurrency locks & deduplikasi), serta Analytics (GA4 hooks di analytics.ts & Google Search Console verification tag di index.html).',
-      '4 Pendekatan Editorial (Education before promotion, Search-intent driven content, Contextual product recommendation, Human + AI workflow), 4 Content Pillars (Nutrisi Bayi, Resep MPASI, Tips Bunda, Parenting), dan 8 Primary Keywords fokus aktual tanpa angka volume pencarian fiktif.',
+      'Technology Stack 6 Fungsi: Frontend & SSR Runtime (React 19 + Vite 8 SSR + TypeScript melalui entry-server.tsx, ssrRenderer.ts, /api/article-page & prerender.ts), CMS (Notion CMS sebagai antrean naskah & metadata), Hosting, Routing & Cron (GitHub + Vercel Serverless SSR + Vercel Cron 0 1 * * * = 08.00 WIB dengan backlog catch-up), AI & Editorial Pipeline (Gemini API server-side + QC medis + fallback topik aman), Database & Queue (Upstash Redis concurrency locks, snapshot SSR & keyword anti-kanibalisasi), serta Analytics & Search (GA4 hooks, /sitemap.xml dinamis & GSC domain verification).',
+      '4 Pendekatan Editorial (Education before promotion, Search-intent driven content, Contextual product recommendation, Human + AI workflow), 4 Content Pillars interaktif (Nutrisi Bayi, Resep MPASI, Tips Bunda, Parenting), dan 8 Primary Keywords fokus aktual tanpa angka volume pencarian fiktif.',
     ],
   },
   {

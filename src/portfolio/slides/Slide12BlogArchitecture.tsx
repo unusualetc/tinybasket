@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Home,
   Laptop,
@@ -22,6 +24,7 @@ interface StackGroupItem {
   id: StackGroupId;
   no: string;
   functionLabel: string;
+  shortLabel: string;
   technologies: string[];
   roleSummary: string;
   codeAnchor: string;
@@ -32,55 +35,67 @@ const TECH_STACK_GROUPS: StackGroupItem[] = [
   {
     id: 'frontend',
     no: '01',
-    functionLabel: 'Frontend & Programming Language',
-    technologies: ['React 19', 'Vite 8', 'TypeScript'],
-    roleSummary: 'SPA + static HTML prerender dengan routing kanonikal cepat.',
-    codeAnchor: 'package.json · src/App.tsx',
+    functionLabel: 'Frontend & SSR Runtime',
+    shortLabel: 'Frontend & SSR',
+    technologies: ['React 19', 'Vite 8 SSR', 'TypeScript'],
+    roleSummary:
+      'Hybrid SSR + hydration dinamis pada rute /, /artikel, & /artikel/[slug] lengkap dengan static HTML prerender dan JSON-LD BlogPosting.',
+    codeAnchor: 'entry-server.tsx · ssrRenderer.ts · prerender.ts',
     accent: 'blue',
   },
   {
     id: 'cms',
     no: '02',
     functionLabel: 'Content Management System',
+    shortLabel: 'Notion CMS',
     technologies: ['Notion CMS'],
-    roleSummary: 'Antrean naskah, metadata SEO, referensi, & arsip artikel.',
+    roleSummary:
+      'Antrean naskah terstruktur (Ready for AI Edit / Ready to Publish), arsip naskah asli tim, metadata SEO, & rujukan ilmiah.',
     codeAnchor: 'src/lib/notion.ts · manuscriptStore.ts',
     accent: 'pink',
   },
   {
     id: 'hosting',
     no: '03',
-    functionLabel: 'Hosting & Deployment',
-    technologies: ['GitHub', 'Vercel', 'Vercel Cron'],
-    roleSummary: 'Deploy otomatis + jadwal publikasi harian 08.00 WIB (0 1 * * *).',
+    functionLabel: 'Hosting, Routing & Cron',
+    shortLabel: 'Vercel & Cron',
+    technologies: ['Vercel', 'Serverless SSR', 'Cron 08.00 WIB'],
+    roleSummary:
+      'Deploy otomatis via GitHub, rewrite SSR (/api/article-page), serta Vercel Cron harian 08.00 WIB (0 1 * * *) dengan backlog catch-up.',
     codeAnchor: 'vercel.json · api/cron/daily-article.ts',
     accent: 'blue',
   },
   {
     id: 'ai',
     no: '04',
-    functionLabel: 'AI & Automation',
-    technologies: ['Gemini API'],
-    roleSummary: 'Proofreading EYD, validasi suara Bunda, & QC medis sisi server.',
-    codeAnchor: 'server/editorial/articleGenerator.ts',
+    functionLabel: 'AI & Editorial Pipeline',
+    shortLabel: 'Gemini & QC',
+    technologies: ['Gemini API', 'QC & Safety Gate'],
+    roleSummary:
+      'Asisten editorial server-side (EYD & sapaan Bunda), self-correction terbatas, gerbang risiko medis anak, & fallback topik aman.',
+    codeAnchor: 'articleGenerator.ts · editorialProcessor.ts',
     accent: 'pink',
   },
   {
     id: 'database',
     no: '05',
-    functionLabel: 'Database & Persistence',
-    technologies: ['Upstash Redis'],
-    roleSummary: 'Kunci konkurensi harian, dedup keyword, & arsip pemulihan.',
-    codeAnchor: 'server/editorial/persistenceStore.ts',
+    functionLabel: 'Persistence & Deduplication',
+    shortLabel: 'Redis & Queue',
+    technologies: ['Upstash Redis', 'Keyword Queue'],
+    roleSummary:
+      'Lock konkurensi harian & naskah, snapshot artikel terbit untuk SSR cepat, serta antrean keyword anti-kanibalisasi.',
+    codeAnchor: 'persistenceStore.ts · keywordStrategy.ts',
     accent: 'blue',
   },
   {
     id: 'analytics',
     no: '06',
-    functionLabel: 'Analytics & Search Monitoring',
-    technologies: ['GA4', 'Google Search Console'],
-    roleSummary: 'Event hook konversi (analytics.ts) & meta verifikasi domain.',
-    codeAnchor: 'src/lib/analytics.ts · index.html',
+    functionLabel: 'Search & Analytics',
+    shortLabel: 'GA4 · GSC · XML',
+    technologies: ['GA4', 'GSC', 'Dynamic Sitemap'],
+    roleSummary:
+      'Event hook konversi (analytics.ts), /sitemap.xml dinamis (api/sitemap.ts), robots.txt, & tag verifikasi Google Search Console.',
+    codeAnchor: 'api/sitemap.ts · src/lib/analytics.ts',
     accent: 'pink',
   },
 ];
@@ -98,30 +113,36 @@ const CONTENT_PILLARS: Array<{
   id: PillarId;
   name: string;
   focus: string;
+  tone: 'blue' | 'pink';
+  tilt: string;
 }> = [
-  { id: 'nutrisi', name: 'Nutrisi Bayi', focus: 'Zat besi, DHA, protein & lemak' },
-  { id: 'resep', name: 'Resep MPASI', focus: 'Menu 6M+ hingga tekstur 8M+' },
-  { id: 'tips', name: 'Tips Bunda', focus: 'Feeding rules & atasi GTM' },
-  { id: 'parenting', name: 'Parenting', focus: 'Rutinitas makan tanpa drama' },
+  { id: 'nutrisi', name: 'Nutrisi Bayi', focus: 'Zat besi, DHA, protein & lemak', tone: 'blue', tilt: '-1.1deg' },
+  { id: 'resep', name: 'Resep MPASI', focus: 'Menu 6M+ hingga tekstur 8M+', tone: 'pink', tilt: '1deg' },
+  { id: 'tips', name: 'Tips Bunda', focus: 'Feeding rules & atasi GTM', tone: 'pink', tilt: '-0.8deg' },
+  { id: 'parenting', name: 'Parenting', focus: 'Rutinitas makan tanpa drama', tone: 'blue', tilt: '1.1deg' },
 ];
 
-const PRIMARY_KEYWORDS = [
-  { label: 'Menu MPASI 6 bulan', tone: 'blue', tilt: '-1.8deg' },
-  { label: 'MPASI penambah berat badan bayi', tone: 'pink', tilt: '1.2deg' },
-  { label: 'Tekstur MPASI 8 bulan', tone: 'cream', tilt: '-1.1deg' },
-  { label: 'Jadwal makan MPASI bayi', tone: 'blue', tilt: '1.5deg' },
-  { label: 'GTM bayi', tone: 'pink', tilt: '-1.5deg' },
-  { label: 'Zat besi untuk bayi', tone: 'cream', tilt: '1.1deg' },
-  { label: 'DHA untuk bayi', tone: 'blue', tilt: '-1.3deg' },
-  { label: 'Protein hewani untuk bayi', tone: 'pink', tilt: '1.4deg' },
-] as const;
+const PRIMARY_KEYWORDS: Array<{
+  label: string;
+  pillar: PillarId;
+  tone: 'blue' | 'pink' | 'cream';
+  tilt: string;
+}> = [
+  { label: 'Menu MPASI 6 bulan', pillar: 'resep', tone: 'blue', tilt: '-1.6deg' },
+  { label: 'MPASI penambah berat badan bayi', pillar: 'resep', tone: 'pink', tilt: '1.1deg' },
+  { label: 'Tekstur MPASI 8 bulan', pillar: 'tips', tone: 'cream', tilt: '-1deg' },
+  { label: 'Jadwal makan MPASI bayi', pillar: 'tips', tone: 'blue', tilt: '1.4deg' },
+  { label: 'GTM bayi', pillar: 'parenting', tone: 'pink', tilt: '-1.4deg' },
+  { label: 'Zat besi untuk bayi', pillar: 'nutrisi', tone: 'cream', tilt: '1deg' },
+  { label: 'DHA untuk bayi', pillar: 'nutrisi', tone: 'blue', tilt: '-1.2deg' },
+  { label: 'Protein hewani untuk bayi', pillar: 'nutrisi', tone: 'pink', tilt: '1.3deg' },
+];
 
 const StackLogoMark: React.FC<{ id: StackGroupId }> = ({ id }) => {
   switch (id) {
     case 'frontend':
       return (
         <svg viewBox="0 0 36 22" className="sb-ba-logo-svg" aria-hidden="true">
-          {/* React orbit */}
           <circle cx="11" cy="11" r="2.1" fill="#052C65" />
           <ellipse cx="11" cy="11" rx="8.5" ry="3.4" fill="none" stroke="#052C65" strokeWidth="1.3" />
           <ellipse
@@ -144,7 +165,6 @@ const StackLogoMark: React.FC<{ id: StackGroupId }> = ({ id }) => {
             strokeWidth="1.3"
             transform="rotate(-60 11 11)"
           />
-          {/* TS badge */}
           <rect x="22" y="3" width="13" height="16" rx="2.5" fill="#052C65" />
           <text x="28.5" y="14.5" textAnchor="middle" fill="#FFF7E8" fontSize="8" fontWeight="800">
             TS
@@ -161,15 +181,20 @@ const StackLogoMark: React.FC<{ id: StackGroupId }> = ({ id }) => {
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
-          <path d="M9.5 15 V7.5 L15.5 15 V7.5" fill="none" stroke="#6B1F2B" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M9.5 15 V7.5 L15.5 15 V7.5"
+            fill="none"
+            stroke="#6B1F2B"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       );
     case 'hosting':
       return (
         <svg viewBox="0 0 36 22" className="sb-ba-logo-svg" aria-hidden="true">
-          {/* Vercel triangle */}
           <polygon points="10,4 17,17 3,17" fill="#052C65" />
-          {/* Clock / Cron ring */}
           <circle cx="27" cy="11" r="6.8" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.6" />
           <path d="M27 7.5 V11 L29.6 12.6" fill="none" stroke="#6B1F2B" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
@@ -187,8 +212,18 @@ const StackLogoMark: React.FC<{ id: StackGroupId }> = ({ id }) => {
       return (
         <svg viewBox="0 0 26 22" className="sb-ba-logo-svg" aria-hidden="true">
           <ellipse cx="13" cy="6" rx="8" ry="3.1" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.4" />
-          <path d="M5 6 V11 C5 12.7, 8.6 14.1, 13 14.1 C17.4 14.1, 21 12.7, 21 11 V6" fill="none" stroke="#052C65" strokeWidth="1.4" />
-          <path d="M5 11 V16 C5 17.7, 8.6 19.1, 13 19.1 C17.4 19.1, 21 17.7, 21 16 V11" fill="none" stroke="#052C65" strokeWidth="1.4" />
+          <path
+            d="M5 6 V11 C5 12.7, 8.6 14.1, 13 14.1 C17.4 14.1, 21 12.7, 21 11 V6"
+            fill="none"
+            stroke="#052C65"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M5 11 V16 C5 17.7, 8.6 19.1, 13 19.1 C17.4 19.1, 21 17.7, 21 16 V11"
+            fill="none"
+            stroke="#052C65"
+            strokeWidth="1.4"
+          />
         </svg>
       );
     case 'analytics':
@@ -246,7 +281,14 @@ const PillarDoodleSvg: React.FC<{ id: PillarId }> = ({ id }) => {
             stroke="#052C65"
             strokeWidth="1.8"
           />
-          <path d="M11 16 L14.5 19.5 L21.5 12" fill="none" stroke="#6B1F2B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M11 16 L14.5 19.5 L21.5 12"
+            fill="none"
+            stroke="#6B1F2B"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       );
     case 'parenting':
@@ -266,23 +308,29 @@ const PillarDoodleSvg: React.FC<{ id: PillarId }> = ({ id }) => {
 
 export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
   isActive,
-  visitEpoch,
   liveArticles,
 }) => {
   const [activeStackId, setActiveStackId] = useState<StackGroupId>('frontend');
+  const [activePillarId, setActivePillarId] = useState<PillarId | null>(null);
   const [iframeRevision, setIframeRevision] = useState<number>(0);
   const [iframeStatus, setIframeStatus] = useState<'loading' | 'loaded' | 'fallback'>('loading');
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine !== false : true
   );
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const loadedRevisionRef = useRef<number | null>(null);
 
-  const previewArticles = useMemo(
-    () => getVerifiedArticlePortfolio(liveArticles).slice(0, 4),
+  const verifiedArticles = useMemo(
+    () => getVerifiedArticlePortfolio(liveArticles),
     [liveArticles]
   );
+  const previewArticles = useMemo(() => verifiedArticles.slice(0, 4), [verifiedArticles]);
 
-  const activeStack =
-    TECH_STACK_GROUPS.find((g) => g.id === activeStackId) || TECH_STACK_GROUPS[0];
+  const activeStackIdx = Math.max(
+    0,
+    TECH_STACK_GROUPS.findIndex((g) => g.id === activeStackId)
+  );
+  const activeStack = TECH_STACK_GROUPS[activeStackIdx] || TECH_STACK_GROUPS[0];
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -305,17 +353,44 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
       setIframeStatus('fallback');
       return;
     }
+    if (loadedRevisionRef.current === iframeRevision) {
+      setIframeStatus('loaded');
+      return;
+    }
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (
+        doc?.readyState === 'complete' &&
+        doc.location?.pathname?.startsWith('/artikel')
+      ) {
+        loadedRevisionRef.current = iframeRevision;
+        setIframeStatus('loaded');
+        return;
+      }
+    } catch {
+      // Cross-frame inspection unavailable; rely on onLoad handler
+    }
     setIframeStatus('loading');
+    const currentRev = iframeRevision;
     const timer = window.setTimeout(() => {
-      setIframeStatus((prev) => (prev === 'loading' ? 'fallback' : prev));
-    }, 6500);
+      if (loadedRevisionRef.current !== currentRev) {
+        setIframeStatus((prev) => (prev === 'loading' ? 'fallback' : prev));
+      }
+    }, 8000);
     return () => window.clearTimeout(timer);
-  }, [isActive, visitEpoch, iframeRevision, isOnline]);
+  }, [isActive, iframeRevision, isOnline]);
 
   const handleResetToBlogHome = (e: React.MouseEvent) => {
     e.stopPropagation();
+    loadedRevisionRef.current = null;
     setIframeRevision((r) => r + 1);
     setIframeStatus(isOnline ? 'loading' : 'fallback');
+  };
+
+  const handleStepStack = (dir: -1 | 1, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextIdx = (activeStackIdx + dir + TECH_STACK_GROUPS.length) % TECH_STACK_GROUPS.length;
+    setActiveStackId(TECH_STACK_GROUPS[nextIdx].id);
   };
 
   const stopBubble = (e: React.SyntheticEvent) => {
@@ -324,21 +399,26 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
 
   return (
     <div className="sb-ba-canvas" data-interactive="true">
-      {/* Upper Editorial Exhibition Header */}
+      {/* Expressive WebSlides-Inspired Masthead */}
       <header className="sb-ba-head">
         <div className="sb-ba-head-left">
-          <div className="sb-ba-eyebrow">THE CONTENT ECOSYSTEM</div>
+          <div className="sb-ba-eyebrow">THE CONTENT ECOSYSTEM · SSR &amp; EDITORIAL ENGINE</div>
           <h2 className="sb-ba-title">
             <span className="maskword">
-              <span>Built to educate. Designed to scale.</span>
+              <span>
+                Built to educate.{' '}
+                <span className="sb-ba-title-accent">Designed to scale.</span>
+              </span>
             </span>
           </h2>
         </div>
 
         <div className="sb-ba-head-right">
-          <span className="sb-ba-route-meta">
-            Blog Live Route: /artikel · {getVerifiedArticlePortfolio(liveArticles).length} Artikel Terbit
-          </span>
+          <div className="sb-ba-route-meta">
+            <span>Route /artikel</span>
+            <span aria-hidden="true">·</span>
+            <strong>{verifiedArticles.length} Artikel Terbit</strong>
+          </div>
           <a
             href="/artikel"
             target="_blank"
@@ -352,54 +432,55 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
         </div>
       </header>
 
-      {/* Main Two-Column Technology Exhibition */}
+      {/* Cohesive Asymmetric Two-Column Exhibition */}
       <div className="sb-ba-grid">
-        {/* LEFT COLUMN: Verified Stack Circuit + Editorial Approach + 4 Content Pillars + Keyword Cloud */}
-        <section className="sb-ba-left" aria-label="Arsitektur teknologi, pilar, dan fokus keyword blog">
-          {/* 1. Technology Stack Topology with Connecting Lines */}
-          <div className="sb-ba-panel sb-ba-stack-panel">
+        {/* LEFT COLUMN: Connected Editorial Broadsheet & Architecture Flow */}
+        <section
+          className="sb-ba-left"
+          aria-label="Arsitektur SSR, otomasi editorial, pilar, dan fokus keyword blog"
+        >
+          {/* 1. Interactive 6-Station Architecture Pipeline */}
+          <div className="sb-ba-arch-band">
             <div className="sb-ba-section-bar">
-              <span className="sb-ba-section-kicker">Technology Stack &amp; Integration Flow</span>
+              <span className="sb-ba-section-kicker">
+                01. Architecture &amp; Automation Stack
+              </span>
               <span className="sb-ba-section-anchor">{activeStack.codeAnchor}</span>
             </div>
 
             <div className="sb-ba-stack-diagram">
-              {/* Animated SVG Connecting Lines linking all 6 Stack Functions */}
+              {/* Flowing Bezier Thread connecting stations 01 → 06 */}
               <svg
                 className="sb-ba-circuit-svg"
-                viewBox="0 0 600 180"
+                viewBox="0 0 600 170"
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
                 <path
                   className="sb-ba-circuit-line"
-                  d="M100 48 H300 H500"
+                  d="M100 42 C200 18, 200 66, 300 42 C400 18, 400 66, 500 42 C545 42, 545 128, 500 128 C400 150, 400 104, 300 128 C200 150, 200 104, 100 128"
                   stroke="#052C65"
-                  strokeOpacity="0.3"
-                  strokeWidth="2"
+                  strokeOpacity="0.24"
+                  strokeWidth="2.1"
                   strokeDasharray="6 5"
                   fill="none"
                 />
                 <path
                   className="sb-ba-circuit-line is-delay-2"
-                  d="M100 132 H300 H500"
+                  d="M100 42 V128 M300 42 V128 M500 42 V128"
                   stroke="#6B1F2B"
-                  strokeOpacity="0.32"
-                  strokeWidth="2"
-                  strokeDasharray="6 5"
-                  fill="none"
-                />
-                <path
-                  className="sb-ba-circuit-line is-delay-3"
-                  d="M100 48 V132 M300 48 V132 M500 48 V132"
-                  stroke="#BCE4F4"
-                  strokeWidth="2.4"
-                  strokeDasharray="5 4"
+                  strokeOpacity="0.18"
+                  strokeWidth="1.8"
+                  strokeDasharray="4 5"
                   fill="none"
                 />
               </svg>
 
-              <div className="sb-ba-stack-grid" role="tablist" aria-label="Kelompok teknologi SobatBunda">
+              <div
+                className="sb-ba-stack-grid"
+                role="tablist"
+                aria-label="Lapisan teknologi SSR dan otomasi SobatBunda"
+              >
                 {TECH_STACK_GROUPS.map((grp, idx) => {
                   const selected = grp.id === activeStackId;
                   return (
@@ -413,83 +494,156 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
                         setActiveStackId(grp.id);
                       }}
                       style={{ '--idx': idx } as React.CSSProperties}
-                      className={`sb-ba-stack-node is-accent-${grp.accent} ${selected ? 'is-selected' : ''}`}
+                      className={`sb-ba-stack-node is-accent-${grp.accent} ${
+                        selected ? 'is-selected' : ''
+                      }`}
                     >
                       <div className="sb-ba-stack-node-top">
                         <StackLogoMark id={grp.id} />
                         <span className="sb-ba-stack-no">{grp.no}</span>
                       </div>
-                      <span className="sb-ba-stack-fn">{grp.functionLabel}</span>
-                      <strong className="sb-ba-stack-names">{grp.technologies.join(' · ')}</strong>
+                      <span className="sb-ba-stack-fn">{grp.shortLabel}</span>
+                      <strong className="sb-ba-stack-names">{grp.technologies[0]}</strong>
                     </button>
                   );
                 })}
               </div>
             </div>
 
+            {/* Active Folio Readout Slip */}
             <div key={activeStack.id} className="sb-ba-stack-readout">
-              <strong>{activeStack.technologies.join(' + ')}:</strong>{' '}
-              <span>{activeStack.roleSummary}</span>
-            </div>
-          </div>
-
-          {/* 2. Middle Split: Editorial Approach (4) & Content Pillars (4 with custom SVG doodles) */}
-          <div className="sb-ba-mid-split">
-            <div className="sb-ba-approach">
-              <span className="sb-ba-section-kicker">Editorial Approach</span>
-              <ul className="sb-ba-approach-list">
-                {EDITORIAL_APPROACHES.map((item) => (
-                  <li key={item.no}>
-                    <span>{item.no}</span>
-                    <strong>{item.text}</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="sb-ba-pillars">
-              <span className="sb-ba-section-kicker">Content Pillars</span>
-              <div className="sb-ba-pillar-grid">
-                {CONTENT_PILLARS.map((pillar, idx) => (
-                  <div
-                    key={pillar.id}
-                    style={{ '--idx': idx } as React.CSSProperties}
-                    className="sb-ba-pillar-item"
-                  >
-                    <PillarDoodleSvg id={pillar.id} />
-                    <div>
-                      <strong>{pillar.name}</strong>
-                      <span>{pillar.focus}</span>
-                    </div>
-                  </div>
-                ))}
+              <div className="sb-ba-readout-body">
+                <div className="sb-ba-readout-head">
+                  <span className="sb-ba-readout-badge">
+                    {activeStack.no} · {activeStack.functionLabel}
+                  </span>
+                  <strong className="sb-ba-readout-tech">
+                    {activeStack.technologies.join(' · ')}
+                  </strong>
+                </div>
+                <p className="sb-ba-readout-copy">{activeStack.roleSummary}</p>
+              </div>
+              <div className="sb-ba-readout-nav">
+                <button
+                  type="button"
+                  onClick={(e) => handleStepStack(-1, e)}
+                  aria-label="Lapisan arsitektur sebelumnya"
+                  className="sb-ba-step-btn"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => handleStepStack(1, e)}
+                  aria-label="Lapisan arsitektur berikutnya"
+                  className="sb-ba-step-btn"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
               </div>
             </div>
           </div>
 
-          {/* 3. Animated Editorial Keyword Cloud (8 Actual Terms, Zero Fake Volume) */}
+          {/* 2. Open Broadsheet Rhythm: Editorial Approach + Content Pillars */}
+          <div className="sb-ba-editorial-band">
+            <div className="sb-ba-approach">
+              <span className="sb-ba-section-kicker">02. Editorial Approach</span>
+              <ol className="sb-ba-approach-list">
+                {EDITORIAL_APPROACHES.map((item) => (
+                  <li key={item.no}>
+                    <span className="sb-ba-approach-no">{item.no}</span>
+                    <strong>{item.text}</strong>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="sb-ba-pillars">
+              <div className="sb-ba-pillar-head">
+                <span className="sb-ba-section-kicker">03. Content Pillars</span>
+                {activePillarId && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActivePillarId(null);
+                    }}
+                    className="sb-ba-pillar-reset"
+                  >
+                    Semua
+                  </button>
+                )}
+              </div>
+              <div className="sb-ba-pillar-grid">
+                {CONTENT_PILLARS.map((pillar, idx) => {
+                  const isFocused = activePillarId === pillar.id;
+                  return (
+                    <button
+                      key={pillar.id}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActivePillarId((prev) => (prev === pillar.id ? null : pillar.id));
+                      }}
+                      aria-pressed={isFocused}
+                      style={
+                        {
+                          '--idx': idx,
+                          '--pillar-tilt': pillar.tilt,
+                        } as React.CSSProperties
+                      }
+                      className={`sb-ba-pillar-item is-tone-${pillar.tone} ${
+                        isFocused ? 'is-focused' : ''
+                      }`}
+                    >
+                      <PillarDoodleSvg id={pillar.id} />
+                      <div className="sb-ba-pillar-copy">
+                        <strong>{pillar.name}</strong>
+                        <span>{pillar.focus}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Tactile Paper-Cutout Keyword Strip */}
           <div className="sb-ba-keywords" aria-label="Fokus keyword utama artikel">
-            <span className="sb-ba-section-kicker">Primary Keyword Focus</span>
+            <div className="sb-ba-kw-head">
+              <span className="sb-ba-section-kicker">04. Primary Keyword Focus</span>
+              <span className="sb-ba-kw-note">
+                {activePillarId
+                  ? `Sorotan pilar: ${CONTENT_PILLARS.find((p) => p.id === activePillarId)?.name}`
+                  : '8 topik prioritas · klik pilar untuk sorotan'}
+              </span>
+            </div>
             <div className="sb-ba-kw-cloud">
-              {PRIMARY_KEYWORDS.map((kw, idx) => (
-                <span
-                  key={kw.label}
-                  style={
-                    {
-                      '--idx': idx,
-                      '--kw-tilt': kw.tilt,
-                    } as React.CSSProperties
-                  }
-                  className={`sb-ba-kw-cutout is-tone-${kw.tone}`}
-                >
-                  {kw.label}
-                </span>
-              ))}
+              {PRIMARY_KEYWORDS.map((kw, idx) => {
+                const isRelated = activePillarId !== null && kw.pillar === activePillarId;
+                const isMuted = activePillarId !== null && kw.pillar !== activePillarId;
+                return (
+                  <span
+                    key={kw.label}
+                    style={
+                      {
+                        '--idx': idx,
+                        '--kw-tilt': kw.tilt,
+                      } as React.CSSProperties
+                    }
+                    className={`sb-ba-kw-cutout is-tone-${kw.tone} ${
+                      isRelated ? 'is-highlighted' : ''
+                    } ${isMuted ? 'is-muted' : ''}`}
+                  >
+                    {kw.label}
+                  </span>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* RIGHT COLUMN: Large Laptop Mockup with Live Same-Origin /artikel Blog Preview */}
+        {/* RIGHT COLUMN: Connected Studio Showcase Stage + Live Same-Origin /artikel Laptop */}
         <section
           className="sb-ba-laptop-stage"
           aria-label="Pratinjau langsung halaman Blog SobatBunda dalam layar laptop"
@@ -498,7 +652,32 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
           onTouchStart={stopBubble}
           onTouchEnd={stopBubble}
         >
-          <div className="sb-ba-laptop-halo" aria-hidden="true" />
+          {/* Hand-drawn Playful Bridge connecting Blueprint -> Live SSR Blog */}
+          <div className="sb-ba-bridge" aria-hidden="true">
+            <svg viewBox="0 0 110 38" className="sb-ba-bridge-svg">
+              <path
+                d="M6 26 C36 6, 72 6, 98 20"
+                fill="none"
+                stroke="#6B1F2B"
+                strokeWidth="2"
+                strokeDasharray="4 4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M91 14 L100 20.5 L92 25"
+                fill="none"
+                stroke="#6B1F2B"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Live SSR Output</span>
+          </div>
+
+          {/* Layered Pastel Studio Paper Backing */}
+          <div className="sb-ba-studio-mat is-back" aria-hidden="true" />
+          <div className="sb-ba-studio-mat is-front" aria-hidden="true" />
 
           <div className="sb-ba-laptop">
             {/* Laptop Lid & Screen Bezel */}
@@ -551,11 +730,15 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
                 {iframeStatus !== 'fallback' && isOnline ? (
                   <div className="sb-ba-iframe-scale-wrap">
                     <iframe
+                      ref={iframeRef}
                       key={iframeRevision}
                       src="/artikel"
                       title="Live Homepage Blog Edukasi MPASI SobatBunda"
                       className="sb-ba-live-iframe"
-                      onLoad={() => setIframeStatus('loaded')}
+                      onLoad={() => {
+                        loadedRevisionRef.current = iframeRevision;
+                        setIframeStatus('loaded');
+                      }}
                       onError={() => setIframeStatus('fallback')}
                     />
                     {iframeStatus === 'loading' && (
@@ -613,7 +796,11 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
           </div>
 
           <p className="sb-ba-laptop-caption">
-            Live Blog (/artikel) · Scroll &amp; buka artikel langsung di dalam layar
+            <span>SSR + Static Prerender</span>
+            <span aria-hidden="true">·</span>
+            <span>Cron 08.00 WIB</span>
+            <span aria-hidden="true">·</span>
+            <strong>Scroll &amp; buka {verifiedArticles.length} artikel langsung</strong>
           </p>
         </section>
       </div>
