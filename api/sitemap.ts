@@ -1,26 +1,10 @@
-import { contentProvider, type Article } from '../src/lib/notion.ts';
 import { buildSitemapXmlFromSlugs } from '../src/lib/sitemapCore.ts';
-import {
-  enrichArticlesWithScheduleDates,
-  getLocalPublishedArticles,
-} from '../server/editorial/persistenceStore.ts';
+import { getPublishedArticlesSnapshot } from '../server/editorial/persistenceStore.ts';
 
 export default async function handler(_req: any, res: any) {
   try {
-    const [cmsArticles, localArticles] = await Promise.all([
-      contentProvider.getArticles(),
-      getLocalPublishedArticles(),
-    ]);
-    const mergedMap = new Map<string, Article>();
-    for (const art of [...localArticles, ...cmsArticles]) {
-      if (art.slug && !mergedMap.has(art.slug)) {
-        mergedMap.set(art.slug, art);
-      }
-    }
-    const articles = await enrichArticlesWithScheduleDates(
-      Array.from(mergedMap.values())
-    );
-    const xml = buildSitemapXmlFromSlugs(articles);
+    const snapshot = await getPublishedArticlesSnapshot();
+    const xml = buildSitemapXmlFromSlugs(snapshot.articles);
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader(
       'Cache-Control',

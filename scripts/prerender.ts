@@ -3,7 +3,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { contentProvider, type Article } from '../src/lib/notion.ts';
-import { getLocalPublishedArticles } from '../server/editorial/persistenceStore.ts';
+import {
+  enrichArticlesWithScheduleDates,
+  getLocalPublishedArticles,
+} from '../server/editorial/persistenceStore.ts';
 import type { SEOData } from '../src/lib/sitemapCore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,6 +15,16 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const publicDir = path.join(rootDir, 'public');
 const ssrDir = path.join(rootDir, '.ssr-temp');
+const ssrRuntimeDir = path.join(rootDir, 'build', 'ssr');
+
+function escapeJsonForScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/-->/g, '--\\>')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
 
 function escapeHtmlAttr(value: string): string {
   return value
@@ -34,21 +47,27 @@ function upsertTag(
   replacement: string
 ): string {
   if (pattern.test(html)) {
-    return html.replace(pattern, replacement);
+    return html.replace(pattern, () => replacement);
   }
-  return html.replace('</head>', `    ${replacement}\n  </head>`);
+  return html.replace('</head>', () => `    ${replacement}\n  </head>`);
 }
 
 function injectHeadAndApp(
   templateHtml: string,
   appHtml: string,
-  seo: SEOData
+  seo: SEOData,
+  hydrationPayload?: {
+    articles: Article[];
+    generatedAtMs: number;
+    latestEditionDate: string;
+    isFallbackOnly: boolean;
+  }
 ): string {
   let out = templateHtml;
 
   out = out.replace(
     /<title>[\s\S]*?<\/title>/i,
-    `<title>${escapeHtmlText(seo.title)}</title>`
+    () => `<title>${escapeHtmlText(seo.title)}</title>`
   );
 
   out = upsertTag(
@@ -115,7 +134,7 @@ function injectHeadAndApp(
   if (verificationToken && !out.includes('name="google-site-verification"')) {
     out = out.replace(
       '</head>',
-      `    <meta name="google-site-verification" content="${escapeHtmlAttr(verificationToken)}" />\n  </head>`
+      () => `    <meta name="google-site-verification" content="${escapeHtmlAttr(verificationToken)}" />\n  </head>`
     );
   }
 
@@ -127,15 +146,27 @@ function injectHeadAndApp(
   if (/<script[^>]*id="sobatbunda-jsonld"[^>]*>[\s\S]*?<\/script>/i.test(out)) {
     out = out.replace(
       /<script[^>]*id="sobatbunda-jsonld"[^>]*>[\s\S]*?<\/script>/i,
-      ldTag
+      () => ldTag
     );
   } else {
-    out = out.replace('</head>', `    ${ldTag}\n  </head>`);
+    out = out.replace('</head>', () => `    ${ldTag}\n  </head>`);
+  }
+
+  if (hydrationPayload && hydrationPayload.articles.length > 0 && !hydrationPayload.isFallbackOnly) {
+    const hydrationScript = `<script>window.__SOBATBUNDA_SSR_ARTICLES__=${escapeJsonForScript(
+      hydrationPayload.articles
+    )};window.__SOBATBUNDA_SSR_META__=${escapeJsonForScript({
+      generatedAtMs: hydrationPayload.generatedAtMs,
+      latestEditionDate: hydrationPayload.latestEditionDate,
+      isFallbackOnly: hydrationPayload.isFallbackOnly,
+      cacheSource: 'prerender',
+    })};</script>`;
+    out = out.replace('</head>', () => `    ${hydrationScript}\n  </head>`);
   }
 
   out = out.replace(
     '<div id="root"></div>',
-    `<div id="root">${appHtml}</div>`
+    () => `<div id="root">${appHtml}</div>`
   );
 
   return out;
@@ -176,7 +207,18 @@ async function runPrerender() {
         mergedMap.set(art.slug, art);
       }
     }
-    const articles = Array.from(mergedMap.values());
+    const articles = await enrichArticlesWithScheduleDates(
+      Array.from(mergedMap.values())
+    );
+    const hasReliableArticles = articles.some((a) => a.source !== 'fallback');
+
+    await fs.mkdir(ssrRuntimeDir, { recursive: true });
+    await fs.writeFile(path.join(ssrRuntimeDir, 'app-shell.html'), templateHtml, 'utf-8');
+    await fs.copyFile(
+      path.join(ssrDir, 'entry-server.js'),
+      path.join(ssrRuntimeDir, 'entry-server.mjs')
+    );
+
     const ssrEntryUrl = pathToFileURL(path.join(ssrDir, 'entry-server.js')).href;
     const {
       render,
@@ -188,7 +230,13 @@ async function runPrerender() {
     } = (await import(ssrEntryUrl)) as {
       render: (
         url: string,
-        initialArticles?: typeof articles
+        initialArticles?: typeof articles,
+        initialArticlesMeta?: {
+          generatedAtMs?: number;
+          latestEditionDate?: string;
+          isFallbackOnly?: boolean;
+          cacheSource?: string;
+        }
       ) => { html: string; seo: SEOData };
       productsData: Array<{ slug: string; available: boolean }>;
       STATIC_INDEXABLE_ROUTES: Array<{ path: string }>;
@@ -216,11 +264,34 @@ async function runPrerender() {
       ])
     );
 
+    const generatedAtMs = Date.now();
+    const hydrationPayload = hasReliableArticles
+      ? {
+          articles,
+          generatedAtMs,
+          latestEditionDate: articles[0]?.scheduledDate || articles[0]?.publishedDate || '',
+          isFallbackOnly: false,
+        }
+      : undefined;
+
+    const prerenderMeta = hasReliableArticles
+      ? {
+          generatedAtMs,
+          latestEditionDate: articles[0]?.scheduledDate || articles[0]?.publishedDate || '',
+          isFallbackOnly: false,
+          cacheSource: 'prerender',
+        }
+      : undefined;
+
     for (const route of routesToRender) {
-      const { html: appHtml, seo } = render(route, articles);
-      const fullHtml = injectHeadAndApp(templateHtml, appHtml, seo);
+      const { html: appHtml, seo } = render(route, articles, prerenderMeta);
+      const fullHtml = injectHeadAndApp(templateHtml, appHtml, seo, hydrationPayload);
       await writeRouteHtml(route, fullHtml);
     }
+
+    await fs
+      .copyFile(path.join(distDir, '404.html'), path.join(ssrRuntimeDir, '404.html'))
+      .catch(() => undefined);
 
     const sitemapXml = buildSitemapXml(articles, productsData);
     const sitemapEntries = collectSitemapEntries(articles, productsData);
@@ -228,13 +299,19 @@ async function runPrerender() {
 
     await fs.writeFile(path.join(publicDir, 'sitemap.xml'), sitemapXml, 'utf-8');
     if (isVercelBuild) {
-      await fs.rm(path.join(distDir, 'sitemap.xml'), { force: true });
+      // Remove static overrides so Vercel rewrites route /, /artikel, /artikel/:slug, and /sitemap.xml dynamically to fresh CMS SSR
+      await Promise.all([
+        fs.rm(path.join(distDir, 'sitemap.xml'), { force: true }),
+        fs.rm(path.join(distDir, 'index.html'), { force: true }),
+        fs.rm(path.join(distDir, 'artikel.html'), { force: true }),
+        fs.rm(path.join(distDir, 'artikel'), { recursive: true, force: true }),
+      ]);
     } else {
       await fs.writeFile(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8');
     }
 
     console.log(
-      `[Prerender] Selesai merender ${routesToRender.length} rute HTML dan membuat sitemap.xml (${sitemapEntries.length} URL kanonikal${isVercelBuild ? ', dynamic /api/sitemap aktif di Vercel' : ''}).`
+      `[Prerender] Selesai merender ${routesToRender.length} rute HTML dan membuat sitemap.xml (${sitemapEntries.length} URL kanonikal${isVercelBuild ? ', dynamic CMS SSR & /api/sitemap aktif di Vercel' : ''}).`
     );
   } finally {
     await fs.rm(ssrDir, { recursive: true, force: true });

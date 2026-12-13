@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
-import { contentProvider, type Article } from './src/lib/notion.ts';
+import { contentProvider } from './src/lib/notion.ts';
 import { buildSitemapXmlFromSlugs, isKnownNotFoundRoute } from './src/lib/sitemapCore.ts';
 import { verifyCronOrAdminAuth } from './server/editorial/auth.ts';
 import {
@@ -36,27 +36,15 @@ import {
   getExistingCatalogSummaries,
   getKeywordReplenishMeta,
   getLastSuccessfulPublication,
-  getLocalPublishedArticles,
   getModelPerformanceStats,
+  getPublishedArticlesSnapshot,
   getRunLogs,
   getScheduleOccupancy,
   getUsedKeywords,
+  invalidatePublishedArticlesCache,
   setAutomationEnabled,
 } from './server/editorial/persistenceStore.ts';
-
-async function getMergedPublishedArticles(): Promise<Article[]> {
-  const [cmsArticles, localArticles] = await Promise.all([
-    contentProvider.getArticles(),
-    getLocalPublishedArticles(),
-  ]);
-  const mergedMap = new Map<string, Article>();
-  for (const art of [...localArticles, ...cmsArticles]) {
-    if (art.slug && !mergedMap.has(art.slug)) {
-      mergedMap.set(art.slug, art);
-    }
-  }
-  return enrichArticlesWithScheduleDates(Array.from(mergedMap.values()));
-}
+import { renderSsrPageHtml } from './server/editorial/ssrRenderer.ts';
 
 let aiClient: GoogleGenAI | null = null;
 let cachedKey = '';
@@ -116,21 +104,45 @@ async function startServer() {
   });
 
   // Server-side Notion CMS + Local Articles Endpoint (Never exposes NOTION_API_KEY to browser)
-  app.get('/api/articles', async (_req, res) => {
+  app.get('/api/articles', async (req, res) => {
     try {
-      const articles = await getMergedPublishedArticles();
+      const refreshFlag = String(req.query?.refresh || '').trim().toLowerCase();
+      const forceRefresh =
+        (refreshFlag === '1' || refreshFlag === 'true') &&
+        verifyCronOrAdminAuth(req).authorized
+          ? contentProvider.clearCacheIfAllowed()
+          : false;
+      const snapshot = await getPublishedArticlesSnapshot({ forceRefresh });
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      res.json({ articles });
+      res.setHeader('ETag', snapshot.etag);
+
+      const ifNoneMatch = String(req.headers['if-none-match'] || '').trim();
+      if (!forceRefresh && ifNoneMatch && ifNoneMatch === snapshot.etag) {
+        res.status(304).end();
+        return;
+      }
+
+      res.json({
+        articles: snapshot.articles,
+        meta: {
+          generatedAtMs: snapshot.generatedAtMs,
+          latestEditionDate: snapshot.latestEditionDate,
+          totalCount: snapshot.articles.length,
+          cacheSource: snapshot.cacheSource,
+          isFallbackOnly: snapshot.isFallbackOnly,
+          etag: snapshot.etag,
+        },
+      });
     } catch (error) {
       console.error('[Server] Error in /api/articles:', error);
-      res.status(200).json({ articles: [] });
+      res.status(500).json({ error: 'Gagal memuat artikel' });
     }
   });
 
   app.get('/api/articles/:slug', async (req, res) => {
     try {
-      const articles = await getMergedPublishedArticles();
-      let article = articles.find((a) => a.slug === req.params.slug);
+      const snapshot = await getPublishedArticlesSnapshot();
+      let article = snapshot.articles.find((a) => a.slug === req.params.slug);
       if (!article) {
         const direct = await contentProvider.getArticleBySlug(req.params.slug);
         if (direct) {
@@ -143,7 +155,17 @@ async function startServer() {
         return;
       }
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      res.json({ article });
+      res.setHeader('ETag', snapshot.etag);
+      res.json({
+        article,
+        meta: {
+          generatedAtMs: snapshot.generatedAtMs,
+          latestEditionDate: snapshot.latestEditionDate,
+          cacheSource: snapshot.cacheSource,
+          isFallbackOnly: snapshot.isFallbackOnly,
+          etag: snapshot.etag,
+        },
+      });
     } catch (error) {
       console.error('[Server] Error in /api/articles/:slug:', error);
       res.status(500).json({ error: 'Gagal memuat artikel' });
@@ -379,15 +401,21 @@ async function startServer() {
   // Server-side Refresh Notion Articles Cache
   app.post('/api/notion/refresh', async (_req, res) => {
     try {
-      contentProvider.clearCache();
-      const rawArticles = await contentProvider.getArticles();
-      const articles = await enrichArticlesWithScheduleDates(rawArticles);
+      await invalidatePublishedArticlesCache();
+      const snapshot = await getPublishedArticlesSnapshot({ forceRefresh: true });
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.json({
         success: true,
-        articlesCount: articles.length,
+        articlesCount: snapshot.articles.length,
         message: 'Cache artikel Notion berhasil diperbarui.',
-        articles,
+        articles: snapshot.articles,
+        meta: {
+          generatedAtMs: snapshot.generatedAtMs,
+          latestEditionDate: snapshot.latestEditionDate,
+          cacheSource: snapshot.cacheSource,
+          isFallbackOnly: snapshot.isFallbackOnly,
+          etag: snapshot.etag,
+        },
       });
     } catch (err: any) {
       console.error('[Server] Error in /api/notion/refresh:', err);
@@ -726,8 +754,8 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
   // Dynamic SEO Sitemap including all indexable static routes, 12 products, and Notion CMS articles
   app.get('/sitemap.xml', async (_req, res) => {
     try {
-      const articles = await getMergedPublishedArticles();
-      const xml = buildSitemapXmlFromSlugs(articles);
+      const snapshot = await getPublishedArticlesSnapshot();
+      const xml = buildSitemapXmlFromSlugs(snapshot.articles);
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       res.setHeader(
         'Cache-Control',
@@ -796,6 +824,27 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(__dirname, 'dist');
+    app.get(['/', '/artikel', '/artikel/:slug'], async (req, res) => {
+      try {
+        const refreshFlag = String(req.query?.refresh || '').trim().toLowerCase();
+        const forceRefresh =
+          (refreshFlag === '1' || refreshFlag === 'true') &&
+          verifyCronOrAdminAuth(req).authorized
+            ? contentProvider.clearCacheIfAllowed()
+            : false;
+        const snapshot = await getPublishedArticlesSnapshot({ forceRefresh });
+        const rendered = await renderSsrPageHtml({
+          routeUrl: req.originalUrl || req.url || req.path || '/',
+          snapshot,
+        });
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.status(rendered.statusCode).send(rendered.html);
+      } catch (err) {
+        console.error('[Server] Error in dynamic SSR route:', err);
+        res.status(500).send('Terjadi kendala memuat halaman.');
+      }
+    });
     app.use(
       express.static(distPath, {
         extensions: ['html'],
@@ -822,7 +871,8 @@ Semua produk SobatBunda diformulasikan rendah natrium alami, 0% MSG sintetis, da
         return;
       }
 
-      const articles = await getMergedPublishedArticles().catch(() => []);
+      const snapshot = await getPublishedArticlesSnapshot().catch(() => null);
+      const articles = snapshot?.articles || [];
       const notFound = isKnownNotFoundRoute(cleanPath, articles);
 
       if (notFound) {

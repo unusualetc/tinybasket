@@ -9,6 +9,7 @@ import { Doodle } from '../ui/Doodle';
 
 interface ArticleListViewProps {
   articles: Article[];
+  isLoading?: boolean;
   initialCategory?: string;
   onNavigate: (href: string) => void;
   onArticlesUpdated?: (articles: Article[]) => void;
@@ -18,6 +19,7 @@ const ARTICLES_PER_PAGE = BLOG_ARTICLES_PER_PAGE;
 
 export const ArticleListView: React.FC<ArticleListViewProps> = ({
   articles,
+  isLoading = false,
   initialCategory = 'Semua',
   onNavigate,
 }) => {
@@ -143,8 +145,56 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
           })}
         </div>
 
-        {/* Featured + Asymmetric Article Grid or Empty State */}
-        {filteredArticles.length === 0 ? (
+        {/* Featured + Asymmetric Article Grid, Loading Skeleton, or Empty State */}
+        {isLoading && filteredArticles.length === 0 ? (
+          <div
+            aria-busy="true"
+            aria-label="Memuat artikel SobatBunda"
+            className="space-y-8 pb-14"
+          >
+            {/* Featured Article Skeleton */}
+            <div className="organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xs animate-pulse">
+              <div className="lg:col-span-7 rounded-2xl aspect-16/9 bg-[#F4E6D2]" />
+              <div className="lg:col-span-5 space-y-3 pr-1 sm:pr-2">
+                <div className="h-3.5 w-36 rounded-full bg-[#F4E6D2]" />
+                <div className="h-7 w-full rounded-xl bg-[#EFE0CA]" />
+                <div className="h-7 w-4/5 rounded-xl bg-[#EFE0CA]" />
+                <div className="space-y-2 pt-1">
+                  <div className="h-3.5 w-full rounded-full bg-[#F6ECDC]" />
+                  <div className="h-3.5 w-5/6 rounded-full bg-[#F6ECDC]" />
+                </div>
+                <div className="pt-2">
+                  <div className="h-10 w-44 rounded-full bg-[#F4E6D2]" />
+                </div>
+              </div>
+            </div>
+
+            {/* 6 Regular Grid Card Skeletons */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {Array.from({ length: 6 }, (_, idx) => (
+                <div
+                  key={`article-skeleton-${idx}`}
+                  className="organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between shadow-xs animate-pulse"
+                >
+                  <div>
+                    <div className="rounded-2xl aspect-4/3 bg-[#F4E6D2] mb-4" />
+                    <div className="h-3 w-28 rounded-full bg-[#F4E6D2] mb-2" />
+                    <div className="h-5 w-full rounded-lg bg-[#EFE0CA] mb-1.5" />
+                    <div className="h-5 w-3/4 rounded-lg bg-[#EFE0CA] mb-3" />
+                    <div className="space-y-1.5 mb-4">
+                      <div className="h-3 w-full rounded-full bg-[#F6ECDC]" />
+                      <div className="h-3 w-5/6 rounded-full bg-[#F6ECDC]" />
+                    </div>
+                  </div>
+                  <div className="pt-3 border-t border-[#4A2525]/8 flex items-center justify-between">
+                    <div className="h-3.5 w-28 rounded-full bg-[#F4E6D2]" />
+                    <div className="h-4 w-4 rounded-full bg-[#F4E6D2]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : filteredArticles.length === 0 ? (
           <div className="bg-[#FFFDF8] organic-panel p-12 text-center my-8">
             <Doodle name="flower" size={56} className="mx-auto mb-3" />
             <h2 className="font-display text-2xl text-[#6B1F2B] mb-2">
