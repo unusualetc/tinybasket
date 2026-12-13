@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import tikTokAdsHandler from './api/analytics/tiktok-ads.ts';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -102,6 +103,8 @@ async function startServer() {
     }
     express.static(path.join(__dirname, 'src/assets'))(req, res, next);
   });
+
+  app.get('/api/analytics/tiktok-ads', tikTokAdsHandler);
 
   // Server-side Notion CMS + Local Articles Endpoint (Never exposes NOTION_API_KEY to browser)
   app.get('/api/articles', async (req, res) => {
