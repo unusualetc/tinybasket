@@ -111,11 +111,11 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
           <div className="kicker sb-eco-eyebrow">OUR DIGITAL ECOSYSTEM</div>
           <h2>
             <span className="maskword">
-              <span style={{ '--i': 0 } as React.CSSProperties}>One brand.</span>
+              <span style={{ '--i': 0 } as React.CSSProperties}>Four Channels</span>
             </span>{' '}
             <span className="maskword">
               <span style={{ '--i': 1 } as React.CSSProperties}>
-                <span className="sb-eco-accent-word">Many touchpoints.</span>
+                <span className="sb-eco-accent-word">Sharing One Rhythm</span>
               </span>
             </span>
           </h2>

@@ -289,7 +289,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
           <div className="sb-jrn-eyebrow">THE CUSTOMER JOURNEY</div>
           <h2 className="sb-jrn-title">
             <span className="maskword">
-              <span>From curious to loyal.</span>
+              <span>How Parents Meet SobatBunda</span>
             </span>
           </h2>
         </div>

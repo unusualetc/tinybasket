@@ -185,6 +185,7 @@ export interface ExistingArticleSummary {
   lastEditedTime?: string;
   publishedDate: string;
   scheduledDate?: string;
+  category?: string;
   focusKeyword?: string;
   tags: string[];
   plainExcerpt: string;
@@ -1050,6 +1051,10 @@ export async function getAllNotionArticleSummaries(): Promise<ExistingArticleSum
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/(^-|-$)/g, '');
+      const category =
+        props['Category']?.select?.name ||
+        richTextToPlain(props['Category']?.rich_text) ||
+        undefined;
       const status =
         props['Status']?.select?.name ||
         props['Status']?.status?.name ||
@@ -1114,6 +1119,7 @@ export async function getAllNotionArticleSummaries(): Promise<ExistingArticleSum
         ...(page.last_edited_time ? { lastEditedTime: page.last_edited_time } : {}),
         publishedDate,
         scheduledDate,
+        ...(category ? { category } : {}),
         focusKeyword,
         tags,
         plainExcerpt,
@@ -1292,6 +1298,7 @@ export async function getExistingCatalogSummaries(): Promise<ExistingArticleSumm
           ...(art.qcNotes?.length ? { reviewNotes: art.qcNotes.join(' | ') } : {}),
           publishedDate: art.publishedDate,
           scheduledDate: art.scheduledDate,
+          ...(art.category ? { category: art.category } : {}),
           focusKeyword: art.focusKeyword,
           tags: art.tags,
           plainExcerpt: art.excerpt,
@@ -1311,6 +1318,7 @@ export async function getExistingCatalogSummaries(): Promise<ExistingArticleSumm
         status: art.status,
         publishedDate: art.publishedDate,
         scheduledDate: art.scheduledDate,
+        ...(art.category ? { category: art.category } : {}),
         focusKeyword: art.focusKeyword,
         tags: art.tags,
         plainExcerpt: art.excerpt,

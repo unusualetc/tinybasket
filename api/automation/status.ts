@@ -12,6 +12,7 @@ import {
   getKeywordQueuePreview,
   KEYWORD_REPLENISH_THRESHOLD,
 } from '../../server/editorial/keywordStrategy.ts';
+import { auditExistingArticleInventory } from '../../server/editorial/seoAuditor.ts';
 import {
   buildEditorialStatisticsSummary,
   buildHybridEditorialStatusSummary,
@@ -96,6 +97,16 @@ export default async function handler(req: any, res: any) {
       totalQueuedKeywords: keywordQueue.length,
     });
 
+    const contentAudit = auditExistingArticleInventory(occupancy.enrichedCatalog);
+    const decisionCounts = keywordQueue.reduce(
+      (acc, k) => {
+        const d = (k.contentDecision || 'NEW') as 'NEW' | 'UPDATE' | 'MERGE' | 'HOLD';
+        acc[d] = (acc[d] || 0) + 1;
+        return acc;
+      },
+      { NEW: 0, UPDATE: 0, MERGE: 0, HOLD: 0 }
+    );
+
     return res.status(200).json({
       ok: true,
       settings,
@@ -120,12 +131,22 @@ export default async function handler(req: any, res: any) {
       scheduleStatus: statsSummary.scheduleStatus,
       logs: logs.slice(0, 30),
       stats: statsSummary.stats,
+      contentAudit: {
+        auditedAtIso: contentAudit.auditedAtIso,
+        totalPublishedArticles: contentAudit.totalPublishedArticles,
+        categoryDistribution: contentAudit.categoryDistribution,
+        protectedClustersCovered: contentAudit.protectedClustersCovered,
+        articlesMissingFocusKeyword: contentAudit.articlesMissingFocusKeyword,
+        cannibalizationPairsCount: contentAudit.cannibalizationPairs.length,
+        topCannibalizationPairs: contentAudit.cannibalizationPairs.slice(0, 10),
+      },
       keywordSupply: {
         threshold: KEYWORD_REPLENISH_THRESHOLD,
         curatedCount: CURATED_KEYWORD_QUEUE.length,
         discoveredCount: discoveredKeywords.length,
         availableCount: remainingKeywordQueue.length,
         lowSupply: remainingKeywordQueue.length <= KEYWORD_REPLENISH_THRESHOLD,
+        decisionCounts,
         replenishMeta: keywordReplenishMeta,
       },
       remainingKeywordQueue,

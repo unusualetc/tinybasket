@@ -15,7 +15,6 @@ import {
   Slide01Cover,
   Slide02MeetTeam,
 } from './slides/Chapter1Slides';
-import { Slide03BehindScenes } from './slides/Slide03BehindScenes';
 import { Slide04DigitalEcosystem } from './slides/Slide04DigitalEcosystem';
 import { Slide08CustomerJourney } from './slides/Slide08CustomerJourney';
 import {
@@ -24,7 +23,6 @@ import {
 } from './slides/Chapter2Slides';
 import {
   Slide11BlogStrategy,
-  Slide12BlogShowcase,
 } from './slides/Chapter3Slides';
 import { Slide12BlogArchitecture } from './slides/Slide12BlogArchitecture';
 import { Slide13SeoStrategy } from './slides/Slide13SeoStrategy';
@@ -66,13 +64,12 @@ function parseSlideIndexFromLocation(initialRoute?: string): number {
 }
 
 const EDITORIAL_ENGINE_SLIDE_INDEX = PORTFOLIO_SLIDES.findIndex(
-  (s) => s.shortTitle === 'Editorial engine'
+  (s) => s.id === 'slide-10'
 );
 
 const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide01Cover,
   Slide02MeetTeam,
-  Slide03BehindScenes,
   Slide04DigitalEcosystem,
   Slide05ProductCatalog,
   Slide06AudiencePersona,
@@ -81,7 +78,6 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide12BlogArchitecture,
   Slide13SeoStrategy,
   Slide11BlogStrategy,
-  Slide12BlogShowcase,
   Slide16LiveBlogSearch,
   Slide18TikTokLiveExecution,
   Slide17MetricsIntegrity,
@@ -174,7 +170,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           setPushOutActive(false);
           setIsBusy(false);
         },
-        reduced ? 15 : 840
+        reduced ? 15 : 580
       );
     },
     [currentIdx, isBusy, closeOverlays, isReducedMotion]
@@ -382,24 +378,27 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         const shouldMount = isCurrent || isOutgoing;
         const SlideComp = SLIDE_COMPONENTS[idx] || Slide01Cover;
 
-        const SCENE_CLASS_BY_TITLE: Record<string, string> = {
-          Opening: 'sb-s01',
-          'Meet the team': 'sb-s02-team',
-          'Behind the scenes': 'sb-s03-bts',
-          'Digital ecosystem': 'sb-s04-eco',
-          'Product dossier': 'sb-s07-dossier',
-          'Product exhibition': 'sb-s05',
-          'Customer journey': 'sb-s08-journey',
-          'Blog architecture': 'sb-s12-blog',
-          'SEO strategy': 'sb-s13-seo',
-          'Live blog search': 'sb-s16-search',
-          'Editorial engine': `sb-s11 ${flowRunning ? 'running' : ''}`,
-          'Storefront Lab': 'sb-s17-storefront',
-          'TikTok Live execution': 'sb-s18-tiktok',
-          'Campaign metrics': 'sb-s17',
-          'Closing statement': 'sb-s24',
+        const SCENE_CLASS_BY_ID: Record<string, string> = {
+          'slide-01': 'sb-s01',
+          'slide-02': 'sb-s02-team',
+          'slide-03': 'sb-s04-eco',
+          'slide-04': 'sb-s05',
+          'slide-05': 'sb-s09-persona',
+          'slide-06': 'sb-s08-journey',
+          'slide-07': 'sb-s17-storefront',
+          'slide-08': 'sb-s12-blog',
+          'slide-09': 'sb-s13-seo',
+          'slide-10': `sb-s11 ${flowRunning ? 'running' : ''}`,
+          'slide-11': 'sb-s16-search',
+          'slide-12': 'sb-s18-tiktok',
+          'slide-13': 'sb-s17',
+          'slide-14': 'sb-scene-ads',
+          'slide-15': 'sb-scene-bundle',
+          'slide-16': 'sb-s19-archive',
+          'slide-17': 'sb-s21-brand',
+          'slide-18': 'sb-s24',
         };
-        const extraClass = SCENE_CLASS_BY_TITLE[slide.shortTitle] || '';
+        const extraClass = SCENE_CLASS_BY_ID[slide.id] || '';
 
         const classes = [
           'sb-scene',
@@ -442,7 +441,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       <div className={`sb-chrome pf-no-print ${currentSlide.isDark ? 'dark' : ''}`}>
         <div className="sb-brand">
           <img src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))" alt="Logo SobatBunda" />
-          <span>SobatBunda / Presentation</span>
+          <span>UNUSUAL · SobatBunda</span>
         </div>
 
         <div className="sb-tl">
@@ -566,8 +565,8 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         >
           ×
         </button>
-        <div className="kicker text-[#BCE4F4]">STIE Surakarta · {TOTAL_SLIDES} interactive scenes</div>
-        <h2>Choose your moment.</h2>
+        <div className="kicker text-[#BCE4F4]">STIE Surakarta · {TOTAL_SLIDES} scenes</div>
+        <h2>Pick a Chapter to Jump In</h2>
 
         {PORTFOLIO_CHAPTERS.map((chap) => {
           const items = PORTFOLIO_SLIDES.filter((s) => s.chapter === chap.id);
@@ -611,7 +610,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
                         {slide.thumbImage && (
                           <img src={slide.thumbImage} alt="" referrerPolicy="no-referrer" />
                         )}
-                        <span>{slide.headline.split('.')[0]}</span>
+                        <span>{slide.headline}</span>
                       </div>
                       <b>
                         {String(slide.number).padStart(2, '0')} · {slide.shortTitle}

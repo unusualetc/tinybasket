@@ -19,10 +19,9 @@ export const TIKTOK_LIVE_EXECUTION_DATA = {
   liveTitle: 'Demo Tekstur MPASI 6M+ & 8M+',
   evidenceScreenshotUrl: undefined as string | undefined,
   metrics: [
-    { id: 'duration', value: '60 min', label: 'Live Duration' },
-    { id: 'views', value: '[Views]', label: 'Total Views' },
-    { id: 'watch', value: '[Avg Watch]', label: 'Avg Watch Time' },
-    { id: 'clicks', value: '[Clicks]', label: 'Product Clicks' },
+    { id: 'duration', value: '60 Menit', label: 'Durasi Siaran' },
+    { id: 'format', value: 'Demo Tekstur', label: 'Abon 6M+ & Kremesan 8M+' },
+    { id: 'export', value: 'Pending Export', label: 'Bukti Live Center' },
   ],
 } as const;
 
@@ -54,35 +53,35 @@ const LIVE_AUDIENCE_COMMENTS: LiveCommentItem[] = [
 const INSIGHT_CARDS = [
   {
     key: 'A',
-    title: 'Live Concept',
+    title: 'Konsep Siaran',
     tone: 'blue',
     icon: Sparkles,
     items: [
-      'Pink & blue setup',
-      'Baby bowl, spoon, cute headband',
-      'Product demo for texture explanation',
+      'Visual studio baby blue & soft pink yang konsisten',
+      'Properti mangkuk & sendok bayi agar terasa relevan',
+      'Fokus demo tekstur Abon (6M+) vs Kremesan (8M+)',
     ],
   },
   {
     key: 'B',
-    title: 'Audience Challenge',
+    title: 'Tantangan Audiens',
     tone: 'cream',
     icon: AlertCircle,
     items: [
-      'Banyak pertanyaan spontan',
-      'Objection handling belum konsisten',
-      'Produk perlu dijelaskan lebih sederhana',
+      'Banyak pertanyaan spontan soal alergi & batas usia',
+      'Jawaban keberatan harga perlu lebih konsisten',
+      'Beda tekstur produk harus dijelaskan lebih ringkas',
     ],
   },
   {
     key: 'C',
-    title: 'Main Evaluation',
+    title: 'Evaluasi Utama',
     tone: 'pink',
     icon: Award,
     items: [
-      'Host cukup komunikatif',
-      'Product knowledge harus lebih dalam',
-      'Jawaban perlu lebih yakin & terarah',
+      'Host komunikatif & menjaga interaksi kolom komentar',
+      'Penguasaan detail gizi & SKU masih perlu diperkuat',
+      'Alur closing & arah ke etalase harus lebih tegas',
     ],
   },
 ] as const;
@@ -112,7 +111,7 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
       image: TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl,
       bodyParagraphs: [
         'Sesi siaran langsung praktikum UTS 60 menit @sobatbunda.ofc menguji demonstrasi tekstur produk Abon (6M+) & Kremesan (8M+) dengan setup studio pink & biru serta interaksi langsung terhadap pertanyaan spontan orang tua.',
-        'Angka Views, Avg Watch Time, dan Product Clicks tetap dipertahankan sebagai placeholder jujur sampai ekspor resmi TikTok Live Center dilampirkan.',
+        'Angka Views, Avg Watch Time, dan Product Clicks tetap menunggu ekspor resmi TikTok Live Center sebelum ditampilkan sebagai data terverifikasi.',
       ],
       metaPairs: [
         { label: 'Durasi Sesi', value: '60 Menit Live' },
@@ -131,10 +130,10 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
       {/* Minimal Editorial Header */}
       <header className="sb-tlive-head">
         <div>
-          <div className="sb-tlive-eyebrow">UTS MILESTONE · TIKTOK LIVE</div>
+          <div className="sb-tlive-eyebrow">04 / TIKTOK LIVE EXECUTION</div>
           <h2 className="sb-tlive-title">
             <span className="maskword">
-              <span>TikTok Live Execution.</span>
+              <span>Sixty Unscripted Minutes on TikTok LIVE</span>
             </span>
           </h2>
         </div>
@@ -261,6 +260,10 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
 
         {/* RIGHT — Clean Breathable Story Summary (3 Concise Insight Cards + Small Metric Chips) */}
         <div className="sb-tlive-summary-col">
+          <div className="sb-tlive-summary-kicker">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Tiga Catatan Utama dari Ruang Siaran</span>
+          </div>
           <div className="sb-tlive-cards-stack">
             {INSIGHT_CARDS.map((card, idx) => {
               const Icon = card.icon;

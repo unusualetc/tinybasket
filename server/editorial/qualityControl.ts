@@ -11,6 +11,12 @@ import {
   type InternalLinkValidationResult,
 } from './internalLinkRegistry.ts';
 import type { ExternalReferenceVerificationSummary } from './referenceVerifier.ts';
+import {
+  detectHumanReviewRequirements,
+  isHomepageOnlyReferenceUrl,
+  isWithinSobatBundaPositioning,
+  type ContentDecision,
+} from './seoAuditor.ts';
 
 export interface QualityControlResult {
   passed: boolean;
@@ -108,7 +114,19 @@ const UNVERIFIED_MEDICAL_PATTERNS: Array<{ id: string; pattern: RegExp; reason: 
       /\b(susu\s+kental\s+manis|krimer\s+kental\s+manis|tambahkan\s+msg\s+untuk\s+bayi|susu\s+uht\s+untuk\s+bayi\s+(?:6|7|8|9|10|11)\s+bulan|susu\s+kambing\s+pengganti\s+asi|tes\s+alergi\s+di\s+rumah)\b/i,
     reason: 'Menyebut pemanis, susu non-bayi/pengganti ASI, atau uji alergi rumahan yang berisiko bagi bayi.',
   },
+  {
+    id: 'product_overclaim_guarantee',
+    pattern:
+      /\b((?:produk\s+)?sobatbunda|abon\s+bayi|kremesan\s+bayi)\b[^.!?]{0,60}\b(menjamin|pasti|dijamin|ampuh|terbukti)\b[^.!?]{0,50}\b(mencegah\s+stunting|bebas\s+stunting|menyembuhkan\s+anemia|bebas\s+anemia|meningkatkan\s+kecerdasan|mencerdaskan\s+anak|menyembuhkan\s+penyakit|meningkatkan\s+imunitas|menaikkan\s+berat\s+badan\s+secara\s+instan|berat\s+badan\s+langsung\s+naik|mengatasi\s+gtm|menyelesaikan\s+masalah\s+gtm)\b/i,
+    reason: 'Mengandung klaim garansi hasil kesehatan/pertumbuhan/GTM pada produk SobatBunda yang tidak didukung secara klinis.',
+  },
 ];
+
+const PLACEHOLDER_CONTENT_PATTERN =
+  /\b(lorem\s+ipsum|todo|tbd)\b|\[(?:isi\s+di\s+sini|nama\s+produk|masukkan\s+link|link\s+artikel|url\s+referensi|placeholder|tambah\s+referensi)\]|https?:\/\/(?:www\.)?(?:example|contoh)\.(?:com|org|id)\b/i;
+
+const CLICKBAIT_TITLE_PATTERN =
+  /!{2,}|\b(100%\s+ampuh|dijamin\s+berhasil\s+dalam\s+\d+\s+hari|rahasia\s+dokter\s+yang\s+disembunyikan|wajib\s+tahu\s+sebelum\s+terlambat|bikin\s+kaget|auto\s+gemuk|pasti\s+lahap\s+seketika|mukjizat)\b/i;
 
 export const TRUSTED_REFERENCE_DOMAINS = [
   'who.int',
@@ -363,7 +381,11 @@ export function assessPediatricMedicalRisk(params: {
       lowerAll
     );
   const trustedRefs = (references || []).filter(
-    (r) => r.title?.trim() && r.organization?.trim() && isTrustedReferenceUrl(r.url)
+    (r) =>
+      r.title?.trim() &&
+      r.organization?.trim() &&
+      isTrustedReferenceUrl(r.url) &&
+      !isHomepageOnlyReferenceUrl(r.url)
   );
   const needsHealthSources =
     category === 'Nutrisi Bayi' ||
@@ -520,6 +542,18 @@ export function runArticleQualityControl(params: {
   if (!catalogAudit.passed) {
     failures.push(...catalogAudit.issues);
   }
+  if (PLACEHOLDER_CONTENT_PATTERN.test(`${article.title} ${article.excerpt} ${sanitizedContentHtml}`)) {
+    failures.push('Konten masih mengandung placeholder (seperti TODO/TBD/lorem ipsum/[isi di sini]/link contoh).');
+  }
+  if (CLICKBAIT_TITLE_PATTERN.test(article.title || '')) {
+    failures.push('Judul artikel terindikasi clickbait berlebihan; gunakan judul informatif dan natural.');
+  }
+  const uppercaseWords = (article.title || '')
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && w === w.toUpperCase() && !/^(MPASI|IDAI|WHO|BPOM|MSG|DHA|EPA|ASI|BLW|BABY|KREM)$/.test(w));
+  if (uppercaseWords.length >= 3) {
+    failures.push('Judul artikel menggunakan huruf kapital berlebihan (gaya clickbait).');
+  }
 
   // 3. Shared Pediatric Safety & Credible Reference Verification
   const safetyAssessment = assessPediatricMedicalRisk({
@@ -538,8 +572,24 @@ export function runArticleQualityControl(params: {
   }
 
   const trustedRefs = references.filter(
-    (r) => r.title?.trim() && r.organization?.trim() && isTrustedReferenceUrl(r.url)
+    (r) =>
+      r.title?.trim() &&
+      r.organization?.trim() &&
+      isTrustedReferenceUrl(r.url) &&
+      !isHomepageOnlyReferenceUrl(r.url)
   );
+  const homepageOnlyRefs = references.filter(
+    (r) => r.url && isTrustedReferenceUrl(r.url) && isHomepageOnlyReferenceUrl(r.url)
+  );
+  if (homepageOnlyRefs.length > 0 && trustedRefs.length === 0) {
+    failures.push(
+      'Referensi hanya mengarah ke homepage institusi; wajib mengarah ke dokumen, pedoman, atau artikel spesifik.'
+    );
+  } else if (homepageOnlyRefs.length > 0) {
+    warnings.push(
+      `${homepageOnlyRefs.length} URL referensi mengarah ke homepage institusi; ganti dengan tautan dokumen spesifik.`
+    );
+  }
 
   // 4. Duplicate Content & Cannibalization Check (excluding self pageId when updating human draft)
   const effectiveCatalog = excludePageId
@@ -788,4 +838,230 @@ export function evaluateHybridEditorialSafetyAndQC(params: {
     hasReferenceInfraError,
   };
 }
+
+export interface AutopublishQualityGateInput {
+  article: Article;
+  references: ArticleReference[];
+  existingCatalog: ExistingArticleSummary[];
+  contentDecision: ContentDecision;
+  searchIntent?: string;
+  humanReviewApproved?: boolean;
+  hasVerifiedFactsOnly?: boolean;
+  allowAutoPublish?: boolean;
+  excludePageId?: string;
+}
+
+export interface AutopublishQualityGateResult {
+  canEnterAutopublishQueue: boolean;
+  routingQueue:
+    | 'autopublish_queue'
+    | 'human_review_queue'
+    | 'update_existing_queue'
+    | 'merge_planning_queue'
+    | 'hold_manual_review'
+    | 'revision_needed_queue';
+  checks: Record<string, boolean>;
+  blockingReasons: string[];
+  warnings: string[];
+  qcOutput: HybridEditorialQCOutput;
+}
+
+/**
+ * Final Section-12 Autopublish Quality Gate:
+ * Ensures ONLY NEW articles passing all positioning, intent, anti-duplication, reference,
+ * medical-claim, internal-linking, placeholder, and human-review gates enter autopublish.
+ */
+export function evaluateAutopublishQualityGate(
+  input: AutopublishQualityGateInput
+): AutopublishQualityGateResult {
+  const {
+    article,
+    references,
+    existingCatalog,
+    contentDecision,
+    searchIntent,
+    humanReviewApproved = false,
+    hasVerifiedFactsOnly = true,
+    allowAutoPublish = true,
+    excludePageId,
+  } = input;
+
+  const qcOutput = evaluateHybridEditorialSafetyAndQC({
+    article,
+    references,
+    existingCatalog,
+    excludePageId,
+    allowAutoPublish,
+  });
+
+  const blockingReasons: string[] = [];
+  const topicText = `${article.title} ${article.focusKeyword || ''} ${article.excerpt}`;
+  const inPositioning = isWithinSobatBundaPositioning(topicText);
+  const clearSearchIntent = Boolean(searchIntent && searchIntent.trim().length >= 3);
+  const noDuplicate = !qcOutput.qc.failures.some((f) =>
+    /cannibalization|sudah digunakan|duplikasi/i.test(f)
+  );
+  const substantiveValue = qcOutput.qc.wordCount >= 500 && qcOutput.qc.h2Count >= 2;
+  const naturalNonClickbaitTitle = !qcOutput.qc.failures.some((f) =>
+    /clickbait|kapital berlebihan|judul.*terlalu pendek/i.test(f)
+  );
+  const specificVerifiableRefs =
+    references.length === 0
+      ? !qcOutput.qc.failures.some((f) => /referensi resmi/i.test(f))
+      : references.some(
+          (r) =>
+            r.title?.trim() &&
+            r.organization?.trim() &&
+            isTrustedReferenceUrl(r.url) &&
+            !isHomepageOnlyReferenceUrl(r.url)
+        );
+  const noUnsupportedHealthClaims = !qcOutput.qc.failures.some((f) =>
+    /klaim penyembuhan|klaim efektivitas mutlak|klaim garansi hasil|dosis suplemen/i.test(f)
+  );
+  const relevantInternalLinks = qcOutput.qc.internalLinksCount >= 1;
+  const noForcedPromo = !qcOutput.qc.failures.some((f) =>
+    /hard-selling|promosi/i.test(f)
+  );
+  const noPlaceholders = !qcOutput.qc.failures.some((f) => /placeholder/i.test(f));
+  const sensitiveReasons = detectHumanReviewRequirements(`${topicText}`);
+  const needsHumanReview =
+    sensitiveReasons.length > 0 ||
+    qcOutput.medicalRisk.requiresEditorialReview ||
+    qcOutput.medicalRisk.requiresMedicalHold;
+  const humanReviewCleared = !needsHumanReview || humanReviewApproved;
+
+  // Non-NEW decisions NEVER enter autopublish queue
+  if (contentDecision === 'UPDATE') {
+    blockingReasons.push('Keputusan konten adalah UPDATE: arahkan ke antrean optimasi artikel existing.');
+    return {
+      canEnterAutopublishQueue: false,
+      routingQueue: 'update_existing_queue',
+      checks: {
+        decisionIsNew: false,
+        inPositioning,
+        clearSearchIntent,
+        noDuplicate,
+        substantiveValue,
+        naturalNonClickbaitTitle,
+        specificVerifiableRefs,
+        noUnsupportedHealthClaims,
+        relevantInternalLinks,
+        noForcedPromo,
+        noPlaceholders,
+        hasVerifiedFactsOnly,
+        humanReviewCleared,
+      },
+      blockingReasons,
+      warnings: qcOutput.qc.warnings,
+      qcOutput,
+    };
+  }
+  if (contentDecision === 'MERGE') {
+    blockingReasons.push('Keputusan konten adalah MERGE: gabungkan dengan topik prioritas pada tahap perencanaan.');
+    return {
+      canEnterAutopublishQueue: false,
+      routingQueue: 'merge_planning_queue',
+      checks: {
+        decisionIsNew: false,
+        inPositioning,
+        clearSearchIntent,
+        noDuplicate,
+        substantiveValue,
+        naturalNonClickbaitTitle,
+        specificVerifiableRefs,
+        noUnsupportedHealthClaims,
+        relevantInternalLinks,
+        noForcedPromo,
+        noPlaceholders,
+        hasVerifiedFactsOnly,
+        humanReviewCleared,
+      },
+      blockingReasons,
+      warnings: qcOutput.qc.warnings,
+      qcOutput,
+    };
+  }
+  if (contentDecision === 'HOLD') {
+    blockingReasons.push('Keputusan konten adalah HOLD: dilarang dipublikasikan secara otomatis.');
+    return {
+      canEnterAutopublishQueue: false,
+      routingQueue: 'hold_manual_review',
+      checks: {
+        decisionIsNew: false,
+        inPositioning,
+        clearSearchIntent,
+        noDuplicate,
+        substantiveValue,
+        naturalNonClickbaitTitle,
+        specificVerifiableRefs,
+        noUnsupportedHealthClaims,
+        relevantInternalLinks,
+        noForcedPromo,
+        noPlaceholders,
+        hasVerifiedFactsOnly,
+        humanReviewCleared,
+      },
+      blockingReasons,
+      warnings: qcOutput.qc.warnings,
+      qcOutput,
+    };
+  }
+
+  if (!inPositioning) blockingReasons.push('Topik berada di luar positioning MPASI/makan/nutrisi SobatBunda.');
+  if (!clearSearchIntent) blockingReasons.push('Search intent belum terklasifikasi dengan jelas.');
+  if (!noDuplicate) blockingReasons.push('Terdeteksi duplikasi/cannibalization dengan artikel existing.');
+  if (!substantiveValue) blockingReasons.push('Artikel belum memenuhi standar kedalaman substantif (>= 500 kata & >= 2 H2).');
+  if (!naturalNonClickbaitTitle) blockingReasons.push('Judul belum natural atau mengandung indikasi clickbait.');
+  if (!specificVerifiableRefs) blockingReasons.push('Referensi spesifik yang dapat diverifikasi belum tersedia.');
+  if (!noUnsupportedHealthClaims) blockingReasons.push('Mengandung klaim kesehatan/produk yang tidak didukung.');
+  if (!relevantInternalLinks) blockingReasons.push('Internal linking relevan belum terpenuhi.');
+  if (!noForcedPromo) blockingReasons.push('Promosi produk terdeteksi berlebihan/dipaksakan.');
+  if (!noPlaceholders) blockingReasons.push('Konten masih mengandung placeholder.');
+  if (!hasVerifiedFactsOnly) blockingReasons.push('Terdapat data/fakta yang belum terverifikasi atau berpotensi dikarang.');
+  if (!humanReviewCleared) {
+    blockingReasons.push(
+      ...(sensitiveReasons.length > 0 ? sensitiveReasons : qcOutput.medicalRisk.reasons)
+    );
+  }
+
+  const allChecks = {
+    decisionIsNew: true,
+    inPositioning,
+    clearSearchIntent,
+    noDuplicate,
+    substantiveValue,
+    naturalNonClickbaitTitle,
+    specificVerifiableRefs,
+    noUnsupportedHealthClaims,
+    relevantInternalLinks,
+    noForcedPromo,
+    noPlaceholders,
+    hasVerifiedFactsOnly,
+    humanReviewCleared,
+  };
+
+  if (!humanReviewCleared) {
+    return {
+      canEnterAutopublishQueue: false,
+      routingQueue: 'human_review_queue',
+      checks: allChecks,
+      blockingReasons: Array.from(new Set(blockingReasons)),
+      warnings: qcOutput.qc.warnings,
+      qcOutput,
+    };
+  }
+
+  const qcPass = qcOutput.qc.passed || (humanReviewApproved && noUnsupportedHealthClaims && substantiveValue && noDuplicate && noPlaceholders && specificVerifiableRefs && relevantInternalLinks && noForcedPromo && naturalNonClickbaitTitle);
+  const canEnter = blockingReasons.length === 0 && qcPass;
+
+  return {
+    canEnterAutopublishQueue: canEnter,
+    routingQueue: canEnter ? 'autopublish_queue' : 'revision_needed_queue',
+    checks: allChecks,
+    blockingReasons: Array.from(new Set([...blockingReasons, ...(!canEnter ? qcOutput.qc.failures : [])])),
+    warnings: qcOutput.qc.warnings,
+    qcOutput,
+  };
+}
+
 

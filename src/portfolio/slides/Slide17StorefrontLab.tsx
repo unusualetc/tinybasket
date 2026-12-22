@@ -242,7 +242,7 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
           <div className="sb-lab-eyebrow">STOREFRONT &amp; CATALOG OPTIMIZATION</div>
           <h2 className="sb-lab-title">
             <span className="maskword">
-              <span>Built to be discovered.</span>
+              <span>Helping Parents Spot Every Variant</span>
             </span>
           </h2>
         </div>

@@ -29,21 +29,26 @@ export const Slide01Cover: React.FC<SlideRenderProps> = () => {
       </div>
 
       <div className="intro">
-        <div className="kicker">An integrated digital marketing project</div>
+        <div className="cover-identity" aria-label="Tim UNUSUAL dan proyek SobatBunda">
+          <span className="team-tag">UNUSUAL</span>
+          <span className="brand-sep" aria-hidden="true">·</span>
+          <span className="brand-name">SobatBunda</span>
+        </div>
+        <div className="kicker">An Integrated Digital Marketing Project</div>
         <h1>
           <span className="maskword">
-            <span style={{ '--i': 0 } as React.CSSProperties}>From a little</span>
+            <span style={{ '--i': 0 } as React.CSSProperties}>A Little Spoon,</span>
           </span>
           <span className="maskword">
-            <span style={{ '--i': 1 } as React.CSSProperties}>spoon to a</span>
+            <span style={{ '--i': 1 } as React.CSSProperties}>A Shared</span>
           </span>
           <span className="maskword">
             <span style={{ '--i': 2 } as React.CSSProperties}>
-              <span className="accent">bigger story.</span>
+              <span className="accent">Family Story</span>
             </span>
           </span>
         </h1>
-        <p>Merangkai bisnis, cerita, dan teknologi dalam satu pengalaman.</p>
+        <p>Merangkai strategi digital marketing, cerita keluarga, dan teknologi dalam satu ekosistem.</p>
       </div>
 
       <div className="stamp">
@@ -51,7 +56,7 @@ export const Slide01Cover: React.FC<SlideRenderProps> = () => {
         <b>9</b>
         <small>SKS TERPADU</small>
       </div>
-      <div className="academic">STIE SURAKARTA · 2026/2027</div>
+      <div className="academic">STIE Surakarta · 2026/2027</div>
     </>
   );
 };
@@ -547,7 +552,7 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
 
       <div className="sb-team-canvas">
         <header className="sb-team-head">
-          <div className="kicker sb-team-eyebrow">MEET THE TEAM</div>
+          <div className="kicker sb-team-eyebrow">TEAM UNUSUAL · MEET THE TEAM</div>
           <h2>
             <span className="maskword">
               <span style={{ '--i': 0 } as React.CSSProperties}>The people</span>
@@ -560,7 +565,7 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
           </h2>
         </header>
 
-        <div className="sb-team-grid" role="list" aria-label="Anggota tim SobatBunda">
+        <div className="sb-team-grid" role="list" aria-label="Anggota tim UNUSUAL SobatBunda">
           {MEET_THE_TEAM_MEMBERS.map((member, index) => {
             const isSelected = activeMember?.id === member.id && !isClosing;
             return (
@@ -610,9 +615,9 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
 
         <footer className="sb-team-foot">
           <span className="sb-team-rule" aria-hidden="true" />
-          <p className="sb-team-closing">Different minds. One shared vision.</p>
+          <p className="sb-team-closing">Lima peran berbeda, satu visi untuk SobatBunda.</p>
           <span className="sb-team-hint" aria-hidden="true">
-            Klik anggota untuk melihat detail kontribusi ↗
+            Klik anggota untuk melihat kontribusi ↗
           </span>
         </footer>
       </div>

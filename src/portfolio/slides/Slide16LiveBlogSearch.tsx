@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RotateCcw, Search, Sparkles } from 'lucide-react';
+import { BookOpen, RotateCcw, Search, Sparkles } from 'lucide-react';
 import { formatDateJakartaID } from '../../lib/articleSort';
 import {
   DEFAULT_SEARCH_QUERY,
@@ -62,8 +62,20 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
   const [hasCustomQuery, setHasCustomQuery] = useState<boolean>(false);
   const [typedQuery, setTypedQuery] = useState<string>(DEFAULT_SEARCH_QUERY);
   const [isAutoTyping, setIsAutoTyping] = useState<boolean>(false);
+  const [categoryFilter, setCategoryFilter] = useState<string>('Semua');
 
-  // Coordinated signature typing animation on slide entrance
+  const categories = useMemo(() => {
+    const published = liveArticles.filter(
+      (a) => !a.status || ['published', 'done'].includes(a.status.trim().toLowerCase())
+    );
+    return ['Semua', ...Array.from(new Set(published.map((a) => a.category).filter(Boolean)))];
+  }, [liveArticles]);
+
+  const categoryPool = useMemo(() => {
+    if (categoryFilter === 'Semua') return liveArticles;
+    return liveArticles.filter((a) => a.category === categoryFilter);
+  }, [liveArticles, categoryFilter]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (!isActive) {
@@ -100,16 +112,20 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
     };
   }, [isActive, visitEpoch, hasCustomQuery, searchQuery]);
 
-  // Keep ranking stable on DEFAULT_SEARCH_QUERY while signature typing plays
   const rankingQuery = hasCustomQuery ? searchQuery : DEFAULT_SEARCH_QUERY;
 
-  const { topResults, totalPublishedCount, matchedCount, isFilteredQuery } = useMemo(
-    () => rankTopPublishedArticles(liveArticles, 5, rankingQuery),
-    [liveArticles, rankingQuery]
+  const { totalPublishedCount } = useMemo(
+    () => rankTopPublishedArticles(liveArticles, 5, DEFAULT_SEARCH_QUERY),
+    [liveArticles]
   );
 
-  const leftColumnResults = topResults.slice(0, 3);
-  const rightColumnResults = topResults.slice(3, 5);
+  const { topResults, matchedCount, isFilteredQuery } = useMemo(
+    () => rankTopPublishedArticles(categoryPool, 5, rankingQuery),
+    [categoryPool, rankingQuery]
+  );
+
+  const featuredResult = topResults[0];
+  const secondaryResults = topResults.slice(1, 5);
 
   const handleQueryChange = (value: string) => {
     setHasCustomQuery(true);
@@ -121,6 +137,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
   const handleResetQuery = () => {
     setHasCustomQuery(false);
     setIsAutoTyping(false);
+    setCategoryFilter('Semua');
     setSearchQuery(DEFAULT_SEARCH_QUERY);
     setTypedQuery(DEFAULT_SEARCH_QUERY);
   };
@@ -129,7 +146,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
     onOpenLightbox({
       title: 'Cara Kerja Auto-Ranking Kualitas Artikel',
       subtitle:
-        'Peringkat editorial internal berbasis metadata aktual Notion CMS & repositori artikel (bukan posisi SERP Google aktual)',
+        'Peringkat editorial internal berbasis metadata aktual blog SobatBunda (bukan posisi SERP Google aktual)',
       tier: 'verified',
       bodyParagraphs: [
         'Setiap kali artikel baru berstatus Published ditambahkan di blog SobatBunda, sistem menghitung skor kualitas 0–100 secara otomatis dari enam sinyal terukur tanpa metrik trafik atau impresi fiktif.',
@@ -153,12 +170,12 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
     });
   };
 
-  const renderResultItem = (item: ScoredPortfolioArticle, rank: number) => {
+  const renderMagazineCard = (item: ScoredPortfolioArticle, rank: number) => {
     const isHighlightBlue = rank % 2 === 1;
     return (
       <article
         key={item.article.slug}
-        className="sb-lgs-item"
+        className="sb-lgs-mag-card"
         style={{ '--row-idx': rank - 1 } as React.CSSProperties}
         role="button"
         tabIndex={0}
@@ -170,19 +187,18 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
           }
         }}
       >
-        <div className="sb-lgs-thumb-wrap">
-          <div className="sb-lgs-thumb-mask">
-            <ResilientArticleImage
-              coverImage={item.resolvedCover}
-              category={item.article.category}
-              slug={item.article.slug}
-              alt={item.article.coverImageAlt || item.article.title}
-            />
-          </div>
+        <div className="sb-lgs-mag-card-media">
+          <ResilientArticleImage
+            coverImage={item.resolvedCover}
+            category={item.article.category}
+            slug={item.article.slug}
+            alt={item.article.coverImageAlt || item.article.title}
+          />
           <span className="sb-lgs-rank portfolio-tabular">#{rank}</span>
         </div>
 
-        <div className="sb-lgs-item-body">
+        <div className="sb-lgs-mag-card-body">
+          <div className="sb-lgs-mag-card-cat">{item.article.category}</div>
           <h3 className="sb-lgs-item-title-wrap">
             <a
               href={`/artikel/${item.article.slug}`}
@@ -194,8 +210,6 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
               {item.article.title}
             </a>
           </h3>
-
-          <p className="sb-lgs-item-desc">{item.metaDescription}</p>
 
           <div className="sb-lgs-kw-row">
             <span
@@ -214,11 +228,11 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
 
   return (
     <div className="sb-lgs-canvas" data-interactive="true">
-      {/* Header Zone: Single-line desktop headline + quiet formula action */}
+      {/* Header Zone */}
       <header className="sb-lgs-head">
         <div className="sb-lgs-head-left">
-          <div className="sb-lgs-eyebrow">PASCA-UTS · CONTENT MARKETING: BLOG</div>
-          <h2 className="sb-lgs-title">{renderHeadlineWords('Little reads. Big impact.')}</h2>
+          <div className="sb-lgs-eyebrow">03 / CONTENT HUB · {totalPublishedCount} ARTIKEL TERBIT</div>
+          <h2 className="sb-lgs-title">{renderHeadlineWords('Our Published Reading Corner')}</h2>
         </div>
 
         <div className="sb-lgs-head-right">
@@ -236,7 +250,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
         </div>
       </header>
 
-      {/* One Prominent Editorial Google-Inspired Search Bar */}
+      {/* Search Bar + Category Filter */}
       <div className="sb-lgs-search-shell">
         <div className={`sb-lgs-search-bar ${isAutoTyping ? 'is-typing' : ''}`}>
           <div className="sb-lgs-google-brand" aria-hidden="true">
@@ -263,27 +277,47 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
 
           {isAutoTyping && <span className="sb-lgs-typing-caret" aria-hidden="true" />}
 
-          {hasCustomQuery &&
-            searchQuery.trim().toLowerCase() !== DEFAULT_SEARCH_QUERY && (
-              <button
-                type="button"
-                onClick={handleResetQuery}
-                className="sb-lgs-reset-link"
-              >
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Reset</span>
-              </button>
-            )}
+          {((hasCustomQuery &&
+            searchQuery.trim().toLowerCase() !== DEFAULT_SEARCH_QUERY) ||
+            categoryFilter !== 'Semua') && (
+            <button
+              type="button"
+              onClick={handleResetQuery}
+              className="sb-lgs-reset-link"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
 
-        <p className="sb-lgs-search-caption">
-          {isFilteredQuery
-            ? `Menampilkan ${topResults.length} dari ${matchedCount} artikel cocok — peringkat editorial internal SobatBunda.`
-            : 'Peringkat editorial internal berdasarkan kelengkapan & kualitas konten SobatBunda — bukan posisi pencarian Google aktual.'}
-        </p>
+        <div className="sb-lgs-meta-bar">
+          <div className="sb-lgs-cat-strip" role="tablist" aria-label="Filter kategori artikel">
+            {categories.map((cat) => {
+              const active = categoryFilter === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`sb-lgs-cat-btn ${active ? 'is-active' : ''}`}
+                >
+                  {cat === 'Produk Teman Mama' ? 'Produk' : cat}
+                </button>
+              );
+            })}
+          </div>
+          <p className="sb-lgs-search-caption">
+            {isFilteredQuery
+              ? `${topResults.length} dari ${matchedCount} artikel cocok · kurasi kualitas internal`
+              : 'Kurasi bacaan terbaik blog SobatBunda — klik judul untuk baca langsung.'}
+          </p>
+        </div>
       </div>
 
-      {/* Main Results: Balanced Two-Column Editorial List */}
+      {/* Main Results: Cozy Asymmetric Magazine Reading Spread */}
       {topResults.length === 0 ? (
         <div className="sb-lgs-empty-state">
           <p className="sb-lgs-empty-title">
@@ -298,21 +332,92 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
           </button>
         </div>
       ) : (
-        <div className="sb-lgs-results-grid">
-          <div className="sb-lgs-col">
-            {leftColumnResults.map((item, idx) => renderResultItem(item, idx + 1))}
-          </div>
+        <div className="sb-lgs-mag-spread">
+          {/* Featured Showcase Card (#1) */}
+          {featuredResult && (
+            <article
+              key={featuredResult.article.slug}
+              className="sb-lgs-mag-feature"
+              style={{ '--row-idx': 0 } as React.CSSProperties}
+              role="button"
+              tabIndex={0}
+              onClick={() => onOpenLightbox(buildArticleBreakdownLightbox(featuredResult, 1))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onOpenLightbox(buildArticleBreakdownLightbox(featuredResult, 1));
+                }
+              }}
+            >
+              {/* Playful Corner Book/Sparkle Doodle */}
+              <svg
+                viewBox="0 0 60 60"
+                className="sb-lgs-feature-doodle"
+                aria-hidden="true"
+              >
+                <path
+                  d="M36 6 L39 16 L49 19 L39 22 L36 32 L33 22 L23 19 L33 16 Z"
+                  fill="#FCC4C4"
+                  stroke="#6B1F2B"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+                <circle cx="15" cy="42" r="4" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.4" />
+              </svg>
 
-          <div className="sb-lgs-col">
-            {rightColumnResults.map((item, idx) => renderResultItem(item, idx + 4))}
+              <div className="sb-lgs-mag-feature-media">
+                <ResilientArticleImage
+                  coverImage={featuredResult.resolvedCover}
+                  category={featuredResult.article.category}
+                  slug={featuredResult.article.slug}
+                  alt={featuredResult.article.coverImageAlt || featuredResult.article.title}
+                />
+                <span className="sb-lgs-rank is-feature portfolio-tabular">#1</span>
+              </div>
 
-            {/* Balanced 6th slot: Quiet Editorial Guidance Note */}
-            <aside className="sb-lgs-col-note">
-              <div className="sb-lgs-note-title">Kurasi Otomatis Blog SobatBunda</div>
-              <p className="sb-lgs-note-copy">
-                Judul artikel membuka halaman live di blog. Klik area baris untuk melihat rincian evaluasi kualitas konten.
-              </p>
-            </aside>
+              <div className="sb-lgs-mag-feature-body">
+                <div className="sb-lgs-mag-feature-meta">
+                  <span className="inline-flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{featuredResult.article.category}</span>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>Pilihan Kualitas #1</span>
+                </div>
+
+                <h3 className="sb-lgs-item-title-wrap">
+                  <a
+                    href={`/artikel/${featuredResult.article.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="sb-lgs-item-title is-feature"
+                  >
+                    {featuredResult.article.title}
+                  </a>
+                </h3>
+
+                <p className="sb-lgs-mag-feature-desc">{featuredResult.metaDescription}</p>
+
+                <div className="sb-lgs-mag-feature-foot">
+                  <span className="sb-lgs-item-kw is-ink-blue">
+                    <span className="sb-lgs-kw-ink" aria-hidden="true" />
+                    <span className="sb-lgs-kw-text">{featuredResult.derivedFocusKeyword}</span>
+                  </span>
+                  <span className="sb-lgs-mag-hint">Bedah skor kualitas ↗</span>
+                </div>
+              </div>
+            </article>
+          )}
+
+          {/* Staggered 2x2 Reading Grid (#2-#5) */}
+          <div className="sb-lgs-mag-side">
+            <div className="sb-lgs-mag-grid">
+              {secondaryResults.map((item, idx) => renderMagazineCard(item, idx + 2))}
+            </div>
+            <p className="sb-lgs-col-note-inline">
+              Judul artikel membuka halaman blog langsung — klik badan kartu untuk membedah skor kualitas.
+            </p>
           </div>
         </div>
       )}

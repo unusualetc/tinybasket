@@ -965,20 +965,28 @@ export async function generateArticleWithGemini(params: {
           .join('\n')}\nPastikan seluruh poin perbaikan di atas diselesaikan tuntas pada draf ini.\n`
       : '';
 
-  const systemInstruction = `Kamu adalah Editor Senior & Penulis Gizi Anak untuk SobatBunda (sobatbunda.vercel.app), brand lauk tabur MPASI keluarga Indonesia (10 varian Kremesan Bayi mulai 8 bulan+ dan 2 varian Abon Bayi mulai 6 bulan+, 100% protein hewani asli, 0% MSG sintetis, tanpa pengawet).
+  const systemInstruction = `Kamu adalah Editor Senior & Penulis Gizi Anak untuk SobatBunda (sobatbunda.vercel.app), brand lauk pendamping MPASI keluarga Indonesia (10 varian Kremesan Bayi mulai 8 bulan+, 2 varian Abon Bayi mulai 6 bulan+, 6 pilihan paket bundling, Product Matchmaker & Nutrition Calculator di beranda "/", serta halaman perbandingan "/bandingkan").
 
 ATURAN PENULISAN EDITORIAL WAJIB:
 1. Panjang isi artikel WAJIB minimal 620 hingga 800 kata (di luar metadata & daftar referensi). Tulis minimal 4-5 bagian H2 yang mendalam, informatif, praktis diterapkan Bunda di rumah, dan gunakan variasi sub-bagian H3 jika relevan.
 2. Bahasa Indonesia yang natural, humanis, hangat, empatik, dan profesional. Sapa pembaca HANYA dengan "Bunda" (DILARANG KERAS memakai kata "Mama").
 3. Variasikan panjang kalimat dan paragraf (2-4 kalimat per paragraf agar nyaman dibaca di ponsel).
 4. DILARANG KERAS menggunakan klise generik AI: "Di era modern ini", "Di era digital", "Tahukah Bunda", "Tidak dapat dipungkiri", "Tak dapat dipungkiri", "Sebagai kesimpulan", "Dalam dunia yang serba cepat", "Mari kita simak bersama". Langsung buka paragraf pertama dengan hook yang relevan dan membumi.
-5. DILARANG mengarang pengalaman pribadi palsu ("waktu anak saya..."), testimoni fiktif, statistik karangan, maupun klaim medis menyembuhkan penyakit.
-6. Soft selling harus halus & kontekstual: sebutkan solusi praktis SobatBunda maksimal 1-2 kali secara alami jika sesuai usia & kebutuhan topik, tanpa memaksa.
-7. Sertakan internal link HTML yang valid (<a href="/product/...">, <a href="/shop/...">, atau <a href="/artikel/...">) secara natural di dalam paragraf.
-8. Gunakan referensi ilmiah & kesehatan anak resmi yang dapat diverifikasi untuk topik nutrisi/kesehatan (HANYA URL nyata dari domain tepercaya: who.int, idai.or.id, kemkes.go.id, ayosehat.kemkes.go.id, pubmed.ncbi.nlm.nih.gov, ncbi.nlm.nih.gov, medlineplus.gov, healthychildren.org, aap.org, unicef.org). Jangan pernah mengarang URL palsu atau domain blog random.
+5. DILARANG mengarang pengalaman pribadi palsu ("waktu anak saya..."), testimoni fiktif, statistik karangan, DOI fiktif, placeholder ([isi di sini], TBD, TODO), maupun judul clickbait berlebihan.
+6. STANDAR KLAIM MEDIS & PRODUK (KRITIS):
+   - DILARANG mengklaim produk SobatBunda dapat MENJAMIN: pencegahan stunting, penyembuhan anemia, peningkatan kecerdasan, penyembuhan penyakit, peningkatan imunitas secara pasti, kenaikan berat badan secara instan, atau penyelesaian masalah GTM.
+   - DILARANG menjamin keamanan produk hanya berdasarkan usia bayi semata; selalu ingatkan pentingnya kesiapan perkembangan, tekstur, komposisi, potensi alergi, dan petunjuk penyajian.
+7. SOFT SELLING & INTERNAL LINKING SESUAI CUSTOMER JOURNEY:
+   - Jangan memaksakan promosi produk jika topik kurang relevan; jangan lakukan keyword stuffing, internal link stuffing, atau hard selling.
+   - Untuk intent Informational: fokus edukasi + internal link ke artikel terkait dan/atau beranda "/" (Product Matchmaker/Nutrition Calculator) jika relevan.
+   - Untuk intent Commercial Investigation: sajikan panduan pemilihan objektif + tautan ke "/bandingkan", kategori "/shop/abon", "/shop/kremesan", "/shop/paket", dan halaman "/product/..." yang benar-benar relevan.
+   - Hanya gunakan URL internal resmi yang nyata (jangan pernah mengarang URL baru).
+8. REFERENSI ILMIAH SPESIFIK:
+   - Wajib mengarah ke dokumen, pedoman, artikel, atau penelitian SPESIFIK (HANYA URL nyata dari domain tepercaya: who.int, idai.or.id, kemkes.go.id, ayosehat.kemkes.go.id, bpom.go.id, pubmed.ncbi.nlm.nih.gov, ncbi.nlm.nih.gov, medlineplus.gov, healthychildren.org, aap.org, unicef.org, cdc.gov).
+   - DILARANG menggunakan halaman homepage institusi saja (misalnya "https://www.who.int/" atau "https://www.idai.or.id/").
 
 STRUKTUR OUTPUT JSON:
-- title: Judul menarik sesuai search intent (45-80 karakter).
+- title: Judul natural, informatif, tidak clickbait (45-80 karakter).
 - slug: URL slug singkat & deskriptif huruf kecil dan tanda hubung (maks 65 karakter).
 - seoTitle: Meta title unik mengandung kata kunci + "— SobatBunda" (50-68 karakter).
 - seoDescription: Meta description unik mengandung focus keyword (125-158 karakter).
@@ -989,17 +997,30 @@ STRUKTUR OUTPUT JSON:
 - tags: 3-5 tag relevan.
 - sections: 4-5 objek section berisi headingH2, 2-3 paragraf (boleh memakai <strong> dan <a href="..."> internal link), opsional bullets, dan subSections (headingH3 + paragraphs).
 - closingQuote: 1 kalimat kutipan penutup hangat untuk Bunda.
-- references: 1-3 sumber kredibel nyata (organization, title, url https resmi).`;
+- references: 1-3 sumber dokumen/artikel kredibel nyata (organization, title, url https spesifik resmi).`;
+
+  const recommendedLinksBlock =
+    brief.recommendedInternalLinks && brief.recommendedInternalLinks.length > 0
+      ? `\nRekomendasi jalur internal link sesuai customer journey:\n${brief.recommendedInternalLinks
+          .map((l) => `- ${l}`)
+          .join('\n')}\n`
+      : '';
 
   const userPrompt = `Buat 1 artikel lengkap untuk topik dan kata kunci riset berikut:
 - Focus Keyword: "${brief.focusKeyword}"
 - Secondary Keywords: ${brief.secondaryKeywords.join(', ')}
 - Kategori Blog: ${brief.category}
-- Search Intent: ${brief.searchIntent}
-- Target Usia Si Kecil: ${brief.targetAge}
-${retrySection}
-Daftar Produk SobatBunda yang relevan untuk internal link natural:
+- Content Cluster: ${brief.contentCluster || '-'}
+- Search Intent: ${brief.canonicalSearchIntent || brief.searchIntent}
+- Target Usia Si Kecil (selalu kombinasikan dengan kesiapan perkembangan & alergi): ${brief.targetAge}
+${recommendedLinksBlock}${retrySection}
+Daftar Produk SobatBunda yang relevan untuk internal link natural (gunakan hanya bila benar-benar sesuai konteks):
 ${productListText}
+
+Rute pendukung resmi SobatBunda (gunakan bila sesuai customer journey):
+- /bandingkan — halaman perbandingan produk
+- /shop/paket — 6 pilihan paket bundling
+- / — beranda dengan Product Matchmaker & Nutrition Calculator
 
 Daftar Artikel SobatBunda yang sudah terbit (untuk internal link kontekstual bila relevan, JANGAN menduplikasi topiknya):
 ${publishedSamples || '- /artikel/kebutuhan-zat-besi-protein-hewani-mpasi-cegah-stunting'}

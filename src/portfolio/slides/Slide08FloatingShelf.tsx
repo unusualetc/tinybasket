@@ -336,15 +336,15 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
             <div className="kicker sb-shelf-eyebrow">THE SOBATBUNDA COLLECTION</div>
             <h2 className="sb-shelf-title">
               <span className="maskword">
-                <span style={{ '--i': 0 } as React.CSSProperties}>Little jars.</span>
+                <span style={{ '--i': 0 } as React.CSSProperties}>Twelve Jars</span>
               </span>{' '}
               <span className="maskword">
                 <span style={{ '--i': 1 } as React.CSSProperties}>
-                  <span className="sb-shelf-title-accent">Big choices.</span>
+                  <span className="sb-shelf-title-accent">for Growing Appetites</span>
                 </span>
               </span>
             </h2>
-            <p className="sb-shelf-subtitle">12 varian. 24 SKU. Dua pilihan ukuran.</p>
+            <p className="sb-shelf-subtitle">12 varian protein hewani kering dalam 24 kemasan praktis</p>
           </div>
 
           <div className="sb-shelf-head-right">

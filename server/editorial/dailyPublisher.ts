@@ -557,11 +557,32 @@ async function publishSingleScheduledArticle(params: {
             scheduledDate: scheduledDateWIB,
           };
 
-          const qc = runArticleQualityControl({
+          const rawQc = runArticleQualityControl({
             article: articleWithActualDates,
             references: genRes.references,
             existingCatalog,
           });
+          const gateExtraFailures: string[] = [];
+          if (brief.contentDecision && brief.contentDecision !== 'NEW') {
+            gateExtraFailures.push(
+              `Keputusan SEO adalah ${brief.contentDecision} (bukan NEW): tidak diizinkan masuk antrean autopublish.`
+            );
+          }
+          if (brief.requiresHumanReview && !rawQc.requiresMedicalReview) {
+            gateExtraFailures.push(
+              'Topik ini ditandai membutuhkan human review (alergi/tersedak/pertumbuhan/kondisi medis/gangguan makan) sebelum dipublikasikan.'
+            );
+          }
+          const qc: QualityControlResult =
+            gateExtraFailures.length > 0
+              ? {
+                  ...rawQc,
+                  passed: false,
+                  saveAsStatus: 'Draft',
+                  requiresMedicalReview: true,
+                  failures: Array.from(new Set([...rawQc.failures, ...gateExtraFailures])),
+                }
+              : rawQc;
 
           latestCandidate = {
             article: {
@@ -859,6 +880,7 @@ async function publishSingleScheduledArticle(params: {
         medicalRiskLevel: safetyAssessment.level,
         publishedDate: articleToPersist.publishedDate,
         scheduledDate: isPassingPublish ? scheduledDateWIB : undefined,
+        category: articleToPersist.category,
         focusKeyword: articleToPersist.focusKeyword,
         tags: articleToPersist.tags,
         plainExcerpt: articleToPersist.excerpt,
@@ -1959,6 +1981,7 @@ async function processSingleReadyToPublishCandidate(params: {
       author: evalRes.article.author,
       publishedDate: todayWIB,
       scheduledDate: todayWIB,
+      category: evalRes.article.category,
       focusKeyword: evalRes.article.focusKeyword,
       tags: evalRes.article.tags,
       plainExcerpt: evalRes.article.excerpt,
@@ -2530,6 +2553,7 @@ async function processSingleReadyForAIEditCandidate(params: {
         author: editRes.article.author,
         publishedDate: todayWIB,
         scheduledDate: todayWIB,
+        category: editRes.article.category,
         focusKeyword: editRes.article.focusKeyword,
         tags: editRes.article.tags,
         plainExcerpt: editRes.article.excerpt,
@@ -2542,6 +2566,15 @@ async function processSingleReadyForAIEditCandidate(params: {
       ? await triggerOptionalDeployHook(_testHooks?.deployHookFn)
       : false;
 
+    const deferredAfterPassingQc =
+      !assignTodaySchedule &&
+      (editRes.outcome === 'published' ||
+        editRes.outcome === 'ready_to_publish' ||
+        (editRes.outcome === 'pending_editorial_review' &&
+          !canAutoPublishHuman &&
+          editRes.qcOutput.qc.passed &&
+          editRes.medicalRiskLevel === 'Low'));
+
     const runStatus = mapOutcomeToRunStatus(finalOutcome);
     const nonPubMeta = assignTodaySchedule ? {} : mapNonPublishedOutcomeToFailureMeta(finalOutcome);
     const log = await appendRunLog({
@@ -2551,7 +2584,9 @@ async function processSingleReadyForAIEditCandidate(params: {
       status: runStatus,
       ...nonPubMeta,
       recoveryAttempts,
-      ...(isInfraRecovery ? { infraRecoveryAttempt: true } : {}),
+      ...(isInfraRecovery && !assignTodaySchedule && !deferredAfterPassingQc
+        ? { infraRecoveryAttempt: true }
+        : {}),
       contentSource: editRes.contentSource,
       editorialAction: 'process_ready_for_ai_edit',
       manuscriptPageId: manuscript.pageId,

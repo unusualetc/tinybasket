@@ -102,17 +102,34 @@ const {
   runDailyAutoPublish,
 } = await import('../server/editorial/dailyPublisher.ts');
 const {
+  ADDITIONAL_PROBLEM_SOLVING_QUEUE,
+  computeCategoryDiversityAdjustment,
   CURATED_KEYWORD_QUEUE,
   ensureKeywordSupplyReplenished,
+  getCombinedKeywordQueue,
   getKeywordQueuePreview,
+  HUMAN_REVIEW_KEYWORD_QUEUE,
+  isLowClinicalRiskTopic,
   KEYWORD_REPLENISH_THRESHOLD,
   selectNextKeywordStrategy,
+  VALIDATED_SIMULATION_NEW_QUEUE,
 } = await import('../server/editorial/keywordStrategy.ts');
 const {
   processHumanManuscriptWithAI,
   validateCoverImageSafely,
 } = await import('../server/editorial/editorialProcessor.ts');
-const { assessPediatricMedicalRisk } = await import('../server/editorial/qualityControl.ts');
+const {
+  assessPediatricMedicalRisk,
+  evaluateAutopublishQualityGate,
+} = await import('../server/editorial/qualityControl.ts');
+const {
+  auditExistingArticleInventory,
+  auditKeywordCandidates,
+  detectHumanReviewRequirements,
+  detectUnnaturalKeywordPhrasing,
+  isHomepageOnlyReferenceUrl,
+  isWithinSobatBundaPositioning,
+} = await import('../server/editorial/seoAuditor.ts');
 const { PRODUCTS_CATALOG_META } = await import('../src/data/productsCatalogMeta.ts');
 const {
   acquireManuscriptProcessingLock,
@@ -1996,9 +2013,11 @@ test('P20. Self-replenishing keyword engine triggers at <= 15 remaining topics, 
     assert.equal(geminiCalls, 0);
 
     // 2. Reduce remaining supply to 10 (<= 15 threshold) -> triggers Gemini & validates output
-    const usedToLeave10 = CURATED_KEYWORD_QUEUE.slice(0, CURATED_KEYWORD_QUEUE.length - 10).map(
-      (k) => k.focusKeyword
-    );
+    const usedToLeave10 = [
+      ...CURATED_KEYWORD_QUEUE.slice(0, CURATED_KEYWORD_QUEUE.length - 10).map((k) => k.focusKeyword),
+      ...ADDITIONAL_PROBLEM_SOLVING_QUEUE.map((k) => k.focusKeyword),
+      ...VALIDATED_SIMULATION_NEW_QUEUE.map((k) => k.focusKeyword),
+    ];
 
     const selected = await selectNextKeywordStrategy([], usedToLeave10, undefined, {
       replenishThreshold: KEYWORD_REPLENISH_THRESHOLD,
@@ -2012,8 +2031,8 @@ test('P20. Self-replenishing keyword engine triggers at <= 15 remaining topics, 
               topics: [
                 // Valid 6M+ topic, should strip kremesan-ikan-kembung & keep/fallback abon-*
                 {
-                  focusKeyword: 'resep bubur labu kuning gurih mpasi',
-                  secondaryKeywords: ['bubur labu kuning bayi', 'menu mpasi 6 bulan'],
+                  focusKeyword: 'resep sup oyong bihun ayam bayi',
+                  secondaryKeywords: ['sup oyong mpasi 6 bulan', 'menu mpasi ringan bayi'],
                   category: 'Resep MPASI',
                   searchIntent: 'recipe',
                   targetAge: '6M+',
@@ -2065,7 +2084,7 @@ test('P20. Self-replenishing keyword engine triggers at <= 15 remaining topics, 
     assert.equal(savedDiscovered.length, 2, 'Only the 2 safe/non-clinical discovered keywords should persist');
 
     const labuItem = savedDiscovered.find((d: any) =>
-      d.focusKeyword.includes('labu kuning')
+      d.focusKeyword.includes('oyong bihun')
     );
     assert.ok(labuItem);
     assert.deepEqual(
@@ -2126,8 +2145,8 @@ test('P20. Self-replenishing keyword engine triggers at <= 15 remaining topics, 
               text: JSON.stringify({
                 topics: [
                   {
-                    focusKeyword: 'resep bubur tempe bayam lembut bayi',
-                    secondaryKeywords: ['bubur tempe bayi', 'mpasi protein nabati'],
+                    focusKeyword: 'resep tim buncis daging giling bayi',
+                    secondaryKeywords: ['tim buncis bayi', 'menu mpasi protein harian'],
                     category: 'Resep MPASI',
                     searchIntent: 'recipe',
                     targetAge: '6M+',
@@ -2182,7 +2201,7 @@ test('P20. Self-replenishing keyword engine triggers at <= 15 remaining topics, 
     assert.ok(
       statusBody.keywordQueue.some(
         (k: any) =>
-          k.focusKeyword === 'resep bubur tempe bayam lembut bayi' &&
+          k.focusKeyword === 'resep tim buncis daging giling bayi' &&
           k.researchSource === 'gemini_keyword_discovery'
       )
     );
@@ -2197,6 +2216,826 @@ test('P20. Self-replenishing keyword engine triggers at <= 15 remaining topics, 
     else await fs.rm(LOCAL_STORE_PATH, { force: true }).catch(() => undefined);
   }
 });
+
+test('P21. Category diversity balancing rotates pillars, avoids consecutive Resep MPASI streaks, and boosts underrepresented Parenting / Produk SobatBunda', async () => {
+  const recentSkewed: ExistingArticleSummary[] = [
+    {
+      id: 'a1',
+      title: 'Resep Mie Kuah Bayam Telur Balita',
+      slug: 'resep-mie-kuah-bayam-telur-balita',
+      status: 'Published',
+      publishedDate: '2026-12-21',
+      scheduledDate: '2026-12-21',
+      category: 'Resep MPASI',
+      tags: ['Resep'],
+      plainExcerpt: '',
+      source: 'notion',
+    },
+    {
+      id: 'a2',
+      title: 'Mengenal Karbohidrat Lokal Pengganti Nasi MPASI',
+      slug: 'karbohidrat-lokal-pengganti-nasi-mpasi',
+      status: 'Published',
+      publishedDate: '2026-12-20',
+      scheduledDate: '2026-12-20',
+      category: 'Nutrisi Bayi',
+      tags: ['Nutrisi'],
+      plainExcerpt: '',
+      source: 'notion',
+    },
+    {
+      id: 'a3',
+      title: 'Batas Aman Lama Simpan MPASI Matang di Kulkas',
+      slug: 'lama-simpan-mpasi-matang-kulkas',
+      status: 'Published',
+      publishedDate: '2026-12-19',
+      scheduledDate: '2026-12-19',
+      category: 'Tips Bunda',
+      tags: ['Tips'],
+      plainExcerpt: '',
+      source: 'notion',
+    },
+    {
+      id: 'a4',
+      title: 'Resep Perkedel Tahu Panggang MPASI 9 Bulan',
+      slug: 'perkedel-tahu-panggang-mpasi',
+      status: 'Published',
+      publishedDate: '2026-12-18',
+      scheduledDate: '2026-12-18',
+      category: 'Resep MPASI',
+      tags: ['Resep'],
+      plainExcerpt: '',
+      source: 'notion',
+    },
+    {
+      id: 'a5',
+      title: 'Menu Sarapan Cepat MPASI Abon Bayi',
+      slug: 'menu-sarapan-cepat-mpasi-abon-bayi',
+      status: 'Published',
+      publishedDate: '2026-12-17',
+      scheduledDate: '2026-12-17',
+      category: 'Tips Bunda',
+      tags: ['Tips'],
+      plainExcerpt: '',
+      source: 'notion',
+    },
+    {
+      id: 'a6',
+      title: 'Panduan Praktis Cara Mengukus Brokoli Wortel',
+      slug: 'cara-mengukus-brokoli-wortel',
+      status: 'Published',
+      publishedDate: '2026-12-16',
+      scheduledDate: '2026-12-16',
+      category: 'Tips Bunda',
+      tags: ['Tips'],
+      plainExcerpt: '',
+      source: 'notion',
+    },
+    {
+      id: 'a7',
+      title: 'Resep Bubur Jagung Manis Tahu Bayi',
+      slug: 'resep-bubur-jagung-manis-tahu',
+      status: 'Published',
+      publishedDate: '2026-12-15',
+      scheduledDate: '2026-12-15',
+      category: 'Resep MPASI',
+      tags: ['Resep'],
+      plainExcerpt: '',
+      source: 'notion',
+    },
+  ];
+
+  // Empty/no-category catalogs must return 0 adjustment so existing priority order is untouched
+  assert.equal(
+    computeCategoryDiversityAdjustment(
+      { category: 'Resep MPASI', focusKeyword: 'resep bubur ayam', searchIntent: 'recipe' },
+      []
+    ),
+    0
+  );
+
+  // Back-to-back Resep MPASI should be strongly penalized while absent Parenting is boosted
+  const resepAdj = computeCategoryDiversityAdjustment(
+    { category: 'Resep MPASI', focusKeyword: 'resep tim daging kambing', searchIntent: 'recipe' },
+    recentSkewed
+  );
+  const parentingAdj = computeCategoryDiversityAdjustment(
+    { category: 'Parenting', focusKeyword: 'mengatasi picky eater balita 1 tahun', searchIntent: 'informational' },
+    recentSkewed
+  );
+  const produkAdj = computeCategoryDiversityAdjustment(
+    { category: 'Produk SobatBunda', focusKeyword: 'rotasi protein hewani menu mpasi bayi', searchIntent: 'how-to' },
+    recentSkewed
+  );
+  assert.ok(resepAdj < -30, `Expected strong anti-streak penalty for Resep MPASI, got ${resepAdj}`);
+  assert.ok(parentingAdj > 0, `Expected positive diversity boost for Parenting, got ${parentingAdj}`);
+  assert.ok(produkAdj > 0, `Expected positive diversity boost for Produk SobatBunda, got ${produkAdj}`);
+
+  // Drafts must not distort published category rotation
+  const withDraftParenting: ExistingArticleSummary[] = [
+    {
+      id: 'draft-1',
+      title: 'Draft Parenting Hold',
+      slug: 'draft-parenting-hold',
+      status: 'Draft',
+      editorialStatus: 'Pending Editorial Review',
+      publishedDate: '2026-12-22',
+      category: 'Parenting',
+      tags: [],
+      plainExcerpt: '',
+      source: 'notion',
+    },
+    ...recentSkewed,
+  ];
+  assert.equal(
+    computeCategoryDiversityAdjustment(
+      { category: 'Parenting', focusKeyword: 'rutinitas makan tenang', searchIntent: 'informational' },
+      withDraftParenting
+    ),
+    parentingAdj
+  );
+
+  // Sequential selections must rotate across pillars without consecutive identical categories
+  const simCatalog = [...recentSkewed];
+  const used: string[] = [];
+  const chosenCategories: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const picked = await selectNextKeywordStrategy(simCatalog, used, undefined, {
+      skipReplenish: true,
+      preferLowRisk: true,
+      replenishHooks: { skipTrendsFetch: true },
+    });
+    assert.ok(picked, `Expected selection #${i + 1}`);
+    chosenCategories.push(picked.category);
+    used.push(picked.focusKeyword);
+    simCatalog.unshift({
+      id: `sim-${i}`,
+      title: picked.focusKeyword,
+      slug: picked.focusKeyword.replace(/\s+/g, '-'),
+      status: 'Published',
+      publishedDate: `2026-12-${22 + i}`,
+      scheduledDate: `2026-12-${22 + i}`,
+      category: picked.category,
+      focusKeyword: picked.focusKeyword,
+      tags: picked.secondaryKeywords,
+      plainExcerpt: '',
+      source: 'notion',
+    });
+  }
+
+  assert.ok(
+    chosenCategories[0] === 'Produk SobatBunda' || chosenCategories[0] === 'Parenting',
+    `First pick after skew should rebalance to an absent pillar, got ${chosenCategories[0]}`
+  );
+  assert.ok(chosenCategories.slice(0, 3).includes('Parenting'), 'Rotation should surface Parenting early');
+  assert.ok(chosenCategories.slice(0, 3).includes('Produk SobatBunda'), 'Rotation should surface Produk SobatBunda early');
+  for (let i = 1; i < chosenCategories.length; i++) {
+    assert.notEqual(
+      chosenCategories[i],
+      chosenCategories[i - 1],
+      `Must not pick same category consecutively: ${chosenCategories.join(' -> ')}`
+    );
+  }
+});
+
+test('P22. Cindy infra recovery passing QC while deferred by occupied slot or disabled auto-publish does not consume retry attempts', async () => {
+  const priorStore = await fs.readFile(LOCAL_STORE_PATH, 'utf-8').catch(() => null);
+  const prevHybrid = process.env.HYBRID_EDITORIAL_ENABLED;
+  const prevAuto = process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+  const cindyId = PRIORITY_INFRA_RECOVERY_PAGE_IDS[0];
+
+  process.env.HYBRID_EDITORIAL_ENABLED = 'true';
+  process.env.HYBRID_AUTO_PUBLISH_ENABLED = 'false';
+
+  const healthyBody = makeParagraphs(620).join('\n\n');
+
+  const mockPage = {
+    id: cindyId,
+    created_time: '2026-12-06T02:00:00.000Z',
+    last_edited_time: '2026-12-08T01:02:00.000Z',
+    properties: {
+      Title: { title: [{ plain_text: 'Panduan Naik Tekstur MPASI 8 Bulan untuk Si Kecil' }] },
+      Slug: { rich_text: [{ plain_text: 'panduan-naik-tekstur-mpasi-8-bulan' }] },
+      Category: { select: { name: 'Tips Bunda' } },
+      Status: { select: { name: 'Draft' } },
+      'Editorial Status': { select: { name: 'QC Failed / Revision Needed' } },
+      'Content Source': { select: { name: 'Human + AI Edited' } },
+      'Medical Risk Level': { select: { name: 'Low' } },
+      Author: { rich_text: [{ plain_text: 'Cindy' }] },
+      'Focus Keyword': { rich_text: [{ plain_text: 'cara naik tekstur mpasi 8 bulan' }] },
+      'Review Notes': { rich_text: [{ plain_text: 'Timeout pada model gemini sebelumnya.' }] },
+    },
+  };
+  const mockBlocks = [
+    {
+      id: 'b-h2-1',
+      type: 'heading_2',
+      heading_2: { rich_text: [{ type: 'text', plain_text: 'Tahapan Naik Tekstur MPASI' }] },
+    },
+    {
+      id: 'b-p-1',
+      type: 'paragraph',
+      paragraph: { rich_text: [{ type: 'text', plain_text: healthyBody }] },
+    },
+  ];
+
+  await fs.mkdir(path.dirname(LOCAL_STORE_PATH), { recursive: true });
+  await fs.writeFile(
+    LOCAL_STORE_PATH,
+    JSON.stringify({ logs: [], usedKeywords: [], localArticles: [], completedSchedules: {}, manuscriptSnapshots: {} }),
+    'utf-8'
+  );
+
+  try {
+    const res = await runDailyAutoPublish({
+      ignoreToggle: true,
+      skipBacklogRecovery: true,
+      _testHooks: {
+        nowFn: () => new Date('2026-12-21T02:00:00.000Z'),
+        hybridEnabledOverride: true,
+        manuscriptHooks: {
+          fetchNotionPagesFn: async () => [mockPage],
+          fetchNotionBlocksFn: async () => mockBlocks,
+          fetchSchemaFn: async () => ({}),
+          updateNotionPageFn: async ({ properties }) => {
+            if (properties['Editorial Status']) {
+              mockPage.properties['Editorial Status'] = properties['Editorial Status'];
+            }
+            return { ok: true, status: 200, lastEditedTime: '2026-12-21T02:00:05.000Z' };
+          },
+          appendNotionBlocksFn: async () => ({ ok: true, status: 200 }),
+          deleteNotionBlockFn: async () => ({ ok: true, status: 200 }),
+          snapshotStore: new Map(),
+          lockStore: new Map(),
+        },
+        editorialHooks: {
+          allowAutoPublishOverride: false,
+          skipLiveNetworkChecks: true,
+        },
+        persistFn: async (_article, _status, _notes, _opts) => ({
+          success: true,
+          storageTarget: 'local-dev',
+          notionPageId: 'ai-fallback-dec21',
+        }),
+        gemini: {
+          skipLiveVerification: true,
+          generateContentFn: async () => ({
+            text: buildSafeTopicArticleJson({
+              title: 'Panduan Naik Tekstur MPASI 8 Bulan agar Bayi Terampil Mengunyah',
+              slug: 'panduan-naik-tekstur-mpasi-8-bulan-bayi',
+              focusKeyword: 'naik tekstur mpasi delapan bulan',
+            }),
+          }),
+        },
+      },
+    });
+
+    assert.equal(res.ok, true);
+    const stored = JSON.parse(await fs.readFile(LOCAL_STORE_PATH, 'utf-8'));
+    const cindyLog = (stored.logs || []).find((l: any) => l.manuscriptPageId === cindyId);
+    assert.ok(cindyLog, 'Expected run log for Cindy recovery attempt');
+    assert.equal(cindyLog.medicalRiskLevel, 'Low');
+    assert.equal(cindyLog.editorialStatus, 'Pending Editorial Review');
+    assert.ok(
+      (cindyLog.qcFailures || []).some((m: string) => m.includes('Lolos QC editorial (Low Risk)')),
+      `Expected passing-QC supervised-mode note, got: ${(cindyLog.qcFailures || []).join('; ')}`
+    );
+    assert.equal(
+      cindyLog.infraRecoveryAttempt,
+      undefined,
+      'Passing-QC manuscript deferred solely by HYBRID_AUTO_PUBLISH_ENABLED=false must NOT burn an infraRecoveryAttempt retry slot'
+    );
+  } finally {
+    if (prevHybrid !== undefined) process.env.HYBRID_EDITORIAL_ENABLED = prevHybrid;
+    else delete process.env.HYBRID_EDITORIAL_ENABLED;
+    if (prevAuto !== undefined) process.env.HYBRID_AUTO_PUBLISH_ENABLED = prevAuto;
+    else delete process.env.HYBRID_AUTO_PUBLISH_ENABLED;
+    if (priorStore !== null) await fs.writeFile(LOCAL_STORE_PATH, priorStore, 'utf-8');
+    else await fs.rm(LOCAL_STORE_PATH, { force: true }).catch(() => undefined);
+  }
+});
+
+test('P23. Additional 50-item keyword bank uses natural Indonesian Google queries, stays within MPASI positioning, covers all 5 categories, is low clinical risk, age-safe, unique, and wired into getCombinedKeywordQueue()', () => {
+  assert.equal(CURATED_KEYWORD_QUEUE.length, 57, 'Existing CURATED_KEYWORD_QUEUE count must remain 57');
+  assert.equal(
+    ADDITIONAL_PROBLEM_SOLVING_QUEUE.length,
+    50,
+    'ADDITIONAL_PROBLEM_SOLVING_QUEUE must contain exactly 50 topics'
+  );
+  assert.equal(
+    VALIDATED_SIMULATION_NEW_QUEUE.length,
+    26,
+    'VALIDATED_SIMULATION_NEW_QUEUE must contain exactly 26 unique non-sensitive NEW simulation keywords'
+  );
+  assert.equal(
+    HUMAN_REVIEW_KEYWORD_QUEUE.length,
+    2,
+    'HUMAN_REVIEW_KEYWORD_QUEUE must isolate the 2 sensitive NEW simulation keywords outside autopublish'
+  );
+  assert.equal(
+    getCombinedKeywordQueue().length,
+    133,
+    'getCombinedKeywordQueue() must combine 57 curated + 50 additional + 26 validated simulation NEW topics'
+  );
+  const combinedSet = new Set(getCombinedKeywordQueue().map((k) => k.focusKeyword.trim().toLowerCase()));
+  for (const hr of HUMAN_REVIEW_KEYWORD_QUEUE) {
+    assert.equal(hr.requiresHumanReview, true);
+    assert.equal(hr.reviewStatus, 'pending_human_review');
+    assert.equal(
+      combinedSet.has(hr.focusKeyword.trim().toLowerCase()),
+      false,
+      `Sensitive human-review keyword must NOT enter active autopublish pool: "${hr.focusKeyword}"`
+    );
+  }
+
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const curatedNormalized = new Set(CURATED_KEYWORD_QUEUE.map((k) => norm(k.focusKeyword)));
+  const seenAdditional = new Set<string>();
+  const validSlugs = new Set(PRODUCTS_CATALOG_META.map((p) => p.slug));
+  const categoryCounts = new Map<string, number>();
+
+  for (const item of ADDITIONAL_PROBLEM_SOLVING_QUEUE) {
+    const wc = item.focusKeyword.trim().split(/\s+/).length;
+    assert.ok(wc >= 3 && wc <= 12, `Focus keyword should be a natural long-tail query (got ${wc} words): "${item.focusKeyword}"`);
+
+    const nfk = norm(item.focusKeyword);
+    assert.ok(!seenAdditional.has(nfk), `Duplicate focusKeyword in additional queue: "${item.focusKeyword}"`);
+    seenAdditional.add(nfk);
+
+    assert.ok(
+      !curatedNormalized.has(nfk),
+      `Additional keyword must not duplicate curated queue: "${item.focusKeyword}"`
+    );
+
+    const unnatural = detectUnnaturalKeywordPhrasing(item.focusKeyword);
+    assert.equal(
+      unnatural.filter((msg) => msg.includes('ringkasan topik buatan AI') || msg.includes('frasa kaku')).length,
+      0,
+      `Focus keyword must sound natural, not robotic AI summary: "${item.focusKeyword}" (${unnatural.join('; ')})`
+    );
+
+    assert.equal(
+      isWithinSobatBundaPositioning(`${item.focusKeyword} ${item.secondaryKeywords.join(' ')}`),
+      true,
+      `Keyword must stay within SobatBunda MPASI/feeding positioning: "${item.focusKeyword}"`
+    );
+
+    assert.equal(
+      isLowClinicalRiskTopic(`${item.focusKeyword} ${item.secondaryKeywords.join(' ')}`),
+      true,
+      `Additional keyword must be low clinical risk: "${item.focusKeyword}"`
+    );
+
+    const allowsUnder8m = /(^|\b)(6|7)(M|\s*bulan|-)/i.test(item.targetAge || '');
+    for (const slug of item.suggestedProducts) {
+      assert.ok(validSlugs.has(slug), `Unknown product slug "${slug}" on "${item.focusKeyword}"`);
+      if (allowsUnder8m) {
+        assert.ok(
+          !slug.startsWith('kremesan-'),
+          `Age-unsafe product "${slug}" for targetAge "${item.targetAge}" on "${item.focusKeyword}"`
+        );
+      }
+    }
+
+    categoryCounts.set(item.category, (categoryCounts.get(item.category) || 0) + 1);
+  }
+
+  for (const requiredCat of ['Parenting', 'Produk SobatBunda', 'Resep MPASI', 'Tips Bunda', 'Nutrisi Bayi']) {
+    assert.ok(
+      (categoryCounts.get(requiredCat) || 0) >= 3,
+      `Additional queue must maintain balanced coverage for ${requiredCat} (got ${categoryCounts.get(requiredCat) || 0})`
+    );
+  }
+});
+
+test('P24. Semantic SEO Auditor & 12-check Autopublish Quality Gate enforce dynamic audit, cannibalization decisions, zero-fabrication metrics, and safety routing', () => {
+  const existingCatalog: ExistingArticleSummary[] = [
+    {
+      id: 'ex-1',
+      title: 'Cara Mengatasi Bayi GTM Saat Tumbuh Gigi Secara Lembut',
+      slug: 'cara-mengatasi-bayi-gtm-saat-tumbuh-gigi',
+      status: 'Published',
+      category: 'Tips Bunda',
+      focusKeyword: 'bayi gtm saat tumbuh gigi',
+      tags: ['gtm', 'susah makan'],
+      plainExcerpt: 'Panduan lembut menghadapi bayi GTM.',
+      source: 'notion',
+    },
+    {
+      id: 'ex-2',
+      title: 'Cara Menaikkan Tekstur MPASI 8 Bulan agar Tidak Tersedak',
+      slug: 'cara-menaikkan-tekstur-mpasi-8-bulan',
+      status: 'Published',
+      category: 'Tips Bunda',
+      focusKeyword: 'cara menaikkan tekstur mpasi 8 bulan',
+      tags: ['tekstur mpasi'],
+      plainExcerpt: 'Tahapan naik tekstur MPASI.',
+      source: 'notion',
+    },
+    {
+      id: 'ex-3',
+      title: 'Batas Aman Lama Simpan MPASI Matang di Kulkas',
+      slug: 'lama-simpan-mpasi-matang-di-kulkas',
+      status: 'Published',
+      category: 'Tips Bunda',
+      focusKeyword: 'lama simpan mpasi di kulkas',
+      tags: ['penyimpanan mpasi'],
+      plainExcerpt: 'Aturan suhu dan lama simpan MPASI.',
+      source: 'notion',
+    },
+  ];
+
+  const inv = auditExistingArticleInventory(existingCatalog);
+  assert.equal(inv.totalPublishedArticles, 3, 'Inventory count must be computed dynamically, never hardcoded');
+  assert.ok(inv.protectedClustersCovered.includes('GTM dan picky eater'));
+  assert.ok(inv.protectedClustersCovered.includes('Naik tekstur MPASI'));
+  assert.ok(inv.protectedClustersCovered.includes('Penyimpanan MPASI'));
+
+  assert.equal(isHomepageOnlyReferenceUrl('https://www.who.int/'), true);
+  assert.equal(isHomepageOnlyReferenceUrl('https://www.kemkes.go.id/id'), true);
+  assert.equal(
+    isHomepageOnlyReferenceUrl('https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi'),
+    false
+  );
+
+  const batch = auditKeywordCandidates(
+    [
+      { primaryKeyword: 'cara agar anak mau makan tanpa hp', category: 'Parenting', targetAge: '12-36M', basePriorityScore: 90 },
+      { primaryKeyword: 'tips supaya anak mau makan tanpa nonton gadget', category: 'Parenting', targetAge: '12-36M', basePriorityScore: 76 },
+      { primaryKeyword: 'cara menaikkan tekstur mpasi bayi 9 bulan', category: 'Tips Bunda', targetAge: '9-12M', basePriorityScore: 80 },
+      { primaryKeyword: 'beli abon bayi ayam kampung official store', category: 'Produk SobatBunda', targetAge: '6M+' },
+      { primaryKeyword: 'cara mengatasi bayi bangun malam terus saat tidur', category: 'Parenting', targetAge: '6-18M' },
+      { primaryKeyword: 'lepas ketergantungan gadget makan', category: 'Parenting', targetAge: '12-36M' },
+      { primaryKeyword: 'cara mengenalkan alergen makanan saat mpasi', category: 'Nutrisi Bayi', targetAge: '6-12M' },
+      {
+        primaryKeyword: 'perbedaan abon bayi dengan abon biasa untuk dewasa',
+        category: 'Produk SobatBunda',
+        targetAge: '6-24M',
+        advertiserCompetition: 'MEDIUM',
+      },
+    ],
+    existingCatalog
+  );
+
+  const byKw = new Map(batch.recommendations.map((r) => [r.primaryKeyword, r]));
+
+  // Zero-fabrication + separation of advertiserCompetition vs organic keywordDifficulty
+  const diffRec = byKw.get('perbedaan abon bayi dengan abon biasa untuk dewasa')!;
+  assert.equal(diffRec.contentDecision, 'NEW');
+  assert.equal(diffRec.dataValidationStatus, 'Belum Tervalidasi');
+  assert.equal(diffRec.monthlySearchVolume, null);
+  assert.equal(diffRec.keywordDifficulty, null);
+  assert.equal(diffRec.advertiserCompetition, 'MEDIUM');
+  assert.equal(diffRec.searchIntent, 'Commercial Investigation');
+  assert.ok(diffRec.recommendedInternalLinks.includes('/bandingkan'));
+
+  // MERGE duplicate intent
+  assert.equal(byKw.get('tips supaya anak mau makan tanpa nonton gadget')!.contentDecision, 'MERGE');
+  // UPDATE age-swap protected cluster
+  assert.equal(byKw.get('cara menaikkan tekstur mpasi bayi 9 bulan')!.contentDecision, 'UPDATE');
+  // HOLD transactional / off-brand / AI-summary phrasing
+  assert.equal(byKw.get('beli abon bayi ayam kampung official store')!.contentDecision, 'HOLD');
+  assert.equal(byKw.get('beli abon bayi ayam kampung official store')!.recommendedDestinationUrl, '/shop/abon');
+  assert.equal(byKw.get('cara mengatasi bayi bangun malam terus saat tidur')!.contentDecision, 'HOLD');
+  assert.equal(byKw.get('lepas ketergantungan gadget makan')!.contentDecision, 'HOLD');
+  // Sensitive allergy topic flagged for human review
+  assert.equal(byKw.get('cara mengenalkan alergen makanan saat mpasi')!.requiresHumanReview, true);
+
+  // Quality Gate checks
+  const body = (kw: string) =>
+    `<h2>Memahami ${kw}</h2>` +
+    `<p>${`Saat mendampingi anak belajar makan, Bunda perlu membangun rutinitas tenang terkait ${kw} tanpa tekanan. Perhatikan kesiapan tekstur, variasi bahan segar, serta potensi reaksi alergi sesuai usia anak. `.repeat(6)}</p>` +
+    `<p>${`Pendekatan konsisten di meja makan membantu si kecil merasa nyaman mencoba makanan baru setiap hari dengan pengawasan orang tua. Hindari memaksa anak menghabiskan porsi agar hubungan dengan makanan tetap positif dalam jangka panjang. `.repeat(6)}</p>` +
+    `<h2>Langkah Praktis di Rumah</h2>` +
+    `<p>${`Jadwal makan teratur dan porsi bertahap sesuai tanda lapar dan kenyang mendukung pengalaman makan yang sehat di rumah. Libatkan anak memilih warna alat makan sederhana agar suasana meja makan terasa menyenangkan. `.repeat(6)}</p>` +
+    `<ul><li>Duduk konsisten tanpa distraksi layar HP.</li><li>Tawarkan porsi bertahap sesuai respons lapar dan kenyang.</li><li>Sesuaikan tekstur makanan dengan kesiapan mengunyah si kecil.</li></ul>` +
+    `<h2>Panduan Lanjutan</h2>` +
+    `<p>${`Untuk perbandingan varian lauk tabur, Bunda dapat mengecek halaman <a href="/bandingkan">perbandingan produk SobatBunda</a> dan <a href="/shop">katalog produk</a> sebagai referensi praktis di rumah. `.repeat(4)}</p>` +
+    `<section class="article-references"><h2>Referensi</h2><ul><li><a href="https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi">IDAI</a></li></ul></section>`;
+
+  const cleanArticle: Article = {
+    id: 'qg-1',
+    title: 'Cara Agar Anak Mau Makan Tanpa HP: Panduan Praktis untuk Bunda',
+    slug: 'cara-agar-anak-mau-makan-tanpa-hp-panduan',
+    category: 'Parenting',
+    excerpt: 'Panduan hangat dan bertahap untuk membantu anak makan tenang tanpa layar HP.',
+    publishedDate: '2026-12-21',
+    status: 'Published',
+    focusKeyword: 'cara agar anak mau makan tanpa hp',
+    seoTitle: 'Cara Agar Anak Mau Makan Tanpa HP — SobatBunda',
+    seoDescription: 'Panduan praktis cara agar anak mau makan tanpa HP secara bertahap dan tanpa drama di meja makan untuk Bunda di rumah.',
+    coverImage: '/images/artikel-sample.jpg',
+    coverImageAlt: 'Suasana meja makan keluarga yang tenang tanpa layar HP bersama anak',
+    tags: ['makan tanpa hp', 'parenting'],
+    contentHtml: body('cara agar anak mau makan tanpa hp'),
+    author: 'Tim Editorial SobatBunda',
+    readTime: '4 menit',
+  };
+  const specificRef = [
+    {
+      title: 'Pemberian MPASI',
+      organization: 'IDAI',
+      url: 'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+    },
+  ];
+
+  assert.equal(
+    evaluateAutopublishQualityGate({
+      article: cleanArticle,
+      references: specificRef,
+      existingCatalog,
+      contentDecision: 'NEW',
+      searchIntent: 'Informational',
+    }).routingQueue,
+    'autopublish_queue'
+  );
+  assert.equal(
+    evaluateAutopublishQualityGate({
+      article: cleanArticle,
+      references: specificRef,
+      existingCatalog,
+      contentDecision: 'UPDATE',
+      searchIntent: 'Informational',
+    }).routingQueue,
+    'update_existing_queue'
+  );
+  assert.equal(
+    evaluateAutopublishQualityGate({
+      article: cleanArticle,
+      references: specificRef,
+      existingCatalog,
+      contentDecision: 'MERGE',
+      searchIntent: 'Informational',
+    }).routingQueue,
+    'merge_planning_queue'
+  );
+  assert.equal(
+    evaluateAutopublishQualityGate({
+      article: cleanArticle,
+      references: specificRef,
+      existingCatalog,
+      contentDecision: 'HOLD',
+      searchIntent: 'Informational',
+    }).routingQueue,
+    'hold_manual_review'
+  );
+  assert.equal(
+    evaluateAutopublishQualityGate({
+      article: {
+        ...cleanArticle,
+        category: 'Nutrisi Bayi',
+        contentHtml: cleanArticle.contentHtml.replace(
+          'https://www.idai.or.id/artikel/klinik/asi/pemberian-makanan-pendamping-air-susu-ibu-mpasi',
+          'https://www.who.int/'
+        ),
+      },
+      references: [{ title: 'WHO', organization: 'WHO', url: 'https://www.who.int/' }],
+      existingCatalog,
+      contentDecision: 'NEW',
+      searchIntent: 'Informational',
+    }).canEnterAutopublishQueue,
+    false
+  );
+  assert.equal(
+    evaluateAutopublishQualityGate({
+      article: {
+        ...cleanArticle,
+        contentHtml: cleanArticle.contentHtml.replace(
+          '<h2>Langkah Praktis',
+          '<p>Produk SobatBunda pasti mencegah stunting dan menaikkan berat badan instan.</p><h2>Langkah Praktis'
+        ),
+      },
+      references: specificRef,
+      existingCatalog,
+      contentDecision: 'NEW',
+      searchIntent: 'Informational',
+    }).routingQueue,
+    'human_review_queue'
+  );
+  assert.equal(
+    evaluateAutopublishQualityGate({
+      article: {
+        ...cleanArticle,
+        contentHtml: cleanArticle.contentHtml.replace('<h2>Langkah Praktis', '<p>TBD [isi di sini]</p><h2>Langkah Praktis'),
+      },
+      references: specificRef,
+      existingCatalog,
+      contentDecision: 'NEW',
+      searchIntent: 'Informational',
+    }).routingQueue,
+    'revision_needed_queue'
+  );
+  assert.equal(
+    evaluateAutopublishQualityGate({
+      article: {
+        ...cleanArticle,
+        title: 'Rahasia Dokter yang Disembunyikan!! 100% Ampuh Agar Anak Makan',
+      },
+      references: specificRef,
+      existingCatalog,
+      contentDecision: 'NEW',
+      searchIntent: 'Informational',
+    }).routingQueue,
+    'revision_needed_queue'
+  );
+});
+
+test('P25. Direct slug/title/focusKeyword match never returns NEW, substance matching catches all 7 flagged overlaps, and human review flags cover muntah, mengemut, kesulitan menelan, sembelit, alergi, and tersedak', () => {
+  const existing = [
+    {
+      id: 'l-1',
+      title: 'Panduan Memilih Abon Bayi MPASI yang Aman Sejak Usia 6 Bulan',
+      slug: 'panduan-memilih-abon-bayi-mpasi-yang-aman-sejak-usia-6-bulan',
+      status: 'Published',
+      category: 'Produk SobatBunda',
+      focusKeyword: '', // Intentionally missing to verify slug/title fallback guard
+      tags: ['abon bayi'],
+      plainExcerpt: 'Ketahui ciri abon bayi berkualitas dan aman tanpa pengawet sebagai taburan MPASI 6 bulan.',
+      contentHtml: '<h2>Pentingnya Memilih Taburan MPASI yang Tepat Sejak Usia 6 Bulan</h2><p>Tips memilih abon bayi aman.</p>',
+      source: 'notion' as const,
+    },
+    {
+      id: 'l-2',
+      title: 'Panduan Lengkap Takaran Porsi Gizi MPASI 7 Bulan Sesuai Standar WHO',
+      slug: 'takaran-porsi-gizi-mpasi-7-bulan',
+      status: 'Published',
+      category: 'Nutrisi Bayi',
+      focusKeyword: '',
+      tags: ['porsi mpasi'],
+      plainExcerpt: 'Ketahui takaran porsi gizi mpasi 7 bulan yang tepat sesuai panduan WHO.',
+      contentHtml: '<h2>Panduan WHO Porsi Bayi dan Konsistensi Tekstur Makanan</h2><p>Takaran porsi harian.</p>',
+      source: 'notion' as const,
+    },
+    {
+      id: 'l-3',
+      title: 'Membangun Suasana Meja Makan Hangat Tanpa Layar Gadget: Kunci Si Kecil Menikmati Makanan',
+      slug: 'suasana-meja-makan-hangat-tanpa-gadget-dan-layar',
+      status: 'Published',
+      category: 'Parenting',
+      focusKeyword: '',
+      tags: ['makan tanpa gadget'],
+      plainExcerpt: 'Tips membangun suasana meja makan hangat tanpa layar gadget.',
+      contentHtml:
+        '<h2>Apa yang Terjadi pada Otak Anak Saat Makan Sambil Menatap Layar</h2>' +
+        '<h2>Langkah Bertahap Transisi Menuju Meja Makan Bebas Layar</h2>' +
+        '<p>Hindari layar, gadget, dan ponsel saat makan bersama si kecil di rumah.</p>',
+      source: 'notion' as const,
+    },
+    {
+      id: 'l-4',
+      title: 'Menyiapkan Suasana Makan yang Tenang & Menyenangkan di Rumah',
+      slug: 'menyiapkan-suasana-makan-yang-tenang-di-rumah',
+      status: 'Published',
+      category: 'Parenting',
+      focusKeyword: '',
+      tags: ['rutinitas makan'],
+      plainExcerpt: 'Simak langkah-langkah sederhana membangun rutinitas meja makan yang hangat bagi keluarga.',
+      contentHtml: '<h2>Fokus pada Kebersamaan, Bukan Kesempurnaan</h2><p>Rutinitas makan tenang bersama keluarga.</p>',
+      source: 'notion' as const,
+    },
+    {
+      id: 'l-5',
+      title: 'Pentingnya Protein Hewani & Cara Menyimpan Taburan MPASI Agar Tetap Terjaga',
+      slug: 'cara-menyimpan-stok-taburan-mpasi-di-rumah',
+      status: 'Published',
+      category: 'Tips Bunda',
+      focusKeyword: '',
+      tags: ['penyimpanan'],
+      plainExcerpt: 'Panduan cara menyimpan Kremesan Bayi dan Abon agar kualitas dan kerenyahannya tetap terjaga.',
+      contentHtml: '<h2>Rapatkan Kembali Penutup Kemasan</h2><p>Gunakan sendok bersih dan kering untuk mengambil abon bayi.</p>',
+      source: 'notion' as const,
+    },
+    {
+      id: 'l-6',
+      title: 'Cara Menaikkan Tekstur MPASI 8 Bulan agar Bayi Tidak Tersedak',
+      slug: 'cara-menaikkan-tekstur-mpasi-8-bulan-agar-tidak-tersedak',
+      status: 'Published',
+      category: 'Tips Bunda',
+      focusKeyword: '',
+      tags: ['tekstur mpasi'],
+      plainExcerpt: 'Pahami transisi lumat ke cincang, cara melatih mengunyah, dan beda gagging vs tersedak.',
+      contentHtml: '<h2>Memahami Perbedaan Gagging vs Tersedak Saat Bayi Belajar Mengunyah</h2><p>Tahap perkembangan mengunyah bayi.</p>',
+      source: 'notion' as const,
+    },
+    {
+      id: 'l-7',
+      title: 'Ketika Si Kecil Mulai Pilih-Pilih Makanan: Catatan Hangat untuk Bunda',
+      slug: 'ketika-si-kecil-mulai-pilih-pilih-makanan',
+      status: 'Published',
+      category: 'Parenting',
+      focusKeyword: '',
+      tags: ['picky eater'],
+      plainExcerpt: 'Fase gerakan tutup mulut atau pilih-pilih menu sering membuat Bunda khawatir.',
+      contentHtml: '<h2>Mengapa Anak Mulai Pilih-Pilih Makanan?</h2><h2>Kenalkan Kembali Makanan yang Ditolak</h2><p>Tips balita picky eater.</p>',
+      source: 'notion' as const,
+    },
+  ];
+
+  const batch = auditKeywordCandidates(
+    [
+      {
+        primaryKeyword: 'panduan memilih abon bayi mpasi yang aman sejak usia 6 bulan',
+        secondaryKeywords: ['ciri abon bayi berkualitas', 'abon tanpa pengawet', 'taburan mpasi 6 bulan'],
+        category: 'Produk SobatBunda',
+      },
+      {
+        primaryKeyword: 'takaran porsi gizi mpasi 7 bulan',
+        secondaryKeywords: ['komposisi empat kuadran mpasi', 'panduan who porsi bayi'],
+        category: 'Nutrisi Bayi',
+      },
+      {
+        primaryKeyword: 'cara agar anak mau makan tanpa hp',
+        secondaryKeywords: ['tips makan fokus tanpa gadget'],
+        category: 'Parenting',
+      },
+      {
+        primaryKeyword: 'rutinitas makan tenang bersama keluarga',
+        secondaryKeywords: ['suasana makan nyaman'],
+        category: 'Parenting',
+      },
+      {
+        primaryKeyword: 'cara menyimpan abon bayi setelah kemasan dibuka',
+        secondaryKeywords: ['simpan abon bayi tahan lama'],
+        category: 'Produk SobatBunda',
+      },
+      {
+        primaryKeyword: 'cara melatih bayi mengunyah makanan sesuai tahap perkembangan',
+        secondaryKeywords: ['stimulasi oromotor bayi'],
+        category: 'Tips Bunda',
+      },
+      {
+        primaryKeyword: 'cara mengenalkan makanan baru untuk balita pemilih makanan',
+        secondaryKeywords: ['strategi porsi kecil menu baru'],
+        category: 'Parenting',
+      },
+    ],
+    existing
+  );
+
+  const expectedTargets = new Map<string, string>([
+    ['panduan memilih abon bayi mpasi yang aman sejak usia 6 bulan', '/artikel/panduan-memilih-abon-bayi-mpasi-yang-aman-sejak-usia-6-bulan'],
+    ['takaran porsi gizi mpasi 7 bulan', '/artikel/takaran-porsi-gizi-mpasi-7-bulan'],
+    ['cara agar anak mau makan tanpa hp', '/artikel/suasana-meja-makan-hangat-tanpa-gadget-dan-layar'],
+    ['rutinitas makan tenang bersama keluarga', '/artikel/menyiapkan-suasana-makan-yang-tenang-di-rumah'],
+    ['cara menyimpan abon bayi setelah kemasan dibuka', '/artikel/cara-menyimpan-stok-taburan-mpasi-di-rumah'],
+    ['cara melatih bayi mengunyah makanan sesuai tahap perkembangan', '/artikel/cara-menaikkan-tekstur-mpasi-8-bulan-agar-tidak-tersedak'],
+    ['cara mengenalkan makanan baru untuk balita pemilih makanan', '/artikel/ketika-si-kecil-mulai-pilih-pilih-makanan'],
+  ]);
+
+  for (const [kw, expectedUrl] of expectedTargets.entries()) {
+    const rec = batch.recommendations.find((r) => r.primaryKeyword === kw);
+    assert.ok(rec, `Missing recommendation for "${kw}"`);
+    assert.notEqual(rec!.contentDecision, 'NEW', `Keyword "${kw}" must NEVER be classified as NEW`);
+    assert.equal(rec!.contentDecision, 'UPDATE', `Keyword "${kw}" should route to UPDATE`);
+    assert.equal(rec!.recommendedDestinationUrl, expectedUrl, `Wrong target URL for "${kw}"`);
+  }
+
+  // Verify all 6 clinical/safety human review categories trigger reliably
+  const hrCases = [
+    'penyebab bayi muntah saat mencoba makanan bertekstur',
+    'penyebab anak mengemut makanan lama di mulut',
+    'tanda bayi mengalami kesulitan menelan saat mpasi',
+    'cara mengatasi sembelit awal mpasi bayi',
+    'cara mengenalkan alergen makanan saat mpasi dengan aman',
+    'cara mengenali bahaya tersedak saat bayi belajar finger food',
+  ];
+  for (const kw of hrCases) {
+    assert.ok(
+      detectHumanReviewRequirements(kw).length > 0,
+      `Human review must be required for "${kw}"`
+    );
+  }
+
+  // Distinct search intents must NOT be falsely MERGEd inside the active pool
+  const distinctBatch = auditKeywordCandidates(
+    [
+      { primaryKeyword: 'cara menyiapkan mpasi saat menginap di hotel tanpa dapur', category: 'Tips Bunda', basePriorityScore: 86 },
+      { primaryKeyword: 'ajak balita menyiapkan makan di dapur', category: 'Parenting', basePriorityScore: 70 },
+      { primaryKeyword: 'cara mengatasi bayi menolak sendok saat awal makan', category: 'Parenting', basePriorityScore: 85 },
+      { primaryKeyword: 'cara mengatasi sembelit awal mpasi bayi', category: 'Tips Bunda', basePriorityScore: 70 },
+      { primaryKeyword: 'cara memilih wadah penyimpanan makanan bayi bebas bpa', category: 'Tips Bunda', basePriorityScore: 80 },
+      { primaryKeyword: 'tips memilih wadah makan silikon bayi', category: 'Tips Bunda', basePriorityScore: 70 },
+    ],
+    []
+  );
+  for (const rec of distinctBatch.recommendations) {
+    assert.equal(
+      rec.contentDecision,
+      'NEW',
+      `Distinct-intent keyword "${rec.primaryKeyword}" must be NEW, got ${rec.contentDecision} (${rec.reasonForDecision})`
+    );
+  }
+  const sembelitRec = distinctBatch.recommendations.find((r) => r.primaryKeyword === 'cara mengatasi sembelit awal mpasi bayi');
+  assert.equal(sembelitRec?.requiresHumanReview, true, 'Sembelit topic must keep requiresHumanReview: true');
+});
+
+
 
 
 

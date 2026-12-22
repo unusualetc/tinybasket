@@ -53,7 +53,7 @@ export const Slide14PaidMediaBlueprint: React.FC<SlideRenderProps> = () => {
       <div className="sb-stage-head border-b border-[#BCE4F4]/25 pb-4">
         <div>
           <div className="kicker text-[#BCE4F4]">04A / Paid acquisition blueprint</div>
-          <h2 className="sb-stage-title text-[#FFF7E8]">Structured intent. Tracked clicks.</h2>
+          <h2 className="sb-stage-title text-[#FFF7E8]">Three Campaign Angles Before Launch</h2>
           <p className="sb-stage-sub text-[#BCE4F4]">
             Tiga kelompok kampanye berstandar UTM menuju hook GA4, dipisahkan ketat dari realisasi spend &amp; ROAS.
           </p>
@@ -111,7 +111,7 @@ export const Slide14PaidMediaBlueprint: React.FC<SlideRenderProps> = () => {
               ?utm_source=google|tiktok&amp;utm_medium=cpc|paid_social&amp;utm_campaign=mpasi_q1&amp;utm_content=bundling_8m
             </p>
             <p className="text-[11px] text-[#FFF7E8]/75">
-              Hook kode GA4 aktif (5 event di analytics.ts); ekspor spend/CTR/CPC/ROAS menunggu lampiran resmi.
+              Pengukuran 5 event konversi sudah siap di web; ekspor spend/CTR/CPC/ROAS menunggu lampiran resmi.
             </p>
           </div>
         </div>
@@ -125,7 +125,7 @@ export const Slide14PaidMediaBlueprint: React.FC<SlideRenderProps> = () => {
       >
         <div className="divide-y divide-[#6B1F2B]/15 border-t border-b border-[#6B1F2B]/20 text-xs sm:text-sm">
           {[
-            ['Layer Event GA4 (analytics.ts)', 'Terpasang (5 Hook)', 'verified'],
+            ['Pelacakan Event GA4 Web', 'Terpasang (5 Event)', 'verified'],
             ['Struktur 3 Ad Group & Taksonomi UTM', 'Blueprint Siap Uji', 'conceptual'],
             ['Realisasi Spend Iklan (Rp)', 'Menunggu Invoice / CSV', 'pending'],
             ['Impressions, Clicks, CTR, CPC', 'Menunggu Ekspor Ads', 'pending'],
@@ -387,7 +387,7 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
   const ledger = [
     {
       layer: 'Web Storefront & Interactive Hub',
-      ready: '12 Varian / 24 SKU + 6 Bundling + 5 Hook Event GA4 (analytics.ts)',
+      ready: '12 Varian / 24 SKU + 6 Bundling + 5 Hook Event GA4',
       pending: 'Total Sessions & GA4 Property ID menunggu lampiran',
     },
     {
@@ -416,13 +416,13 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
 
       <div className="large-num">
         <div className="num">{Math.round(likesVal).toLocaleString('id-ID')}</div>
-        <div className="main-label">Total LIVE likes.</div>
+        <div className="main-label">Total Likes Selama 8 Sesi LIVE</div>
       </div>
 
       <div className="data-side">
         <div className="sessions">
           <strong>{Math.round(sessionsVal)}</strong>
-          <span>LIVE sessions</span>
+          <span>Sesi siaran langsung</span>
         </div>
         <div className="audience">
           <svg className="ring" viewBox="0 0 100 100" role="img" aria-label="69 persen audiens laki-laki">
@@ -434,14 +434,45 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
             <span>Audiens laki-laki</span>
           </div>
         </div>
+        <div className="sb-s17-insight" aria-label="Catatan temuan audiens">
+          <svg viewBox="0 0 44 26" className="sb-s17-insight-arrow" aria-hidden="true">
+            <path
+              d="M4 20 C14 4, 28 4, 38 14"
+              fill="none"
+              stroke="#6B1F2B"
+              strokeWidth="2"
+              strokeDasharray="4 4"
+              strokeLinecap="round"
+            />
+            <path
+              d="M32 15 L39 15 L37 8"
+              fill="none"
+              stroke="#6B1F2B"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <p>
+            <strong>Temuan Tak Terduga:</strong> Mayoritas penonton justru ayah muda yang ikut mencari solusi menu MPASI — bekal untuk arah konten berikutnya!
+          </p>
+        </div>
       </div>
 
       <div className="tickline" aria-label="Delapan sesi live" data-interactive="true">
         <div className="tickline-dots">
-          {Array.from({ length: TIKTOK_LIVE_RECAP.sessions }).map((_, idx) => (
-            <i key={idx} style={{ '--i': idx } as React.CSSProperties} />
-          ))}
-          <span>Engagement, bukan angka penjualan.</span>
+          <div className="sb-s17-session-track">
+            {Array.from({ length: TIKTOK_LIVE_RECAP.sessions }).map((_, idx) => (
+              <span
+                key={idx}
+                className="sb-s17-session-node"
+                style={{ '--i': idx } as React.CSSProperties}
+              >
+                S{idx + 1}
+              </span>
+            ))}
+          </div>
+          <span>8 kali uji interaksi real-time — angka GMV tetap dipisahkan hingga ekspor Seller Center dilampirkan.</span>
         </div>
         <button
           type="button"

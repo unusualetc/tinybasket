@@ -215,17 +215,17 @@ const ARCH_NODES = [
     id: 'frontend',
     code: '01',
     title: 'React 19 & Static Prerender',
-    tech: 'Vite · scripts/prerender.ts',
+    tech: 'Halaman Statis Cepat Muat',
     coords: { x: 100, y: 58 },
     equivalent: 'Menggantikan WordPress Theme + Cache Plugin secara native',
     proof:
-      'Setiap halaman (/shop, /product/*, /artikel/*, /filosofi) dirender menjadi HTML statis agar perayap Google membaca konten penuh.',
+      'Setiap halaman (/shop, /product/*, /artikel/*, /filosofi) disiapkan menjadi HTML utuh agar mesin pencari langsung membaca isinya.',
   },
   {
     id: 'vercel',
     code: '02',
     title: 'Vercel Edge & Scheduled Cron',
-    tech: 'vercel.json · /api/cron-publish',
+    tech: 'Jadwal Harian Terotomasi',
     coords: { x: 260, y: 58 },
     equivalent: 'Menggantikan WP-Cron & hosting terpisah',
     proof:
@@ -234,42 +234,42 @@ const ARCH_NODES = [
   {
     id: 'notion',
     code: '03',
-    title: 'Notion CMS & Upstash Redis Locks',
-    tech: 'Headless CMS · KV Lock',
+    title: 'Notion CMS & Antrean Terkunci',
+    tech: 'Headless CMS · Pengaman Antrean',
     coords: { x: 420, y: 58 },
     equivalent: 'Menggantikan database MySQL & kunci antrean editorial',
     proof:
-      'Menyimpan antrean naskah & artikel di Notion sementara Redis KV mengunci proses harian serta arsip revisi.',
+      'Menyimpan antrean naskah & artikel di Notion sambil menjaga proses harian tidak menerbitkan artikel ganda.',
   },
   {
     id: 'seo',
     code: '04',
     title: 'Technical SEO & Dynamic Sitemap',
-    tech: 'src/lib/seo.ts · /api/sitemap',
+    tech: 'Metadata Terstruktur · Sitemap',
     coords: { x: 100, y: 158 },
     equivalent: 'Memenuhi XML Sitemap, Schema JSON-LD, & Robots.txt',
     proof:
-      'Menyuntikkan Schema Product & BlogPosting, serta mengisolasi /portfolio menggunakan noindex, nofollow.',
+      'Menyuntikkan Schema Product & BlogPosting, serta mengisolasi /portfolio agar tidak ikut terindeks publik.',
   },
   {
     id: 'gemini',
     code: '05',
     title: 'Hybrid Editorial & Safety Gate',
-    tech: 'server/editorial/* · Gemini Proxy',
+    tech: 'Kurasi Manusia · Saringan Medis',
     coords: { x: 260, y: 158 },
-    equivalent: 'Menggantikan audit konten RankMath/Yoast',
+    equivalent: 'Menggantikan audit konten manual',
     proof:
-      'Menjalankan proofreading EYD, suara Bunda, & verifikasi referensi DNS WHO/IDAI ketat di sisi server.',
+      'Menjalankan penyuntingan EYD, suara Bunda, & verifikasi referensi WHO/IDAI secara ketat sebelum tayang.',
   },
   {
     id: 'analytics',
     code: '06',
     title: 'GA4 Hooks & GSC Tag',
-    tech: 'src/lib/analytics.ts · index.html',
+    tech: 'Pelacakan Konversi & Verifikasi',
     coords: { x: 420, y: 158 },
     equivalent: 'Lapisan telemetri konversi & verifikasi kepemilikan domain',
     proof:
-      'Hook event tracking terpasang di kode; tangkapan layar ekspor properti GA4 & GSC tetap berstatus Menunggu Bukti Tim.',
+      'Pengukuran event konversi sudah terpasang di web; tangkapan layar ekspor properti GA4 & GSC tetap berstatus Menunggu Bukti Tim.',
   },
 ] as const;
 
@@ -282,9 +282,9 @@ export const Slide10TechFoundation: React.FC<SlideRenderProps> = () => {
       <div className="sb-stage-head border-b border-[#6B1F2B]/18 pb-4">
         <div>
           <div className="kicker text-[#6B1F2B]">03B / Technical foundation</div>
-          <h2 className="sb-stage-title text-[#052C65]">Built custom. Zero bloat.</h2>
+          <h2 className="sb-stage-title text-[#052C65]">Custom Storefront Foundation</h2>
           <p className="sb-stage-sub text-[#2B1B1B]">
-            Adaptasi jujur arsitektur native React + Vercel + Notion + Redis + Gemini tanpa mengekspos API key di klien.
+            Pondasi web yang ringan, cepat dibuka Bunda, dan siap dirayapi mesin pencari.
           </p>
         </div>
         <EvidenceStatusText tier="verified" />
@@ -380,33 +380,33 @@ export const Slide10TechFoundation: React.FC<SlideRenderProps> = () => {
 const PIPELINE_WORKFLOW_STAGES = [
   {
     step: '01',
-    title: 'Naskah Manusia / Antrean Keyword',
-    detail: 'Naskah antrean berstatus Ready for AI Edit di Notion atau pilihan fokus keyword terkurasi.',
+    title: 'Naskah Manusia / Antrean Topik',
+    detail: 'Naskah antrean di Notion atau pilihan fokus topik terkurasi disiapkan sebelum jadwal terbit.',
   },
   {
     step: '02',
-    title: 'Arsip Asli & Concurrency Guard',
-    detail: 'Arsip KV Redis + blok inline Notion disertai sidik waktu agar revisi manusia tidak tertimpa.',
+    title: 'Arsip Asli & Pengaman Revisi',
+    detail: 'Versi asli penulis diamankan otomatis agar suntingan manusia tetap terjaga dan tidak tertimpa.',
   },
   {
     step: '03',
-    title: 'AI Proofreading & Suara Bunda',
-    detail: 'Gemini menyempurnakan EYD, struktur heading, dan sapaan hangat tanpa mengubah niat penulis.',
+    title: 'Penyuntingan Bahasa & Suara Bunda',
+    detail: 'Asisten sunting merapikan EYD, subjudul bacaan, dan sapaan hangat tanpa mengubah niat penulis.',
   },
   {
     step: '04',
-    title: 'SEO & Verified Internal Linking',
-    detail: 'internalLinkRegistry.ts menautkan hanya ke URL produk dan artikel aktif tanpa tautan rusak.',
+    title: 'SEO & Tautan Katalog Terverifikasi',
+    detail: 'Sistem tautan internal mengarahkan bacaan hanya ke produk dan artikel aktif tanpa tautan rusak.',
   },
   {
     step: '05',
-    title: 'Safety Gate & Reference Verifier',
-    detail: 'Mendeteksi klaim medis berisiko (<12 bln) & verifikasi referensi WHO/IDAI via DNS resolver aman.',
+    title: 'Saringan Medis & Cek Rujukan',
+    detail: 'Mendeteksi topik berisiko bayi di bawah 12 bulan serta memverifikasi tautan rujukan WHO dan IDAI.',
   },
   {
     step: '06',
-    title: 'Staged Publish · 08.00 WIB',
-    detail: 'Pembaruan aman konkurensi sebelum terbit terjadwal 1 edisi per hari di /artikel/[slug].',
+    title: 'Terbit Terjadwal · 08.00 WIB',
+    detail: 'Satu artikel terbit rapi setiap pagi di /artikel/[slug] tanpa risiko publikasi ganda.',
   },
 ];
 
@@ -420,13 +420,13 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
     <>
       <div className="section-head">
         <div>
-          <div className="kicker">03 / The editorial engine</div>
+          <div className="kicker">03 / Editorial engine</div>
           <h2>
-            One article.
+            A Fresh Article
             <br />
-            Every day.
+            Every Morning
           </h2>
-          <div className="subline">Dari naskah ke publikasi, secara otomatis.</div>
+          <div className="subline">Alur redaksi di balik layar — dari draf tim hingga terbit tiap pagi.</div>
         </div>
       </div>
 
@@ -520,7 +520,7 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
               <ShieldCheck className="w-4 h-4 text-[#2D6E26]" />
               AI QC adalah penyaring editorial — bukan pengganti dokter anak maupun ahli gizi klinis.
             </span>
-            <span className="font-mono text-[#6B1F2B]">42 Regression Tests Passing</span>
+            <span className="font-semibold text-[#6B1F2B]">Tervalidasi Aman &amp; Terbit Terjadwal</span>
           </div>
         </div>
       </KeynoteModal>
@@ -559,7 +559,7 @@ export const Slide12BlogShowcase: React.FC<SlideRenderProps> = ({
       <div className="sb-stage-head border-b border-[#6B1F2B]/20 pb-3.5">
         <div>
           <div className="kicker text-[#6B1F2B]">03C / Published editorial archive</div>
-          <h2 className="sb-stage-title text-[#6B1F2B]">Real stories. Ready to read.</h2>
+          <h2 className="sb-stage-title text-[#6B1F2B]">Published Stories to Read</h2>
         </div>
         <div className="text-right">
           <strong className="portfolio-display text-3xl sm:text-5xl font-bold text-[#052C65] portfolio-tabular">
@@ -694,16 +694,16 @@ export const Slide13TechnicalSeoAudit: React.FC<SlideRenderProps> = ({
 }) => {
   const articleCount = getVerifiedArticlePortfolio(liveArticles).length;
   const auditRows = [
-    { item: 'Struktur URL Kanonikal Bersih', impl: '/artikel/[slug], /product/[slug], cleanUrls Vercel', ok: true },
-    { item: 'Pre-rendering HTML Statis', impl: 'scripts/prerender.ts merender HTML penuh + Meta OG', ok: true },
+    { item: 'Struktur URL Kanonikal Bersih', impl: '/artikel/[slug], /product/[slug], URL katalog rapi', ok: true },
+    { item: 'Halaman Siap Dirayapi Mesin Pencari', impl: 'HTML utuh dan metadata OpenGraph di setiap artikel & produk', ok: true },
     {
       item: 'Dynamic XML Sitemap & Isolasi Portofolio',
-      impl: `api/sitemap menghimpun 14 halaman + 12 produk + ${articleCount} artikel (kecuali /portfolio)`,
+      impl: `Peta situs menghimpun 14 halaman + 12 produk + ${articleCount} artikel (kecuali /portfolio)`,
       ok: true,
     },
-    { item: 'Schema.org JSON-LD Terstruktur', impl: 'Organization, WebSite, Product, BlogPosting di seo.ts', ok: true },
+    { item: 'Schema.org JSON-LD Terstruktur', impl: 'Organization, WebSite, Product, dan BlogPosting aktif', ok: true },
     { item: 'Internal Link Registry Terverifikasi', impl: 'Katalog SKU & artikel terhubung tanpa broken link', ok: true },
-    { item: 'Meta Tag Google Search Console', impl: 'Verifikasi domain terpasang di index.html & prerender', ok: true },
+    { item: 'Meta Tag Google Search Console', impl: 'Verifikasi kepemilikan domain terpasang di situs utama', ok: true },
     { item: 'Bukti Indeksasi & Impresi GSC Live', impl: 'Ekspor tab Pages & Performance Search Console tim', ok: false },
   ];
 

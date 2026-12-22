@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Clock, Eye, Printer, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Clock, Eye, Printer, RotateCcw, Sparkles } from 'lucide-react';
 import { Doodle } from '../../components/ui/Doodle';
 import {
   ACADEMIC_METADATA,
@@ -14,74 +14,114 @@ import { EvidenceStatusText, type SlideRenderProps } from './EditorialShared';
  * SLIDE 19 — Creative Proof & Production Evidence Filmstrip (Midnight Navy)
  */
 export const Slide19EvidenceGallery: React.FC<SlideRenderProps> = ({ onOpenLightbox }) => {
+  const stripRef = useRef<HTMLDivElement | null>(null);
   const verifiedCount = EVIDENCE_GALLERY_ITEMS.filter((i) => i.status === 'verified').length;
   const pendingCount = EVIDENCE_GALLERY_ITEMS.filter((i) => i.status === 'pending').length;
+
+  const scrollStrip = (dir: -1 | 1) => {
+    const el = stripRef.current;
+    if (!el) return;
+    const step = Math.max(260, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
 
   return (
     <div className="sb-stage" data-interactive="true">
       <div className="sb-stage-head border-b border-[#BCE4F4]/25 pb-4">
         <div>
-          <div className="kicker text-[#BCE4F4]">05A / Creative archive</div>
-          <h2 className="sb-stage-title text-[#FFF7E8]">Proof over promises.</h2>
+          <div className="kicker text-[#BCE4F4]">05 / Creative &amp; storefront archive</div>
+          <h2 className="sb-stage-title text-[#FFF7E8]">Inside Our Studio &amp; Storefront Archive</h2>
           <p className="sb-stage-sub text-[#BCE4F4]">
-            Klik pelat film untuk meninjau aset foto produksi terverifikasi dan slot unggahan ekspor resmi tim.
+            Papan arsip foto katalog, tangkapan layar TikTok Shop aktual, serta slip lampiran resmi tim. Klik kartu untuk memperbesar.
           </p>
         </div>
         <div className="flex items-center gap-4 text-xs font-bold">
           <span className="text-[#BCE4F4]">{verifiedCount} Terverifikasi</span>
           <span className="text-[#FCC4C4]">{pendingCount} Menunggu Upload</span>
+          <div className="hidden sm:flex items-center gap-1.5 ml-1">
+            <button
+              type="button"
+              onClick={() => scrollStrip(-1)}
+              aria-label="Geser arsip ke kiri"
+              className="w-8 h-8 rounded-full border border-[#BCE4F4]/40 text-[#FFF7E8] hover:bg-[#BCE4F4]/15 inline-flex items-center justify-center transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollStrip(1)}
+              aria-label="Geser arsip ke kanan"
+              className="w-8 h-8 rounded-full border border-[#BCE4F4]/40 text-[#FFF7E8] hover:bg-[#BCE4F4]/15 inline-flex items-center justify-center transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="sb-stage-body sb-filmstrip pf-scroll-subtle">
-        {EVIDENCE_GALLERY_ITEMS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() =>
-              onOpenLightbox({
-                title: item.title,
-                subtitle: item.category,
-                tier: item.status,
-                image: item.image,
-                bodyParagraphs: [item.summary, item.detailText],
-              })
-            }
-            className="sb-film-frame group"
-          >
-            {item.image ? (
-              <div className="h-[52%] w-full overflow-hidden bg-[#052C65]">
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-            ) : (
-              <div className="h-[52%] w-full border-b border-dashed border-[#FCC4C4]/45 flex flex-col items-center justify-center p-4 text-center bg-[#6B1F2B]/25">
-                <Clock className="w-7 h-7 text-[#FCC4C4] mb-2" />
-                <span className="kicker text-[#FCC4C4]">Slot Lampiran Sidang</span>
-                <span className="text-[11px] text-[#FFF7E8]/75 mt-1">{item.category}</span>
-              </div>
-            )}
-
-            <div className="p-4 flex-1 flex flex-col justify-between gap-2">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <EvidenceStatusText tier={item.status} dark />
-                  <Eye className="w-3.5 h-3.5 text-[#BCE4F4] opacity-60 group-hover:opacity-100" />
+      <div ref={stripRef} className="sb-stage-body sb-pinboard pf-scroll-subtle">
+        {EVIDENCE_GALLERY_ITEMS.map((item, idx) => {
+          const tilts = ['-1.6deg', '1.3deg', '-0.9deg', '1.5deg', '-1.2deg', '1deg'];
+          const tapeColors = ['#FCC4C4', '#BCE4F4', '#FFD84D', '#FCC4C4', '#BCE4F4', '#FFD84D'];
+          const tilt = tilts[idx % tilts.length];
+          const tapeBg = tapeColors[idx % tapeColors.length];
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() =>
+                onOpenLightbox({
+                  title: item.title,
+                  subtitle: item.category,
+                  tier: item.status,
+                  image: item.image,
+                  bodyParagraphs: [item.summary, item.detailText],
+                })
+              }
+              style={
+                {
+                  '--pin-tilt': tilt,
+                  '--tape-bg': tapeBg,
+                  '--pin-i': idx,
+                } as React.CSSProperties
+              }
+              className={`sb-pin-card group ${item.image ? 'is-photo' : 'is-slip'}`}
+            >
+              <span className="sb-pin-tape" aria-hidden="true" />
+              {item.image ? (
+                <div className="sb-pin-photo-wrap">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
                 </div>
-                <h3 className="portfolio-display text-lg font-bold text-[#FFF7E8] leading-snug">
+              ) : (
+                <div className="sb-pin-slip-slot">
+                  <Clock className="w-6 h-6 text-[#6B1F2B] mb-1.5" />
+                  <span className="kicker text-[#6B1F2B]">Slip Lampiran Sidang</span>
+                  <span className="text-[11px] font-semibold text-[#2B1B1B]/75 mt-1">
+                    {item.category}
+                  </span>
+                </div>
+              )}
+
+              <div className="sb-pin-caption">
+                <div className="flex items-center justify-between gap-2">
+                  <EvidenceStatusText tier={item.status} />
+                  <Eye className="w-3.5 h-3.5 text-[#052C65] opacity-60 group-hover:opacity-100" />
+                </div>
+                <h3 className="portfolio-display text-base sm:text-lg font-bold text-[#052C65] leading-snug">
                   {item.title}
                 </h3>
-                <p className="text-xs text-[#BCE4F4]/82 line-clamp-2 leading-relaxed">
+                <p className="text-[11px] text-[#2B1B1B]/78 line-clamp-2 leading-relaxed">
                   {item.summary}
                 </p>
               </div>
-            </div>
-          </button>
-        ))}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -192,7 +232,7 @@ export const Slide20ChallengesMitigations: React.FC<SlideRenderProps> = () => {
  */
 const BRAND_SWATCHES = [
   { hex: '#BCE4F4', name: 'Baby Blue', ink: '#052C65', role: 'Kejernihan Gizi' },
-  { hex: '#FCC4C4', name: 'Pink Salmon', ink: '#4E151E', role: 'Kehangatan Bunda' },
+  { hex: '#FCC4C4', name: 'Soft Pink', ink: '#4E151E', role: 'Kehangatan Bunda' },
   { hex: '#FFF7E8', name: 'Warm Cream', ink: '#2B1B1B', role: 'Kanvas Alami' },
   { hex: '#6B1F2B', name: 'Burgundy', ink: '#FFFDF8', role: 'Otoritas Merek' },
   { hex: '#052C65', name: 'Midnight Navy', ink: '#FFFDF8', role: 'Presisi Data' },
@@ -209,8 +249,11 @@ export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
     <div className="sb-stage" data-interactive="true">
       <div className="sb-stage-head border-b border-[#6B1F2B]/20 pb-3.5">
         <div>
-          <div className="kicker text-[#6B1F2B]">05C / Brand identity &amp; packaging</div>
-          <h2 className="sb-stage-title text-[#6B1F2B]">Ready for our own label.</h2>
+          <div className="kicker text-[#6B1F2B]">05 / Brand identity &amp; packaging</div>
+          <h2 className="sb-stage-title text-[#6B1F2B]">Visual Identity &amp; Future Pouch Vision</h2>
+          <p className="sb-stage-sub text-[#2B1B1B]">
+            Konsistensi palet dan tipografi hari ini disiapkan agar siap melangkah ke kemasan private-label pasca-validasi pasar.
+          </p>
         </div>
         <EvidenceStatusText tier="conceptual" />
       </div>
@@ -229,7 +272,7 @@ export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
                   className={`text-left transition-transform ${selected ? '-translate-y-1' : ''}`}
                 >
                   <div
-                    className={`h-11 border ${selected ? 'border-2 border-[#052C65]' : 'border-black/15'}`}
+                    className={`h-11 rounded-xl border ${selected ? 'border-2 border-[#052C65]' : 'border-black/15'}`}
                     style={{ backgroundColor: sw.hex }}
                   />
                   <p className="text-[10px] font-bold text-[#6B1F2B] truncate mt-1">{sw.name}</p>
@@ -240,7 +283,7 @@ export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
           </div>
 
           <div
-            className="p-5 border border-[#6B1F2B]/20 flex items-center justify-between gap-4 transition-colors"
+            className="p-5 rounded-2xl border border-[#6B1F2B]/20 flex items-center justify-between gap-4 transition-colors shadow-sm"
             style={{ backgroundColor: activeSwatch.hex, color: activeSwatch.ink }}
           >
             <div>
@@ -274,11 +317,11 @@ export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="bg-[#FFF7E8] p-3 border border-[#6B1F2B]/15 space-y-2">
+            <div className="sb-s21-box bg-[#FFF7E8] p-3.5 rounded-2xl border border-[#6B1F2B]/15 space-y-2 shadow-sm">
               <span className="text-[10px] font-bold uppercase text-[#2D6E26] block">
                 Saat Ini · Kemasan Momacy
               </span>
-              <div className="h-36 bg-white flex items-center justify-center overflow-hidden">
+              <div className="h-36 bg-white rounded-xl flex items-center justify-center overflow-hidden">
                 <img
                   src={supplierImg}
                   alt={`Kemasan supplier Momacy ${packMode}`}
@@ -288,9 +331,12 @@ export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
               </div>
             </div>
 
-            <div className="bg-[#FFF7E8] p-3 border border-[#052C65]/20 space-y-2">
-              <span className="text-[10px] font-bold uppercase text-[#8C4C00] flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Konsep Pouch Maklon
+            <div className="sb-s21-box bg-[#FFF7E8] p-3.5 rounded-2xl border border-[#052C65]/20 space-y-2 shadow-sm relative">
+              <span className="text-[10px] font-bold uppercase text-[#8C4C00] flex items-center justify-between gap-1">
+                <span className="inline-flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> Konsep Pouch Maklon
+                </span>
+                <Doodle name="star" size={20} className="shrink-0 opacity-90" />
               </span>
               <div className="h-36 flex items-center justify-center">
                 <svg viewBox="0 0 260 220" className="h-full w-auto" role="img" aria-label={`Konsep pouch ${packMode}`}>
@@ -434,15 +480,19 @@ export const Slide22GrowthRoadmap: React.FC<SlideRenderProps> = () => {
 };
 
 /**
- * SLIDE 23 — Official Print-Ready STIE Surakarta Academic Approval Sheet (Warm Cream)
+ * Print-Ready STIE Surakarta Academic Approval Document (Hosted in Slide 24 Closing Modal)
  */
-export const Slide23ApprovalSheet: React.FC<SlideRenderProps> = ({ onGoToSlide }) => {
+export const Slide23ApprovalSheet: React.FC<
+  Partial<SlideRenderProps> & { onCloseModal?: () => void }
+> = ({ onGoToSlide, onCloseModal }) => {
   return (
-    <div className="sb-stage" data-interactive="true">
-      <div className="sb-stage-head border-b border-[#6B1F2B]/20 pb-3 pf-no-print">
+    <div className={onCloseModal ? 'flex flex-col gap-4' : 'sb-stage'} data-interactive="true">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#6B1F2B]/20 pb-3 pf-no-print">
         <div>
-          <div className="kicker text-[#6B1F2B]">05E / Official endorsement</div>
-          <h2 className="sb-stage-title text-[#6B1F2B]">Lembar Pengesahan</h2>
+          <div className="kicker text-[#6B1F2B]">Official endorsement · Tim UNUSUAL</div>
+          <h2 className="portfolio-display text-2xl sm:text-3xl font-bold text-[#6B1F2B]">
+            Lembar Pengesahan
+          </h2>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -453,27 +503,34 @@ export const Slide23ApprovalSheet: React.FC<SlideRenderProps> = ({ onGoToSlide }
             <Printer className="w-3.5 h-3.5" />
             <span>Cetak Pengesahan</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              const closingIdx = PORTFOLIO_SLIDES.findIndex(
-                (s) => s.shortTitle === 'Closing statement'
-              );
-              onGoToSlide(closingIdx >= 0 ? closingIdx : PORTFOLIO_SLIDES.length - 1);
-            }}
-            className="sb-quiet-action filled-wine"
-          >
-            <span>Penutup Sinematik →</span>
-          </button>
+          {onCloseModal ? (
+            <button
+              type="button"
+              onClick={onCloseModal}
+              className="sb-quiet-action filled-wine"
+            >
+              <span>Tutup ×</span>
+            </button>
+          ) : (
+            onGoToSlide && (
+              <button
+                type="button"
+                onClick={() => onGoToSlide(PORTFOLIO_SLIDES.length - 1)}
+                className="sb-quiet-action filled-wine"
+              >
+                <span>Penutup Sinematik →</span>
+              </button>
+            )
+          )}
         </div>
       </div>
 
       {/* Print-Safe Official Sheet */}
-      <div className="sb-stage-body bg-[#FFFDF8] border border-[#6B1F2B]/25 p-5 sm:p-6 flex flex-col justify-between gap-4 overflow-y-auto pf-scroll-subtle flex-1 min-h-0">
+      <div className="bg-[#FFFDF8] border border-[#6B1F2B]/25 p-5 sm:p-6 flex flex-col justify-between gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#6B1F2B]/20 pb-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B1F2B]">
-              Lembar Pengesahan Portofolio Tugas Akhir Semester 5
+              Lembar Pengesahan Portofolio Tugas Akhir Semester 5 · Tim {ACADEMIC_METADATA.teamName}
             </p>
             <h3 className="portfolio-display text-xl sm:text-2xl font-bold text-[#052C65] mt-0.5">
               {ACADEMIC_METADATA.institution}
@@ -492,7 +549,7 @@ export const Slide23ApprovalSheet: React.FC<SlideRenderProps> = ({ onGoToSlide }
         {/* 5 Student Authors */}
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B1F2B] mb-1.5">
-            Tim Penyusun Mahasiswa (Konsentrasi Digital Marketing)
+            Tim Penyusun Mahasiswa — {ACADEMIC_METADATA.teamName} (Konsentrasi Digital Marketing)
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {MEET_THE_TEAM_MEMBERS.map((member) => (
@@ -572,16 +629,14 @@ export const Slide23ApprovalSheet: React.FC<SlideRenderProps> = ({ onGoToSlide }
 };
 
 /**
- * SLIDE 24 — Cinematic Closing Statement (V2-Lite .s6 Exact Composition)
+ * SLIDE 24 — Cinematic Closing Statement + Print-Ready Academic Endorsement Modal
  */
 export const Slide24Closing: React.FC<SlideRenderProps> = ({ onGoToSlide }) => {
-  const approvalIdx = PORTFOLIO_SLIDES.findIndex(
-    (s) => s.shortTitle === 'Academic approval'
-  );
+  const [approvalOpen, setApprovalOpen] = useState(false);
 
   return (
     <>
-      <div className="closing-photo">
+      <div className={approvalOpen ? 'closing-photo pf-no-print' : 'closing-photo'}>
         <img
           src={KEYNOTE_ASSETS.heroBanner}
           alt="Momen makan bayi bersama keluarga"
@@ -589,28 +644,26 @@ export const Slide24Closing: React.FC<SlideRenderProps> = ({ onGoToSlide }) => {
         />
       </div>
 
-      <div className="end">
-        <div className="kicker">SobatBunda</div>
+      <div className={approvalOpen ? 'end pf-no-print' : 'end'}>
+        <div className="kicker">UNUSUAL · SobatBunda</div>
         <h2>
           <span className="maskword">
-            <span style={{ '--i': 0, '--x': '-80px' } as React.CSSProperties}>Every little</span>
+            <span style={{ '--i': 0, '--x': '-80px' } as React.CSSProperties}>Thank You</span>
           </span>
           <span className="maskword">
-            <span style={{ '--i': 1, '--x': '80px' } as React.CSSProperties}>moment matters.</span>
+            <span style={{ '--i': 1, '--x': '80px' } as React.CSSProperties}>from Our Kitchen Table</span>
           </span>
         </h2>
-        <p>Lebih dari sekadar sebuah toko.</p>
+        <p>Terima kasih telah menyimak perjalanan tim UNUSUAL bersama SobatBunda.</p>
         <div className="thank-row" data-interactive="true">
-          <span className="thank">Thank you.</span>
-          {approvalIdx >= 0 && (
-            <button
-              type="button"
-              onClick={() => onGoToSlide(approvalIdx)}
-              className="sb-quiet-action text-[#FFF7E8]"
-            >
-              <span>Lembar Pengesahan ↗</span>
-            </button>
-          )}
+          <span className="thank">Terima kasih.</span>
+          <button
+            type="button"
+            onClick={() => setApprovalOpen(true)}
+            className="sb-quiet-action text-[#FFF7E8]"
+          >
+            <span>Lembar Pengesahan ↗</span>
+          </button>
           <button
             type="button"
             onClick={() => onGoToSlide(0)}
@@ -622,6 +675,30 @@ export const Slide24Closing: React.FC<SlideRenderProps> = ({ onGoToSlide }) => {
           </button>
         </div>
       </div>
+
+      {approvalOpen && (
+        <div
+          className="sb-modal-backdrop sb-approval-print-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Lembar Pengesahan STIE Surakarta"
+          data-interactive="true"
+          onClick={() => setApprovalOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              setApprovalOpen(false);
+            }
+          }}
+        >
+          <div
+            className="sb-modal-sheet sb-approval-print-sheet max-w-[1060px] p-5 sm:p-7 overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Slide23ApprovalSheet onCloseModal={() => setApprovalOpen(false)} />
+          </div>
+        </div>
+      )}
     </>
   );
 };

@@ -88,7 +88,7 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
           {/* Faint Journal Grid Scrap Layer */}
           <div className="sb-sc-lined-scrap" aria-hidden="true">
             <span className="sb-sc-scrap-caption">
-              {persona.scrapBullets.join(' · ')}
+              {persona.id === 'sari' ? '01 · Praktis' : '02 · Anti-GTM'}
             </span>
           </div>
 
@@ -220,11 +220,11 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
             <div className="kicker sb-sc-eyebrow">MEET OUR AUDIENCE</div>
             <h2 className="sb-sc-title">
               <span className="maskword">
-                <span style={{ '--i': 0 } as React.CSSProperties}>Different days.</span>
+                <span style={{ '--i': 0 } as React.CSSProperties}>Two Mothers,</span>
               </span>{' '}
               <span className="maskword">
                 <span style={{ '--i': 1 } as React.CSSProperties}>
-                  <span className="sb-sc-title-accent">Same love.</span>
+                  <span className="sb-sc-title-accent">Two Daily Rhythms</span>
                 </span>
               </span>
             </h2>

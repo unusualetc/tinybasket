@@ -56,7 +56,7 @@ export const Slide07OmnichannelFunnel: React.FC<SlideRenderProps> = () => {
       <div className="sb-stage-head border-b border-[#6B1F2B]/18 pb-4">
         <div>
           <div className="kicker text-[#6B1F2B]">02C / Omnichannel architecture</div>
-          <h2 className="sb-stage-title text-[#6B1F2B]">From worry to repeat.</h2>
+          <h2 className="sb-stage-title text-[#6B1F2B]">How Parents Discover SobatBunda</h2>
           <p className="sb-stage-sub text-[#2B1B1B]">
             Klik setiap fase perjalanan Bunda dari pencarian pertama hingga rotasi protein berulang.
           </p>

@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
   ExternalLink,
   Home,
   Laptop,
@@ -12,99 +10,45 @@ import {
 import { getVerifiedArticlePortfolio } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
 
-type StackGroupId =
-  | 'frontend'
-  | 'cms'
-  | 'hosting'
-  | 'ai'
-  | 'database'
-  | 'analytics';
+type RhythmStepId = 'notion' | 'curation' | 'publish';
 
-interface StackGroupItem {
-  id: StackGroupId;
+interface RhythmStepItem {
+  id: RhythmStepId;
   no: string;
-  functionLabel: string;
-  shortLabel: string;
-  technologies: string[];
-  roleSummary: string;
-  codeAnchor: string;
+  title: string;
+  shortTag: string;
+  summary: string;
   accent: 'blue' | 'pink';
 }
 
-const TECH_STACK_GROUPS: StackGroupItem[] = [
+const DAILY_RHYTHM_STEPS: RhythmStepItem[] = [
   {
-    id: 'frontend',
+    id: 'notion',
     no: '01',
-    functionLabel: 'Frontend & SSR Runtime',
-    shortLabel: 'Frontend & SSR',
-    technologies: ['React 19', 'Vite 8 SSR', 'TypeScript'],
-    roleSummary:
-      'Hybrid SSR + hydration dinamis pada rute /, /artikel, & /artikel/[slug] lengkap dengan static HTML prerender dan JSON-LD BlogPosting.',
-    codeAnchor: 'entry-server.tsx · ssrRenderer.ts · prerender.ts',
+    title: 'Draf Notion & Rujukan',
+    shortTag: 'Riset Kata Kunci',
+    summary:
+      'Tim menyiapkan antrean topik MPASI bersama rujukan resmi IDAI dan WHO sebelum masuk ke meja sunting.',
     accent: 'blue',
   },
   {
-    id: 'cms',
+    id: 'curation',
     no: '02',
-    functionLabel: 'Content Management System',
-    shortLabel: 'Notion CMS',
-    technologies: ['Notion CMS'],
-    roleSummary:
-      'Antrean naskah terstruktur (Ready for AI Edit / Ready to Publish), arsip naskah asli tim, metadata SEO, & rujukan ilmiah.',
-    codeAnchor: 'src/lib/notion.ts · manuscriptStore.ts',
+    title: 'Sunting Hangat & Cek Aman',
+    shortTag: 'Suara Bunda · EYD',
+    summary:
+      'Bahasa dirapikan agar akrab disapa "Bunda", lalu melewati saringan keamanan usia bayi dan tautan katalog.',
     accent: 'pink',
   },
   {
-    id: 'hosting',
+    id: 'publish',
     no: '03',
-    functionLabel: 'Hosting, Routing & Cron',
-    shortLabel: 'Vercel & Cron',
-    technologies: ['Vercel', 'Serverless SSR', 'Cron 08.00 WIB'],
-    roleSummary:
-      'Deploy otomatis via GitHub, rewrite SSR (/api/article-page), serta Vercel Cron harian 08.00 WIB (0 1 * * *) dengan backlog catch-up.',
-    codeAnchor: 'vercel.json · api/cron/daily-article.ts',
+    title: 'Tayang Pagi 08.00 WIB',
+    shortTag: 'Terjadwal di /artikel',
+    summary:
+      'Satu artikel terbit otomatis tiap pagi di alamat /artikel dengan ringkasan jelas dan saran varian terkait.',
     accent: 'blue',
   },
-  {
-    id: 'ai',
-    no: '04',
-    functionLabel: 'AI & Editorial Pipeline',
-    shortLabel: 'Gemini & QC',
-    technologies: ['Gemini API', 'QC & Safety Gate'],
-    roleSummary:
-      'Asisten editorial server-side (EYD & sapaan Bunda), self-correction terbatas, gerbang risiko medis anak, & fallback topik aman.',
-    codeAnchor: 'articleGenerator.ts · editorialProcessor.ts',
-    accent: 'pink',
-  },
-  {
-    id: 'database',
-    no: '05',
-    functionLabel: 'Persistence & Deduplication',
-    shortLabel: 'Redis & Queue',
-    technologies: ['Upstash Redis', 'Keyword Queue'],
-    roleSummary:
-      'Lock konkurensi harian & naskah, snapshot artikel terbit untuk SSR cepat, serta antrean keyword anti-kanibalisasi.',
-    codeAnchor: 'persistenceStore.ts · keywordStrategy.ts',
-    accent: 'blue',
-  },
-  {
-    id: 'analytics',
-    no: '06',
-    functionLabel: 'Search & Analytics',
-    shortLabel: 'GA4 · GSC · XML',
-    technologies: ['GA4', 'GSC', 'Dynamic Sitemap'],
-    roleSummary:
-      'Event hook konversi (analytics.ts), /sitemap.xml dinamis (api/sitemap.ts), robots.txt, & tag verifikasi Google Search Console.',
-    codeAnchor: 'api/sitemap.ts · src/lib/analytics.ts',
-    accent: 'pink',
-  },
-];
-
-const EDITORIAL_APPROACHES = [
-  { no: '01', text: 'Education before promotion.' },
-  { no: '02', text: 'Search-intent driven content.' },
-  { no: '03', text: 'Contextual product recommendation.' },
-  { no: '04', text: 'Human + AI editorial workflow.' },
 ];
 
 type PillarId = 'nutrisi' | 'resep' | 'tips' | 'parenting';
@@ -138,102 +82,48 @@ const PRIMARY_KEYWORDS: Array<{
   { label: 'Protein hewani untuk bayi', pillar: 'nutrisi', tone: 'pink', tilt: '1.3deg' },
 ];
 
-const StackLogoMark: React.FC<{ id: StackGroupId }> = ({ id }) => {
+const RhythmStepMark: React.FC<{ id: RhythmStepId }> = ({ id }) => {
   switch (id) {
-    case 'frontend':
+    case 'notion':
       return (
-        <svg viewBox="0 0 36 22" className="sb-ba-logo-svg" aria-hidden="true">
-          <circle cx="11" cy="11" r="2.1" fill="#052C65" />
-          <ellipse cx="11" cy="11" rx="8.5" ry="3.4" fill="none" stroke="#052C65" strokeWidth="1.3" />
-          <ellipse
-            cx="11"
-            cy="11"
-            rx="8.5"
-            ry="3.4"
-            fill="none"
-            stroke="#052C65"
-            strokeWidth="1.3"
-            transform="rotate(60 11 11)"
-          />
-          <ellipse
-            cx="11"
-            cy="11"
-            rx="8.5"
-            ry="3.4"
-            fill="none"
-            stroke="#052C65"
-            strokeWidth="1.3"
-            transform="rotate(-60 11 11)"
-          />
-          <rect x="22" y="3" width="13" height="16" rx="2.5" fill="#052C65" />
-          <text x="28.5" y="14.5" textAnchor="middle" fill="#FFF7E8" fontSize="8" fontWeight="800">
-            TS
-          </text>
-        </svg>
-      );
-    case 'cms':
-      return (
-        <svg viewBox="0 0 26 22" className="sb-ba-logo-svg" aria-hidden="true">
-          <path
-            d="M4 4.5 L17 3 L22 5.2 L22 18.5 L8 19.5 L4 16.5 Z"
+        <svg viewBox="0 0 28 24" className="sb-ba-logo-svg" aria-hidden="true">
+          <rect
+            x="4"
+            y="3"
+            width="18"
+            height="18"
+            rx="4"
             fill="#FFF7E8"
             stroke="#052C65"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
+            strokeWidth="1.7"
           />
+          <line x1="8" y1="9" x2="18" y2="9" stroke="#6B1F2B" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="8" y1="13" x2="16" y2="13" stroke="#052C65" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="8" y1="17" x2="14" y2="17" stroke="#052C65" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'curation':
+      return (
+        <svg viewBox="0 0 28 24" className="sb-ba-logo-svg" aria-hidden="true">
           <path
-            d="M9.5 15 V7.5 L15.5 15 V7.5"
+            d="M14 2.5 C14.9 8.1, 17.2 10.4, 23 11.5 C17.2 12.6, 14.9 14.9, 14 20.5 C13.1 14.9, 10.8 12.6, 5 11.5 C10.8 10.4, 13.1 8.1, 14 2.5 Z"
+            fill="#6B1F2B"
+          />
+          <circle cx="22.5" cy="5.5" r="2" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1" />
+        </svg>
+      );
+    case 'publish':
+      return (
+        <svg viewBox="0 0 28 24" className="sb-ba-logo-svg" aria-hidden="true">
+          <circle cx="14" cy="12" r="8" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.7" />
+          <path
+            d="M14 7.5 V12 L17.4 14"
             fill="none"
             stroke="#6B1F2B"
-            strokeWidth="1.7"
+            strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-        </svg>
-      );
-    case 'hosting':
-      return (
-        <svg viewBox="0 0 36 22" className="sb-ba-logo-svg" aria-hidden="true">
-          <polygon points="10,4 17,17 3,17" fill="#052C65" />
-          <circle cx="27" cy="11" r="6.8" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.6" />
-          <path d="M27 7.5 V11 L29.6 12.6" fill="none" stroke="#6B1F2B" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      );
-    case 'ai':
-      return (
-        <svg viewBox="0 0 26 22" className="sb-ba-logo-svg" aria-hidden="true">
-          <path
-            d="M13 2 C13.9 7.6, 16.2 9.9, 22 11 C16.2 12.1, 13.9 14.4, 13 20 C12.1 14.4, 9.8 12.1, 4 11 C9.8 9.9, 12.1 7.6, 13 2 Z"
-            fill="#6B1F2B"
-          />
-        </svg>
-      );
-    case 'database':
-      return (
-        <svg viewBox="0 0 26 22" className="sb-ba-logo-svg" aria-hidden="true">
-          <ellipse cx="13" cy="6" rx="8" ry="3.1" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.4" />
-          <path
-            d="M5 6 V11 C5 12.7, 8.6 14.1, 13 14.1 C17.4 14.1, 21 12.7, 21 11 V6"
-            fill="none"
-            stroke="#052C65"
-            strokeWidth="1.4"
-          />
-          <path
-            d="M5 11 V16 C5 17.7, 8.6 19.1, 13 19.1 C17.4 19.1, 21 17.7, 21 16 V11"
-            fill="none"
-            stroke="#052C65"
-            strokeWidth="1.4"
-          />
-        </svg>
-      );
-    case 'analytics':
-      return (
-        <svg viewBox="0 0 36 22" className="sb-ba-logo-svg" aria-hidden="true">
-          <rect x="4" y="13" width="4" height="6" rx="1.2" fill="#052C65" />
-          <rect x="10" y="9" width="4" height="10" rx="1.2" fill="#6B1F2B" />
-          <rect x="16" y="4" width="4" height="15" rx="1.2" fill="#052C65" />
-          <circle cx="27" cy="10" r="4.5" fill="none" stroke="#6B1F2B" strokeWidth="1.6" />
-          <path d="M30.2 13.2 L33.5 16.5" stroke="#6B1F2B" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       );
   }
@@ -310,7 +200,7 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
   isActive,
   liveArticles,
 }) => {
-  const [activeStackId, setActiveStackId] = useState<StackGroupId>('frontend');
+  const [activeStepId, setActiveStepId] = useState<RhythmStepId>('notion');
   const [activePillarId, setActivePillarId] = useState<PillarId | null>(null);
   const [iframeRevision, setIframeRevision] = useState<number>(0);
   const [iframeStatus, setIframeStatus] = useState<'loading' | 'loaded' | 'fallback'>('loading');
@@ -326,11 +216,8 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
   );
   const previewArticles = useMemo(() => verifiedArticles.slice(0, 4), [verifiedArticles]);
 
-  const activeStackIdx = Math.max(
-    0,
-    TECH_STACK_GROUPS.findIndex((g) => g.id === activeStackId)
-  );
-  const activeStack = TECH_STACK_GROUPS[activeStackIdx] || TECH_STACK_GROUPS[0];
+  const activeStep =
+    DAILY_RHYTHM_STEPS.find((g) => g.id === activeStepId) || DAILY_RHYTHM_STEPS[0];
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -387,27 +274,21 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
     setIframeStatus(isOnline ? 'loading' : 'fallback');
   };
 
-  const handleStepStack = (dir: -1 | 1, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const nextIdx = (activeStackIdx + dir + TECH_STACK_GROUPS.length) % TECH_STACK_GROUPS.length;
-    setActiveStackId(TECH_STACK_GROUPS[nextIdx].id);
-  };
-
   const stopBubble = (e: React.SyntheticEvent) => {
     e.stopPropagation();
   };
 
   return (
     <div className="sb-ba-canvas" data-interactive="true">
-      {/* Expressive WebSlides-Inspired Masthead */}
+      {/* Expressive Editorial Masthead */}
       <header className="sb-ba-head">
         <div className="sb-ba-head-left">
-          <div className="sb-ba-eyebrow">THE CONTENT ECOSYSTEM · SSR &amp; EDITORIAL ENGINE</div>
+          <div className="sb-ba-eyebrow">THE CONTENT ECOSYSTEM · JOURNAL /ARTIKEL</div>
           <h2 className="sb-ba-title">
             <span className="maskword">
               <span>
-                Built to educate.{' '}
-                <span className="sb-ba-title-accent">Designed to scale.</span>
+                Our Blog Home{' '}
+                <span className="sb-ba-title-accent">at /artikel</span>
               </span>
             </span>
           </h2>
@@ -415,7 +296,7 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
 
         <div className="sb-ba-head-right">
           <div className="sb-ba-route-meta">
-            <span>Route /artikel</span>
+            <span>Edukasi sebelum promosi</span>
             <span aria-hidden="true">·</span>
             <strong>{verifiedArticles.length} Artikel Terbit</strong>
           </div>
@@ -434,184 +315,139 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
 
       {/* Cohesive Asymmetric Two-Column Exhibition */}
       <div className="sb-ba-grid">
-        {/* LEFT COLUMN: Connected Editorial Broadsheet & Architecture Flow */}
+        {/* LEFT COLUMN: Cheerful 3-Band Publishing Storyboard */}
         <section
           className="sb-ba-left"
-          aria-label="Arsitektur SSR, otomasi editorial, pilar, dan fokus keyword blog"
+          aria-label="Alur penerbitan harian, empat pilar bacaan, dan topik prioritas blog"
         >
-          {/* 1. Interactive 6-Station Architecture Pipeline */}
+          {/* 1. Interactive 3-Step Daily Publishing Rhythm */}
           <div className="sb-ba-arch-band">
             <div className="sb-ba-section-bar">
               <span className="sb-ba-section-kicker">
-                01. Architecture &amp; Automation Stack
+                01. Ritme Penerbitan Harian
               </span>
-              <span className="sb-ba-section-anchor">{activeStack.codeAnchor}</span>
+              <span className="sb-ba-section-anchor">Klik tahap untuk rincian</span>
             </div>
 
-            <div className="sb-ba-stack-diagram">
-              {/* Flowing Bezier Thread connecting stations 01 → 06 */}
+            <div className="sb-ba-rhythm-diagram">
               <svg
-                className="sb-ba-circuit-svg"
-                viewBox="0 0 600 170"
+                className="sb-ba-rhythm-svg"
+                viewBox="0 0 600 90"
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
                 <path
                   className="sb-ba-circuit-line"
-                  d="M100 42 C200 18, 200 66, 300 42 C400 18, 400 66, 500 42 C545 42, 545 128, 500 128 C400 150, 400 104, 300 128 C200 150, 200 104, 100 128"
+                  d="M95 45 C180 18, 220 72, 300 45 C380 18, 420 72, 505 45"
                   stroke="#052C65"
                   strokeOpacity="0.24"
-                  strokeWidth="2.1"
+                  strokeWidth="2.2"
                   strokeDasharray="6 5"
-                  fill="none"
-                />
-                <path
-                  className="sb-ba-circuit-line is-delay-2"
-                  d="M100 42 V128 M300 42 V128 M500 42 V128"
-                  stroke="#6B1F2B"
-                  strokeOpacity="0.18"
-                  strokeWidth="1.8"
-                  strokeDasharray="4 5"
                   fill="none"
                 />
               </svg>
 
               <div
-                className="sb-ba-stack-grid"
+                className="sb-ba-rhythm-grid"
                 role="tablist"
-                aria-label="Lapisan teknologi SSR dan otomasi SobatBunda"
+                aria-label="Tiga langkah harian blog SobatBunda"
               >
-                {TECH_STACK_GROUPS.map((grp, idx) => {
-                  const selected = grp.id === activeStackId;
+                {DAILY_RHYTHM_STEPS.map((step, idx) => {
+                  const selected = step.id === activeStepId;
                   return (
                     <button
-                      key={grp.id}
+                      key={step.id}
                       type="button"
                       role="tab"
                       aria-selected={selected}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setActiveStackId(grp.id);
+                        setActiveStepId(step.id);
                       }}
                       style={{ '--idx': idx } as React.CSSProperties}
-                      className={`sb-ba-stack-node is-accent-${grp.accent} ${
+                      className={`sb-ba-stack-node is-accent-${step.accent} ${
                         selected ? 'is-selected' : ''
                       }`}
                     >
                       <div className="sb-ba-stack-node-top">
-                        <StackLogoMark id={grp.id} />
-                        <span className="sb-ba-stack-no">{grp.no}</span>
+                        <RhythmStepMark id={step.id} />
+                        <span className="sb-ba-stack-no">{step.no}</span>
                       </div>
-                      <span className="sb-ba-stack-fn">{grp.shortLabel}</span>
-                      <strong className="sb-ba-stack-names">{grp.technologies[0]}</strong>
+                      <span className="sb-ba-stack-fn">{step.shortTag}</span>
+                      <strong className="sb-ba-stack-names">{step.title}</strong>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Active Folio Readout Slip */}
-            <div key={activeStack.id} className="sb-ba-stack-readout">
+            {/* Active Presenter Takeaway Slip */}
+            <div key={activeStep.id} className="sb-ba-stack-readout">
               <div className="sb-ba-readout-body">
                 <div className="sb-ba-readout-head">
                   <span className="sb-ba-readout-badge">
-                    {activeStack.no} · {activeStack.functionLabel}
+                    Tahap {activeStep.no} · {activeStep.title}
                   </span>
-                  <strong className="sb-ba-readout-tech">
-                    {activeStack.technologies.join(' · ')}
-                  </strong>
                 </div>
-                <p className="sb-ba-readout-copy">{activeStack.roleSummary}</p>
-              </div>
-              <div className="sb-ba-readout-nav">
-                <button
-                  type="button"
-                  onClick={(e) => handleStepStack(-1, e)}
-                  aria-label="Lapisan arsitektur sebelumnya"
-                  className="sb-ba-step-btn"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => handleStepStack(1, e)}
-                  aria-label="Lapisan arsitektur berikutnya"
-                  className="sb-ba-step-btn"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                <p className="sb-ba-readout-copy">{activeStep.summary}</p>
               </div>
             </div>
           </div>
 
-          {/* 2. Open Broadsheet Rhythm: Editorial Approach + Content Pillars */}
-          <div className="sb-ba-editorial-band">
-            <div className="sb-ba-approach">
-              <span className="sb-ba-section-kicker">02. Editorial Approach</span>
-              <ol className="sb-ba-approach-list">
-                {EDITORIAL_APPROACHES.map((item) => (
-                  <li key={item.no}>
-                    <span className="sb-ba-approach-no">{item.no}</span>
-                    <strong>{item.text}</strong>
-                  </li>
-                ))}
-              </ol>
+          {/* 2. Four Interactive Content Pillars */}
+          <div className="sb-ba-pillars">
+            <div className="sb-ba-pillar-head">
+              <span className="sb-ba-section-kicker">02. Empat Pilar Bacaan Keluarga</span>
+              {activePillarId && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActivePillarId(null);
+                  }}
+                  className="sb-ba-pillar-reset"
+                >
+                  Semua Pilar
+                </button>
+              )}
             </div>
-
-            <div className="sb-ba-pillars">
-              <div className="sb-ba-pillar-head">
-                <span className="sb-ba-section-kicker">03. Content Pillars</span>
-                {activePillarId && (
+            <div className="sb-ba-pillar-grid">
+              {CONTENT_PILLARS.map((pillar, idx) => {
+                const isFocused = activePillarId === pillar.id;
+                return (
                   <button
+                    key={pillar.id}
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setActivePillarId(null);
+                      setActivePillarId((prev) => (prev === pillar.id ? null : pillar.id));
                     }}
-                    className="sb-ba-pillar-reset"
+                    aria-pressed={isFocused}
+                    style={
+                      {
+                        '--idx': idx,
+                        '--pillar-tilt': pillar.tilt,
+                      } as React.CSSProperties
+                    }
+                    className={`sb-ba-pillar-item is-tone-${pillar.tone} ${
+                      isFocused ? 'is-focused' : ''
+                    }`}
                   >
-                    Semua
+                    <PillarDoodleSvg id={pillar.id} />
+                    <div className="sb-ba-pillar-copy">
+                      <strong>{pillar.name}</strong>
+                      <span>{pillar.focus}</span>
+                    </div>
                   </button>
-                )}
-              </div>
-              <div className="sb-ba-pillar-grid">
-                {CONTENT_PILLARS.map((pillar, idx) => {
-                  const isFocused = activePillarId === pillar.id;
-                  return (
-                    <button
-                      key={pillar.id}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActivePillarId((prev) => (prev === pillar.id ? null : pillar.id));
-                      }}
-                      aria-pressed={isFocused}
-                      style={
-                        {
-                          '--idx': idx,
-                          '--pillar-tilt': pillar.tilt,
-                        } as React.CSSProperties
-                      }
-                      className={`sb-ba-pillar-item is-tone-${pillar.tone} ${
-                        isFocused ? 'is-focused' : ''
-                      }`}
-                    >
-                      <PillarDoodleSvg id={pillar.id} />
-                      <div className="sb-ba-pillar-copy">
-                        <strong>{pillar.name}</strong>
-                        <span>{pillar.focus}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                );
+              })}
             </div>
           </div>
 
           {/* 3. Tactile Paper-Cutout Keyword Strip */}
-          <div className="sb-ba-keywords" aria-label="Fokus keyword utama artikel">
+          <div className="sb-ba-keywords" aria-label="Fokus topik pencarian utama orang tua">
             <div className="sb-ba-kw-head">
-              <span className="sb-ba-section-kicker">04. Primary Keyword Focus</span>
+              <span className="sb-ba-section-kicker">03. Topik Pencarian Prioritas</span>
               <span className="sb-ba-kw-note">
                 {activePillarId
                   ? `Sorotan pilar: ${CONTENT_PILLARS.find((p) => p.id === activePillarId)?.name}`
@@ -652,7 +488,7 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
           onTouchStart={stopBubble}
           onTouchEnd={stopBubble}
         >
-          {/* Hand-drawn Playful Bridge connecting Blueprint -> Live SSR Blog */}
+          {/* Hand-drawn Playful Bridge connecting Storyboard -> Live Blog */}
           <div className="sb-ba-bridge" aria-hidden="true">
             <svg viewBox="0 0 110 38" className="sb-ba-bridge-svg">
               <path
@@ -672,7 +508,7 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
                 strokeLinejoin="round"
               />
             </svg>
-            <span>Live SSR Output</span>
+            <span>Pratinjau Live Blog</span>
           </div>
 
           {/* Layered Pastel Studio Paper Backing */}
@@ -755,7 +591,7 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
                       <div>
                         <strong>Pratinjau Live Tertahan / Offline</strong>
                         <p>
-                          Menampilkan daftar artikel terbit terverifikasi tanpa mengubah header keamanan situs utama.
+                          Menampilkan daftar artikel terbit terverifikasi secara langsung dari arsip blog.
                         </p>
                       </div>
                       <button
@@ -796,9 +632,9 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
           </div>
 
           <p className="sb-ba-laptop-caption">
-            <span>SSR + Static Prerender</span>
+            <span>Halaman Asli /artikel</span>
             <span aria-hidden="true">·</span>
-            <span>Cron 08.00 WIB</span>
+            <span>Terbit 08.00 WIB</span>
             <span aria-hidden="true">·</span>
             <strong>Scroll &amp; buka {verifiedArticles.length} artikel langsung</strong>
           </p>

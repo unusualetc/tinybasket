@@ -72,12 +72,12 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     ],
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
-      'Implementasi aktif pada modul server/editorial/keywordStrategy.ts: memetakan klaster kata kunci ke intensi Informational, How-To, Recipe, dan Commercial Investigation serta menyematkan deteksi kemiripan Jaccard (>= 0.55) guna mencegah duplikasi topik.',
-      'Pada skema artikel (src/lib/articlesData.ts & portfolioData.ts), setiap topik menyimpan focusKeyword dan secondaryKeywords. Volume pencarian serta CPC Google Keyword Planner tetap dipisahkan sebagai data yang menunggu ekspor resmi tim.',
+      'Antrean riset kata kunci memetakan topik ke intensi Informational, How-To, Recipe, dan Commercial Investigation lengkap dengan deteksi kemiripan agar tidak ada dua artikel berebut topik yang sama.',
+      'Setiap artikel menyimpan kata kunci utama dan turunannya secara terstruktur. Volume pencarian serta CPC Google Keyword Planner tetap dipisahkan sebagai data yang menunggu ekspor resmi tim.',
     ],
     evidenceMeta: [
-      { label: 'Status', value: 'Implemented in Codebase' },
-      { label: 'Bukti Modul', value: 'keywordStrategy.ts' },
+      { label: 'Status', value: 'Aktif di Alur Blog' },
+      { label: 'Bukti Modul', value: 'Modul Riset Kata Kunci' },
       { label: 'Data Volume', value: 'Menunggu Ekspor Keyword Planner' },
     ],
   },
@@ -104,13 +104,13 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     ],
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
-      'Terverifikasi aktif di src/lib/seo.ts dan server/editorial/qualityControl.ts: setiap halaman blog menggunakan seoTitle, seoDescription, slug kanonikal (/artikel/[slug]), struktur heading H1–H3, penempatan kata kunci alami, serta atribut coverImageAlt.',
+      'Setiap halaman blog memakai judul SEO, deskripsi meta ringkas, URL bersih (/artikel/[slug]), susunan subjudul H1–H3 yang rapi, penempatan kata kunci alami, dan teks alternatif foto.',
       'Struktur halaman aktual dapat diperiksa langsung pada rute blog /artikel.',
     ],
     evidenceMeta: [
-      { label: 'Status', value: 'Implemented in Production' },
+      { label: 'Status', value: 'Aktif di Produksi' },
       { label: 'Pola Slug', value: '/artikel/[slug]' },
-      { label: 'Bukti Modul', value: 'seo.ts · qualityControl.ts' },
+      { label: 'Bukti Modul', value: 'Modul Optimasi Halaman & Meta' },
     ],
   },
   {
@@ -136,13 +136,13 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     ],
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
-      'Terverifikasi aktif di server/editorial/internalLinkRegistry.ts: membangun daftar rute valid untuk halaman statis (/shop, /shop/kremesan, /shop/abon, /bandingkan), 12 produk (/product/[slug]), dan artikel terbit.',
-      'Validasi internal link memastikan setiap rekomendasi produk atau tautan kategori di dalam artikel mengarah ke URL kanonikal yang benar tanpa broken link.',
+      'Pemeriksa tautan katalog menjaga agar seluruh tautan menuju halaman belanja (/shop, /shop/kremesan, /shop/abon, /bandingkan), 12 varian produk (/product/[slug]), dan artikel terbit selalu akurat.',
+      'Validasi internal link memastikan setiap rekomendasi produk atau tautan kategori di dalam artikel mengarah ke halaman aktif tanpa tautan rusak.',
     ],
     evidenceMeta: [
-      { label: 'Status', value: 'Implemented in Codebase' },
+      { label: 'Status', value: 'Aktif di Alur Blog' },
       { label: 'Cakupan Tautan', value: 'Artikel · 12 SKU · Kategori' },
-      { label: 'Bukti Modul', value: 'internalLinkRegistry.ts' },
+      { label: 'Bukti Modul', value: 'Pemeriksa Tautan Katalog & Artikel' },
     ],
   },
   {
@@ -168,12 +168,12 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     ],
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
-      'Terverifikasi aktif di repository: public/sitemap.xml & api/sitemap.ts, public/robots.txt (mengizinkan perayapan publik dan memblokir /api/), buildCanonicalUrl serta generateArticleSchema (@type BlogPosting JSON-LD) di src/lib/seo.ts.',
-      'Skrip scripts/prerender.ts menghasilkan 52 rute HTML statis saat build agar konten blog dan produk langsung terbaca mesin pencari, sementara /portfolio diisolasi dengan tag noindex.',
+      'Situs telah dilengkapi peta situs (/sitemap.xml), panduan perayapan (robots.txt), URL kanonikal, serta penandaan data terstruktur BlogPosting dan Product untuk membantu mesin pencari membaca halaman.',
+      'Halaman blog dan produk disiapkan sebagai halaman statis cepat muat agar mudah dirayapi, sementara halaman dek presentasi /portfolio dijaga agar tidak ikut terindeks publik.',
     ],
     evidenceMeta: [
-      { label: 'Status', value: 'Implemented & Prerendered' },
-      { label: 'Output Build', value: '52 Rute HTML Statis' },
+      { label: 'Status', value: 'Aktif & Siap Dirayapi' },
+      { label: 'Cakupan Halaman', value: 'Katalog · Produk · Artikel' },
       { label: 'Schema Aktif', value: 'BlogPosting · Product' },
     ],
   },
@@ -200,13 +200,13 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     ],
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
-      'Terverifikasi pada pilar konten SobatBunda (Nutrisi Bayi, Resep MPASI, Tips Bunda, dan Produk SobatBunda) yang mengedepankan edukasi sebelum rekomendasi produk serta keterbacaan ramah orang tua.',
-      'Rujukan kesehatan dari domain tepercaya (IDAI, WHO, Kemenkes, AAP) diperiksa di server/editorial/referenceVerifier.ts dan qualityControl.ts. Pengungkapan akademik: alur editorial memadukan kurasi manusia dan asistensi AI—bukan pengganti dokter anak dan tanpa klaim kepengarangan medis.',
+      'Terverifikasi pada empat pilar konten SobatBunda (Nutrisi Bayi, Resep MPASI, Tips Bunda, dan Produk) yang mengedepankan edukasi sebelum rekomendasi produk serta keterbacaan ramah orang tua.',
+      'Rujukan kesehatan dari sumber tepercaya (IDAI, WHO, Kemenkes, AAP) diverifikasi sebelum terbit. Alur editorial memadukan kurasi tim dan asistensi AI — bukan pengganti dokter anak dan tanpa klaim kepengarangan medis.',
     ],
     evidenceMeta: [
-      { label: 'Status', value: 'Implemented Workflow' },
+      { label: 'Status', value: 'Alur Kurasi Aktif' },
       { label: 'Rujukan', value: 'IDAI · WHO · Kemenkes' },
-      { label: 'Disclosure', value: 'Human + AI-Assisted' },
+      { label: 'Disclosure', value: 'Kurasi Tim + Asistensi AI' },
     ],
   },
   {
@@ -232,12 +232,12 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     ],
     implementationStatus: 'Active + Scheduled',
     evidenceParagraphs: [
-      'Fondasi teknis terpasang: tag meta google-site-verification aktif di index.html dan scripts/prerender.ts guna menghubungkan domain dengan Google Search Console.',
-      'Aktivitas pemantauan lanjutan (status indexing coverage, impressions, clicks, CTR, dan average position) merupakan agenda evaluasi berkala setelah peluncuran—tim tidak memalsukan angka ranking atau trafik sebelum ekspor GSC resmi tersedia.',
+      'Tag verifikasi Google Search Console sudah terpasang di situs utama untuk menghubungkan domain SobatBunda dengan pelaporan pencarian resmi.',
+      'Pemantauan lanjutan (status indexing coverage, impressions, clicks, CTR, dan average position) merupakan agenda evaluasi berkala setelah peluncuran — tim tidak mengisi angka trafik sebelum ekspor GSC resmi tersedia.',
     ],
     evidenceMeta: [
       { label: 'Verifikasi Site', value: 'Meta Tag Terpasang' },
-      { label: 'Laporan GSC', value: 'Scheduled / Menunggu Ekspor' },
+      { label: 'Laporan GSC', value: 'Terjadwal / Menunggu Ekspor' },
       { label: 'Metrik Fokus', value: 'Index · Clicks · CTR · Pos' },
     ],
   },
@@ -637,10 +637,10 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
           <div className="sb-kit-title-row">
             <h2 className="sb-kit-title">
               <span className="maskword">
-                <span>The recipe for discoverability.</span>
+                <span>Six Ingredients Behind Discovery</span>
               </span>
             </h2>
-            <p className="sb-kit-tagline">Six ingredients. One recipe.</p>
+            <p className="sb-kit-tagline">Enam bahan organik dalam semangkuk strategi.</p>
           </div>
         </div>
 
