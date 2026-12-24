@@ -20,6 +20,7 @@ import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ProductCard } from '../ui/ProductCard';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
+import { trackCheckout } from '../../lib/analytics';
 import { TikTokIcon, WhatsAppIcon } from '../ui/Icons';
 
 import { Heart } from 'lucide-react';
@@ -508,6 +509,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <a
                     href={getTikTokShopUrl(product)}
+                    data-sb-checkout=""
+                    onClick={() => trackCheckout('tiktok', [{ product, quantity, size: activeWeightOption.label, unitPrice: activeWeightOption.price }], 'product')}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-playful w-full py-3 px-3 bg-[#111111] hover:bg-[#262626] text-white font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer group text-center"
@@ -524,6 +527,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                       activeWeightOption.label,
                       activeWeightOption.price
                     )}
+                    data-sb-checkout=""
+                    onClick={() => trackCheckout('whatsapp', [{ product, quantity, size: activeWeightOption.label, unitPrice: activeWeightOption.price }], 'product')}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-playful w-full py-3 px-3 bg-[#25D366] hover:bg-[#1ebd5b] text-white font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer group text-center"

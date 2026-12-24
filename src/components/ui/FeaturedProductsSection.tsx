@@ -74,16 +74,27 @@ export const FeaturedProductsSection: React.FC<
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !hasTrackedViewRef.current) {
-          hasTrackedViewRef.current = true;
-          trackFeaturedViewItemList(featuredProducts);
-          observer.disconnect();
+          if (trackFeaturedViewItemList(featuredProducts)) {
+            hasTrackedViewRef.current = true;
+            observer.disconnect();
+          }
         }
       },
       { threshold: 0.3 }
     );
 
-    observer.observe(sectionRef.current);
-    return () => observer.disconnect();
+    const node = sectionRef.current;
+    observer.observe(node);
+    const reobserveOnConsent = () => {
+      if (hasTrackedViewRef.current) return;
+      observer.unobserve(node);
+      observer.observe(node);
+    };
+    window.addEventListener('sobatbunda:analytics-ready', reobserveOnConsent);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('sobatbunda:analytics-ready', reobserveOnConsent);
+    };
   }, [featuredProducts]);
 
   if (featuredProducts.length === 0) {

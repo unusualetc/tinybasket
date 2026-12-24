@@ -1,5 +1,6 @@
 import type { Product } from '../data/products';
-import { getProductMinPriceInfo } from './products';
+import { getProductMinPriceInfo, getProductBySlug } from './products';
+import { classifyOutboundHost, sendGa4Event } from './ga4';
 
 export type AnalyticsDeviceCategory = 'mobile' | 'tablet' | 'desktop';
 
@@ -16,14 +17,6 @@ interface Ga4EcommerceItem {
   item_list_name: string;
 }
 
-interface WindowWithGtag extends Window {
-  gtag?: (
-    command: 'event',
-    eventName: string,
-    params?: Record<string, string | number | boolean | Ga4EcommerceItem[]>
-  ) => void;
-}
-
 export function getDeviceCategory(): AnalyticsDeviceCategory {
   if (typeof window === 'undefined') return 'desktop';
   const width = window.innerWidth;
@@ -32,16 +25,6 @@ export function getDeviceCategory(): AnalyticsDeviceCategory {
   return 'desktop';
 }
 
-function getSafeGtag() {
-  if (typeof window === 'undefined') return null;
-  const gtag = (window as WindowWithGtag).gtag;
-  return typeof gtag === 'function' ? gtag : null;
-}
-
-/**
- * Safely forwards non-PII interaction events to GA4 only if GA4 (`window.gtag`)
- * is already loaded on the host page. Does not inject or configure GA4 scripts.
- */
 export function trackAnalyticsEvent(
   eventName:
     | 'product_matchmaker_click'
@@ -54,10 +37,7 @@ export function trackAnalyticsEvent(
     section_name: 'sobatbunda_interactive_hub' | 'nutrition_explorer';
   }
 ): void {
-  const gtag = getSafeGtag();
-  if (!gtag) return;
-
-  gtag('event', eventName, {
+  sendGa4Event(eventName, {
     ...params,
     device_category: getDeviceCategory(),
   });
@@ -76,11 +56,10 @@ function toGa4Item(product: Product, index: number): Ga4EcommerceItem {
   };
 }
 
-export function trackFeaturedViewItemList(products: Product[]): void {
-  const gtag = getSafeGtag();
-  if (!gtag || products.length === 0) return;
+export function trackFeaturedViewItemList(products: Product[]): boolean {
+  if (products.length === 0) return false;
 
-  gtag('event', 'view_item_list', {
+  return sendGa4Event('view_item_list', {
     item_list_id: FEATURED_ITEM_LIST_ID,
     item_list_name: FEATURED_ITEM_LIST_NAME,
     items: products.map((product, idx) => toGa4Item(product, idx)),
@@ -88,10 +67,7 @@ export function trackFeaturedViewItemList(products: Product[]): void {
 }
 
 export function trackFeaturedSelectItem(product: Product, index: number): void {
-  const gtag = getSafeGtag();
-  if (!gtag) return;
-
-  gtag('event', 'select_item', {
+  sendGa4Event('select_item', {
     item_list_id: FEATURED_ITEM_LIST_ID,
     item_list_name: FEATURED_ITEM_LIST_NAME,
     items: [toGa4Item(product, index)],
@@ -99,13 +75,89 @@ export function trackFeaturedSelectItem(product: Product, index: number): void {
 }
 
 export function trackFeaturedExploreAllClick(): void {
-  const gtag = getSafeGtag();
-  if (!gtag) return;
-
-  gtag('event', 'featured_explore_all_click', {
+  sendGa4Event('featured_explore_all_click', {
     item_list_id: FEATURED_ITEM_LIST_ID,
     item_list_name: FEATURED_ITEM_LIST_NAME,
     section_name: 'homepage_featured_products',
     device_category: getDeviceCategory(),
   });
+}
+
+type CommerceLine = { product: Product; quantity: number; unitPrice: number; size?: string };
+
+function commerceItem(line: CommerceLine) {
+  return {
+    item_id: line.product.id,
+    item_name: line.product.name,
+    item_category: line.product.categoryDisplay,
+    item_variant: line.size || '',
+    price: line.unitPrice,
+    quantity: line.quantity,
+  };
+}
+
+export function defaultCommerceLine(product: Product): CommerceLine {
+  const option = product.weightOptions?.[0];
+  return { product, quantity: 1, unitPrice: option?.price ?? product.price, size: option?.label };
+}
+
+function ecommerce(lines: CommerceLine[]) {
+  return {
+    currency: 'IDR',
+    value: lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0),
+    items: lines.map(commerceItem),
+  };
+}
+
+export function trackProductView(product: Product) {
+  sendGa4Event('view_item', ecommerce([defaultCommerceLine(product)]));
+}
+
+export function trackAddToCart(line: CommerceLine) {
+  sendGa4Event('add_to_cart', ecommerce([line]));
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/artikel/')) {
+    sendGa4Event('article_cta_click', { cta_type: 'add_to_cart', item_id: line.product.id });
+  }
+}
+
+export function trackCheckout(channel: 'tiktok' | 'whatsapp', lines: CommerceLine[], source: 'product' | 'cart') {
+  if (lines.length === 0) return;
+  sendGa4Event('begin_checkout', { ...ecommerce(lines), checkout_channel: channel, checkout_source: source });
+  sendGa4Event(channel === 'tiktok' ? 'click_tiktok_shop' : 'click_whatsapp', {
+    checkout_source: source,
+    ...ecommerce(lines),
+  });
+}
+
+export function trackArticleView(slug: string) {
+  sendGa4Event('article_view', { article_slug: slug });
+}
+
+// Capture link destinations only to classify the action; never send href, query, or user-entered text.
+export function trackSiteLinkClick(event: MouseEvent) {
+  if (!(event.target instanceof Element)) return;
+  const anchor = event.target.closest<HTMLAnchorElement>('a[href]');
+  if (!anchor || anchor.hasAttribute('data-sb-checkout')) return;
+  let destination: URL;
+  try { destination = new URL(anchor.href, window.location.origin); } catch { return; }
+  const channel = classifyOutboundHost(destination.hostname);
+  if (channel) {
+    sendGa4Event(channel === 'whatsapp' ? 'click_whatsapp' : anchor.hasAttribute('data-sb-shop-link') ? 'click_tiktok_shop' : 'click_tiktok_profile', { link_context: 'site_link' });
+    return;
+  }
+  if (destination.origin !== window.location.origin) return;
+  const product = destination.pathname.startsWith('/product/')
+    ? getProductBySlug(destination.pathname.slice('/product/'.length).replace(/\/+$/, ''))
+    : undefined;
+  const isShop = /^\/shop(?:\/[^/]+)?\/?$/.test(destination.pathname);
+  if (product && !anchor.closest('#featured-products')) {
+    const listId = window.location.pathname.startsWith('/artikel/') ? 'article_products' : 'site_products';
+    sendGa4Event('select_item', {
+      item_list_id: listId,
+      items: [commerceItem(defaultCommerceLine(product))],
+    });
+  }
+  if (window.location.pathname.startsWith('/artikel/') && (product || isShop)) {
+    sendGa4Event('article_cta_click', { cta_type: product ? 'product' : 'shop', ...(product ? { item_id: product.id } : {}) });
+  }
 }

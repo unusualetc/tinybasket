@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, ChevronDown, Send, CheckCircle2, ShieldCheck, Heart, ChefHat, AlertCircle } from 'lucide-react';
 import { siteConfig } from '../../data/siteConfig';
 import { sectionImages } from '../../data/sectionImages';
+import { ANALYTICS_PREFERENCES_EVENT } from '../../lib/ga4';
 import { getWhatsAppCheckoutUrl } from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { Doodle } from '../ui/Doodle';
@@ -950,6 +951,12 @@ export const StaticPagesView: React.FC<StaticPageProps> = ({
               <p>
                 Kami tidak memperjualbelikan data pribadi pelanggan kepada pihak ketiga. Data pelanggan dikelola secara aman dan hanya digunakan untuk keperluan layanan serta pemrosesan pesanan Bunda.
               </p>
+              <h2 className="font-display text-xl text-[#6B1F2B]">3. Analitik Website (Opsional)</h2>
+              <p>
+                Dengan persetujuan Bunda, Google Analytics 4 menggunakan cookie analitik untuk mengukur kunjungan, interaksi katalog, artikel, dan klik menuju toko atau WhatsApp. Kami tidak mengirim isi pesan, nama, nomor kontak, atau isian formulir ke Analytics. Analitik dapat ditolak tanpa memengaruhi layanan belanja.
+                Pelajari <a className="underline text-[#6B1F2B]" href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">cara Google menggunakan data dari situs mitra</a>.
+              </p>
+              <button type="button" className="rounded-xl border border-[#6B1F2B] px-3 py-2 font-semibold text-[#6B1F2B]" onClick={() => window.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT))}>Ubah preferensi analitik</button>
             </div>
           ) : (
             <div className="space-y-4 text-sm sm:text-base text-[#4A2525]/85 leading-relaxed">
