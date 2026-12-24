@@ -1,6 +1,9 @@
 import { contentProvider } from '../src/lib/notion.ts';
 import { verifyCronOrAdminAuth } from '../server/editorial/auth.ts';
-import { getPublishedArticlesSnapshot } from '../server/editorial/persistenceStore.ts';
+import {
+  getPublishedArticlesSnapshot,
+  invalidatePublishedArticlesCache,
+} from '../server/editorial/persistenceStore.ts';
 import { renderSsrPageHtml } from '../server/editorial/ssrRenderer.ts';
 
 function buildPublicRouteUrl(query: Record<string, unknown> | undefined): string {
@@ -41,6 +44,9 @@ export default async function handler(req: any, res: any) {
     const auth = verifyCronOrAdminAuth(req);
     if (auth.authorized) {
       forceRefresh = contentProvider.clearCacheIfAllowed();
+      if (forceRefresh) {
+        await invalidatePublishedArticlesCache({ skipProviderClear: true });
+      }
     }
   }
 
@@ -53,7 +59,7 @@ export default async function handler(req: any, res: any) {
     if (rendered.statusCode === 404 || snapshot.isFallbackOnly) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     } else {
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=30');
     }
 
     return res.status(rendered.statusCode).send(rendered.html);

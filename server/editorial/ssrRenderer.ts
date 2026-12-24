@@ -173,6 +173,13 @@ function injectHeadMetadata(html: string, seo: SEOData): string {
     /<meta\s+property="og:image"[\s\S]*?\/?>/i,
     `<meta property="og:image" content="${escapeHtmlAttr(seo.ogImage)}" />`
   );
+  if (seo.ogImageAlt) {
+    out = upsertHeadTag(
+      out,
+      /<meta\s+property="og:image:alt"[\s\S]*?\/?>/i,
+      `<meta property="og:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />`
+    );
+  }
   out = upsertHeadTag(
     out,
     /<meta\s+name="twitter:title"[\s\S]*?\/?>/i,
@@ -188,6 +195,13 @@ function injectHeadMetadata(html: string, seo: SEOData): string {
     /<meta\s+name="twitter:image"[\s\S]*?\/?>/i,
     `<meta name="twitter:image" content="${escapeHtmlAttr(seo.ogImage)}" />`
   );
+  if (seo.ogImageAlt) {
+    out = upsertHeadTag(
+      out,
+      /<meta\s+name="twitter:image:alt"[\s\S]*?\/?>/i,
+      `<meta name="twitter:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />`
+    );
+  }
 
   const safeJsonLd = escapeJsonForScript(seo.jsonLd);
   const ldTag = `<script id="sobatbunda-jsonld" type="application/ld+json">${safeJsonLd}</script>`;
@@ -235,6 +249,7 @@ function buildFallbackSeoAndBody(
         description: article.seoDescription || article.excerpt,
         canonicalUrl,
         ogImage: coverUrl,
+        ogImageAlt: article.coverImageAlt || article.title,
         ogType: 'article',
         robots: 'index, follow',
         isNotFound: false,

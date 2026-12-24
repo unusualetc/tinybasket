@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Clock, MessageCircle, ShoppingBag, Video } from 'lucide-react';
-import { TIKTOK_LIVE_RECAP } from '../portfolioData';
+import { TIKTOK_LIVE_RECAP, getVerifiedArticlePortfolio } from '../portfolioData';
 import {
   EvidenceStatusText,
   KeynoteModal,
@@ -382,7 +382,10 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
   const likesVal = useCountUp(TIKTOK_LIVE_RECAP.totalLikes, isActive, visitEpoch, 1250);
   const sessionsVal = useCountUp(TIKTOK_LIVE_RECAP.sessions, isActive, visitEpoch, 900);
   const audienceVal = useCountUp(TIKTOK_LIVE_RECAP.maleAudiencePercent, isActive, visitEpoch, 1100);
-  const publishedCount = liveArticles.length || 22;
+  const publishedCount = useMemo(
+    () => getVerifiedArticlePortfolio(liveArticles).length,
+    [liveArticles]
+  );
 
   const ledger = [
     {
@@ -396,9 +399,9 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
       pending: 'Impressions, Organic Clicks, & Avg. Position dari Search Console',
     },
     {
-      layer: 'Paid Media (Google & TikTok Ads)',
-      ready: 'Arsitektur 3 Ad Group + Taksonomi UTM terstandarisasi',
-      pending: 'Realisasi Spend, CTR, CPC & Paid Conversions menunggu CSV Ads',
+      layer: 'Paid Media (TikTok Ads Only) & Analytics',
+      ready: 'Rencana kreatif TikTok Ads + alur event GA4 terpasang',
+      pending: 'Spend, CTR, CPC, ROAS & ekspor GA4/GSC menunggu lampiran',
     },
     {
       layer: 'TikTok Shop & WhatsApp Checkout',
@@ -410,8 +413,8 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
   return (
     <>
       <div className="data-kicker">
-        <div className="kicker">04 / TikTok LIVE performance</div>
-        <span>{TIKTOK_LIVE_RECAP.period} · Rekap tim</span>
+        <div className="kicker">04 · TikTok LIVE Performance</div>
+        <span>{TIKTOK_LIVE_RECAP.period} · Rekap tim (bukan ekspor Seller Center)</span>
       </div>
 
       <div className="large-num">
@@ -425,16 +428,16 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
           <span>Sesi siaran langsung</span>
         </div>
         <div className="audience">
-          <svg className="ring" viewBox="0 0 100 100" role="img" aria-label="69 persen audiens laki-laki">
+          <svg className="ring" viewBox="0 0 100 100" role="img" aria-label="69 persen akun audiens terdata laki-laki">
             <circle className="base" cx="50" cy="50" r="40" />
             <circle className="data" cx="50" cy="50" r="40" pathLength={100} />
           </svg>
           <div>
             <b>{Math.round(audienceVal)}%</b>
-            <span>Audiens laki-laki</span>
+            <span>Akun terdata laki-laki</span>
           </div>
         </div>
-        <div className="sb-s17-insight" aria-label="Catatan temuan audiens">
+        <div className="sb-s17-insight" aria-label="Catatan verifikasi demografi audiens">
           <svg viewBox="0 0 44 26" className="sb-s17-insight-arrow" aria-hidden="true">
             <path
               d="M4 20 C14 4, 28 4, 38 14"
@@ -454,7 +457,7 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
             />
           </svg>
           <p>
-            <strong>Temuan Tak Terduga:</strong> Mayoritas penonton justru ayah muda yang ikut mencari solusi menu MPASI — bekal untuk arah konten berikutnya!
+            <strong>Perlu Verifikasi:</strong> Angka 69% hanya menunjukkan gender akun terdaftar — perlu cek profil audiens sebelum menarik kesimpulan demografi.
           </p>
         </div>
       </div>
@@ -472,22 +475,22 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
               </span>
             ))}
           </div>
-          <span>8 kali uji interaksi real-time — angka GMV tetap dipisahkan hingga ekspor Seller Center dilampirkan.</span>
+          <span>Metrik interaksi 8 sesi — dipisahkan tegas dari GMV, pesanan, dan iklan.</span>
         </div>
         <button
           type="button"
           onClick={() => setLedgerOpen(true)}
           className="sb-quiet-action"
         >
-          Audit Integritas GMV &amp; ROAS ↗
+          Audit Sumber Data ↗
         </button>
       </div>
 
       <KeynoteModal
         open={ledgerOpen}
         onClose={() => setLedgerOpen(false)}
-        kicker="Zero Fabricated Metrics Policy"
-        title="Pemisahan Kesiapan Sistem & Data Penjualan Empiris"
+        kicker="Data Source Integrity"
+        title="Pemisahan Rekap Interaksi & Data Penjualan Aktual"
       >
         <div className="space-y-4">
           <p className="text-xs sm:text-sm text-[#2B1B1B]/85 leading-relaxed">

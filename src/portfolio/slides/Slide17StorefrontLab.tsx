@@ -108,7 +108,7 @@ const STRATEGIES: StrategyConfig[] = [
       },
       {
         id: 'age-label',
-        label: '9+ Bulan',
+        label: '9+ bln (banner)',
         top: '23.0%',
         left: '79.5%',
         width: '17.0%',
@@ -250,7 +250,7 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
         <div className="sb-lab-head-actions">
           <span className="sb-lab-discreet-note">
             <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Actual TikTok Shop Screenshots · Not Live Embed</span>
+            <span>Tangkapan Layar Aktual</span>
           </span>
           <a
             href={siteConfig.purchaseSettings.tiktokShopUrl}
@@ -510,35 +510,37 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
         </div>
       </div>
 
-      {/* Keyword-First Actual Product Title Formula Strip */}
-      <section
-        className={`sb-lab-formula-strip ${mode === 'discoverability' ? 'is-focused' : ''}`}
-        aria-label="Struktur judul listing aktual TikTok Shop"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sb-lab-formula-meta">
-          <span className="sb-lab-formula-kicker">Actual Listing Formula</span>
-          <span className="sb-lab-formula-pattern">
-            Primary Keyword + Product Variant + Package Size + Secondary Keyword + Brand
-          </span>
-        </div>
+      {/* Keyword-First Actual Product Title Formula Strip (shown on Discoverability focus) */}
+      {mode === 'discoverability' && (
+        <section
+          className="sb-lab-formula-strip is-focused"
+          aria-label="Struktur judul listing aktual TikTok Shop"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="sb-lab-formula-meta">
+            <span className="sb-lab-formula-kicker">Rumus Judul Aktual</span>
+            <span className="sb-lab-formula-pattern">
+              Kata Kunci Utama + Varian + Ukuran + Kata Kunci Pendukung + Merek
+            </span>
+          </div>
 
-        <div className="sb-lab-formula-tokens">
-          {TITLE_FORMULA_TOKENS.map((tok) => (
-            <React.Fragment key={tok.id}>
-              <div className={`sb-lab-formula-chip ${tok.toneClass}`}>
-                <span className="sb-lab-formula-word">{tok.text}</span>
-                <span className="sb-lab-formula-role">{tok.role}</span>
-              </div>
-              {tok.separatorAfter && (
-                <span className="sb-lab-formula-sep" aria-hidden="true">
-                  {tok.separatorAfter}
-                </span>
-              )}
-            </React.Fragment>
-          ))}
-        </div>
-      </section>
+          <div className="sb-lab-formula-tokens">
+            {TITLE_FORMULA_TOKENS.map((tok) => (
+              <React.Fragment key={tok.id}>
+                <div className={`sb-lab-formula-chip ${tok.toneClass}`}>
+                  <span className="sb-lab-formula-word">{tok.text}</span>
+                  <span className="sb-lab-formula-role">{tok.role}</span>
+                </div>
+                {tok.separatorAfter && (
+                  <span className="sb-lab-formula-sep" aria-hidden="true">
+                    {tok.separatorAfter}
+                  </span>
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

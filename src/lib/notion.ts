@@ -8,11 +8,16 @@ import type {
   EditorialStatus,
   MedicalRiskLevel,
 } from './articlesData.ts';
-import { sortArticlesDescending, toDateOnlyWIB } from './articleSort.ts';
+import { parseDateJakartaMs, sortArticlesDescending, toDateOnlyWIB } from './articleSort.ts';
+import { computeArticleContentRevision } from './articleFreshness.ts';
 import { htmlToNotionBlocks } from './notionBlocks.ts';
 import {
+  buildNotionImageProxyUrl,
+  computeRevisionToken,
+  extractStableNotionFileIdentity,
   getArticleStockFallback,
   isLegacyLocalOrProductImageUrl,
+  isNotionImageProxyUrl,
   isStockFallbackCoverUrl,
   resolveArticleCoverImage,
   rewriteArticleHtmlImages,
@@ -377,6 +382,54 @@ function sanitizeSafeHref(href?: string | null): string | null {
   return null;
 }
 
+function buildNotionFileProxyCandidate(params: {
+  kind: 'page' | 'block';
+  id?: string | null;
+  field?: 'auto' | 'cover' | 'cover_image' | 'cover_prop';
+  fileObj?: { file?: { url?: string | null }; type?: string | null } | null;
+  lastEditedTime?: string | null;
+}): string {
+  const rawFileUrl = params.fileObj?.file?.url;
+  if (!params.id || !rawFileUrl) return '';
+  const stableFilePath = extractStableNotionFileIdentity(rawFileUrl);
+  const version = computeRevisionToken(
+    `${params.kind}|${params.id}|${params.field || 'auto'}|${params.lastEditedTime || ''}|${stableFilePath}`
+  );
+  return buildNotionImageProxyUrl({
+    kind: params.kind,
+    id: params.id,
+    field: params.field,
+    version,
+  });
+}
+
+function resolveUpdatedDateWithPrecision(
+  propUpdatedDate?: string | null,
+  lastEditedTime?: string | null,
+  publishedDate?: string | null
+): string {
+  const propVal = (propUpdatedDate || '').trim();
+  const editedVal = (lastEditedTime || '').trim();
+  if (propVal && propVal.includes('T')) {
+    return propVal;
+  }
+  if (propVal && editedVal) {
+    const propDay = toDateOnlyWIB(propVal);
+    const editedDay = toDateOnlyWIB(editedVal);
+    // Keep full-resolution Notion timestamp when the edit occurred on or after the date-only property
+    if (editedDay && propDay && editedDay >= propDay) {
+      return editedVal;
+    }
+    if (parseDateJakartaMs(propVal) > parseDateJakartaMs(editedVal)) {
+      return propVal;
+    }
+  }
+  if (editedVal) {
+    return editedVal;
+  }
+  return propVal || (publishedDate || '').trim();
+}
+
 function richTextToHtml(richText?: NotionRichTextItem[]): string {
   if (!Array.isArray(richText)) return '';
   return richText
@@ -479,7 +532,10 @@ export function isNotionPagePubliclyEligible(page: Record<string, any>): boolean
  * grouping consecutive list items cleanly into single <ul> / <ol> elements
  * and stripping internal/private editorial review or manuscript archive blocks.
  */
-export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): string {
+export function convertNotionBlocksToHtml(
+  blocks: Array<Record<string, any>>,
+  options?: { pageLastEditedTime?: string | null }
+): string {
   if (!Array.isArray(blocks) || blocks.length === 0) return '';
 
   const htmlParts: string[] = [];
@@ -555,18 +611,46 @@ export function convertNotionBlocksToHtml(blocks: Array<Record<string, any>>): s
         if (toggleText.trim()) {
           htmlParts.push(`<h3>${toggleText}</h3>`);
         }
+        if (Array.isArray(block._children) && block._children.length > 0) {
+          const childHtml = convertNotionBlocksToHtml(block._children, options);
+          if (childHtml) htmlParts.push(childHtml);
+        }
+        break;
+      }
+      case 'column_list':
+      case 'column':
+      case 'synced_block': {
+        if (Array.isArray(block._children) && block._children.length > 0) {
+          const childHtml = convertNotionBlocksToHtml(block._children, options);
+          if (childHtml) htmlParts.push(childHtml);
+        }
         break;
       }
       case 'divider':
         htmlParts.push('<hr />');
         break;
       case 'image': {
-        const externalImgUrl = data.external?.url && !isExpiringNotionFileUrl(data.external.url)
-          ? data.external.url
+        const rawExternalUrl = data.external?.url
+          ? String(data.external.url).trim()
           : '';
-        const imgUrl = normalizeAssetImageUrl(externalImgUrl);
+        const externalImgUrl =
+          rawExternalUrl && !isExpiringNotionFileUrl(rawExternalUrl)
+            ? normalizeAssetImageUrl(rawExternalUrl)
+            : '';
+        const notionFileProxyUrl = data.file?.url
+          ? buildNotionFileProxyCandidate({
+              kind: 'block',
+              id: block.id,
+              fileObj: data,
+              lastEditedTime: block.last_edited_time || options?.pageLastEditedTime || '',
+            })
+          : '';
+        const imgUrl = externalImgUrl || notionFileProxyUrl;
         const caption = richTextToPlain(data.caption);
-        if (imgUrl && sanitizeSafeHref(imgUrl)) {
+        if (
+          imgUrl &&
+          (isNotionImageProxyUrl(imgUrl) || Boolean(sanitizeSafeHref(imgUrl)))
+        ) {
           htmlParts.push(
             `<figure><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(
               caption || 'Ilustrasi Artikel SobatBunda'
@@ -723,17 +807,42 @@ export class NotionContentProvider implements ContentProvider {
             ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
             : [category];
           const author = richTextToPlain(props['Author']?.rich_text) || 'Tim Dapur SobatBunda';
+          const lastEditedTime =
+            typeof page.last_edited_time === 'string' && page.last_edited_time.trim()
+              ? page.last_edited_time.trim()
+              : undefined;
+          const coverImageFileProxy = buildNotionFileProxyCandidate({
+            kind: 'page',
+            id: page.id,
+            field: 'cover_image',
+            fileObj: props['Cover Image']?.files?.[0],
+            lastEditedTime,
+          });
+          const coverPropFileProxy = buildNotionFileProxyCandidate({
+            kind: 'page',
+            id: page.id,
+            field: 'cover_prop',
+            fileObj: props['Cover']?.files?.[0],
+            lastEditedTime,
+          });
+          const pageBannerFileProxy = buildNotionFileProxyCandidate({
+            kind: 'page',
+            id: page.id,
+            field: 'cover',
+            fileObj: page.cover,
+            lastEditedTime,
+          });
           const { selectedUrl: rawCoverImage } = selectAuthoritativeCoverCandidate([
             props['Cover Image']?.url,
             props['Cover']?.url,
             props['Cover Image']?.files?.[0]?.external?.url,
-            props['Cover Image']?.files?.[0]?.file?.url,
+            coverImageFileProxy,
             props['Cover']?.files?.[0]?.external?.url,
-            props['Cover']?.files?.[0]?.file?.url,
+            coverPropFileProxy,
             richTextToPlain(props['Cover Image']?.rich_text),
             richTextToPlain(props['Cover']?.rich_text),
             page.cover?.external?.url,
-            page.cover?.file?.url,
+            pageBannerFileProxy,
           ]);
           const coverImage = resolveArticleCoverImage(rawCoverImage, category, slug);
           const coverImageAlt =
@@ -744,10 +853,11 @@ export class NotionContentProvider implements ContentProvider {
             props['Published Date']?.date?.start ||
             page.created_time?.slice(0, 10) ||
             '2026-10-01';
-          const updatedDate =
-            props['Updated Date']?.date?.start ||
-            page.last_edited_time?.slice(0, 10) ||
-            publishedDate;
+          const updatedDate = resolveUpdatedDateWithPrecision(
+            props['Updated Date']?.date?.start,
+            lastEditedTime,
+            publishedDate
+          );
           const featured =
             props['Featured']?.checkbox !== undefined
               ? Boolean(props['Featured']?.checkbox)
@@ -766,17 +876,18 @@ export class NotionContentProvider implements ContentProvider {
             '';
           const scheduledDate = rawScheduledDate ? toDateOnlyWIB(rawScheduledDate) || undefined : undefined;
 
-          let contentHtml = '';
-          let highlightedTip: string | undefined;
-          try {
-            const allBlocks: Array<Record<string, any>> = [];
+          const fetchChildBlocks = async (
+            blockId: string,
+            depth = 0
+          ): Promise<Array<Record<string, any>>> => {
+            const collected: Array<Record<string, any>> = [];
             let blockCursor: string | undefined;
             do {
               const cursorParam = blockCursor
                 ? `&start_cursor=${encodeURIComponent(blockCursor)}`
                 : '';
               const blocksRes = await fetch(
-                `https://api.notion.com/v1/blocks/${page.id}/children?page_size=100${cursorParam}`,
+                `https://api.notion.com/v1/blocks/${blockId}/children?page_size=100${cursorParam}`,
                 {
                   headers: {
                     Authorization: `Bearer ${apiKey}`,
@@ -791,13 +902,38 @@ export class NotionContentProvider implements ContentProvider {
                 next_cursor?: string | null;
               };
               if (Array.isArray(blocksData.results)) {
-                allBlocks.push(...blocksData.results);
+                collected.push(...blocksData.results);
               }
               blockCursor =
                 blocksData.has_more && blocksData.next_cursor
                   ? blocksData.next_cursor
                   : undefined;
             } while (blockCursor);
+
+            if (depth < 2) {
+              for (const blk of collected) {
+                if (
+                  blk?.has_children &&
+                  blk.id &&
+                  (blk.type === 'column_list' ||
+                    blk.type === 'column' ||
+                    blk.type === 'synced_block')
+                ) {
+                  try {
+                    blk._children = await fetchChildBlocks(blk.id, depth + 1);
+                  } catch {
+                    // ignore nested container read errors without dropping article
+                  }
+                }
+              }
+            }
+            return collected;
+          };
+
+          let contentHtml = '';
+          let highlightedTip: string | undefined;
+          try {
+            const allBlocks = await fetchChildBlocks(page.id, 0);
 
             const visibleBlocks = allBlocks.filter((blk) => !isPrivateNotionBlock(blk));
             if (visibleBlocks.length > 0) {
@@ -806,12 +942,18 @@ export class NotionContentProvider implements ContentProvider {
                 const calloutText = richTextToPlain(firstBlock.callout.rich_text).trim();
                 if (calloutText && visibleBlocks.length > 1) {
                   highlightedTip = calloutText;
-                  contentHtml = convertNotionBlocksToHtml(visibleBlocks.slice(1));
+                  contentHtml = convertNotionBlocksToHtml(visibleBlocks.slice(1), {
+                    pageLastEditedTime: lastEditedTime,
+                  });
                 } else {
-                  contentHtml = convertNotionBlocksToHtml(visibleBlocks);
+                  contentHtml = convertNotionBlocksToHtml(visibleBlocks, {
+                    pageLastEditedTime: lastEditedTime,
+                  });
                 }
               } else {
-                contentHtml = convertNotionBlocksToHtml(visibleBlocks);
+                contentHtml = convertNotionBlocksToHtml(visibleBlocks, {
+                  pageLastEditedTime: lastEditedTime,
+                });
               }
             }
           } catch (blockErr) {
@@ -823,6 +965,7 @@ export class NotionContentProvider implements ContentProvider {
             .replace(/<[^>]+>/g, ' ')
             .replace(/\s+/g, ' ')
             .trim();
+          const hasInlineImage = /<img\b/i.test(contentHtml);
           const notionWordCount = plainNotionBody
             ? plainNotionBody.split(' ').filter(Boolean).length
             : 0;
@@ -838,6 +981,7 @@ export class NotionContentProvider implements ContentProvider {
 
           const isExcerptOnlyStub =
             Boolean(fallbackMatch) &&
+            !hasInlineImage &&
             fallbackWordCount >= 250 &&
             (notionWordCount === 0 ||
               plainNotionBody === plainExcerpt ||
@@ -858,7 +1002,7 @@ export class NotionContentProvider implements ContentProvider {
             `${title} ${excerpt} ${cleanContentHtml} ${finalHighlightedTip || ''}`
           );
 
-          return {
+          const mappedArticle: Article = {
             id: page.id,
             title,
             slug,
@@ -869,6 +1013,7 @@ export class NotionContentProvider implements ContentProvider {
             author,
             publishedDate,
             updatedDate,
+            ...(lastEditedTime ? { lastEditedTime } : {}),
             ...(scheduledDate ? { scheduledDate } : {}),
             status: 'Published',
             featured,
@@ -881,6 +1026,8 @@ export class NotionContentProvider implements ContentProvider {
             relatedProductSlugs: detectedSlugs,
             source: 'notion',
           };
+          mappedArticle.contentRevision = computeArticleContentRevision(mappedArticle);
+          return mappedArticle;
         })
       );
 
@@ -1162,15 +1309,23 @@ export class NotionContentProvider implements ContentProvider {
               existingPage.properties?.['Cover']?.files?.[0]?.external?.url,
               currentBannerUrl,
             ]);
+            const hasUploadedNotionCover = Boolean(
+              existingPage.cover?.type === 'file' ||
+                existingPage.properties?.['Cover Image']?.files?.[0]?.type === 'file' ||
+                existingPage.properties?.['Cover']?.files?.[0]?.type === 'file'
+            );
             const hasExistingCustomNonStockCover = Boolean(
-              existingAuthoritativeCover && !isStockFallbackCoverUrl(existingAuthoritativeCover)
+              hasUploadedNotionCover ||
+                (existingAuthoritativeCover &&
+                  !isStockFallbackCoverUrl(existingAuthoritativeCover))
             );
             const desiredCoverUrl = hasExistingCustomNonStockCover
               ? existingAuthoritativeCover
               : fallbackDesiredCoverUrl;
 
             const needsCoverPropUpdate = Boolean(
-              coverPropName &&
+              !hasUploadedNotionCover &&
+                coverPropName &&
                 schemaProps[coverPropName]?.type === 'url' &&
                 (!currentCoverUrl ||
                   isExpiringNotionFileUrl(currentCoverUrl) ||
@@ -1178,11 +1333,12 @@ export class NotionContentProvider implements ContentProvider {
                   (hasExistingCustomNonStockCover && currentCoverUrl !== desiredCoverUrl))
             );
             const needsPageBannerUpdate =
-              !existingPage.cover ||
-              (existingPage.cover?.type === 'external' &&
-                (isExpiringNotionFileUrl(currentBannerUrl) ||
-                  isLegacyLocalOrProductImageUrl(currentBannerUrl) ||
-                  (hasExistingCustomNonStockCover && currentBannerUrl !== desiredCoverUrl)));
+              !hasUploadedNotionCover &&
+              (!existingPage.cover ||
+                (existingPage.cover?.type === 'external' &&
+                  (isExpiringNotionFileUrl(currentBannerUrl) ||
+                    isLegacyLocalOrProductImageUrl(currentBannerUrl) ||
+                    (hasExistingCustomNonStockCover && currentBannerUrl !== desiredCoverUrl))));
 
             if (needsCoverPropUpdate || needsPageBannerUpdate) {
               const patchPayload: Record<string, any> = {};
@@ -1437,6 +1593,11 @@ export class NotionContentProvider implements ContentProvider {
             props[coverPropName]?.files?.[0]?.external?.url,
             bannerUrl,
           ]);
+          const hasUploadedNotionCover = Boolean(
+            page.cover?.type === 'file' ||
+              props[coverPropName]?.files?.[0]?.type === 'file'
+          );
+          if (hasUploadedNotionCover) continue;
           const targetUrl = preservedCover || getArticleStockFallback(pageCategory, pageSlug);
           const currentIsInvalid =
             !currentUrl ||

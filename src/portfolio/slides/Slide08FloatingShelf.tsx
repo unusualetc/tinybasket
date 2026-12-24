@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import {
   getCatalogComparisonRows,
   getVerifiedBundleRows,
   type SupplierComparisonItem,
 } from '../portfolioData';
-import { KeynoteModal, formatIdr, type SlideRenderProps } from './EditorialShared';
+import { formatIdr, type SlideRenderProps } from './EditorialShared';
 import { ShelfPackagingArt } from './ShelfPackagingArt';
 import { ProteinDoodle } from './ProteinDoodle';
 
@@ -99,7 +99,6 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
 
   const [spotlightSlug, setSpotlightSlug] = useState<string | null>(null);
   const [galleryIdx, setGalleryIdx] = useState<number>(0);
-  const [strategyOpen, setStrategyOpen] = useState<boolean>(false);
   const [activePkgSlug, setActivePkgSlug] = useState<string | null>(null);
   const [closingPkgSlug, setClosingPkgSlug] = useState<string | null>(null);
 
@@ -163,7 +162,6 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
     if (!isActive) {
       clearPkgTimer();
       setSpotlightSlug(null);
-      setStrategyOpen(false);
       setActivePkgSlug(null);
       setClosingPkgSlug(null);
     }
@@ -189,32 +187,27 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
     setGalleryIdx(0);
   }, [spotlightSlug]);
 
-  // Escape closes active Spotlight or Academic Strategy modal before Keynote deck handles anything
+  // Escape closes active Spotlight before Keynote deck handles anything
   useEffect(() => {
-    if (!spotlightSlug && !strategyOpen) return;
+    if (!spotlightSlug) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         e.preventDefault();
-        if (strategyOpen) {
-          setStrategyOpen(false);
-        } else if (spotlightSlug) {
-          setSpotlightSlug(null);
-        }
+        setSpotlightSlug(null);
       }
     };
 
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [spotlightSlug, strategyOpen]);
+  }, [spotlightSlug]);
 
   const openSpotlight = (e: React.MouseEvent, slug: string) => {
     e.stopPropagation();
     clearPkgTimer();
     setActivePkgSlug(null);
     setClosingPkgSlug(null);
-    setStrategyOpen(false);
     setSpotlightSlug(slug);
   };
 
@@ -227,7 +220,7 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
 
   const renderShelfItem = (item: SupplierComparisonItem, globalIdx: number) => {
     const isSpotlighted = spotlightSlug === item.slug;
-    const isPkgOpen = activePkgSlug === item.slug && !spotlightSlug && !strategyOpen;
+    const isPkgOpen = activePkgSlug === item.slug && !spotlightSlug;
     const isPkgClosing = closingPkgSlug === item.slug && !isPkgOpen;
     const shortName = getShortDisplayName(item);
     const categoryLabel = item.category === 'abon' ? `Abon · ${item.ageRange}` : `Kremesan · ${item.ageRange}`;
@@ -237,7 +230,7 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
         key={item.slug}
         onPointerEnter={(e) => {
           lastPointerTypeRef.current = e.pointerType;
-          if (e.pointerType !== 'touch' && !spotlightSlug && !strategyOpen) {
+          if (e.pointerType !== 'touch' && !spotlightSlug) {
             activatePackaging(item.slug);
           }
         }}
@@ -348,19 +341,9 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
           </div>
 
           <div className="sb-shelf-head-right">
-            <span className="sb-shelf-hint">Klik produk untuk harga supplier &amp; margin</span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSpotlightSlug(null);
-                setStrategyOpen(true);
-              }}
-              className="sb-shelf-brief-btn"
-            >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Strategi SKU &amp; MAP</span>
-            </button>
+            <span className="text-xs font-bold tracking-wide text-[#052C65]/75">
+              Harga Patuh MAP · Momacy × SobatBunda
+            </span>
           </div>
         </header>
 
@@ -374,7 +357,7 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
             <div className="sb-shelf-plank" aria-hidden="true">
               <span className="sb-shelf-plank-top" />
               <span className="sb-shelf-plank-lip">
-                <span className="sb-shelf-plank-code">RAK 01 · KREMESAN BAYI 8M+ (80g &amp; 125g)</span>
+                <span className="sb-shelf-plank-code">KREMESAN BAYI · 8M+</span>
               </span>
             </div>
             <div className="sb-shelf-items-grid">
@@ -391,7 +374,7 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
               <span className="sb-shelf-plank-top" />
               <span className="sb-shelf-plank-lip">
                 <span className="sb-shelf-plank-code">
-                  RAK 02 · KREMESAN 8M+ (80g &amp; 125g) &amp; ABON BAYI 6M+ (50g &amp; 100g)
+                  KREMESAN 8M+ &amp; ABON BAYI 6M+
                 </span>
               </span>
             </div>
@@ -580,89 +563,6 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
           </div>
         </div>
       )}
-
-      {/* 4. Concise Supporting Academic Strategy Modal */}
-      <KeynoteModal
-        open={strategyOpen}
-        onClose={() => setStrategyOpen(false)}
-        kicker="Konteks Akademik · Arsitektur Harga & SKU"
-        title="Entry SKU, Hero SKU, Kepatuhan MAP & Strategi Bundling"
-      >
-        <div className="space-y-5 text-xs sm:text-sm text-[#2B1B1B]">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-[#FFF7E8] border border-[#052C65]/15 p-4 space-y-1.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B1F2B]">
-                01 · Entry SKU (Pintu Masuk)
-              </div>
-              <p className="font-bold text-[#052C65]">
-                Abon 6M+ (50g · Rp38.000) &amp; Kremesan Ayam/Lele (80g · Rp37.000)
-              </p>
-              <p className="text-xs leading-relaxed text-[#2B1B1B]/85">
-                Menjawab keraguan awal Bunda pemula usia 6–8 bulan dengan harga satuan paling terjangkau dan tekstur yang ramah di mulut.
-              </p>
-            </div>
-
-            <div className="bg-[#FFF7E8] border border-[#052C65]/15 p-4 space-y-1.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B1F2B]">
-                02 · Hero SKU (Penggerak Traffic &amp; Margin)
-              </div>
-              <p className="font-bold text-[#052C65]">
-                Ikan Kembung (Rp38rb), Hati Ayam (Rp39rb), Daging &amp; Otak Sapi (Rp42rb–Rp43rb)
-              </p>
-              <p className="text-xs leading-relaxed text-[#2B1B1B]/85">
-                Menjawab masalah spesifik Omega-3, zat besi anti-GTM, dan BB booster dengan spread kotor 30,8%–37,7% (tertinggi Ikan Gabus 41,9%).
-              </p>
-            </div>
-
-            <div className="bg-[#FFF7E8] border border-[#052C65]/15 p-4 space-y-1.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B1F2B]">
-                03 · Kepatuhan Anti-Dumping MAP
-              </div>
-              <p className="font-bold text-[#052C65]">
-                Seluruh 24 SKU Terkunci &ge; Harga Resmi Produsen Momacy
-              </p>
-              <p className="text-xs leading-relaxed text-[#2B1B1B]/85">
-                Tidak ada perang harga eceran. Selisih ritel–supplier dicatat sebagai margin kotor sebelum potongan admin platform, kemasan, promo, dan iklan.
-              </p>
-            </div>
-
-            <div className="bg-[#FFF7E8] border border-[#052C65]/15 p-4 space-y-1.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B1F2B]">
-                04 · Strategi 6 Paket Bundling
-              </div>
-              <p className="font-bold text-[#052C65]">
-                Hemat 14–15% (Rp99.000 – Rp162.000 / 3 Varian)
-              </p>
-              <p className="text-xs leading-relaxed text-[#2B1B1B]/85">
-                Insentif harga hanya dialokasikan pada bundel 3 varian untuk menaikkan AOV menuju ambang gratis ongkir Rp120.000 tanpa merusak MAP satuan.
-              </p>
-            </div>
-          </div>
-
-          <div className="border-t border-[#052C65]/15 pt-4">
-            <h4 className="portfolio-display text-base font-bold text-[#052C65] mb-3">
-              Daftar 6 Paket Bundling Terverifikasi
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 portfolio-tabular">
-              {bundleRows.map((b, i) => (
-                <div key={b.id} className="border-t-2 border-[#6B1F2B] pt-2.5 pb-1">
-                  <div className="flex justify-between text-[11px] font-bold text-[#6B1F2B]">
-                    <span>
-                      0{i + 1} · {b.needCategory}
-                    </span>
-                    <span>Hemat {b.pricing['80g'].savingsPercent}%</span>
-                  </div>
-                  <p className="font-bold text-[#052C65] mt-0.5">{b.name}</p>
-                  <p className="text-xs text-[#2B1B1B]/80 mt-0.5">
-                    3×80g: <strong>{formatIdr(b.pricing['80g'].bundlePrice)}</strong> · 3×125g:{' '}
-                    <strong>{formatIdr(b.pricing['125g'].bundlePrice)}</strong>
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </KeynoteModal>
     </div>
   );
 };

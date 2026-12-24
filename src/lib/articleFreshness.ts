@@ -4,6 +4,7 @@ import {
   parseDateJakartaMs,
   sortArticlesDescending,
 } from './articleSort.ts';
+import { computeRevisionToken } from '../data/articleStockImages.ts';
 
 export interface SsrArticlesMeta {
   generatedAtMs?: number;
@@ -48,6 +49,79 @@ export function getLatestEditionMs(articles: readonly Article[]): number {
   return maxMs;
 }
 
+export function getArticleRevisionMs(article: Article): number {
+  const candidates = [
+    article.lastEditedTime,
+    article.updatedDate,
+    getArticleEditionDate(article),
+    article.publishedDate,
+  ];
+  let maxMs = 0;
+  for (const value of candidates) {
+    const ms = parseDateJakartaMs(value);
+    if (ms > maxMs) maxMs = ms;
+  }
+  return maxMs;
+}
+
+export function getLatestRevisionMs(articles: readonly Article[]): number {
+  let maxMs = 0;
+  for (const art of articles) {
+    const ms = getArticleRevisionMs(art);
+    if (ms > maxMs) maxMs = ms;
+  }
+  return maxMs;
+}
+
+/**
+ * Computes a deterministic content revision fingerprint covering images, alt text,
+ * body HTML (including inline images), editorial metadata, and full-resolution timestamps.
+ */
+export function computeArticleContentRevision(article: Partial<Article>): string {
+  const tags = Array.isArray(article.tags) ? article.tags.join('\u001f') : '';
+  const products = Array.isArray(article.relatedProductSlugs)
+    ? article.relatedProductSlugs.join('\u001f')
+    : '';
+  const raw = [
+    article.id || '',
+    article.slug || '',
+    article.title || '',
+    article.excerpt || '',
+    article.coverImage || '',
+    article.coverImageAlt || '',
+    article.category || '',
+    article.author || '',
+    article.publishedDate || '',
+    article.updatedDate || '',
+    article.lastEditedTime || '',
+    article.scheduledDate || '',
+    article.status || '',
+    article.source || '',
+    String(Boolean(article.featured)),
+    article.seoTitle || '',
+    article.seoDescription || '',
+    article.focusKeyword || '',
+    article.highlightedTip || '',
+    tags,
+    products,
+    article.contentHtml || '',
+  ].join('\u001e');
+  return computeRevisionToken(raw);
+}
+
+function areStringArraysEqual(
+  a?: readonly string[],
+  b?: readonly string[]
+): boolean {
+  const arrA = Array.isArray(a) ? a : [];
+  const arrB = Array.isArray(b) ? b : [];
+  if (arrA.length !== arrB.length) return false;
+  for (let i = 0; i < arrA.length; i++) {
+    if (arrA[i] !== arrB[i]) return false;
+  }
+  return true;
+}
+
 export function areArticleListsEquivalent(
   a: readonly Article[],
   b: readonly Article[]
@@ -58,14 +132,29 @@ export function areArticleListsEquivalent(
     const itemA = a[i];
     const itemB = b[i];
     if (
+      itemA.id !== itemB.id ||
       itemA.slug !== itemB.slug ||
       itemA.title !== itemB.title ||
       itemA.updatedDate !== itemB.updatedDate ||
+      itemA.lastEditedTime !== itemB.lastEditedTime ||
+      itemA.contentRevision !== itemB.contentRevision ||
       itemA.publishedDate !== itemB.publishedDate ||
       itemA.scheduledDate !== itemB.scheduledDate ||
       itemA.source !== itemB.source ||
+      itemA.status !== itemB.status ||
+      itemA.featured !== itemB.featured ||
+      itemA.category !== itemB.category ||
+      itemA.author !== itemB.author ||
       itemA.excerpt !== itemB.excerpt ||
-      itemA.coverImage !== itemB.coverImage
+      itemA.coverImage !== itemB.coverImage ||
+      itemA.coverImageAlt !== itemB.coverImageAlt ||
+      itemA.highlightedTip !== itemB.highlightedTip ||
+      itemA.seoTitle !== itemB.seoTitle ||
+      itemA.seoDescription !== itemB.seoDescription ||
+      itemA.focusKeyword !== itemB.focusKeyword ||
+      itemA.contentHtml !== itemB.contentHtml ||
+      !areStringArraysEqual(itemA.tags, itemB.tags) ||
+      !areStringArraysEqual(itemA.relatedProductSlugs, itemB.relatedProductSlugs)
     ) {
       return false;
     }
@@ -106,7 +195,12 @@ export function shouldAcceptIncomingArticles(params: {
   ) {
     const incomingEditionMs = getLatestEditionMs(incomingArticles);
     const currentEditionMs = getLatestEditionMs(currentArticles);
-    if (incomingEditionMs <= currentEditionMs) {
+    const incomingRevisionMs = getLatestRevisionMs(incomingArticles);
+    const currentRevisionMs = getLatestRevisionMs(currentArticles);
+    if (
+      incomingEditionMs <= currentEditionMs &&
+      incomingRevisionMs <= currentRevisionMs
+    ) {
       return false;
     }
   }
@@ -114,11 +208,22 @@ export function shouldAcceptIncomingArticles(params: {
   return true;
 }
 
+interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function getBrowserLocalStorage(): StorageLike | null {
+  const g = globalThis as { localStorage?: StorageLike };
+  return g && g.localStorage ? g.localStorage : null;
+}
+
 export function saveValidatedArticlesToStorage(
   articles: readonly Article[],
   meta?: SsrArticlesMeta
 ): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
+  const storage = getBrowserLocalStorage();
+  if (!storage) return;
   if (!Array.isArray(articles) || articles.length === 0) return;
   if (isFallbackArticleList(articles, meta)) return;
 
@@ -136,7 +241,7 @@ export function saveValidatedArticlesToStorage(
       } satisfies SsrArticlesMeta,
       savedAtMs: Date.now(),
     };
-    window.localStorage.setItem(
+    storage.setItem(
       VALIDATED_ARTICLES_STORAGE_KEY,
       JSON.stringify(payload)
     );
@@ -149,9 +254,10 @@ export function loadValidatedArticlesFromStorage(): {
   articles: Article[];
   meta: SsrArticlesMeta;
 } | null {
-  if (typeof window === 'undefined' || !window.localStorage) return null;
+  const storage = getBrowserLocalStorage();
+  if (!storage) return null;
   try {
-    const raw = window.localStorage.getItem(VALIDATED_ARTICLES_STORAGE_KEY);
+    const raw = storage.getItem(VALIDATED_ARTICLES_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
       articles?: Article[];

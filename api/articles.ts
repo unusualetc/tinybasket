@@ -3,6 +3,7 @@ import { verifyCronOrAdminAuth } from '../server/editorial/auth.ts';
 import {
   enrichArticlesWithScheduleDates,
   getPublishedArticlesSnapshot,
+  invalidatePublishedArticlesCache,
 } from '../server/editorial/persistenceStore.ts';
 
 function readHeaderValue(req: any, headerName: string): string {
@@ -22,6 +23,9 @@ export default async function handler(req: any, res: any) {
     const auth = verifyCronOrAdminAuth(req);
     if (auth.authorized) {
       forceRefresh = contentProvider.clearCacheIfAllowed();
+      if (forceRefresh) {
+        await invalidatePublishedArticlesCache({ skipProviderClear: true });
+      }
     }
   }
 
@@ -49,6 +53,10 @@ export default async function handler(req: any, res: any) {
         return res.status(404).json({ error: 'Artikel tidak ditemukan' });
       }
       res.setHeader('ETag', snapshot.etag);
+      const ifNoneMatch = readHeaderValue(req, 'if-none-match').trim();
+      if (!forceRefresh && ifNoneMatch && ifNoneMatch === snapshot.etag) {
+        return res.status(304).end();
+      }
       return res.status(200).json({ article, meta });
     }
 

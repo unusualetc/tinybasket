@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowLeft, ShoppingBag, ArrowRight } from 'lucide-react';
 import {
   detectArticleProductMentions,
@@ -13,7 +13,10 @@ import {
 } from '../../lib/articleSort';
 import type { Product } from '../../data/products';
 import { siteConfig } from '../../data/siteConfig';
-import { rewriteArticleHtmlImages } from '../../data/articleStockImages';
+import {
+  getArticleStockFallback,
+  rewriteArticleHtmlImages,
+} from '../../data/articleStockImages';
 import { formatDateID, formatPrice } from '../../lib/utils';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
@@ -37,6 +40,55 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
   onNavigate,
   onAddToCart,
 }) => {
+  const articleBodyRef = useRef<HTMLDivElement | null>(null);
+  const articleHtml = article?.contentHtml || '';
+  const articleCategory = article?.category;
+  const articleSlug = article?.slug;
+
+  useEffect(() => {
+    const container = articleBodyRef.current;
+    if (!container || !articleHtml) return;
+
+    const fallbackSrc = getArticleStockFallback(articleCategory, articleSlug);
+    const images = Array.from(container.querySelectorAll('img'));
+    const retries = new WeakMap<HTMLImageElement, number>();
+    const timers: number[] = [];
+    const cleanups: Array<() => void> = [];
+
+    for (const img of images) {
+      const originalSrc = img.getAttribute('src') || '';
+      if (!originalSrc) continue;
+
+      const handleError = () => {
+        const count = retries.get(img) ?? 0;
+        if (count < 1) {
+          retries.set(img, count + 1);
+          const timerId = window.setTimeout(() => {
+            if (!img.isConnected) return;
+            img.src = originalSrc;
+          }, 700);
+          timers.push(timerId);
+          return;
+        }
+        if (fallbackSrc && img.getAttribute('src') !== fallbackSrc) {
+          img.src = fallbackSrc;
+        }
+      };
+
+      img.addEventListener('error', handleError);
+      cleanups.push(() => img.removeEventListener('error', handleError));
+    }
+
+    return () => {
+      for (const id of timers) {
+        window.clearTimeout(id);
+      }
+      for (const cleanup of cleanups) {
+        cleanup();
+      }
+    };
+  }, [articleHtml, articleCategory, articleSlug]);
+
   if (!article && isLoading) {
     return (
       <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
@@ -224,6 +276,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
           {/* Rendered Notion HTML Content */}
           <div
+            ref={articleBodyRef}
             onClick={handleArticleBodyClick}
             className="max-w-2xl mx-auto space-y-4 sm:space-y-5 text-[13.5px] sm:text-[16.5px] text-[#4A2525]/90 leading-relaxed [&_h2]:font-display [&_h2]:text-lg sm:[&_h2]:text-2xl [&_h2]:text-[#6B1F2B] [&_h2]:pt-3 sm:[&_h2]:pt-4 [&_h3]:font-display [&_h3]:text-base sm:[&_h3]:text-xl [&_h3]:text-[#6B1F2B] [&_h3]:pt-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_a]:text-[#D9008B] [&_a]:underline [&_a]:font-medium hover:[&_a]:text-[#6B1F2B] [&_blockquote]:p-4 sm:[&_blockquote]:p-5 [&_blockquote]:rounded-2xl [&_blockquote]:bg-[#FCC4C4]/30 [&_blockquote]:font-display [&_blockquote]:text-sm sm:[&_blockquote]:text-lg [&_blockquote]:text-[#6B1F2B] [&_.notion-callout]:my-5 [&_.notion-callout]:p-4 sm:[&_.notion-callout]:p-5 [&_.notion-callout]:rounded-2xl [&_.notion-callout]:bg-[#FFF6CC] [&_.notion-callout]:border-2 [&_.notion-callout]:border-[#FFD84D] [&_.notion-callout]:text-[#4A2525] [&_.notion-callout]:font-medium [&_.article-references]:mt-8 [&_.article-references]:pt-5 [&_.article-references]:border-t [&_.article-references]:border-[#4A2525]/12 [&_.article-references]:text-xs sm:[&_.article-references]:text-sm"
             dangerouslySetInnerHTML={{

@@ -54,6 +54,8 @@ export interface Article {
   author: string;
   publishedDate: string;
   updatedDate: string;
+  lastEditedTime?: string;
+  contentRevision?: string;
   scheduledDate?: string;
   status: ArticleStatus;
   featured: boolean;

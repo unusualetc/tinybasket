@@ -48,8 +48,9 @@ export interface AppProps {
   initialArticlesMeta?: SsrArticlesMeta;
 }
 
-const SSR_FRESH_SKIP_WINDOW_MS = 30_000;
-const NAV_REVALIDATE_MIN_INTERVAL_MS = 60_000;
+const SSR_FRESH_SKIP_WINDOW_MS = 10_000;
+const NAV_REVALIDATE_MIN_INTERVAL_MS = 30_000;
+const ARTICLE_POLL_INTERVAL_MS = 45_000;
 
 export default function App({
   initialRoute,
@@ -454,18 +455,32 @@ export default function App({
 
   // Bounded revalidation on client-side navigation to article-bearing routes
   useEffect(() => {
-    if (
+    const isArticleRoute =
       cleanPathname === '/' ||
       cleanPathname === '/artikel' ||
-      cleanPathname.startsWith('/artikel/')
-    ) {
-      const stale =
-        articlesStatusRef.current === 'fallback' ||
-        Date.now() - lastFetchedAtRef.current >= NAV_REVALIDATE_MIN_INTERVAL_MS;
-      if (stale) {
+      cleanPathname.startsWith('/artikel/');
+    if (!isArticleRoute) return;
+
+    const stale =
+      articlesStatusRef.current === 'fallback' ||
+      Date.now() - lastFetchedAtRef.current >= NAV_REVALIDATE_MIN_INTERVAL_MS;
+    if (stale) {
+      void fetchArticlesSnapshot();
+    }
+
+    if (typeof window === 'undefined') return;
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState && document.visibilityState !== 'visible') {
+        return;
+      }
+      if (Date.now() - lastFetchedAtRef.current >= NAV_REVALIDATE_MIN_INTERVAL_MS) {
         void fetchArticlesSnapshot();
       }
-    }
+    }, ARTICLE_POLL_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
   }, [cleanPathname, fetchArticlesSnapshot]);
 
   // Dynamic SEO, Open Graph, Twitter, Robots & Schema.org JSON-LD synchronization
@@ -503,10 +518,12 @@ export default function App({
     upsertMeta('property', 'og:url', seo.canonicalUrl);
     upsertMeta('property', 'og:type', seo.ogType);
     upsertMeta('property', 'og:image', seo.ogImage);
+    upsertMeta('property', 'og:image:alt', seo.ogImageAlt || seo.title);
     upsertMeta('property', 'og:locale', 'id_ID');
     upsertMeta('name', 'twitter:title', seo.title);
     upsertMeta('name', 'twitter:description', seo.description);
     upsertMeta('name', 'twitter:image', seo.ogImage);
+    upsertMeta('name', 'twitter:image:alt', seo.ogImageAlt || seo.title);
 
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     if (!canonicalLink) {
@@ -529,7 +546,7 @@ export default function App({
       document.head.appendChild(ldScript);
     }
     ldScript.textContent = JSON.stringify(seo.jsonLd);
-  }, [cleanPathname, rawSearch, products, articles]);
+  }, [cleanPathname, rawSearch, products, articles, articlesStatus]);
 
   const totalCartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
 

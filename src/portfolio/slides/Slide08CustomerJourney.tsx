@@ -37,7 +37,7 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     customerThought: '“Butuh ide menu MPASI harian yang aman dan tidak bikin anak bosan.”',
     strategyPhrases: [
       'Artikel edukasi GTM',
-      'Rencana Search Ads edukasi',
+      'Rencana TikTok Ads edukasi',
       'Konten pengenalan & LIVE',
     ],
     kpiLabel: 'Target KPI: Views & New Users',
@@ -293,8 +293,6 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             </span>
           </h2>
         </div>
-
-        <p className="sb-jrn-hint">Klik destinasi untuk mengikuti perjalanan Sari</p>
       </header>
 
       {/* ~85% Illustrated Storybook Landscape */}

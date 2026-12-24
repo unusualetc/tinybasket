@@ -458,6 +458,7 @@ export function resolveRouteSEO(params: {
       description: art.seoDescription || art.excerpt,
       canonicalUrl: buildCanonicalUrl(`/artikel/${art.slug}`),
       ogImage: toAbsoluteUrl(resolveArticleCoverImage(art.coverImage, art.category, art.slug)),
+      ogImageAlt: art.coverImageAlt || art.title,
       ogType: 'article',
       robots: 'index, follow',
       isNotFound: false,

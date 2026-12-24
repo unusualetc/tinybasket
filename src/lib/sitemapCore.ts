@@ -35,6 +35,7 @@ export interface SEOData {
   description: string;
   canonicalUrl: string;
   ogImage: string;
+  ogImageAlt?: string;
   ogType: 'website' | 'article' | 'product';
   robots: string;
   isNotFound: boolean;

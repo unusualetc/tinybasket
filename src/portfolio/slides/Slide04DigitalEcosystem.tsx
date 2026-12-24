@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle,
   ArrowUpRight,
   BookOpen,
   FileText,
@@ -51,18 +50,24 @@ function getSafeOnlineStatus(): boolean {
  */
 export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
   liveArticles,
+  isLiveArticles = false,
   onOpenLightbox,
 }) => {
+  const visibleChannels = useMemo(
+    () =>
+      DIGITAL_ECOSYSTEM_CHANNELS.filter((ch) => !ch.optional || Boolean(ch.url.trim())),
+    []
+  );
   const [selectedId, setSelectedId] = useState<EcosystemChannelId>('tiktok-shop');
   const [isOnline, setIsOnline] = useState<boolean>(() => getSafeOnlineStatus());
   const [driveFallback, setDriveFallback] = useState<boolean>(false);
 
   const activeIdx = Math.max(
     0,
-    DIGITAL_ECOSYSTEM_CHANNELS.findIndex((c) => c.id === selectedId)
+    visibleChannels.findIndex((c) => c.id === selectedId)
   );
   const activeChannel: EcosystemChannelConfig =
-    DIGITAL_ECOSYSTEM_CHANNELS[activeIdx] || DIGITAL_ECOSYSTEM_CHANNELS[0];
+    visibleChannels[activeIdx] || visibleChannels[0];
   const stageTheme: StageTheme = STAGE_THEME_MAP[activeChannel.id];
 
   useEffect(() => {
@@ -93,9 +98,16 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
   const provenanceLabel = (() => {
     if (activeChannel.id === 'tiktok-shop') return 'Catalog Preview';
     if (activeChannel.id === 'tiktok') return 'Account & Feed Preview';
-    if (activeChannel.id === 'blog') return 'Live Editorial Article Preview';
+    if (activeChannel.id === 'blog') {
+      return isLiveArticles
+        ? `Live CMS Feed (${liveArticles.length} artikel)`
+        : `Arsip Bundled (${liveArticles.length} artikel)`;
+    }
     return hasConfiguredUrl ? 'Live Document Preview' : 'Optional Document Preview';
   })();
+
+  const headlinePrefix =
+    visibleChannels.length === 3 ? 'Three Channels' : 'Four Channels';
 
   return (
     <div
@@ -111,7 +123,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
           <div className="kicker sb-eco-eyebrow">OUR DIGITAL ECOSYSTEM</div>
           <h2>
             <span className="maskword">
-              <span style={{ '--i': 0 } as React.CSSProperties}>Four Channels</span>
+              <span style={{ '--i': 0 } as React.CSSProperties}>{headlinePrefix}</span>
             </span>{' '}
             <span className="maskword">
               <span style={{ '--i': 1 } as React.CSSProperties}>
@@ -187,6 +199,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
                 <BlogEditorialPreview
                   channel={activeChannel}
                   liveArticles={liveArticles}
+                  isLiveArticles={isLiveArticles}
                   onOpenLightbox={onOpenLightbox}
                 />
               )}
@@ -203,14 +216,19 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
           </div>
         </section>
 
-        {/* 3. Horizontal 4-Channel Selector Strip Below Stage (Shared-Layout Active Indicator) */}
+        {/* 3. Horizontal Dynamic Channel Selector Strip Below Stage */}
         <nav
           className="sb-eco-selectors"
-          style={{ '--active-idx': activeIdx } as React.CSSProperties}
+          style={
+            {
+              '--active-idx': activeIdx,
+              '--tab-count': visibleChannels.length,
+            } as React.CSSProperties
+          }
           aria-label="Pilih kanal ekosistem digital"
         >
           <span className="sb-eco-slider-bar" aria-hidden="true" />
-          {DIGITAL_ECOSYSTEM_CHANNELS.map((ch) => {
+          {visibleChannels.map((ch) => {
             const isSelected = ch.id === selectedId;
             return (
               <button
@@ -224,12 +242,6 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
                   <span>{ch.no}</span>
                   <span aria-hidden="true">·</span>
                   <span>{ch.name}</span>
-                  {ch.optional && !ch.url.trim() && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>Optional</span>
-                    </>
-                  )}
                 </span>
                 <span className="sb-eco-tab-tag">{ch.tagline}</span>
               </button>
@@ -283,36 +295,15 @@ const ShopPhotographyPreview: React.FC<{
         </span>
       </button>
 
-      <div className="sb-eco-shop-strip">
+      <div className="sb-eco-shop-strip" aria-label="Contoh varian unggulan">
         {KEYNOTE_ASSETS.featuredProducts.map((prod) => (
-          <button
-            key={prod.slug}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenLightbox({
-                title: prod.title,
-                subtitle: `${prod.tag} · ${prod.weight} · ${prod.priceText}`,
-                tier: 'verified',
-                image: prod.image,
-                bodyParagraphs: [
-                  `SKU ${prod.title} dipasarkan sebagai lauk kering tabur MPASI stabil suhu ruang dengan harga eceran patuh MAP Momacy.`,
-                ],
-                metaPairs: [
-                  { label: 'Kategori', value: prod.tag },
-                  { label: 'Berat Bersih', value: prod.weight },
-                  { label: 'Harga Resmi', value: prod.priceText },
-                ],
-              });
-            }}
-            className="sb-eco-shop-thumb"
-          >
+          <div key={prod.slug} className="sb-eco-shop-thumb">
             <img src={prod.image} alt={prod.title} referrerPolicy="no-referrer" />
             <div className="sb-eco-shop-thumb-meta">
               <span className="sb-eco-thumb-name">{prod.title}</span>
               <span className="sb-eco-thumb-price">{prod.priceText}</span>
             </div>
-          </button>
+          </div>
         ))}
       </div>
     </div>
@@ -463,7 +454,7 @@ const TikTokOfficialEmbed: React.FC<{
       } else {
         attachIframeListeners(iframe);
       }
-    }, 9500);
+    }, 4500);
 
     return () => {
       cancelled = true;
@@ -499,23 +490,32 @@ const TikTokOfficialEmbed: React.FC<{
   return (
     <div ref={stageRef} className="sb-eco-tiktok-stage">
       {embedState === 'error' ? (
-        <div className="sb-eco-tiktok-error" role="status">
-          <AlertCircle className="w-6 h-6 shrink-0" aria-hidden="true" />
-          <div className="sb-eco-tiktok-error-copy">
-            <h4>Pratinjau resmi TikTok tidak dapat dimuat</h4>
-            <p>
-              Browser atau koneksi saat ini membatasi pemuatan embed dari tiktok.com. Gunakan tombol{' '}
-              <strong>{channel.ctaLabel}</strong> di sebelah kiri atau coba muat ulang.
-            </p>
+        <div className="sb-eco-tiktok-fallback" role="region" aria-label="Pratinjau lokal profil TikTok SobatBunda">
+          <div className="sb-eco-tiktok-fallback-media">
+            <img
+              src={channel.fallbackImage || KEYNOTE_ASSETS.bikinWaktuMakanSeru}
+              alt="Dokumentasi visual kanal TikTok SobatBunda"
+              referrerPolicy="no-referrer"
+            />
           </div>
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="sb-eco-retry-btn"
-          >
-            <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Muat Ulang Embed</span>
-          </button>
+          <div className="sb-eco-tiktok-fallback-body">
+            <div className="sb-eco-tiktok-fallback-meta">
+              <strong>{siteConfig.contact.tiktok}</strong>
+              <span aria-hidden="true">·</span>
+              <span>Pratinjau Lokal</span>
+            </div>
+            <p>
+              Embed langsung tiktok.com dibatasi koneksi/browser saat ini. Profil resmi dapat dibuka lewat tombol <strong>{channel.ctaLabel}</strong> di sebelah kiri.
+            </p>
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="sb-eco-retry-btn"
+            >
+              <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Coba Embed Langsung</span>
+            </button>
+          </div>
         </div>
       ) : (
         <>
@@ -572,8 +572,9 @@ const TikTokOfficialEmbed: React.FC<{
 export const BlogEditorialPreview: React.FC<{
   channel: EcosystemChannelConfig;
   liveArticles: SlideRenderProps['liveArticles'];
+  isLiveArticles?: boolean;
   onOpenLightbox: SlideRenderProps['onOpenLightbox'];
-}> = ({ channel, liveArticles, onOpenLightbox }) => {
+}> = ({ channel, liveArticles, isLiveArticles = false, onOpenLightbox }) => {
   const articles = getVerifiedArticlePortfolio(liveArticles).slice(0, 3);
   const [leadArticle, ...secondaryArticles] = articles;
 
@@ -583,11 +584,11 @@ export const BlogEditorialPreview: React.FC<{
     onOpenLightbox({
       title: art.title,
       subtitle: `${art.category} · ${dateLabel} · /artikel/${art.slug}`,
-      tier: 'verified',
+      tier: isLiveArticles ? 'verified' : 'conceptual',
       image: thumb,
       bodyParagraphs: [
         art.excerpt,
-        `Tautan kanonikal: ${siteConfig.siteUrl}/artikel/${art.slug}`,
+        `Sumber data: ${isLiveArticles ? 'CMS Live' : 'Arsip bundled bawaan (bukan hitungan live CMS)'} · ${siteConfig.siteUrl}/artikel/${art.slug}`,
       ],
       metaPairs: [
         { label: 'Kategori', value: art.category },

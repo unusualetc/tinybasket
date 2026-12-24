@@ -89,6 +89,111 @@ const SITE_LOCAL_HOSTS = new Set([
   '127.0.0.1',
 ]);
 
+export const NOTION_IMAGE_PROXY_PATH = '/api/notion-image';
+const NOTION_UUID_PATTERN =
+  /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
+const ALLOWED_PROXY_FIELDS = new Set(['auto', 'cover', 'cover_image', 'cover_prop']);
+
+/**
+ * Pure-JS deterministic fingerprint hash (works identically in Browser, SSR, and Node.js).
+ */
+export function computeRevisionToken(input: string): string {
+  const str = String(input || '');
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b1;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
+  const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
+  return `${hex1}${hex2}`;
+}
+
+/**
+ * Returns true if the URL points to our server-side `/api/notion-image` proxy route
+ * with a valid Notion UUID and safe `kind` parameter.
+ */
+export function isNotionImageProxyUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('//')) return false;
+
+  let parsed: URL;
+  if (trimmed.startsWith('/')) {
+    if (!trimmed.startsWith(`${NOTION_IMAGE_PROXY_PATH}?`)) return false;
+    try {
+      parsed = new URL(trimmed, 'https://sobatbunda.vercel.app');
+    } catch {
+      return false;
+    }
+  } else {
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      return false;
+    }
+    if (
+      (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+      !SITE_LOCAL_HOSTS.has(parsed.hostname.toLowerCase()) ||
+      parsed.pathname !== NOTION_IMAGE_PROXY_PATH
+    ) {
+      return false;
+    }
+  }
+
+  const kind = (parsed.searchParams.get('kind') || '').trim().toLowerCase();
+  const id = (parsed.searchParams.get('id') || '').trim();
+  const field = (parsed.searchParams.get('field') || 'auto').trim().toLowerCase();
+
+  if (kind !== 'page' && kind !== 'block') return false;
+  if (!NOTION_UUID_PATTERN.test(id)) return false;
+  if (kind === 'page' && !ALLOWED_PROXY_FIELDS.has(field)) return false;
+  return true;
+}
+
+/**
+ * Builds a stable, non-expiring server-side proxy URL for a directly uploaded Notion image.
+ * The `v` query parameter changes whenever the image asset or edit timestamp changes,
+ * while ignoring Notion's rotating S3 signature query parameters.
+ */
+export function buildNotionImageProxyUrl(params: {
+  kind: 'page' | 'block';
+  id: string;
+  field?: 'auto' | 'cover' | 'cover_image' | 'cover_prop';
+  version?: string;
+}): string {
+  const cleanId = String(params.id || '').trim().toLowerCase();
+  if (!NOTION_UUID_PATTERN.test(cleanId)) return '';
+  const search = new URLSearchParams();
+  search.set('kind', params.kind);
+  search.set('id', cleanId);
+  if (params.kind === 'page' && params.field && params.field !== 'auto') {
+    search.set('field', params.field);
+  }
+  const cleanVersion = String(params.version || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]/g, '')
+    .slice(0, 64);
+  if (cleanVersion) {
+    search.set('v', cleanVersion);
+  }
+  return `${NOTION_IMAGE_PROXY_PATH}?${search.toString()}`;
+}
+
+export function extractStableNotionFileIdentity(rawUrl?: string | null): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return `${parsed.origin.toLowerCase()}${parsed.pathname}`;
+  } catch {
+    return rawUrl.trim().split('?')[0] || '';
+  }
+}
+
 function isExpiringSignedUrl(rawUrl: string): boolean {
   const lower = rawUrl.trim().toLowerCase();
   if (!lower) return false;
@@ -120,6 +225,7 @@ const STOCK_FALLBACK_IDENTITIES = new Set(
 export function isStockFallbackCoverUrl(url?: string | null): boolean {
   if (!url || typeof url !== 'string') return false;
   const trimmed = url.trim();
+  if (isNotionImageProxyUrl(trimmed)) return false;
   if (!trimmed || !/^https?:\/\//i.test(trimmed)) return false;
   return STOCK_FALLBACK_IDENTITIES.has(normalizeImageIdentity(trimmed));
 }
@@ -127,12 +233,14 @@ export function isStockFallbackCoverUrl(url?: string | null): boolean {
 /**
  * Mengidentifikasi URL lama (`sobatbunda.id`), path lokal `/src/assets/images/...`,
  * atau path aset lokal/produk internal di host milik SobatBunda (`sobatbunda.vercel.app`, `localhost`).
- * URL eksternal valid (`i.postimg.cc`, `images.unsplash.com`, Cloudinary, dll.) TIDAK pernah ditandai legacy.
+ * URL eksternal valid (`i.postimg.cc`, `images.unsplash.com`, Cloudinary, dll.) dan
+ * URL proxy server `/api/notion-image?...` TIDAK pernah ditandai legacy.
  */
 export function isLegacyLocalOrProductImageUrl(url?: string | null): boolean {
   if (!url || typeof url !== 'string') return true;
   const trimmed = url.trim();
   if (!trimmed) return true;
+  if (isNotionImageProxyUrl(trimmed)) return false;
   if (!/^https?:\/\//i.test(trimmed)) return true;
 
   let parsed: URL;
@@ -157,9 +265,11 @@ export function isLegacyLocalOrProductImageUrl(url?: string | null): boolean {
 
 /**
  * Memilih URL cover terbaik dari kandidat Notion (`Cover Image`, `Cover`, `page.cover`):
- * - Mengabaikan URL kosong, legacy/lokal, dan signed Notion S3 sementara.
+ * - Mengabaikan URL kosong, legacy/lokal, dan signed Notion S3 sementara mentah.
+ * - Mendukung URL eksternal valid maupun URL proxy server `/api/notion-image?...`.
  * - Jika kandidat pertama adalah stock fallback (`articleStockImages`) tetapi ada kandidat
- *   berikutnya berupa URL kustom non-stock (misalnya `i.postimg.cc`), utamakan URL kustom tersebut.
+ *   berikutnya berupa URL kustom non-stock atau file Notion yang diunggah langsung,
+ *   utamakan gambar kustom/unggahan tersebut.
  */
 export function selectAuthoritativeCoverCandidate(
   candidates: Array<string | null | undefined>
@@ -172,6 +282,10 @@ export function selectAuthoritativeCoverCandidate(
     if (!raw || typeof raw !== 'string') continue;
     const trimmed = raw.trim();
     if (!trimmed) continue;
+    if (isNotionImageProxyUrl(trimmed)) {
+      validNonStock.push(trimmed);
+      continue;
+    }
     if (isExpiringSignedUrl(trimmed)) {
       sawExpiring = true;
       continue;
@@ -216,22 +330,31 @@ export function getArticleStockFallback(category?: string, slug?: string): strin
 /**
  * Resolusi URL gambar sampul artikel:
  * - Mempertahankan URL eksternal valid (Postimg, Unsplash, Pexels, Pixabay, Cloudinary, dll.)
- * - Otomatis memetakan URL legacy/lokal/produk atau URL Notion sementara ke foto stok yang relevan
+ *   dan URL proxy server `/api/notion-image?...`
+ * - Otomatis memetakan URL legacy/lokal/produk atau URL Notion sementara mentah ke foto stok yang relevan
  */
 export function resolveArticleCoverImage(
   coverImage?: string | null,
   category?: string,
   slug?: string
 ): string {
-  if (!coverImage || isExpiringSignedUrl(coverImage) || isLegacyLocalOrProductImageUrl(coverImage)) {
+  if (!coverImage) {
     return getArticleStockFallback(category, slug);
   }
-  return coverImage.trim();
+  const trimmed = coverImage.trim();
+  if (isNotionImageProxyUrl(trimmed)) {
+    return trimmed;
+  }
+  if (isExpiringSignedUrl(trimmed) || isLegacyLocalOrProductImageUrl(trimmed)) {
+    return getArticleStockFallback(category, slug);
+  }
+  return trimmed;
 }
 
 /**
  * Menulis ulang tag `<img src="...">` di dalam body HTML artikel jika masih memakai
- * domain lama (`sobatbunda.id`), path lokal `/src/assets/images/...`, atau foto katalog produk.
+ * domain lama (`sobatbunda.id`), path lokal `/src/assets/images/...`, foto katalog produk,
+ * atau URL S3 Notion sementara mentah. Mempertahankan URL eksternal valid & `/api/notion-image?...`.
  */
 export function rewriteArticleHtmlImages(
   html: string,
@@ -242,7 +365,11 @@ export function rewriteArticleHtmlImages(
   return html.replace(
     /(<img\b[^>]*?\bsrc=["'])([^"']+)(["'][^>]*>)/gi,
     (_full, prefix: string, rawSrc: string, suffix: string) => {
-      const resolved = resolveArticleCoverImage(rawSrc, category, slug);
+      const decoded = rawSrc.replace(/&amp;/g, '&');
+      if (isNotionImageProxyUrl(decoded)) {
+        return `${prefix}${rawSrc}${suffix}`;
+      }
+      const resolved = resolveArticleCoverImage(decoded, category, slug);
       return `${prefix}${resolved}${suffix}`;
     }
   );

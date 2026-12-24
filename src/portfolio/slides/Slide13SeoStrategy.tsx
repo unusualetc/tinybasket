@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { getVerifiedArticlePortfolio } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
 
@@ -195,12 +195,12 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     particleShape: 'leaf',
     phrases: [
       'Educational-first MPASI',
-      'Four editorial pillars',
+      'Five editorial categories',
       'Credible health references',
     ],
     implementationStatus: 'Implemented',
     evidenceParagraphs: [
-      'Terverifikasi pada empat pilar konten SobatBunda (Nutrisi Bayi, Resep MPASI, Tips Bunda, dan Produk) yang mengedepankan edukasi sebelum rekomendasi produk serta keterbacaan ramah orang tua.',
+      'Terverifikasi pada lima kategori konten SobatBunda (Nutrisi Bayi, Resep MPASI, Tips Bunda, Parenting, dan Produk SobatBunda) yang mengedepankan edukasi sebelum rekomendasi produk serta keterbacaan ramah orang tua.',
       'Rujukan kesehatan dari sumber tepercaya (IDAI, WHO, Kemenkes, AAP) diverifikasi sebelum terbit. Alur editorial memadukan kurasi tim dan asistensi AI — bukan pengganti dokter anak dan tanpa klaim kepengarangan medis.',
     ],
     evidenceMeta: [
@@ -389,11 +389,11 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
   visitEpoch,
   isLightboxOpen = false,
   liveArticles,
-  onOpenLightbox,
 }) => {
   const [phase, setPhase] = useState<KitchenPhase>('settling');
   const [introIdx, setIntroIdx] = useState<number>(0);
   const [enteredIds, setEnteredIds] = useState<IngredientId[]>([]);
+  const [selectedId, setSelectedId] = useState<IngredientId | null>(null);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
@@ -456,6 +456,7 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
 
     setEnteredIds([]);
     setIntroIdx(0);
+    setSelectedId(null);
     setPhase('settling');
   }, [isActive, visitEpoch, prefersReducedMotion]);
 
@@ -584,31 +585,9 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
     setPhase('intro');
   };
 
-  const openJarEvidence = (item: KitchenIngredient, e: React.SyntheticEvent) => {
+  const handleSelectJar = (item: KitchenIngredient, e: React.SyntheticEvent) => {
     e.stopPropagation();
-    onOpenLightbox({
-      title: `${item.no} — ${item.label}`,
-      subtitle: `Evidence & Implementation Audit · ${item.implementationStatus}`,
-      tier: item.id === 'monitoring' ? 'pending' : 'verified',
-      bodyParagraphs: item.evidenceParagraphs,
-      metaPairs: item.evidenceMeta,
-    });
-  };
-
-  const openGscOverviewModal = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const monitoring = KITCHEN_INGREDIENTS.find((i) => i.id === 'monitoring')!;
-    onOpenLightbox({
-      title: 'Google Search Console & Technical Readiness',
-      subtitle: 'Bukti verifikasi domain, sitemap, dan agenda pemantauan',
-      tier: 'pending',
-      bodyParagraphs: monitoring.evidenceParagraphs,
-      metaPairs: [
-        { label: 'Meta Verifikasi', value: 'Aktif di index.html & prerender' },
-        { label: 'Rute Terindeks', value: `${articleCount} artikel + 12 SKU` },
-        { label: 'Ekspor GSC', value: 'Terjadwal / Menunggu Ekspor Tim' },
-      ],
-    });
+    setSelectedId((prev) => (prev === item.id ? null : item.id));
   };
 
   const pourOrigin = pouringIngredient
@@ -617,10 +596,15 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
       : { x: 714, y: 156, dir: -1 }
     : null;
 
+  const selectedIngredient = selectedId
+    ? KITCHEN_INGREDIENTS.find((i) => i.id === selectedId) || null
+    : null;
+
   const captionIngredient =
-    phase === 'stirring' || prefersReducedMotion
+    selectedIngredient ||
+    (phase === 'stirring' || prefersReducedMotion
       ? null
-      : KITCHEN_INGREDIENTS[introIdx] || KITCHEN_INGREDIENTS[0];
+      : KITCHEN_INGREDIENTS[introIdx] || KITCHEN_INGREDIENTS[0]);
 
   return (
     <div
@@ -644,7 +628,7 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
           </div>
         </div>
 
-        <nav className="sb-kit-head-links" aria-label="Kontrol animasi dan tautan SEO">
+        <nav className="sb-kit-head-links" aria-label="Kontrol animasi SEO Kitchen">
           <button
             type="button"
             onClick={handleTogglePause}
@@ -655,12 +639,12 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
             {isPaused ? (
               <>
                 <Play className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span>Lanjut</span>
+                <span>Play</span>
               </>
             ) : (
               <>
                 <Pause className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span>Jeda</span>
+                <span>Pause</span>
               </>
             )}
           </button>
@@ -686,36 +670,6 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
             <span>Blog ({articleCount})</span>
             <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           </a>
-          <span className="sb-kit-sep" aria-hidden="true">·</span>
-          <a
-            href="/sitemap.xml"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={stopBubble}
-            className="sb-kit-textlink"
-          >
-            <span>Sitemap</span>
-            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          </a>
-          <span className="sb-kit-sep" aria-hidden="true">·</span>
-          <a
-            href="/robots.txt"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={stopBubble}
-            className="sb-kit-textlink"
-          >
-            <span>Robots</span>
-            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          </a>
-          <span className="sb-kit-sep" aria-hidden="true">·</span>
-          <button
-            type="button"
-            onClick={openGscOverviewModal}
-            className="sb-kit-textlink"
-          >
-            <span>GSC Proof</span>
-          </button>
         </nav>
       </header>
 
@@ -1072,17 +1026,18 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                         strokeDasharray={isEntered || isPouring ? 'none' : '4 4'}
                       />
 
-                      {/* Interactive Jar Hit Area (Opens Evidence Lightbox without resetting bowl) */}
+                      {/* Interactive Jar Hit Area (Inline Contextual Reveal) */}
                       <g
                         role="button"
                         tabIndex={0}
-                        aria-label={`${jar.no} ${jar.label}: klik untuk melihat bukti implementasi`}
+                        aria-pressed={selectedId === jar.id}
+                        aria-label={`${jar.no} ${jar.label}: tampilkan ringkasan strategi`}
                         className="sb-kit-jar-hit"
-                        onClick={(e) => openJarEvidence(jar, e)}
+                        onClick={(e) => handleSelectJar(jar, e)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
-                            openJarEvidence(jar, e);
+                            handleSelectJar(jar, e);
                           }
                         }}
                       >
@@ -1198,7 +1153,7 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                       {/* Permanently Visible Jar Label */}
                       <g
                         className="sb-kit-jar-label-grp"
-                        onClick={(e) => openJarEvidence(jar, e)}
+                        onClick={(e) => handleSelectJar(jar, e)}
                       >
                         <rect
                           x="-66"
@@ -1321,14 +1276,39 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
             )}
           </svg>
 
-          {/* 7. Minimal Phase-Synced Caption */}
+          {/* 7. Minimal Phase-Synced / Inline Selected Caption */}
           <div className="sb-kit-note-dock" aria-live="polite">
             {captionIngredient ? (
-              <div key={captionIngredient.id} className="sb-kit-active-caption">
+              <div
+                key={captionIngredient.id}
+                className={`sb-kit-active-caption ${selectedIngredient ? 'is-pinned' : ''}`}
+              >
                 <div className="sb-kit-caption-heading">
                   <span className="sb-kit-caption-no">{captionIngredient.no}</span>
                   <span className="sb-kit-caption-dash" aria-hidden="true">—</span>
                   <span className="sb-kit-caption-title">{captionIngredient.label}</span>
+                  <span
+                    className={`sb-kit-caption-status ${
+                      captionIngredient.id === 'monitoring' ? 'is-pending' : 'is-active'
+                    }`}
+                  >
+                    {captionIngredient.id === 'monitoring'
+                      ? 'Menunggu GSC'
+                      : 'Aktif'}
+                  </span>
+                  {selectedIngredient && (
+                    <button
+                      type="button"
+                      className="sb-kit-caption-close"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedId(null);
+                      }}
+                      aria-label="Tutup ringkasan bahan"
+                    >
+                      <X className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
                 <div className="sb-kit-caption-phrases">
                   {captionIngredient.phrases.slice(0, 3).map((phrase, idx) => (
@@ -1342,16 +1322,14 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
             ) : (
               <div key="blended" className="sb-kit-active-caption is-blended">
                 <div className="sb-kit-caption-heading">
-                  <span className="sb-kit-caption-no">6/6</span>
-                  <span className="sb-kit-caption-dash" aria-hidden="true">—</span>
-                  <span className="sb-kit-caption-title">Organic SEO Recipe Blended</span>
+                  <span className="sb-kit-caption-title">Fondasi SEO Aktif</span>
+                  <span className="sb-kit-caption-dash" aria-hidden="true">·</span>
+                  <span className="sb-kit-caption-status is-pending">
+                    Performa GSC menunggu ekspor
+                  </span>
                 </div>
                 <div className="sb-kit-caption-phrases">
-                  <span>Keyword &amp; intent</span>
-                  <span aria-hidden="true">·</span>
-                  <span>On-page &amp; linking</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Technical &amp; Search Console</span>
+                  <span>Klik toples mana pun untuk peran singkatnya</span>
                 </div>
               </div>
             )}

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 import {
   BEHIND_THE_SCENES_ITEMS,
   type BehindTheScenesSlot,
@@ -306,30 +307,38 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
     BEHIND_THE_SCENES_ITEMS.map((_, idx) => idx)
   );
   const [isPortraitViewport, setIsPortraitViewport] = useState<boolean>(false);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
-  // Detect portrait viewport for 6x8 mobile grid adaptation
+  // Detect portrait viewport for 6x8 mobile grid adaptation and reduced motion preference
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mql = window.matchMedia('(max-width: 790px) and (orientation: portrait)');
+    const rmq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setIsPortraitViewport(mql.matches);
+    const syncMotion = () => setPrefersReducedMotion(rmq.matches);
     sync();
+    syncMotion();
     mql.addEventListener?.('change', sync);
-    return () => mql.removeEventListener?.('change', sync);
+    rmq.addEventListener?.('change', syncMotion);
+    return () => {
+      mql.removeEventListener?.('change', sync);
+      rmq.removeEventListener?.('change', syncMotion);
+    };
   }, []);
 
-  // Reset calmly on fresh visit to Slide 03
+  // Reset calmly on fresh visit
   useEffect(() => {
     if (!isActive) return;
     setLayoutIdx(0);
     setSlotOrder(BEHIND_THE_SCENES_ITEMS.map((_, idx) => idx));
     setStep(0);
+    setIsPaused(false);
   }, [visitEpoch, isActive]);
 
-  // Kinetic 3-second transformation — active ONLY while slide is visible, lightbox closed, and motion permitted
+  // Kinetic 3-second transformation — active ONLY while slide is visible, unpaused, lightbox closed, and motion permitted
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!isActive || isLightboxOpen || reduced) return;
+    if (!isActive || isPaused || isLightboxOpen || prefersReducedMotion) return;
 
     const timer = window.setInterval(() => {
       setStep((prevStep) => {
@@ -351,7 +360,7 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
     }, 3000);
 
     return () => window.clearInterval(timer);
-  }, [isActive, isLightboxOpen, isPortraitViewport]);
+  }, [isActive, isPaused, isLightboxOpen, isPortraitViewport, prefersReducedMotion]);
 
   const activeLayouts = isPortraitViewport
     ? MOBILE_MOSAIC_LAYOUTS
@@ -385,16 +394,40 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
     <div className="sb-bts-canvas" data-step={step}>
       <header className="sb-bts-head">
         <div>
-          <div className="kicker sb-bts-eyebrow">BEHIND THE SCENES</div>
           <h2>
             <span className="maskword">
               <span style={{ '--i': 0 } as React.CSSProperties}>
-                Behind every <span className="sb-bts-accent">little moment.</span>
+                Behind the <span className="sb-bts-accent">Scenes</span>
               </span>
             </span>
           </h2>
+          <p className="sb-bts-micro">The making of SobatBunda · Placeholder slot jujur</p>
         </div>
-        <p className="sb-bts-micro">Little moments. Big memories.</p>
+        {!prefersReducedMotion && (
+          <button
+            type="button"
+            className="sb-bts-pause-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsPaused((prev) => !prev);
+            }}
+            aria-pressed={isPaused}
+            aria-label={isPaused ? 'Lanjutkan animasi mozaik' : 'Jeda animasi mozaik'}
+            data-interactive="true"
+          >
+            {isPaused ? (
+              <>
+                <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Play</span>
+              </>
+            ) : (
+              <>
+                <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Pause</span>
+              </>
+            )}
+          </button>
+        )}
       </header>
 
       <div

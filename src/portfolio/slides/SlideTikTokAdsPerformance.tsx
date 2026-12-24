@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Clock } from 'lucide-react';
+import { KEYNOTE_ASSETS } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
 import type { TikTokAdsApiResponse, TikTokAdsDateRangeKey } from '../../lib/tiktokAdsMetrics';
 import './tiktokAds.css';
@@ -13,45 +13,43 @@ const metrics: [Metric, string][] = [
   ['revenueIdr', 'Revenue'],
 ];
 
-const AD_GROUPS = [
+const TIKTOK_CONCEPTS = [
   {
-    id: 'ag1',
-    code: 'Konsep 01',
-    title: 'Niat Beli Tinggi',
-    platform: 'Google Search Ads',
-    keywords: '“kremesan bayi mpasi”, “abon bayi tanpa msg”, “taburan mpasi 6 bulan”',
-    destination: '/shop & halaman produk',
-    goal: 'Menangkap orang tua dengan niat beli langsung lewat kejelasan batas usia & harga MAP.',
-    trackingSummary: 'Tautan menandai asal pencarian Google dan nama varian yang dilihat orang tua.',
+    id: 'tt-demo',
+    tabLabel: 'Demo Tekstur',
+    angle: 'Edukasi tekstur 6M+ vs 8M+',
+    purpose: 'Kenalkan perbedaan abon halus dan kremesan tabur',
+    audience: 'Orang tua bayi 6–12 bulan',
+    destination: '/shop',
+    action: 'Lihat varian produk',
+    hookText: 'Baru mulai MPASI? Cek beda tekstur abon vs kremesan.',
+    ctaLabel: 'Lihat Katalog',
+    image: KEYNOTE_ASSETS.bikinWaktuMakanSeru,
   },
   {
-    id: 'ag2',
-    code: 'Konsep 02',
-    title: 'Solusi Anak GTM',
-    platform: 'TikTok In-Feed Video',
-    keywords: '“anak gtm susah makan”, “bb booster mpasi 8 bulan”',
-    destination: '/artikel/* · Kalkulator Gizi · Kuis MPASI',
-    goal: 'Mengedukasi orang tua soal solusi tekstur & nutrisi sebelum mengarahkan ke etalase.',
-    trackingSummary: 'Tautan mencatat artikel atau kuis pertama yang dibuka dari video pendek TikTok.',
+    id: 'tt-gtm',
+    tabLabel: 'Solusi GTM',
+    angle: 'Cerita praktis saat anak pilih-pilih',
+    purpose: 'Bantu atasi kebingungan menu tanpa stres',
+    audience: 'Orang tua fase GTM 8–24 bulan',
+    destination: '/artikel/*',
+    action: 'Baca panduan & kuis MPASI',
+    hookText: 'Anak bosan bubur polos? Coba rotasi aroma protein.',
+    ctaLabel: 'Baca Panduan',
+    image: KEYNOTE_ASSETS.editorialKitchen,
   },
   {
-    id: 'ag3',
-    code: 'Konsep 03',
-    title: 'Paket Hemat 15%',
-    platform: 'TikTok Shop & Web Retargeting',
-    keywords: 'Pengunjung artikel & pengamat katalog tanpa checkout > 60 detik',
-    destination: '/shop/paket (Rp99rb–Rp115rb · Gratis Ongkir ≥ Rp120rb)',
-    goal: 'Meningkatkan ukuran keranjang melalui bundling hemat 14–15% tanpa merusak harga satuan.',
-    trackingSummary: 'Tautan menandai ketertarikan pada paket tiga rasa dan batas gratis ongkir.',
+    id: 'tt-bundle',
+    tabLabel: 'Paket Hemat',
+    angle: 'Tiga rasa dalam satu keranjang',
+    purpose: 'Dorong nilai keranjang lewat bundling hemat',
+    audience: 'Pengunjung katalog tanpa checkout',
+    destination: '/shop/paket',
+    action: 'Pilih paket bundling',
+    hookText: 'Bisa coba 3 varian sekaligus, hemat hingga ~15%.',
+    ctaLabel: 'Pilih Paket',
+    image: KEYNOTE_ASSETS.paketBundlingShowcase,
   },
-] as const;
-
-const CONVERSION_MILESTONES = [
-  { step: '01', label: 'Melihat rincian gizi & rentang usia bayi per varian' },
-  { step: '02', label: 'Menambahkan produk atau paket ke keranjang web' },
-  { step: '03', label: 'Memulai proses checkout di halaman katalog' },
-  { step: '04', label: 'Berkonsultasi alergi atau pesan langsung via WhatsApp Care' },
-  { step: '05', label: 'Berpindah dari bacaan blog menuju halaman produk terkait' },
 ] as const;
 
 const num = (v: number | null | undefined, decimals = 0) =>
@@ -120,7 +118,7 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
   const [metric, setMetric] = useState<Metric>('spendIdr');
   const [error, setError] = useState(false);
   const [selectedCreative, setSelectedCreative] = useState<string | null>(null);
-  const [activeGroupIdx, setActiveGroupIdx] = useState(0);
+  const [activeConceptIdx, setActiveConceptIdx] = useState(0);
 
   useEffect(() => {
     if (!isActive) return;
@@ -157,111 +155,110 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
           live: 'Live Synced',
           cached: 'Cached',
           'stale-backup': 'Snapshot Terakhir',
-          'pre-launch': 'Pre-launch · Live Sync Siap',
-          unconfigured: 'Pre-launch · Tracking Aktif',
+          'pre-launch': 'Pra-Tayang · TikTok Ads Satu-Satunya Kanal Iklan',
+          unconfigured: 'Pra-Tayang · TikTok Ads Satu-Satunya Kanal Iklan',
           error: 'Live Sync Stand-by',
         } as const
       )[data.syncState];
 
   if (!hasLiveCampaignData) {
-    const activeGroup = AD_GROUPS[activeGroupIdx] || AD_GROUPS[0];
+    const activeConcept = TIKTOK_CONCEPTS[activeConceptIdx] || TIKTOK_CONCEPTS[0];
     return (
-      <div className="ads-slide ads-blueprint" data-interactive="true">
+      <div className="ads-slide ads-plan" data-interactive="true">
         <header className="ads-header">
           <div>
-            <div className="ads-eyebrow">04 / PAID MEDIA &amp; TIKTOK ADS STRATEGY</div>
+            <div className="ads-eyebrow">04 · Paid Media · TikTok Ads Only</div>
             <h2>
-              Three Campaign Ideas <em>Before Launch</em>
+              Creative Plan <em>Before Launch</em>
             </h2>
-            <p>
-              Rencana tiga sudut pesan iklan beserta lima langkah konversi yang siap dipantau di web.
-            </p>
           </div>
           <div className="ads-controls">
-            <span className="ads-status-note">
-              · {statusLabel}
-            </span>
+            <span className="ads-status-note">{statusLabel}</span>
           </div>
         </header>
 
-        <div className="ads-bp-grid">
-          {/* Left: 3 Ad Groups Interactive Strategy */}
-          <section className="ads-panel ads-bp-groups" aria-label="Tiga Konsep Kampanye Iklan">
-            <span className="ads-index">01 / RENCANA SUDUT KAMPANYE</span>
-            <h3>Tiga kelompok pesan sesuai niat orang tua</h3>
+        <div className="ads-plan-stage">
+          {/* LEFT — Visual 9:16 TikTok In-Feed Creative Mockup */}
+          <figure className="ads-plan-phone-wrap">
+            <div className="ads-plan-phone" aria-label="Pratinjau konsep video TikTok Ads">
+              <div className="ads-plan-screen">
+                <img
+                  src={activeConcept.image}
+                  alt={`Ilustrasi konsep iklan TikTok: ${activeConcept.tabLabel}`}
+                  referrerPolicy="no-referrer"
+                />
+                <div className="ads-plan-scrim" aria-hidden="true" />
+                <div className="ads-plan-adtag">Konsep In-Feed</div>
+                <div className="ads-plan-overlay">
+                  <div className="ads-plan-account">@sobatbunda.ofc · Bersponsor</div>
+                  <p className="ads-plan-hook">{activeConcept.hookText}</p>
+                  <div className="ads-plan-cta">{activeConcept.ctaLabel} →</div>
+                </div>
+              </div>
+            </div>
+            <figcaption className="ads-plan-caption">
+              Pratinjau konsep · belum ada tayang berbayar
+            </figcaption>
+          </figure>
 
-            <div className="ads-bp-tabs" role="tablist">
-              {AD_GROUPS.map((grp, idx) => {
-                const selected = idx === activeGroupIdx;
+          {/* RIGHT — Concise Angle Selector & 5-Point Brief */}
+          <section className="ads-plan-brief" aria-label="Rencana sudut kreatif TikTok Ads">
+            <div className="ads-plan-tabs" role="tablist" aria-label="Pilih konsep TikTok Ads">
+              {TIKTOK_CONCEPTS.map((item, idx) => {
+                const selected = idx === activeConceptIdx;
                 return (
                   <button
-                    key={grp.id}
+                    key={item.id}
                     type="button"
                     role="tab"
                     aria-selected={selected}
-                    onClick={() => setActiveGroupIdx(idx)}
-                    className={`ads-bp-tab ${selected ? 'is-selected' : ''}`}
+                    onClick={() => setActiveConceptIdx(idx)}
+                    className={`ads-plan-tab ${selected ? 'is-selected' : ''}`}
                   >
-                    <small>{grp.code}</small>
-                    <strong>{grp.title}</strong>
-                    <span>{grp.platform}</span>
+                    {item.tabLabel}
                   </button>
                 );
               })}
             </div>
 
-            <div className="ads-bp-detail">
-              <div className="ads-bp-row">
-                <span className="ads-bp-label">Pertanyaan &amp; Audiens Sasaran</span>
-                <p className="ads-bp-focus">{activeGroup.keywords}</p>
+            <dl className="ads-plan-facts">
+              <div>
+                <dt>Tujuan</dt>
+                <dd>{activeConcept.purpose}</dd>
               </div>
-              <div className="ads-bp-row">
-                <span className="ads-bp-label">Halaman Tujuan &amp; Peran Bisnis</span>
-                <p>
-                  <strong>{activeGroup.destination}</strong> — {activeGroup.goal}
-                </p>
+              <div>
+                <dt>Audiens</dt>
+                <dd>{activeConcept.audience}</dd>
               </div>
-              <div className="ads-bp-utm">
-                <span>Cara Pelacakan Klik</span>
-                <p className="ads-bp-utm-copy">{activeGroup.trackingSummary}</p>
+              <div>
+                <dt>Konsep Kreatif</dt>
+                <dd>{activeConcept.angle}</dd>
               </div>
+              <div>
+                <dt>Halaman Tujuan</dt>
+                <dd>{activeConcept.destination}</dd>
+              </div>
+              <div>
+                <dt>Aksi Terukur</dt>
+                <dd>{activeConcept.action}</dd>
+              </div>
+            </dl>
+
+            <div className="ads-plan-pipeline" aria-label="Status tahap kampanye TikTok Ads">
+              <span className="is-done">Plan: Siap</span>
+              <span aria-hidden="true">·</span>
+              <span className="is-done">Tracking: Siap</span>
+              <span aria-hidden="true">·</span>
+              <span>Execution: Menunggu tayang</span>
+              <span aria-hidden="true">·</span>
+              <span>Hasil: Belum tersedia</span>
             </div>
           </section>
-
-          {/* Right: Tracking Readiness + Honest Separation */}
-          <aside className="ads-bp-side">
-            <section className="ads-panel ads-bp-telemetry">
-              <span className="ads-index">02 / JALUR KONVERSI TERPASANG</span>
-              <h3>Lima langkah pembaca hingga belanja</h3>
-              <ul className="ads-bp-events">
-                {CONVERSION_MILESTONES.map((ev) => (
-                  <li key={ev.step}>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#2D6E26] shrink-0 mt-0.5" />
-                    <div className="ads-bp-event-row">
-                      <strong className="ads-ev-step">{ev.step}</strong>
-                      <span>{ev.label}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="ads-panel ads-bp-honesty">
-              <div className="ads-bp-honesty-head">
-                <Clock className="w-4 h-4 text-[#6B1F2B] shrink-0" />
-                <span>Realisasi Spend, CTR, CPC &amp; ROAS</span>
-              </div>
-              <p>
-                Belum menampilkan angka performa fiktif sebelum kampanye berbayar aktif berjalan. Saat laporan harian Google Sheets terisi, layar ini otomatis menampilkan tren performa asli.
-              </p>
-            </section>
-          </aside>
         </div>
 
         <footer className="ads-footer">
-          <span>Sumber Sinkronisasi: Google Sheets Tim</span>
-          <span>Pelacakan konversi terpasang di web</span>
-          <span>Tanpa angka spend atau ROAS rekayasa</span>
+          <span>Sinkronisasi otomatis Google Sheets saat kampanye berjalan</span>
+          <span>Tanpa angka spend, klik, atau ROAS fiktif</span>
         </footer>
       </div>
     );
@@ -287,7 +284,7 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
     <div className="ads-slide" data-interactive="true">
       <header className="ads-header">
         <div>
-          <div className="ads-eyebrow">04 / PAID MEDIA &amp; TIKTOK ADS</div>
+          <div className="ads-eyebrow">04 · Paid Media · TikTok Ads</div>
           <h2>
             Live Ads <em>Performance Sync</em>
           </h2>

@@ -14,7 +14,9 @@ import {
 import {
   Slide01Cover,
   Slide02MeetTeam,
+  Slide03Objectives,
 } from './slides/Chapter1Slides';
+import { Slide03BehindScenes } from './slides/Slide03BehindScenes';
 import { Slide04DigitalEcosystem } from './slides/Slide04DigitalEcosystem';
 import { Slide08CustomerJourney } from './slides/Slide08CustomerJourney';
 import {
@@ -30,6 +32,7 @@ import { Slide16LiveBlogSearch } from './slides/Slide16LiveBlogSearch';
 import { Slide17StorefrontLab } from './slides/Slide17StorefrontLab';
 import { Slide18TikTokLiveExecution } from './slides/Slide18TikTokLiveExecution';
 import { SlideTikTokAdsPerformance } from './slides/SlideTikTokAdsPerformance';
+import { SlideGoogleAdsAnalytics } from './slides/SlideGoogleAdsAnalytics';
 import { SlideBundleStrategy } from './slides/SlideBundleStrategy';
 import { Slide17MetricsIntegrity } from './slides/Chapter4Slides';
 import {
@@ -37,7 +40,10 @@ import {
   Slide21BrandExtension,
   Slide24Closing,
 } from './slides/Chapter5Slides';
-import { X } from 'lucide-react';
+import { SlideProjectEvaluation } from './slides/SlideProjectEvaluation';
+import { SlideRecommendations } from './slides/SlideRecommendations';
+import { SlideProjectSynthesis } from './slides/SlideProjectSynthesis';
+import { Maximize2, Minimize2, X } from 'lucide-react';
 
 const TOTAL_SLIDES = PORTFOLIO_SLIDES.length;
 
@@ -70,6 +76,8 @@ const EDITORIAL_ENGINE_SLIDE_INDEX = PORTFOLIO_SLIDES.findIndex(
 const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide01Cover,
   Slide02MeetTeam,
+  Slide03BehindScenes,
+  Slide03Objectives,
   Slide04DigitalEcosystem,
   Slide05ProductCatalog,
   Slide06AudiencePersona,
@@ -82,9 +90,13 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide18TikTokLiveExecution,
   Slide17MetricsIntegrity,
   SlideTikTokAdsPerformance,
+  SlideGoogleAdsAnalytics,
   SlideBundleStrategy,
   Slide19EvidenceGallery,
   Slide21BrandExtension,
+  SlideProjectEvaluation,
+  SlideRecommendations,
+  SlideProjectSynthesis,
   Slide24Closing,
 ];
 
@@ -109,11 +121,14 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   const [notesOpen, setNotesOpen] = useState<boolean>(false);
   const [indexOpen, setIndexOpen] = useState<boolean>(false);
   const [lightbox, setLightbox] = useState<LightboxPayload | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   const deckRef = useRef<HTMLElement | null>(null);
   const timerRef = useRef<number | null>(null);
+  const flowTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
+  const isLiveArticles = Boolean(articles && articles.length > 0);
   const verifiedArticles = useMemo(
     () => getVerifiedArticlePortfolio(articles),
     [articles]
@@ -156,7 +171,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       setVisitEpoch((e) => e + 1);
 
       if (targetIdx === EDITORIAL_ENGINE_SLIDE_INDEX) {
-        // Editorial Engine scene starts fresh awaiting interactive run click
+        // Reset before auto-play effect runs so animation replays cleanly on revisit
         setFlowRunning(false);
       }
 
@@ -190,15 +205,10 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
 
   const next = useCallback(() => {
     if (isBusy) return;
-    // Benchmark interactive pause on Editorial Engine scene before advancing
-    if (currentIdx === EDITORIAL_ENGINE_SLIDE_INDEX && !flowRunning) {
-      runFlowOnSlide11();
-      return;
-    }
     if (currentIdx < TOTAL_SLIDES - 1) {
       go(currentIdx + 1);
     }
-  }, [isBusy, currentIdx, flowRunning, runFlowOnSlide11, go]);
+  }, [isBusy, currentIdx, go]);
 
   const prev = useCallback(() => {
     if (isBusy || currentIdx <= 0) return;
@@ -218,15 +228,43 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
     }
   }, []);
 
-  // Enable /portfolio isolated print route rules & cleanup timer
+  // Enable /portfolio isolated print route rules & cleanup timers
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.classList.add('portfolio-route');
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    syncFullscreen();
+    document.addEventListener('fullscreenchange', syncFullscreen);
     return () => {
       document.documentElement.classList.remove('portfolio-route');
+      document.removeEventListener('fullscreenchange', syncFullscreen);
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      if (flowTimerRef.current !== null) window.clearTimeout(flowTimerRef.current);
     };
   }, []);
+
+  // Auto-play Editorial Engine diagram when active so no click is required
+  useEffect(() => {
+    if (flowTimerRef.current !== null) {
+      window.clearTimeout(flowTimerRef.current);
+      flowTimerRef.current = null;
+    }
+    if (currentIdx !== EDITORIAL_ENGINE_SLIDE_INDEX) return;
+    if (isReducedMotion()) {
+      setFlowRunning(true);
+      return;
+    }
+    flowTimerRef.current = window.setTimeout(() => {
+      flowTimerRef.current = null;
+      setFlowRunning(true);
+    }, 420);
+    return () => {
+      if (flowTimerRef.current !== null) {
+        window.clearTimeout(flowTimerRef.current);
+        flowTimerRef.current = null;
+      }
+    };
+  }, [currentIdx, visitEpoch, isReducedMotion]);
 
   // Sync URL hash cleanly on slide change
   useEffect(() => {
@@ -354,11 +392,9 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   };
 
   const cueText =
-    currentIdx === EDITORIAL_ENGINE_SLIDE_INDEX && !flowRunning
-      ? 'Klik untuk menjalankan alur'
-      : currentIdx === TOTAL_SLIDES - 1
-      ? `End of presentation · ${TOTAL_SLIDES} scenes`
-      : 'Klik layar atau tekan →';
+    currentIdx === TOTAL_SLIDES - 1
+      ? `Akhir presentasi · ${TOTAL_SLIDES} slide`
+      : '';
 
   return (
     <main
@@ -381,6 +417,8 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         const SCENE_CLASS_BY_ID: Record<string, string> = {
           'slide-01': 'sb-s01',
           'slide-02': 'sb-s02-team',
+          'slide-03-bts': 'sb-s03-bts',
+          'slide-03-obj': 'sb-s03-obj',
           'slide-03': 'sb-s04-eco',
           'slide-04': 'sb-s05',
           'slide-05': 'sb-s09-persona',
@@ -393,9 +431,13 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           'slide-12': 'sb-s18-tiktok',
           'slide-13': 'sb-s17',
           'slide-14': 'sb-scene-ads',
+          'slide-14-ga': 'sb-s14-ga',
           'slide-15': 'sb-scene-bundle',
           'slide-16': 'sb-s19-archive',
           'slide-17': 'sb-s21-brand',
+          'slide-18-eval': 'sb-s18-eval',
+          'slide-19-rec': 'sb-s19-rec',
+          'slide-20-synth': 'sb-s20-synth',
           'slide-18': 'sb-s24',
         };
         const extraClass = SCENE_CLASS_BY_ID[slide.id] || '';
@@ -428,6 +470,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
                 onGoToSlide={go}
                 onOpenLightbox={setLightbox}
                 liveArticles={verifiedArticles}
+                isLiveArticles={isLiveArticles}
                 flowRunning={flowRunning}
                 onRunFlow={runFlowOnSlide11}
                 isLightboxOpen={Boolean(lightbox)}
@@ -471,9 +514,15 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
             type="button"
             className="quiet"
             onClick={toggleFullscreen}
-            aria-label="Fullscreen (F)"
+            aria-pressed={isFullscreen}
+            aria-label={isFullscreen ? 'Keluar layar penuh (F)' : 'Layar penuh (F)'}
+            title={isFullscreen ? 'Keluar layar penuh (F)' : 'Layar penuh (F)'}
           >
-            ⛶
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="w-4 h-4" aria-hidden="true" />
+            )}
           </button>
         </div>
 
@@ -502,7 +551,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
             })}
           </div>
 
-          <div className="sb-cue">{cueText}</div>
+          <div className="sb-cue" aria-hidden={!cueText}>{cueText}</div>
 
           <div className="sb-arrows">
             <button
@@ -518,10 +567,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
               type="button"
               className="round primary"
               onClick={next}
-              disabled={
-                currentIdx === TOTAL_SLIDES - 1 &&
-                !(currentIdx === EDITORIAL_ENGINE_SLIDE_INDEX && !flowRunning)
-              }
+              disabled={currentIdx === TOTAL_SLIDES - 1}
               aria-label="Slide berikutnya"
             >
               →

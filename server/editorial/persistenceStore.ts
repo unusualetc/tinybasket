@@ -19,6 +19,7 @@ import {
   sortArticlesDescending,
   toDateOnlyWIB,
 } from '../../src/lib/articleSort.ts';
+import { computeArticleContentRevision } from '../../src/lib/articleFreshness.ts';
 import { contentProvider, isExpiringNotionFileUrl } from '../../src/lib/notion.ts';
 import { htmlToNotionBlocks } from '../../src/lib/notionBlocks.ts';
 import { PRODUCTION_BASE_URL } from '../../src/lib/sitemapCore.ts';
@@ -28,6 +29,7 @@ import {
   type ModelAttemptTelemetry,
   type ModelPerformanceStat,
 } from './articleGenerator.ts';
+import { clearNotionImageProxyCache } from './notionImageProxy.ts';
 
 export type PersistenceMode = 'notion+kv' | 'notion' | 'local-dev' | 'unconfigured';
 
@@ -285,7 +287,7 @@ const DAILY_LOCK_PREFIX = 'sobatbunda:autopublish:lock:';
 const DAILY_DONE_PREFIX = 'sobatbunda:autopublish:done:';
 
 const PUBLISHED_ARTICLES_MEMORY_TTL_MS = 30_000;
-const PUBLISHED_ARTICLES_REDIS_TTL_MS = 180_000;
+const PUBLISHED_ARTICLES_REDIS_TTL_MS = 30_000;
 const PUBLISHED_ARTICLES_REDIS_EX_SECONDS = 86_400; // Keep stale backup 24h for temporary Notion outages
 
 export interface PublishedArticlesSnapshot {
@@ -1350,12 +1352,54 @@ export async function getLocalPublishedArticles(): Promise<Article[]> {
   );
 }
 
-function computeArticlesEtag(articles: readonly Article[]): string {
+function hasExpiringNotionUrlInHtml(html?: string | null): boolean {
+  if (!html) return false;
+  return /prod-files-secure\.s3|secure\.notion-static\.com|X-Amz-Signature=/i.test(html);
+}
+
+function isCachedArticleSnapshotStaleFormat(articles: readonly Article[]): boolean {
+  return articles.some(
+    (a) =>
+      !a.contentRevision ||
+      isExpiringNotionFileUrl(a.coverImage) ||
+      hasExpiringNotionUrlInHtml(a.contentHtml)
+  );
+}
+
+export function computeArticlesEtag(articles: readonly Article[]): string {
   const sig = articles
-    .map(
-      (a) =>
-        `${a.slug}|${getArticleEditionDate(a)}|${a.updatedDate || ''}|${a.title}|${a.source}`
-    )
+    .map((a) => {
+      const revision = a.contentRevision || computeArticleContentRevision(a);
+      const tags = Array.isArray(a.tags) ? a.tags.join(',') : '';
+      const relatedProducts = Array.isArray(a.relatedProductSlugs)
+        ? a.relatedProductSlugs.join(',')
+        : '';
+      return [
+        a.id || '',
+        a.slug,
+        getArticleEditionDate(a),
+        a.publishedDate || '',
+        a.updatedDate || '',
+        a.lastEditedTime || '',
+        revision,
+        a.title,
+        a.excerpt || '',
+        a.category || '',
+        a.author || '',
+        a.status || '',
+        a.featured ? '1' : '0',
+        a.source,
+        a.coverImage || '',
+        a.coverImageAlt || '',
+        a.highlightedTip || '',
+        a.seoTitle || '',
+        a.seoDescription || '',
+        a.focusKeyword || '',
+        tags,
+        relatedProducts,
+        a.contentHtml || '',
+      ].join('|');
+    })
     .join('\n');
   const hash = crypto.createHash('sha1').update(sig).digest('hex').slice(0, 16);
   return `W/"articles-${articles.length}-${hash}"`;
@@ -1366,6 +1410,7 @@ export async function invalidatePublishedArticlesCache(options?: {
 }): Promise<void> {
   publishedArticlesMemoryCache = null;
   inflightPublishedSnapshotPromise = null;
+  clearNotionImageProxyCache();
   if (!options?.skipProviderClear) {
     contentProvider.clearCache();
   }
@@ -1382,6 +1427,7 @@ export async function invalidatePublishedArticlesCache(options?: {
 contentProvider.registerCacheClearHook?.(() => {
   publishedArticlesMemoryCache = null;
   inflightPublishedSnapshotPromise = null;
+  clearNotionImageProxyCache();
   const kv = getKVCredentials();
   if (kv.configured) {
     void kvCommand(['DEL', PUBLISHED_ARTICLES_CACHE_KEY]).catch(() => undefined);
@@ -1431,18 +1477,19 @@ export async function getPublishedArticlesSnapshot(options?: {
             typeof parsed.generatedAtMs === 'number'
           ) {
             const sortedCached = sortArticlesDescending(parsed.articles);
+            const staleFormat = isCachedArticleSnapshotStaleFormat(sortedCached);
             const normalizedCached: PublishedArticlesSnapshot = {
               articles: sortedCached,
               generatedAtMs: parsed.generatedAtMs,
               generatedAtIso: parsed.generatedAtIso || new Date(parsed.generatedAtMs).toISOString(),
               latestEditionDate:
                 parsed.latestEditionDate || (sortedCached[0] ? getArticleEditionDate(sortedCached[0]) : ''),
-              etag: parsed.etag || computeArticlesEtag(sortedCached),
+              etag: staleFormat ? computeArticlesEtag(sortedCached) : parsed.etag || computeArticlesEtag(sortedCached),
               cacheSource: 'redis',
               isFallbackOnly: false,
             };
 
-            if (Date.now() - parsed.generatedAtMs <= PUBLISHED_ARTICLES_REDIS_TTL_MS) {
+            if (!staleFormat && Date.now() - parsed.generatedAtMs <= PUBLISHED_ARTICLES_REDIS_TTL_MS) {
               publishedArticlesMemoryCache = normalizedCached;
               return normalizedCached;
             }
@@ -1492,7 +1539,10 @@ export async function getPublishedArticlesSnapshot(options?: {
     }
 
     const enriched = await enrichArticlesWithScheduleDates(Array.from(mergedMap.values()));
-    const sorted = sortArticlesDescending(enriched);
+    const withRevisions = enriched.map((art) =>
+      art.contentRevision ? art : { ...art, contentRevision: computeArticleContentRevision(art) }
+    );
+    const sorted = sortArticlesDescending(withRevisions);
     const isFallbackOnly = sorted.length === 0 || !sorted.some((a) => a.source !== 'fallback');
     const generatedAtMs = Date.now();
     const snapshot: PublishedArticlesSnapshot = {

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, Eye, Printer, RotateCcw, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Eye, Printer, RotateCcw } from 'lucide-react';
 import { Doodle } from '../../components/ui/Doodle';
 import {
   ACADEMIC_METADATA,
@@ -15,29 +15,25 @@ import { EvidenceStatusText, type SlideRenderProps } from './EditorialShared';
  */
 export const Slide19EvidenceGallery: React.FC<SlideRenderProps> = ({ onOpenLightbox }) => {
   const stripRef = useRef<HTMLDivElement | null>(null);
-  const verifiedCount = EVIDENCE_GALLERY_ITEMS.filter((i) => i.status === 'verified').length;
-  const pendingCount = EVIDENCE_GALLERY_ITEMS.filter((i) => i.status === 'pending').length;
+  const verifiedItems = EVIDENCE_GALLERY_ITEMS.filter((i) => i.status === 'verified' && i.image);
+  const pendingItems = EVIDENCE_GALLERY_ITEMS.filter((i) => i.status === 'pending');
 
   const scrollStrip = (dir: -1 | 1) => {
     const el = stripRef.current;
     if (!el) return;
-    const step = Math.max(260, Math.round(el.clientWidth * 0.72));
+    const step = Math.max(320, Math.round(el.clientWidth * 0.72));
     el.scrollBy({ left: dir * step, behavior: 'smooth' });
   };
 
   return (
-    <div className="sb-stage" data-interactive="true">
-      <div className="sb-stage-head border-b border-[#BCE4F4]/25 pb-4">
+    <div className="sb-stage sb-ev-stage" data-interactive="true">
+      <div className="sb-stage-head border-b border-[#BCE4F4]/25 pb-3.5">
         <div>
-          <div className="kicker text-[#BCE4F4]">05 / Creative &amp; storefront archive</div>
-          <h2 className="sb-stage-title text-[#FFF7E8]">Inside Our Studio &amp; Storefront Archive</h2>
-          <p className="sb-stage-sub text-[#BCE4F4]">
-            Papan arsip foto katalog, tangkapan layar TikTok Shop aktual, serta slip lampiran resmi tim. Klik kartu untuk memperbesar.
-          </p>
+          <div className="kicker text-[#BCE4F4]">05 · Production Evidence</div>
+          <h2 className="sb-stage-title text-[#FFF7E8]">Authenticated Project Archive</h2>
         </div>
-        <div className="flex items-center gap-4 text-xs font-bold">
-          <span className="text-[#BCE4F4]">{verifiedCount} Terverifikasi</span>
-          <span className="text-[#FCC4C4]">{pendingCount} Menunggu Upload</span>
+        <div className="flex items-center gap-3 text-xs font-bold">
+          <span className="text-[#BCE4F4]">{verifiedItems.length} Dokumentasi Aktual</span>
           <div className="hidden sm:flex items-center gap-1.5 ml-1">
             <button
               type="button"
@@ -59,10 +55,10 @@ export const Slide19EvidenceGallery: React.FC<SlideRenderProps> = ({ onOpenLight
         </div>
       </div>
 
-      <div ref={stripRef} className="sb-stage-body sb-pinboard pf-scroll-subtle">
-        {EVIDENCE_GALLERY_ITEMS.map((item, idx) => {
-          const tilts = ['-1.6deg', '1.3deg', '-0.9deg', '1.5deg', '-1.2deg', '1deg'];
-          const tapeColors = ['#FCC4C4', '#BCE4F4', '#FFD84D', '#FCC4C4', '#BCE4F4', '#FFD84D'];
+      <div ref={stripRef} className="sb-stage-body sb-pinboard sb-pinboard-large pf-scroll-subtle">
+        {verifiedItems.map((item, idx) => {
+          const tilts = ['-1.3deg', '1.1deg', '-0.8deg', '1.2deg', '-1deg'];
+          const tapeColors = ['#FCC4C4', '#BCE4F4', '#FFD84D', '#FCC4C4', '#BCE4F4'];
           const tilt = tilts[idx % tilts.length];
           const tapeBg = tapeColors[idx % tapeColors.length];
           return (
@@ -85,44 +81,42 @@ export const Slide19EvidenceGallery: React.FC<SlideRenderProps> = ({ onOpenLight
                   '--pin-i': idx,
                 } as React.CSSProperties
               }
-              className={`sb-pin-card group ${item.image ? 'is-photo' : 'is-slip'}`}
+              className="sb-pin-card sb-pin-card-lg group is-photo"
             >
               <span className="sb-pin-tape" aria-hidden="true" />
-              {item.image ? (
-                <div className="sb-pin-photo-wrap">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-              ) : (
-                <div className="sb-pin-slip-slot">
-                  <Clock className="w-6 h-6 text-[#6B1F2B] mb-1.5" />
-                  <span className="kicker text-[#6B1F2B]">Slip Lampiran Sidang</span>
-                  <span className="text-[11px] font-semibold text-[#2B1B1B]/75 mt-1">
-                    {item.category}
-                  </span>
-                </div>
-              )}
+              <div className="sb-pin-photo-wrap sb-pin-photo-lg">
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+              </div>
 
               <div className="sb-pin-caption">
                 <div className="flex items-center justify-between gap-2">
-                  <EvidenceStatusText tier={item.status} />
-                  <Eye className="w-3.5 h-3.5 text-[#052C65] opacity-60 group-hover:opacity-100" />
+                  <span className="text-[10.5px] font-bold tracking-wide text-[#052C65]/75">
+                    {item.category}
+                  </span>
+                  <Eye className="w-3.5 h-3.5 text-[#052C65] opacity-65 group-hover:opacity-100" aria-hidden="true" />
                 </div>
                 <h3 className="portfolio-display text-base sm:text-lg font-bold text-[#052C65] leading-snug">
                   {item.title}
                 </h3>
-                <p className="text-[11px] text-[#2B1B1B]/78 line-clamp-2 leading-relaxed">
-                  {item.summary}
-                </p>
               </div>
             </button>
           );
         })}
       </div>
+
+      {pendingItems.length > 0 && (
+        <div className="sb-ev-pending-strip">
+          <Clock className="w-3.5 h-3.5 text-[#FCC4C4] shrink-0" aria-hidden="true" />
+          <span>
+            Belum dilampirkan: {pendingItems.map((p) => p.category).join(' · ')} — klik foto di atas untuk memperbesar bukti aktual.
+          </span>
+        </div>
+      )}
     </div>
   );
 };
@@ -133,9 +127,9 @@ export const Slide19EvidenceGallery: React.FC<SlideRenderProps> = ({ onOpenLight
 const CHALLENGES_LIST = [
   {
     no: '01',
-    problem: 'Penolakan Frozen Food di TikTok Shop',
-    risk: 'Risiko rusak rantai dingin membatasi jangkauan pengiriman luar kota.',
-    mitigation: 'Seleksi tegas mengunci katalog ke 24 SKU kering suhu ruang (Kremesan & Abon Momacy).',
+    problem: 'Fokus Produk Kering Suhu Ruang',
+    risk: 'Produk kering dipilih agar aman dikirim reguler ke berbagai kota.',
+    mitigation: 'Katalog difokuskan ke 24 SKU kering suhu ruang (Kremesan & Abon Momacy).',
   },
   {
     no: '02',
@@ -231,142 +225,83 @@ export const Slide20ChallengesMitigations: React.FC<SlideRenderProps> = () => {
  * SLIDE 21 — Brand Extension & Conceptual Rebranding Pouch (Pink Salmon)
  */
 const BRAND_SWATCHES = [
-  { hex: '#BCE4F4', name: 'Baby Blue', ink: '#052C65', role: 'Kejernihan Gizi' },
-  { hex: '#FCC4C4', name: 'Soft Pink', ink: '#4E151E', role: 'Kehangatan Bunda' },
-  { hex: '#FFF7E8', name: 'Warm Cream', ink: '#2B1B1B', role: 'Kanvas Alami' },
-  { hex: '#6B1F2B', name: 'Burgundy', ink: '#FFFDF8', role: 'Otoritas Merek' },
-  { hex: '#052C65', name: 'Midnight Navy', ink: '#FFFDF8', role: 'Presisi Data' },
+  { hex: '#BCE4F4', name: 'Baby Blue', role: 'Kejernihan' },
+  { hex: '#FCC4C4', name: 'Soft Pink', role: 'Kehangatan' },
+  { hex: '#FFF7E8', name: 'Warm Cream', role: 'Latar Alami' },
+  { hex: '#6B1F2B', name: 'Burgundy', role: 'Identitas' },
+  { hex: '#052C65', name: 'Midnight Navy', role: 'Kontras' },
 ] as const;
 
 export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
-  const [packMode, setPackMode] = useState<'kremesan' | 'abon'>('kremesan');
-  const [activeHex, setActiveHex] = useState<string>('#BCE4F4');
-  const activeSwatch = BRAND_SWATCHES.find((s) => s.hex === activeHex) || BRAND_SWATCHES[0];
-  const supplierImg =
-    packMode === 'kremesan' ? KEYNOTE_ASSETS.kremesanPack : KEYNOTE_ASSETS.abonPack;
-
   return (
-    <div className="sb-stage" data-interactive="true">
+    <div className="sb-stage sb-brand-sheet" data-interactive="true">
       <div className="sb-stage-head border-b border-[#6B1F2B]/20 pb-3.5">
         <div>
-          <div className="kicker text-[#6B1F2B]">05 / Brand identity &amp; packaging</div>
-          <h2 className="sb-stage-title text-[#6B1F2B]">Visual Identity &amp; Future Pouch Vision</h2>
-          <p className="sb-stage-sub text-[#2B1B1B]">
-            Konsistensi palet dan tipografi hari ini disiapkan agar siap melangkah ke kemasan private-label pasca-validasi pasar.
-          </p>
+          <div className="kicker text-[#6B1F2B]">05 · Storefront Visual Identity</div>
+          <h2 className="sb-stage-title text-[#6B1F2B]">Warm, Playful &amp; Family-First</h2>
         </div>
-        <EvidenceStatusText tier="conceptual" />
+        <span className="text-xs font-bold text-[#6B1F2B]/80">
+          Identitas storefront · produk resmi Momacy
+        </span>
       </div>
 
-      <div className="sb-stage-body grid grid-cols-1 lg:grid-cols-12 gap-7 flex-1 min-h-0 items-center">
-        {/* Left: Visual Identity Specimen */}
-        <div className="lg:col-span-6 space-y-4">
-          <div className="grid grid-cols-5 gap-2">
-            {BRAND_SWATCHES.map((sw) => {
-              const selected = sw.hex === activeHex;
-              return (
-                <button
-                  key={sw.hex}
-                  type="button"
-                  onClick={() => setActiveHex(sw.hex)}
-                  className={`text-left transition-transform ${selected ? '-translate-y-1' : ''}`}
-                >
-                  <div
-                    className={`h-11 rounded-xl border ${selected ? 'border-2 border-[#052C65]' : 'border-black/15'}`}
-                    style={{ backgroundColor: sw.hex }}
-                  />
-                  <p className="text-[10px] font-bold text-[#6B1F2B] truncate mt-1">{sw.name}</p>
-                  <p className="text-[10px] font-mono text-[#2B1B1B]/70">{sw.hex}</p>
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            className="p-5 rounded-2xl border border-[#6B1F2B]/20 flex items-center justify-between gap-4 transition-colors shadow-sm"
-            style={{ backgroundColor: activeSwatch.hex, color: activeSwatch.ink }}
-          >
+      <div className="sb-brand-layout">
+        {/* LEFT — Actual Identity System developed by Team UNUSUAL */}
+        <section className="sb-brand-system" aria-label="Sistem identitas visual SobatBunda">
+          <div className="sb-brand-mark-row">
+            <img
+              src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))"
+              alt="Logo storefront SobatBunda"
+              className="sb-brand-logo"
+            />
             <div>
-              <span className="kicker opacity-75">Tipografi &amp; Warna Produksi</span>
-              <p className="portfolio-display text-3xl font-bold mt-1">Fredoka Display</p>
-              <p className="text-xs font-semibold mt-1 opacity-85">
-                {activeSwatch.name} ({activeSwatch.role}) · Plus Jakarta Sans
-              </p>
+              <p className="sb-brand-wordmark">SobatBunda</p>
+              <p className="sb-brand-traits">Hangat · Jujur · Ramah Bunda</p>
             </div>
-            <Doodle name="baby-head" size={50} className="shrink-0" />
-          </div>
-        </div>
-
-        {/* Right: Existing Supplier vs Conceptual Pouch */}
-        <div className="lg:col-span-6 space-y-3">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setPackMode('kremesan')}
-              className={`sb-quiet-action ${packMode === 'kremesan' ? 'filled-navy' : ''}`}
-            >
-              Kremesan 80g/125g
-            </button>
-            <button
-              type="button"
-              onClick={() => setPackMode('abon')}
-              className={`sb-quiet-action ${packMode === 'abon' ? 'filled-wine' : ''}`}
-            >
-              Abon 50g/100g
-            </button>
+            <Doodle name="baby-head" size={44} className="shrink-0 ml-auto opacity-85" />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="sb-s21-box bg-[#FFF7E8] p-3.5 rounded-2xl border border-[#6B1F2B]/15 space-y-2 shadow-sm">
-              <span className="text-[10px] font-bold uppercase text-[#2D6E26] block">
-                Saat Ini · Kemasan Momacy
-              </span>
-              <div className="h-36 bg-white rounded-xl flex items-center justify-center overflow-hidden">
-                <img
-                  src={supplierImg}
-                  alt={`Kemasan supplier Momacy ${packMode}`}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain p-1.5"
-                />
+          <div className="sb-brand-type">
+            <span className="sb-brand-micro">Tipografi</span>
+            <p className="sb-brand-display-sample">Fredoka — Friendly Display</p>
+            <p className="sb-brand-body-sample">Plus Jakarta Sans — Jelas untuk label gizi dan artikel edukasi.</p>
+          </div>
+
+          <div className="sb-brand-palette" aria-label="Palet warna utama SobatBunda">
+            {BRAND_SWATCHES.map((sw) => (
+              <div key={sw.hex} className="sb-brand-swatch">
+                <div className="sb-brand-chip" style={{ backgroundColor: sw.hex }} />
+                <strong>{sw.name}</strong>
+                <span>{sw.hex} · {sw.role}</span>
               </div>
-            </div>
-
-            <div className="sb-s21-box bg-[#FFF7E8] p-3.5 rounded-2xl border border-[#052C65]/20 space-y-2 shadow-sm relative">
-              <span className="text-[10px] font-bold uppercase text-[#8C4C00] flex items-center justify-between gap-1">
-                <span className="inline-flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" /> Konsep Pouch Maklon
-                </span>
-                <Doodle name="star" size={20} className="shrink-0 opacity-90" />
-              </span>
-              <div className="h-36 flex items-center justify-center">
-                <svg viewBox="0 0 260 220" className="h-full w-auto" role="img" aria-label={`Konsep pouch ${packMode}`}>
-                  <path
-                    d="M42 18 L218 18 L224 196 Q224 208 210 208 L50 208 Q36 208 36 196 Z"
-                    fill={packMode === 'kremesan' ? '#BCE4F4' : '#FCC4C4'}
-                    stroke="#6B1F2B"
-                    strokeWidth="2.8"
-                  />
-                  <line x1="48" y1="38" x2="212" y2="38" stroke="#6B1F2B" strokeWidth="1.5" strokeDasharray="5 3" />
-                  <rect x="54" y="54" width="152" height="134" rx="16" fill="#FFFDF8" stroke="#6B1F2B" strokeWidth="2" />
-                  <text x="130" y="82" textAnchor="middle" fill="#6B1F2B" fontSize="16" fontWeight="700" fontFamily="Fredoka, sans-serif">
-                    SobatBunda
-                  </text>
-                  <text x="130" y="106" textAnchor="middle" fill="#052C65" fontSize="9.5" fontWeight="700">
-                    {packMode === 'kremesan' ? 'KREMESAN IKAN KEMBUNG' : 'ABON AYAM KAMPUNG'}
-                  </text>
-                  <rect x="68" y="118" width="124" height="32" rx="8" fill={packMode === 'kremesan' ? '#FFD84D' : '#FFE8D6'} stroke="#6B1F2B" strokeWidth="1.5" />
-                  <text x="130" y="138" textAnchor="middle" fill="#4E151E" fontSize="9" fontWeight="700">
-                    {packMode === 'kremesan' ? '8M+ · Netto 80g' : '6M+ · Netto 50g'}
-                  </text>
-                  <text x="130" y="176" textAnchor="middle" fill="#6B1F2B" fontSize="8" fontWeight="700">
-                    KONSEP PASCA-UAS
-                  </text>
-                </svg>
-              </div>
-            </div>
+            ))}
           </div>
-        </div>
+        </section>
+
+        {/* RIGHT — Authentic Storefront & Product Applications */}
+        <section className="sb-brand-apps" aria-label="Penerapan visual pada storefront dan katalog">
+          <figure className="sb-brand-app is-hero">
+            <img
+              src={KEYNOTE_ASSETS.heroBaby}
+              alt="Penerapan identitas visual pada halaman utama website SobatBunda"
+              referrerPolicy="no-referrer"
+            />
+            <figcaption>Website &amp; Konten Edukasi</figcaption>
+          </figure>
+          <figure className="sb-brand-app is-jar">
+            <img
+              src={KEYNOTE_ASSETS.kremesanPack}
+              alt="Kemasan aktual produk Momacy yang dipasarkan di storefront SobatBunda"
+              referrerPolicy="no-referrer"
+            />
+            <figcaption>Produk Aktual · Momacy</figcaption>
+          </figure>
+        </section>
       </div>
+
+      <p className="sb-brand-footnote">
+        SobatBunda merupakan storefront &amp; proyek pemasaran digital produk Momacy oleh Tim UNUSUAL — bukan produsen makanan mandiri.
+      </p>
     </div>
   );
 };
@@ -382,17 +317,17 @@ const ROADMAP_PHASES = [
     points: [
       'Mengumpulkan 30 hari data Google Search Console & properti GA4 live.',
       'Uji saldo iklan terukur guna mematok angka CPA aktual.',
-      'Finalisasi unggahan bukti Seller Center & tangkapan layar PDKI.',
+      'Finalisasi unggahan bukti Seller Center & Live Center.',
     ],
   },
   {
     id: 'q2',
     phase: 'Q2 · Bulan 3–4',
-    title: 'Legalitas & Maklon',
+    title: 'Optimasi Katalog',
     points: [
-      'Pendaftaran resmi merek SobatBunda Kelas 29 & 30 pada DJKI.',
-      'Penjajakan pabrik maklon bersertifikat Halal & P-IRT/BPOM.',
-      'Cetak pouch ziplock 80g/125g serta sachet percobaan 6M+.',
+      'Penyelarasan informasi label usia pada seluruh kartu SKU.',
+      'Peningkatan foto demo tekstur dan variasi paket hemat.',
+      'Evaluasi respon pelanggan dari WhatsApp Bunda Care.',
     ],
   },
   {

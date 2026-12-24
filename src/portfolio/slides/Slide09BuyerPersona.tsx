@@ -119,9 +119,6 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
                 className="sb-sc-cutout-img"
               />
             </span>
-            <span className="sb-sc-cutout-cue">
-              {isSelected ? 'Tutup catatan ×' : 'Klik foto untuk catatan ↗'}
-            </span>
           </button>
         </div>
 
@@ -232,7 +229,7 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
 
           <div className="sb-sc-head-meta">
             <p className="sb-sc-hypothesis-note">
-              <strong>Hipotesis Representatif:</strong> Konstruksi strategi komunikasi pemasaran (bukan responden survei lapangan terverifikasi). Kebutuhan nutrisi merujuk pedoman IDAI/WHO.
+              <strong>Hipotesis Strategis</strong> · Bukan data survei lapangan
             </p>
           </div>
         </header>

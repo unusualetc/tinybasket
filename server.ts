@@ -48,6 +48,8 @@ import {
   setAutomationEnabled,
   type PublishedArticlesSnapshot,
 } from './server/editorial/persistenceStore.ts';
+import { notionImageHandler } from './server/editorial/notionImageProxy.ts';
+import { notionWebhookHandler } from './server/editorial/notionWebhook.ts';
 import { renderSsrPageHtml } from './server/editorial/ssrRenderer.ts';
 
 let aiClient: GoogleGenAI | null = null;
@@ -93,6 +95,14 @@ async function startServer() {
   const httpServer = http.createServer(app);
   const PORT = 3000;
 
+  // Mount Notion webhook before express.json() so HMAC-SHA256 verifies exact raw payload bytes
+  app.post(
+    '/api/notion/webhook',
+    express.raw({ type: 'application/json', limit: '256kb' }),
+    notionWebhookHandler
+  );
+  app.all('/api/notion/webhook', notionWebhookHandler);
+
   app.use(express.json());
   app.use('/api', (_req, res, next) => {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -107,6 +117,8 @@ async function startServer() {
     express.static(path.join(__dirname, 'src/assets'))(req, res, next);
   });
 
+  app.get('/api/notion-image', notionImageHandler);
+  app.head('/api/notion-image', notionImageHandler);
   app.get('/api/analytics/tiktok-ads', tikTokAdsHandler);
 
   const PREVIEW_REMOTE_TTL_MS = 60_000;
@@ -266,6 +278,11 @@ async function startServer() {
       }
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.setHeader('ETag', snapshot.etag);
+      const ifNoneMatch = String(req.headers['if-none-match'] || '').trim();
+      if (ifNoneMatch && ifNoneMatch === snapshot.etag) {
+        res.status(304).end();
+        return;
+      }
       res.json({
         article,
         meta: {
@@ -508,12 +525,17 @@ async function startServer() {
     }
   });
 
-  // Server-side Refresh Notion Articles Cache
-  app.post('/api/notion/refresh', async (_req, res) => {
+  // Server-side Refresh Notion Articles Cache (Authenticated)
+  app.post('/api/notion/refresh', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const auth = verifyCronOrAdminAuth(req);
+    if (!auth.authorized) {
+      res.status(401).json({ success: false, error: auth.reason || 'Unauthorized' });
+      return;
+    }
     try {
       await invalidatePublishedArticlesCache();
       const snapshot = await getPublishedArticlesSnapshot({ forceRefresh: true });
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.json({
         success: true,
         articlesCount: snapshot.articles.length,
@@ -533,11 +555,16 @@ async function startServer() {
     }
   });
 
-  // Server-side Sync / Push Built-in Articles to Notion
-  app.post('/api/notion/sync', async (_req, res) => {
+  // Server-side Sync / Push Built-in Articles to Notion (Authenticated)
+  app.post('/api/notion/sync', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const auth = verifyCronOrAdminAuth(req);
+    if (!auth.authorized) {
+      res.status(401).json({ success: false, error: auth.reason || 'Unauthorized' });
+      return;
+    }
     try {
       const result = await contentProvider.syncArticlesToNotion();
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.json(result);
     } catch (err: any) {
       console.error('[Server] Error in /api/notion/sync:', err);

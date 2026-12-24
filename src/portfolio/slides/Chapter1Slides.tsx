@@ -616,9 +616,6 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
         <footer className="sb-team-foot">
           <span className="sb-team-rule" aria-hidden="true" />
           <p className="sb-team-closing">Lima peran berbeda, satu visi untuk SobatBunda.</p>
-          <span className="sb-team-hint" aria-hidden="true">
-            Klik anggota untuk melihat kontribusi ↗
-          </span>
         </footer>
       </div>
 
@@ -740,113 +737,116 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
 };
 
 /**
- * SLIDE 04 — Brand Audit: Momacy Supplier & Legal Compliance (Midnight Navy)
+ * SLIDE 04 — Project Objectives: "Three Subjects. One Mission." (Midnight Navy)
  */
-export const Slide04BrandAudit: React.FC<SlideRenderProps> = ({ onOpenLightbox }) => {
+export const Slide03Objectives: React.FC<SlideRenderProps> = () => {
   return (
-    <div className="sb-stage" data-interactive="true">
-      <div className="sb-stage-head border-b border-[#BCE4F4]/25 pb-4">
-        <div>
-          <div className="kicker text-[#BCE4F4]">01C / Brand &amp; legal audit</div>
-          <h2 className="sb-stage-title text-[#FFF7E8]">Drop frozen. Ship dry.</h2>
-          <p className="sb-stage-sub text-[#BCE4F4]">
-            Wawancara mitra Momacy (Mas Angga) mengunci model dropship direct-fulfillment khusus 24 SKU kering suhu ruang.
-          </p>
+    <div className="sb-obj-canvas">
+      <header className="sb-obj-head">
+        <h2 className="sb-obj-title">
+          Three Subjects.{' '}
+          <span className="sb-obj-accent">One Mission.</span>
+        </h2>
+        <p className="sb-obj-sub">
+          Ekosistem e-commerce produk MPASI Momacy · 9 SKS STIE Surakarta
+        </p>
+      </header>
+
+      <div className="sb-obj-diagram" role="img" aria-label="Diagram ekosistem proyek SobatBunda menghubungkan E-Commerce, Content Marketing, dan Google Ads & Analytics">
+        {/* Connecting Orbit & Radial Vector Lines */}
+        <svg className="sb-obj-svg" viewBox="0 0 920 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          {/* Outer subtle editorial orbit */}
+          <ellipse
+            cx="460"
+            cy="218"
+            rx="315"
+            ry="152"
+            fill="none"
+            stroke="#BCE4F4"
+            strokeOpacity="0.18"
+            strokeWidth="1.5"
+            strokeDasharray="6 8"
+          />
+          <ellipse
+            cx="460"
+            cy="218"
+            rx="168"
+            ry="82"
+            fill="none"
+            stroke="#FCC4C4"
+            strokeOpacity="0.18"
+            strokeWidth="1.2"
+          />
+
+          {/* Three connecting curves from center hub to each academic node */}
+          <path
+            d="M460 218 C460 140, 460 112, 460 72"
+            fill="none"
+            stroke="#BCE4F4"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            className="sb-obj-line"
+          />
+          <path
+            d="M460 218 C365 245, 295 276, 206 312"
+            fill="none"
+            stroke="#FCC4C4"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            className="sb-obj-line is-delay-1"
+          />
+          <path
+            d="M460 218 C555 245, 625 276, 714 312"
+            fill="none"
+            stroke="#FFF7E8"
+            strokeOpacity="0.72"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            className="sb-obj-line is-delay-2"
+          />
+
+          {/* Anchor dot accents */}
+          <circle cx="460" cy="72" r="5" fill="#BCE4F4" />
+          <circle cx="206" cy="312" r="5" fill="#FCC4C4" />
+          <circle cx="714" cy="312" r="5" fill="#FFF7E8" />
+        </svg>
+
+        {/* Center Storefront Hub */}
+        <div className="sb-obj-hub">
+          <img
+            src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))"
+            alt=""
+            className="sb-obj-hub-logo"
+          />
+          <strong>SobatBunda</strong>
+          <span>Storefront</span>
         </div>
-        <EvidenceStatusText tier="verified" dark />
+
+        {/* Discipline 1 — Top Center */}
+        <div className="sb-obj-node is-top">
+          <span className="sb-obj-node-dot is-blue" aria-hidden="true" />
+          <h3>E-Commerce</h3>
+          <p>Katalog &amp; TikTok Shop</p>
+        </div>
+
+        {/* Discipline 2 — Bottom Left */}
+        <div className="sb-obj-node is-left">
+          <span className="sb-obj-node-dot is-pink" aria-hidden="true" />
+          <h3>Content Marketing</h3>
+          <p>Blog &amp; SEO organik</p>
+        </div>
+
+        {/* Discipline 3 — Bottom Right */}
+        <div className="sb-obj-node is-right">
+          <span className="sb-obj-node-dot is-cream" aria-hidden="true" />
+          <h3>Google Ads &amp; Analytics</h3>
+          <p>Pengukuran &amp; evaluasi</p>
+        </div>
       </div>
 
-      <div className="sb-stage-body grid grid-cols-1 lg:grid-cols-12 gap-8 flex-1 min-h-0 items-center">
-        {/* Left: Bold Contrast Statement */}
-        <div className="lg:col-span-6 space-y-6">
-          <div className="space-y-4">
-            <div className="border-l-2 border-[#FCC4C4]/45 pl-5 py-1">
-              <span className="kicker text-[#FCC4C4]">Dieliminasi · Risiko Rantai Dingin</span>
-              <p className="portfolio-display text-3xl sm:text-5xl font-bold text-[#FFF7E8]/45 line-through mt-1">
-                Kategori Frozen
-              </p>
-              <p className="text-xs sm:text-sm text-[#BCE4F4]/78 mt-1.5">
-                Ditolak kebijakan pengiriman etalase TikTok Shop karena berisiko rusak selama ekspedisi reguler.
-              </p>
-            </div>
-
-            <div className="border-l-2 border-[#BCE4F4] pl-5 py-1">
-              <span className="kicker text-[#BCE4F4]">Fokus Resmi Ekosistem</span>
-              <p className="portfolio-display text-4xl sm:text-6xl font-bold text-[#BCE4F4] mt-1">
-                24 SKU Kering
-              </p>
-              <p className="text-xs sm:text-sm text-[#FFF7E8]/88 mt-1.5 leading-relaxed">
-                10 varian Kremesan (20 SKU) + 2 varian Abon (4 SKU) stabil suhu ruang ke seluruh Indonesia.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: 3 Open Compliance Rows */}
-        <div className="lg:col-span-6 divide-y divide-[#BCE4F4]/20 border-t border-b border-[#BCE4F4]/25">
-          <div className="py-4 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="portfolio-display text-xl font-bold text-[#BCE4F4]">
-                01 · Anti-Dumping MAP Supplier
-              </h3>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#BCE4F4]">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Aktif
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#FFF7E8]/82 leading-relaxed">
-              Harga eceran web &amp; TikTok Shop dijaga <strong>&ge; harga resmi Momacy</strong>.
-              Insentif harga hanya diberikan via Paket Bundling 3 varian (hemat 14–15%).
-            </p>
-          </div>
-
-          <div className="py-4 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="portfolio-display text-xl font-bold text-[#FCC4C4]">
-                02 · Legalitas P-IRT &amp; Halal Momacy
-              </h3>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#FCC4C4]">
-                <Clock className="w-3.5 h-3.5" /> Menunggu Lampiran
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#FFF7E8]/82 leading-relaxed">
-              Brief mitra mencatat kepemilikan izin UMKM. Nomor registrasi dan foto sertifikat fisik tidak
-              ditulis sebelum bukti visual asli diunggah tim.
-            </p>
-          </div>
-
-          <div className="py-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="portfolio-display text-xl font-bold text-[#FCC4C4]">
-                03 · Skrining Merek PDKI Kelas 29 &amp; 30
-              </h3>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#FCC4C4]">
-                <Clock className="w-3.5 h-3.5" /> Belum Terdaftar
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-[#FFF7E8]/82 leading-relaxed">
-              Merek SobatBunda masih pada tahap penelusuran awal dan belum berstatus sertifikat merek terdaftar DJKI.
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                onOpenLightbox({
-                  title: 'Checklist Kelengkapan Bukti Kepatuhan Sidang',
-                  subtitle: 'Dokumen yang Wajib Dilampirkan Sebelum Uji Publik',
-                  tier: 'pending',
-                  bodyParagraphs: [
-                    '1. Tangkapan layar pencarian "SobatBunda" di portal resmi pdki-indonesia.dgip.go.id untuk Kelas 29 dan Kelas 30.',
-                    '2. Foto belakang kemasan asli Momacy yang memperlihatkan nomor izin edar P-IRT dan logo Halal.',
-                    '3. Daftar harga resmi dari Mas Angga (Momacy) sebagai acuan batas bawah Anti-Dumping MAP.',
-                  ],
-                })
-              }
-              className="sb-quiet-action text-[#BCE4F4]"
-            >
-              Checklist Kelengkapan Lampiran ↗
-            </button>
-          </div>
-        </div>
-      </div>
+      <p className="sb-obj-footnote">
+        Tim UNUSUAL · Memasarkan produk MPASI Momacy
+      </p>
     </div>
   );
 };

@@ -18,6 +18,7 @@ export interface SlideRenderProps {
   onGoToSlide: (slideNumber: number) => void;
   onOpenLightbox: (payload: LightboxPayload) => void;
   liveArticles: Article[];
+  isLiveArticles?: boolean;
   flowRunning?: boolean;
   onRunFlow?: () => void;
   isLightboxOpen?: boolean;

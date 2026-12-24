@@ -414,19 +414,16 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
   flowRunning = false,
   onRunFlow,
 }) => {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
   return (
     <>
       <div className="section-head">
         <div>
-          <div className="kicker">03 / Editorial engine</div>
           <h2>
             A Fresh Article
             <br />
             Every Morning
           </h2>
-          <div className="subline">Alur redaksi di balik layar — dari draf tim hingga terbit tiap pagi.</div>
+          <div className="subline">Dari rencana topik hingga tayang tiap pagi pukul 08.00 WIB.</div>
         </div>
       </div>
 
@@ -450,7 +447,8 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
                 <path d="M6 2h8l4 4v16H6z M14 2v5h5 M9 12h6 M9 16h6" />
               </svg>
             </div>
-            Notion
+            <span className="sb-s11-step">01</span>
+            <span>Plan &amp; Brief</span>
           </div>
           <div className="node" style={{ '--i': 1 } as React.CSSProperties}>
             <div className="roundnode">
@@ -458,7 +456,8 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
                 <path d="M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7z" />
               </svg>
             </div>
-            AI Editor
+            <span className="sb-s11-step">02</span>
+            <span>Draft</span>
           </div>
           <div className="node" style={{ '--i': 2 } as React.CSSProperties}>
             <div className="roundnode">
@@ -466,7 +465,8 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
                 <path d="M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M8 12l3 3 5-6" />
               </svg>
             </div>
-            QC &amp; Safety
+            <span className="sb-s11-step">03</span>
+            <span>Edit &amp; QC</span>
           </div>
           <div className="node" style={{ '--i': 3 } as React.CSSProperties}>
             <div className="roundnode">
@@ -474,7 +474,8 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
                 <path d="M3 12l18-9-7 18-3-8z M11 13L21 3" />
               </svg>
             </div>
-            Publish
+            <span className="sb-s11-step">04</span>
+            <span>Publish</span>
           </div>
         </div>
       </div>
@@ -483,47 +484,15 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
         <button type="button" className="run" onClick={onRunFlow}>
           {flowRunning ? 'Ulangi alur ↻' : 'Jalankan alur →'}
         </button>
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="sb-quiet-action text-[#BCE4F4]"
-        >
-          Detail 6 Tahap &amp; Safety Gate ↗
-        </button>
+        <span className="sb-s11-note">
+          Kurasi tim &amp; asistensi AI · bukan validasi medis
+        </span>
       </div>
 
       <div className="schedule">
         <strong>08.00 WIB</strong>
         <span>Daily publishing schedule</span>
       </div>
-
-      <KeynoteModal
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        kicker="Arsitektur Hibrida Notion + Gemini QC"
-        title="6 Tahap Otomatisasi Editorial & Batas Medis"
-      >
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {PIPELINE_WORKFLOW_STAGES.map((st) => (
-              <div key={st.step} className="border-t-2 border-[#052C65] pt-2.5 space-y-1">
-                <span className="text-xs font-bold text-[#6B1F2B] portfolio-tabular">
-                  Tahap {st.step}
-                </span>
-                <h4 className="portfolio-display text-base font-bold text-[#052C65]">{st.title}</h4>
-                <p className="text-xs text-[#2B1B1B]/82 leading-relaxed">{st.detail}</p>
-              </div>
-            ))}
-          </div>
-          <div className="border-t border-[#6B1F2B]/20 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#052C65]">
-            <span className="inline-flex items-center gap-1.5 font-bold">
-              <ShieldCheck className="w-4 h-4 text-[#2D6E26]" />
-              AI QC adalah penyaring editorial — bukan pengganti dokter anak maupun ahli gizi klinis.
-            </span>
-            <span className="font-semibold text-[#6B1F2B]">Tervalidasi Aman &amp; Terbit Terjadwal</span>
-          </div>
-        </div>
-      </KeynoteModal>
     </>
   );
 };

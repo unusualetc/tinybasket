@@ -12,7 +12,7 @@ const JOURNEY_STAGES = [
     short: 'Google & TikTok',
     question: '“Bayiku GTM dan berat badan seret, harus mulai dari menu apa?”',
     mechanism: 'Artikel blog berbasis IDAI/WHO + video pendek suasana meja makan yang tenang.',
-    channels: ['Google Organic Search', 'TikTok Short Video (@sobatbunda.ofc)', 'Google Search Ads'],
+    channels: ['Google Organic Search', 'TikTok Short Video (@sobatbunda.ofc)', 'TikTok Ads (Rencana)'],
     metric: 'Organic Clicks, Hook Retention, UTM Source',
   },
   {
