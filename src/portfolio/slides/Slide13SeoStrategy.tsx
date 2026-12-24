@@ -1274,6 +1274,25 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                 ))}
               </g>
             )}
+
+            {/* 6b. Subtle Completion Sparkles after all 6 ingredients enter */}
+            {isPhase2Stirring && (
+              <g className="sb-kit-complete-sparkles" aria-hidden="true">
+                <circle cx="485" cy="242" r="5" fill="#FCC4C4" className="sb-kit-spark s1" />
+                <circle cx="716" cy="238" r="5" fill="#BCE4F4" className="sb-kit-spark s2" />
+                <path
+                  d="M524 198 L527 206 L535 209 L527 212 L524 220 L521 212 L513 209 L521 206 Z"
+                  fill="#F4D06F"
+                  className="sb-kit-spark s3"
+                />
+                <path
+                  d="M684 192 L687 199 L694 202 L687 205 L684 212 L681 205 L674 202 L681 199 Z"
+                  fill="#6B1F2B"
+                  opacity="0.72"
+                  className="sb-kit-spark s4"
+                />
+              </g>
+            )}
           </svg>
 
           {/* 7. Minimal Phase-Synced / Inline Selected Caption */}
@@ -1320,9 +1339,10 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                 </div>
               </div>
             ) : (
-              <div key="blended" className="sb-kit-active-caption is-blended">
+              <div key="blended" className="sb-kit-active-caption is-blended is-complete">
                 <div className="sb-kit-caption-heading">
-                  <span className="sb-kit-caption-title">Fondasi SEO Aktif</span>
+                  <span className="sb-kit-complete-badge">6/6</span>
+                  <span className="sb-kit-caption-title">Fondasi SEO Terpadu</span>
                   <span className="sb-kit-caption-dash" aria-hidden="true">·</span>
                   <span className="sb-kit-caption-status is-pending">
                     Performa GSC menunggu ekspor

@@ -64,19 +64,32 @@ export const ScrapbookDoodle: React.FC<{
           <circle cx="32" cy="34" r="21" fill="#FFF7E8" stroke="#052C65" strokeWidth="2.7" />
           <circle cx="32" cy="34" r="15.5" fill="#BCE4F4" fillOpacity="0.48" />
           <path
+            className="sb-doodle-clock-bells"
             d="M15 17L20 12M49 17L44 12"
             stroke="#6B1F2B"
             strokeWidth="2.8"
             strokeLinecap="round"
           />
-          <path
-            d="M32 23V34L39 38"
+          <line
+            x1="32"
+            y1="34"
+            x2="39"
+            y2="38"
             stroke="#052C65"
             strokeWidth="2.8"
             strokeLinecap="round"
-            strokeLinejoin="round"
           />
-          <circle cx="32" cy="34" r="2.2" fill="#6B1F2B" />
+          <line
+            className="sb-doodle-clock-hand"
+            x1="32"
+            y1="34"
+            x2="32"
+            y2="22"
+            stroke="#6B1F2B"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <circle cx="32" cy="34" r="2.4" fill="#6B1F2B" />
         </svg>
       );
 
@@ -99,6 +112,7 @@ export const ScrapbookDoodle: React.FC<{
           <circle cx="32" cy="50" r="2" fill="#052C65" />
           {/* Playful Notification Heart */}
           <path
+            className="sb-doodle-heart-beat"
             d="M32 34C32 34 26 30 26 26C26 23.8 27.8 22.5 29.7 22.5C30.9 22.5 31.6 23.2 32 24C32.4 23.2 33.1 22.5 34.3 22.5C36.2 22.5 38 23.8 38 26C38 30 32 34 32 34Z"
             fill="#FCC4C4"
             stroke="#6B1F2B"
@@ -113,6 +127,7 @@ export const ScrapbookDoodle: React.FC<{
       return (
         <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false" className={cls}>
           <path
+            className="sb-doodle-steam"
             d="M25 14C24 11 27 9 27 6M37 14C36 11 39 9 39 6"
             stroke="#052C65"
             strokeWidth="2.2"
@@ -155,6 +170,7 @@ export const ScrapbookDoodle: React.FC<{
       return (
         <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false" className={cls}>
           <path
+            className="sb-doodle-steam"
             d="M24 17C23 14 26 12 25 9M33 15C32 12 35 10 34 7M41 17C40 14 43 12 42 9"
             stroke="#6B1F2B"
             strokeWidth="2.1"
@@ -187,22 +203,24 @@ export const ScrapbookDoodle: React.FC<{
       // Sendok bayi lembut (Zahra)
       return (
         <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false" className={cls}>
-          <path
-            d="M42 13C49 13 54 19 52 27C50 34 42 37 36 34L17 53C14 56 9 52 12 48L31 29C28 23 33 13 42 13Z"
-            fill="#FFF7E8"
-            stroke="#6B1F2B"
-            strokeWidth="2.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <ellipse
-            cx="42"
-            cy="23"
-            rx="6"
-            ry="4.5"
-            transform="rotate(-35 42 23)"
-            fill="#FCC4C4"
-          />
+          <g className="sb-doodle-spoon-tilt">
+            <path
+              d="M42 13C49 13 54 19 52 27C50 34 42 37 36 34L17 53C14 56 9 52 12 48L31 29C28 23 33 13 42 13Z"
+              fill="#FFF7E8"
+              stroke="#6B1F2B"
+              strokeWidth="2.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <ellipse
+              cx="42"
+              cy="23"
+              rx="6"
+              ry="4.5"
+              transform="rotate(-35 42 23)"
+              fill="#FCC4C4"
+            />
+          </g>
         </svg>
       );
 
@@ -235,21 +253,23 @@ export const ScrapbookDoodle: React.FC<{
           />
           <path d="M38 43.5H46M42 39.5V47.5" stroke="#6B1F2B" strokeWidth="2.1" strokeLinecap="round" />
           {/* Top Block */}
-          <rect
-            x="22"
-            y="15"
-            width="20"
-            height="19"
-            rx="4"
-            transform="rotate(-5 32 24.5)"
-            fill="#FCC4C4"
-            stroke="#6B1F2B"
-            strokeWidth="2.5"
-          />
-          <path
-            d="M32 20L33.5 23.2L37 23.6L34.4 25.8L35 29.2L32 27.5L29 29.2L29.6 25.8L27 23.6L30.5 23.2L32 20Z"
-            fill="#FFF7E8"
-          />
+          <g className="sb-doodle-toy-top">
+            <rect
+              x="22"
+              y="15"
+              width="20"
+              height="19"
+              rx="4"
+              transform="rotate(-5 32 24.5)"
+              fill="#FCC4C4"
+              stroke="#6B1F2B"
+              strokeWidth="2.5"
+            />
+            <path
+              d="M32 20L33.5 23.2L37 23.6L34.4 25.8L35 29.2L32 27.5L29 29.2L29.6 25.8L27 23.6L30.5 23.2L32 20Z"
+              fill="#FFF7E8"
+            />
+          </g>
         </svg>
       );
 
@@ -272,8 +292,28 @@ export const ScrapbookDoodle: React.FC<{
           <path d="M28 13H36" stroke="#6B1F2B" strokeWidth="2.2" strokeLinecap="round" />
           <circle cx="32" cy="50" r="2" fill="#6B1F2B" />
           {/* Chat / Live Bubble inside Screen */}
-          <rect x="24" y="21" width="14" height="8" rx="3" fill="#FFF7E8" stroke="#6B1F2B" strokeWidth="1.7" />
-          <rect x="27" y="32" width="13" height="7" rx="3" fill="#BCE4F4" stroke="#6B1F2B" strokeWidth="1.7" />
+          <rect
+            className="sb-doodle-chat-1"
+            x="24"
+            y="21"
+            width="14"
+            height="8"
+            rx="3"
+            fill="#FFF7E8"
+            stroke="#6B1F2B"
+            strokeWidth="1.7"
+          />
+          <rect
+            className="sb-doodle-chat-2"
+            x="27"
+            y="32"
+            width="13"
+            height="7"
+            rx="3"
+            fill="#BCE4F4"
+            stroke="#6B1F2B"
+            strokeWidth="1.7"
+          />
         </svg>
       );
   }
@@ -318,41 +358,23 @@ export const HandwrittenArrowSvg: React.FC<{
   className?: string;
 }> = ({ direction, className = '' }) => {
   const stroke = direction === 'sari' ? '#052C65' : '#6B1F2B';
-
-  if (direction === 'sari') {
-    return (
-      <svg viewBox="0 0 110 66" fill="none" aria-hidden="true" focusable="false" className={className}>
-        <path
-          className="sb-hw-arrow-shaft"
-          d="M12 12 C22 40, 56 54, 96 42"
-          stroke={stroke}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        />
-        <path
-          className="sb-hw-arrow-head"
-          d="M84 35 L98 42 L88 54"
-          stroke={stroke}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
+  const shaftD =
+    direction === 'sari'
+      ? 'M12 10 C18 40, 50 52, 90 45'
+      : 'M12 12 C20 41, 52 51, 90 45';
 
   return (
     <svg viewBox="0 0 110 66" fill="none" aria-hidden="true" focusable="false" className={className}>
       <path
         className="sb-hw-arrow-shaft"
-        d="M98 12 C88 40, 54 54, 14 42"
+        d={shaftD}
         stroke={stroke}
         strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path
         className="sb-hw-arrow-head"
-        d="M26 35 L12 42 L22 54"
+        d="M78 37 L92 45 L81 55"
         stroke={stroke}
         strokeWidth="2.5"
         strokeLinecap="round"

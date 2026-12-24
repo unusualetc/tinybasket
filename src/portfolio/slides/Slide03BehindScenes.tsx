@@ -390,6 +390,8 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
     });
   };
 
+  const realPhotoCount = BEHIND_THE_SCENES_ITEMS.filter((item) => Boolean(item.photoSrc)).length;
+
   return (
     <div className="sb-bts-canvas" data-step={step}>
       <header className="sb-bts-head">
@@ -401,7 +403,9 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
               </span>
             </span>
           </h2>
-          <p className="sb-bts-micro">The making of SobatBunda · Placeholder slot jujur</p>
+          <p className="sb-bts-micro">
+            The making of SobatBunda · {realPhotoCount > 0 ? `${realPhotoCount}/12 foto asli terpasang` : '0/12 foto asli · slot siap diisi'}
+          </p>
         </div>
         {!prefersReducedMotion && (
           <button
@@ -440,22 +444,24 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
           {BEHIND_THE_SCENES_ITEMS.map((item, itemIdx) => {
             const targetBoxIdx = slotOrder[itemIdx] ?? itemIdx;
             const rect = currentRects[targetBoxIdx] || currentRects[itemIdx];
-            const tileStyle: React.CSSProperties = {
+            const tileStyle = {
               left: `calc(${(rect.c / cols) * 100}% + 3px)`,
               top: `calc(${(rect.r / rows) * 100}% + 3px)`,
               width: `calc(${(rect.w / cols) * 100}% - 6px)`,
               height: `calc(${(rect.h / rows) * 100}% - 6px)`,
-            };
+              '--bts-i': itemIdx,
+            } as React.CSSProperties;
 
             return (
               <button
                 key={item.id}
                 type="button"
-                className="sb-bts-tile"
+                className={`sb-bts-tile ${item.photoSrc ? 'is-real-photo' : 'is-placeholder-slot'}`}
                 style={tileStyle}
                 onClick={(e) => handleOpenPhoto(e, item)}
-                aria-label={`${item.category}: ${item.title} — Klik untuk perbesar`}
+                aria-label={`${item.category}: ${item.title} — ${item.photoSrc ? 'Foto asli' : 'Slot placeholder jujur'} — Klik untuk perbesar`}
               >
+                <span className="sb-bts-scrap-tape" aria-hidden="true" />
                 {item.photoSrc ? (
                   <img
                     src={item.photoSrc}
@@ -470,6 +476,9 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
                 <span className="sb-bts-tag" aria-hidden="true">
                   <b>{item.slotNo}</b>
                   <span>{item.category}</span>
+                  <em className={`sb-bts-status-dot ${item.photoSrc ? 'is-live' : ''}`}>
+                    {item.photoSrc ? 'Foto' : 'Slot'}
+                  </em>
                 </span>
               </button>
             );

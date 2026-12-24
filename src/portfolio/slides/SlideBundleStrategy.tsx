@@ -94,20 +94,25 @@ export const SlideBundleStrategy: React.FC<SlideRenderProps> = ({ isActive }) =>
         {bundlesData.map((entry, index) => {
           const price = entry.pricing['80g'];
           const savings = price.normalPrice - price.bundlePrice;
+          const isFocused = bundle.id === entry.id;
           return (
             <button
               type="button"
-              className="bundle-card"
+              className={`bundle-card ${isFocused ? 'is-focused' : ''}`}
               key={entry.id}
-              style={{ backgroundColor: entry.colors.cardBg }}
+              style={{ backgroundColor: entry.colors.cardBg, '--card-i': index } as React.CSSProperties}
               onClick={() => openBundle(entry)}
               aria-label={`Lihat detail ${entry.name}`}
             >
               <span className="bundle-card-no">{String(index + 1).padStart(2, '0')} · {entry.items.length} Varian</span>
               <span className="bundle-card-cue" aria-hidden="true">Detail ↗</span>
               <div className="bundle-pack-images">
-                {resolveBundleProducts(entry).map(({ product }) => (
-                  <span className="bundle-photo-frame" key={product.slug}>
+                {resolveBundleProducts(entry).map(({ product }, pIdx) => (
+                  <span
+                    className="bundle-photo-frame"
+                    key={product.slug}
+                    style={{ '--pack-i': pIdx } as React.CSSProperties}
+                  >
                     <img src={product.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
                   </span>
                 ))}

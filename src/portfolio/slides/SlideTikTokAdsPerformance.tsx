@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 import { KEYNOTE_ASSETS } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
 import type { TikTokAdsApiResponse, TikTokAdsDateRangeKey } from '../../lib/tiktokAdsMetrics';
@@ -25,6 +26,11 @@ const TIKTOK_CONCEPTS = [
     hookText: 'Baru mulai MPASI? Cek beda tekstur abon vs kremesan.',
     ctaLabel: 'Lihat Katalog',
     image: KEYNOTE_ASSETS.bikinWaktuMakanSeru,
+    beats: [
+      { time: '0–3 dtk', role: 'Hook', visual: 'Close-up sendok bayi & bubur hangat.', copy: 'Baru mulai MPASI? Jangan salah pilih tekstur.' },
+      { time: '3–12 dtk', role: 'Demo', visual: 'Tabur Abon 6M+ halus vs Kremesan 8M+ lembut.', copy: 'Abon lumer untuk 6M+, kremesan kriuk untuk 8M+.' },
+      { time: '12–18 dtk', role: 'CTA', visual: 'Tampilan 2 varian di katalog SobatBunda.', copy: 'Cek ukuran 50g–125g di katalog /shop.' },
+    ],
   },
   {
     id: 'tt-gtm',
@@ -37,6 +43,11 @@ const TIKTOK_CONCEPTS = [
     hookText: 'Anak bosan bubur polos? Coba rotasi aroma protein.',
     ctaLabel: 'Baca Panduan',
     image: KEYNOTE_ASSETS.editorialKitchen,
+    beats: [
+      { time: '0–3 dtk', role: 'Hook', visual: 'Reaksi bayi menolak mangkuk polos.', copy: 'Anak tutup mulut? Mungkin bosan aroma yang sama.' },
+      { time: '3–12 dtk', role: 'Story', visual: 'Rotasi 3 rasa protein hewani di dapur.', copy: 'Ganti topping hati ayam, kembung, atau daging sapi.' },
+      { time: '12–18 dtk', role: 'CTA', visual: 'Cuplikan halaman panduan /artikel.', copy: 'Baca tips feeding rules & kuis MPASI gratis.' },
+    ],
   },
   {
     id: 'tt-bundle',
@@ -49,6 +60,11 @@ const TIKTOK_CONCEPTS = [
     hookText: 'Bisa coba 3 varian sekaligus, hemat hingga ~15%.',
     ctaLabel: 'Pilih Paket',
     image: KEYNOTE_ASSETS.paketBundlingShowcase,
+    beats: [
+      { time: '0–3 dtk', role: 'Hook', visual: 'Tiga jar tersusun rapi di meja makan.', copy: 'Beli satuan bingung rasa? Ambil 3 sekaligus.' },
+      { time: '3–12 dtk', role: 'Value', visual: 'Perbandingan harga satuan vs paket web.', copy: 'Paket 3 varian mulai Rp99rb (hemat ~15%).' },
+      { time: '12–18 dtk', role: 'CTA', visual: 'Arahkan ke halaman /shop/paket.', copy: 'Pilih kombinasi favorit di /shop/paket.' },
+    ],
   },
 ] as const;
 
@@ -119,6 +135,23 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
   const [error, setError] = useState(false);
   const [selectedCreative, setSelectedCreative] = useState<string | null>(null);
   const [activeConceptIdx, setActiveConceptIdx] = useState(0);
+  const [activeBeatIdx, setActiveBeatIdx] = useState(0);
+  const [isPlayingStory, setIsPlayingStory] = useState(true);
+
+  useEffect(() => {
+    setActiveBeatIdx(0);
+  }, [activeConceptIdx]);
+
+  useEffect(() => {
+    if (!isActive || !isPlayingStory) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveBeatIdx((prev) => (prev + 1) % 3);
+    }, 3400);
+    return () => window.clearInterval(timer);
+  }, [isActive, isPlayingStory, activeConceptIdx]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -163,6 +196,7 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
 
   if (!hasLiveCampaignData) {
     const activeConcept = TIKTOK_CONCEPTS[activeConceptIdx] || TIKTOK_CONCEPTS[0];
+    const activeBeat = activeConcept.beats[activeBeatIdx] || activeConcept.beats[0];
     return (
       <div className="ads-slide ads-plan" data-interactive="true">
         <header className="ads-header">
@@ -178,44 +212,104 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
         </header>
 
         <div className="ads-plan-stage">
-          {/* LEFT — Visual 9:16 TikTok In-Feed Creative Mockup */}
+          {/* LEFT — Visual 9:16 TikTok In-Feed Creative Storyboard Mockup */}
           <figure className="ads-plan-phone-wrap">
-            <div className="ads-plan-phone" aria-label="Pratinjau konsep video TikTok Ads">
+            <div className="ads-plan-phone" aria-label="Pratinjau storyboard video TikTok Ads">
               <div className="ads-plan-screen">
                 <img
+                  key={`${activeConcept.id}-${activeBeatIdx}`}
                   src={activeConcept.image}
                   alt={`Ilustrasi konsep iklan TikTok: ${activeConcept.tabLabel}`}
                   referrerPolicy="no-referrer"
+                  className={`ads-plan-beat-img is-beat-${activeBeatIdx}`}
                 />
                 <div className="ads-plan-scrim" aria-hidden="true" />
-                <div className="ads-plan-adtag">Konsep In-Feed</div>
-                <div className="ads-plan-overlay">
-                  <div className="ads-plan-account">@sobatbunda.ofc · Bersponsor</div>
-                  <p className="ads-plan-hook">{activeConcept.hookText}</p>
-                  <div className="ads-plan-cta">{activeConcept.ctaLabel} →</div>
+
+                {/* 3-Beat Story Progress Bars */}
+                <div className="ads-plan-storybars" aria-hidden="true">
+                  {activeConcept.beats.map((b, i) => (
+                    <span
+                      key={b.time}
+                      className={`ads-plan-storybar ${i < activeBeatIdx ? 'is-done' : ''} ${i === activeBeatIdx ? 'is-active' : ''}`}
+                    >
+                      <i className={isPlayingStory && i === activeBeatIdx ? 'is-running' : ''} />
+                    </span>
+                  ))}
+                </div>
+
+                <div className="ads-plan-adtag">
+                  Konsep · {activeBeat.time}
+                </div>
+                <div key={activeBeat.role} className="ads-plan-overlay ads-plan-overlay-anim">
+                  <div className="ads-plan-account">@sobatbunda.ofc · {activeBeat.role}</div>
+                  <p className="ads-plan-hook">{activeBeat.copy}</p>
+                  <div className={`ads-plan-cta ${activeBeatIdx === 2 ? 'is-pulse' : ''}`}>
+                    {activeConcept.ctaLabel} →
+                  </div>
                 </div>
               </div>
             </div>
             <figcaption className="ads-plan-caption">
-              Pratinjau konsep · belum ada tayang berbayar
+              Storyboard konsep pra-tayang · belum ada iklan berbayar
             </figcaption>
           </figure>
 
-          {/* RIGHT — Concise Angle Selector & 5-Point Brief */}
+          {/* RIGHT — Angle Selector, Interactive 3-Beat Storyboard & Concise Brief */}
           <section className="ads-plan-brief" aria-label="Rencana sudut kreatif TikTok Ads">
-            <div className="ads-plan-tabs" role="tablist" aria-label="Pilih konsep TikTok Ads">
-              {TIKTOK_CONCEPTS.map((item, idx) => {
-                const selected = idx === activeConceptIdx;
+            <div className="ads-plan-tabs-row">
+              <div className="ads-plan-tabs" role="tablist" aria-label="Pilih konsep TikTok Ads">
+                {TIKTOK_CONCEPTS.map((item, idx) => {
+                  const selected = idx === activeConceptIdx;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveConceptIdx(idx)}
+                      className={`ads-plan-tab ${selected ? 'is-selected' : ''}`}
+                    >
+                      {item.tabLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                className="ads-plan-play-btn"
+                onClick={() => setIsPlayingStory((p) => !p)}
+                aria-pressed={!isPlayingStory}
+                aria-label={isPlayingStory ? 'Jeda urutan beat' : 'Putar urutan beat'}
+              >
+                {isPlayingStory ? (
+                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{isPlayingStory ? 'Jeda' : 'Putar'}</span>
+              </button>
+            </div>
+
+            {/* Interactive 3-Beat Storyboard Strip */}
+            <div className="ads-storyboard-strip" role="tablist" aria-label="Urutan beat video iklan">
+              {activeConcept.beats.map((b, idx) => {
+                const selected = idx === activeBeatIdx;
                 return (
                   <button
-                    key={item.id}
+                    key={b.time}
                     type="button"
                     role="tab"
                     aria-selected={selected}
-                    onClick={() => setActiveConceptIdx(idx)}
-                    className={`ads-plan-tab ${selected ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      setActiveBeatIdx(idx);
+                      setIsPlayingStory(false);
+                    }}
+                    className={`ads-beat-card ${selected ? 'is-selected' : ''}`}
                   >
-                    {item.tabLabel}
+                    <span className="ads-beat-time">{b.time}</span>
+                    <strong>{b.role}</strong>
+                    <small>{b.visual}</small>
                   </button>
                 );
               })}
@@ -223,24 +317,16 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
 
             <dl className="ads-plan-facts">
               <div>
-                <dt>Tujuan</dt>
-                <dd>{activeConcept.purpose}</dd>
-              </div>
-              <div>
                 <dt>Audiens</dt>
                 <dd>{activeConcept.audience}</dd>
               </div>
               <div>
-                <dt>Konsep Kreatif</dt>
+                <dt>Pendekatan</dt>
                 <dd>{activeConcept.angle}</dd>
               </div>
               <div>
                 <dt>Halaman Tujuan</dt>
-                <dd>{activeConcept.destination}</dd>
-              </div>
-              <div>
-                <dt>Aksi Terukur</dt>
-                <dd>{activeConcept.action}</dd>
+                <dd>{activeConcept.destination} — {activeConcept.action}</dd>
               </div>
             </dl>
 

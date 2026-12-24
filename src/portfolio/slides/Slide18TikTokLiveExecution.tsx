@@ -43,15 +43,33 @@ const FLOATING_HEARTS = [
 ];
 
 const EDITORIAL_BEATS = [
-  { label: 'Concept', line: 'Demo tekstur langsung — mangkuk bayi, tanpa skrip kaku.' },
-  { label: 'Execution', line: '60 menit tanya jawab spontan soal usia, alergi, dan rasa.' },
-  { label: 'Takeaway', line: 'Interaksi hangat kuat; alur menuju etalase perlu diperjelas.' },
+  {
+    id: 'concept',
+    label: 'Concept',
+    tag: 'Demo Tekstur',
+    line: 'Demo tekstur langsung — mangkuk bayi, tanpa skrip kaku.',
+  },
+  {
+    id: 'execution',
+    label: 'Execution',
+    tag: 'Tanya Jawab Live',
+    line: '60 menit tanya jawab spontan soal usia, alergi, dan rasa.',
+  },
+  {
+    id: 'takeaway',
+    label: 'Takeaway',
+    tag: 'Alur Etalase',
+    line: 'Interaksi hangat kuat; alur menuju etalase perlu diperjelas.',
+  },
 ] as const;
 
 export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
   isActive,
   onOpenLightbox,
 }) => {
+  const [activeBeatId, setActiveBeatId] = React.useState<(typeof EDITORIAL_BEATS)[number]['id']>('concept');
+  const activeBeat = EDITORIAL_BEATS.find((b) => b.id === activeBeatId) || EDITORIAL_BEATS[0];
+
   const stopBubble = (e: React.SyntheticEvent) => {
     e.stopPropagation();
   };
@@ -146,7 +164,12 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
                   </div>
                 </div>
 
-                {/* Restored Animated Scrolling Comments + Floating Hearts */}
+                {/* Contextual Active Beat Moment Ribbon */}
+                <div key={activeBeat.id} className="sb-tlive-focus-moment" aria-live="polite">
+                  <span>{activeBeat.tag}</span>
+                </div>
+
+                {/* Animated Scrolling Comments + Floating Hearts */}
                 <div className="sb-tlive-bottom-overlay">
                   <div className="sb-tlive-chat-row">
                     <div
@@ -208,29 +231,36 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
             <figcaption className="sb-tlive-caption">
               {TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl
                 ? 'Tangkapan layar asli TikTok LIVE · komentar berjalan ilustratif'
-                : 'Ilustrasi studio & komentar simulasi — bukan screenshot asli Live Center'}
+                : 'Simulasi visual & komentar — belum ada rekaman asli Live Center'}
             </figcaption>
           </figure>
         </div>
 
-        {/* RIGHT — Expressive Campaign Case-Study Statements */}
+        {/* RIGHT — Interactive Campaign Case-Study Statements */}
         <div className="sb-tlive-summary-col">
           <p className="sb-tlive-pullquote">
             Belajar menjawab keraguan Bunda <em>secara langsung, tanpa jeda.</em>
           </p>
 
-          <dl className="sb-tlive-beats">
-            {EDITORIAL_BEATS.map((beat, idx) => (
-              <div
-                key={beat.label}
-                className="sb-tlive-beat"
-                style={{ '--item-delay': `${0.16 + idx * 0.09}s` } as React.CSSProperties}
-              >
-                <dt>{beat.label}</dt>
-                <dd>{beat.line}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="sb-tlive-beats" role="tablist" aria-label="Tahapan utama TikTok LIVE">
+            {EDITORIAL_BEATS.map((beat, idx) => {
+              const selected = beat.id === activeBeatId;
+              return (
+                <button
+                  key={beat.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveBeatId(beat.id)}
+                  className={`sb-tlive-beat sb-tlive-beat-btn ${selected ? 'is-selected' : ''}`}
+                  style={{ '--item-delay': `${0.16 + idx * 0.09}s` } as React.CSSProperties}
+                >
+                  <span className="sb-tlive-beat-label">{beat.label}</span>
+                  <span className="sb-tlive-beat-line">{beat.line}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

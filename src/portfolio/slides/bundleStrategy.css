@@ -704,3 +704,78 @@
     transition: none;
   }
 }
+
+/* Batch 02: Bundle SKU Assembly Entrance & Focus Highlight */
+.bundle-card.is-focused {
+  border-color: rgba(5, 44, 101, 0.34);
+  box-shadow: 0 12px 26px -14px rgba(5, 44, 101, 0.28);
+}
+
+@keyframes bundleAssembleLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-28%) rotate(-18deg) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-6deg) translateY(2%);
+  }
+}
+
+@keyframes bundleAssembleCenter {
+  0% {
+    opacity: 0;
+    transform: translateY(18%) scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bundleAssembleRight {
+  0% {
+    opacity: 0;
+    transform: translateX(28%) rotate(18deg) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(6deg) translateY(2%);
+  }
+}
+
+@keyframes bundlePriceReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.playing .bundle-card .bundle-photo-frame:first-child {
+  animation: bundleAssembleLeft 0.56s var(--ease) calc(0.12s + var(--card-i, 0) * 60ms) both;
+}
+
+.playing .bundle-card .bundle-photo-frame:nth-child(2) {
+  animation: bundleAssembleCenter 0.52s var(--ease) calc(0.16s + var(--card-i, 0) * 60ms) both;
+}
+
+.playing .bundle-card .bundle-photo-frame:last-child {
+  animation: bundleAssembleRight 0.56s var(--ease) calc(0.12s + var(--card-i, 0) * 60ms) both;
+}
+
+.playing .bundle-card .bundle-card-prices {
+  animation: bundlePriceReveal 0.45s var(--ease) calc(0.32s + var(--card-i, 0) * 60ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing .bundle-card .bundle-photo-frame:first-child,
+  .playing .bundle-card .bundle-photo-frame:nth-child(2),
+  .playing .bundle-card .bundle-photo-frame:last-child,
+  .playing .bundle-card .bundle-card-prices {
+    animation: none;
+  }
+}

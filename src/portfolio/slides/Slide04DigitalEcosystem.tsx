@@ -109,6 +109,12 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
   const headlinePrefix =
     visibleChannels.length === 3 ? 'Three Channels' : 'Four Channels';
 
+  const RHYTHM_STEPS: { id: EcosystemChannelId; step: string; label: string; channelName: string }[] = [
+    { id: 'tiktok', step: '01', label: 'Discovery', channelName: 'TikTok' },
+    { id: 'blog', step: '02', label: 'Education', channelName: 'Blog /artikel' },
+    { id: 'tiktok-shop', step: '03', label: 'Purchase', channelName: 'TikTok Shop' },
+  ];
+
   return (
     <div
       className={`sb-eco-exhibition theme-${stageTheme}`}
@@ -119,18 +125,42 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
 
       <div className="sb-eco-shell">
         {/* 1. Upper Slide Headline Across Full Exhibition Width */}
-        <header className="sb-eco-top">
-          <div className="kicker sb-eco-eyebrow">OUR DIGITAL ECOSYSTEM</div>
-          <h2>
-            <span className="maskword">
-              <span style={{ '--i': 0 } as React.CSSProperties}>{headlinePrefix}</span>
-            </span>{' '}
-            <span className="maskword">
-              <span style={{ '--i': 1 } as React.CSSProperties}>
-                <span className="sb-eco-accent-word">Sharing One Rhythm</span>
+        <header className="sb-eco-top sb-eco-top-with-flow">
+          <div>
+            <div className="kicker sb-eco-eyebrow">OUR DIGITAL ECOSYSTEM</div>
+            <h2>
+              <span className="maskword">
+                <span style={{ '--i': 0 } as React.CSSProperties}>{headlinePrefix}</span>
+              </span>{' '}
+              <span className="maskword">
+                <span style={{ '--i': 1 } as React.CSSProperties}>
+                  <span className="sb-eco-accent-word">Sharing One Rhythm</span>
+                </span>
               </span>
-            </span>
-          </h2>
+            </h2>
+          </div>
+
+          <div className="sb-eco-flow-rail" aria-label="Alur ekosistem Discovery ke Purchase">
+            {RHYTHM_STEPS.map((st, idx) => {
+              const isCurrent = selectedId === st.id;
+              return (
+                <React.Fragment key={st.id}>
+                  <button
+                    type="button"
+                    onClick={(e) => handleSelectChannel(e, st.id)}
+                    className={`sb-eco-flow-step ${isCurrent ? 'is-active' : ''}`}
+                    aria-pressed={isCurrent}
+                  >
+                    <span className="sb-eco-flow-no">{st.step}</span>
+                    <span className="sb-eco-flow-label">{st.label}</span>
+                  </button>
+                  {idx < RHYTHM_STEPS.length - 1 && (
+                    <span className="sb-eco-flow-arrow" aria-hidden="true">→</span>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
         </header>
 
         {/* 2. Large Horizontal Pastel Spotlight Stage (~88% content width) */}
@@ -141,7 +171,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
         >
           <div
             key={activeChannel.id}
-            className={`sb-eco-stage-grid ${activeChannel.id === 'tiktok' ? 'is-tiktok' : ''}`}
+            className={`sb-eco-stage-grid sb-eco-stage-enter ${activeChannel.id === 'tiktok' ? 'is-tiktok' : ''}`}
           >
             {/* Left Editorial Zone: Channel Provenance + Short Headline + 1 Lead + Single Primary CTA */}
             <div className="sb-eco-copy">
@@ -150,7 +180,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
                 <span aria-hidden="true">·</span>
                 <span>{activeChannel.name}</span>
                 <span aria-hidden="true">·</span>
-                <span>{provenanceLabel}</span>
+                <span className="sb-eco-prov-chip">{provenanceLabel}</span>
               </div>
 
               <h3 className="sb-eco-channel-title">

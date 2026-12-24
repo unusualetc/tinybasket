@@ -412,6 +412,38 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
 
   return (
     <>
+      {/* Subtle ambient floating hearts backdrop representing engagement likes */}
+      <div className="sb-s17-ambient-hearts" aria-hidden="true">
+        {[
+          { left: '8%', delay: '0s', dur: '11s', size: 18 },
+          { left: '19%', delay: '2.8s', dur: '13s', size: 14 },
+          { left: '34%', delay: '5.1s', dur: '12s', size: 16 },
+          { left: '54%', delay: '1.6s', dur: '14s', size: 13 },
+          { left: '72%', delay: '4.2s', dur: '11.5s', size: 17 },
+          { left: '86%', delay: '6.8s', dur: '13.5s', size: 15 },
+        ].map((h, i) => (
+          <svg
+            key={i}
+            viewBox="0 0 24 24"
+            className="sb-s17-amb-heart"
+            style={
+              {
+                left: h.left,
+                width: `${h.size}px`,
+                height: `${h.size}px`,
+                '--amb-delay': h.delay,
+                '--amb-dur': h.dur,
+              } as React.CSSProperties
+            }
+          >
+            <path
+              fill="currentColor"
+              d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+            />
+          </svg>
+        ))}
+      </div>
+
       <div className="data-kicker">
         <div className="kicker">04 · TikTok LIVE Performance</div>
         <span>{TIKTOK_LIVE_RECAP.period} · Rekap tim (bukan ekspor Seller Center)</span>
@@ -464,7 +496,7 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
 
       <div className="tickline" aria-label="Delapan sesi live" data-interactive="true">
         <div className="tickline-dots">
-          <div className="sb-s17-session-track">
+          <div className="sb-s17-session-track" title="Indikator sama rata: ekspor per sesi belum tersedia">
             {Array.from({ length: TIKTOK_LIVE_RECAP.sessions }).map((_, idx) => (
               <span
                 key={idx}
@@ -475,7 +507,7 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
               </span>
             ))}
           </div>
-          <span>Metrik interaksi 8 sesi — dipisahkan tegas dari GMV, pesanan, dan iklan.</span>
+          <span>Indikator 8 sesi (distribusi per sesi belum diekspor) — terpisah dari GMV, pesanan &amp; iklan.</span>
         </div>
         <button
           type="button"

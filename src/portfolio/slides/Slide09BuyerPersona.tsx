@@ -135,16 +135,15 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
           </div>
 
           <div className="sb-sc-sticky-cluster">
-            <div className="sb-sc-arrow-wrap" aria-hidden="true">
-              <HandwrittenArrowSvg direction={persona.id} className="w-full h-full" />
-            </div>
-
             <button
               type="button"
               onClick={(e) => togglePersona(e, persona.id)}
               className={`sb-sc-sticky is-${persona.accentTheme}`}
               aria-label={`Lihat catatan lengkap ${persona.name}`}
             >
+              <span className="sb-sc-arrow-wrap" aria-hidden="true">
+                <HandwrittenArrowSvg direction={persona.id} className="w-full h-full" />
+              </span>
               <span className="sb-sc-sticky-tape" aria-hidden="true" />
               <span className="sb-sc-sticky-head">{persona.stickyTitle}</span>
               <ul className="sb-sc-sticky-list">

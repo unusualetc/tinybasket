@@ -98,11 +98,13 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
   const bottomShelfRows = useMemo(() => catalogRows.slice(6, 12), [catalogRows]);
 
   const [spotlightSlug, setSpotlightSlug] = useState<string | null>(null);
+  const [isSpotlightClosing, setIsSpotlightClosing] = useState<boolean>(false);
   const [galleryIdx, setGalleryIdx] = useState<number>(0);
   const [activePkgSlug, setActivePkgSlug] = useState<string | null>(null);
   const [closingPkgSlug, setClosingPkgSlug] = useState<string | null>(null);
 
   const closePkgTimerRef = useRef<number | null>(null);
+  const closeSpotlightTimerRef = useRef<number | null>(null);
   const lastPointerTypeRef = useRef<string>('mouse');
 
   const clearPkgTimer = useCallback(() => {
@@ -111,6 +113,34 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
       closePkgTimerRef.current = null;
     }
   }, []);
+
+  const clearSpotlightTimer = useCallback(() => {
+    if (closeSpotlightTimerRef.current !== null) {
+      window.clearTimeout(closeSpotlightTimerRef.current);
+      closeSpotlightTimerRef.current = null;
+    }
+  }, []);
+
+  const closeSpotlight = useCallback(() => {
+    if (!spotlightSlug || isSpotlightClosing) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      clearSpotlightTimer();
+      setSpotlightSlug(null);
+      setIsSpotlightClosing(false);
+      return;
+    }
+    setIsSpotlightClosing(true);
+    clearSpotlightTimer();
+    closeSpotlightTimerRef.current = window.setTimeout(() => {
+      setSpotlightSlug(null);
+      setIsSpotlightClosing(false);
+      closeSpotlightTimerRef.current = null;
+    }, 240);
+  }, [spotlightSlug, isSpotlightClosing, clearSpotlightTimer]);
 
   const activatePackaging = useCallback(
     (slug: string) => {
@@ -155,17 +185,24 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
     return false;
   }, []);
 
-  useEffect(() => clearPkgTimer, [clearPkgTimer]);
+  useEffect(() => {
+    return () => {
+      clearPkgTimer();
+      clearSpotlightTimer();
+    };
+  }, [clearPkgTimer, clearSpotlightTimer]);
 
   // Reset overlays & packaging animations cleanly whenever leaving the slide
   useEffect(() => {
     if (!isActive) {
       clearPkgTimer();
+      clearSpotlightTimer();
       setSpotlightSlug(null);
+      setIsSpotlightClosing(false);
       setActivePkgSlug(null);
       setClosingPkgSlug(null);
     }
-  }, [isActive, clearPkgTimer]);
+  }, [isActive, clearPkgTimer, clearSpotlightTimer]);
 
   const spotlightItem = useMemo(
     () => catalogRows.find((r) => r.slug === spotlightSlug) || null,
@@ -187,7 +224,7 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
     setGalleryIdx(0);
   }, [spotlightSlug]);
 
-  // Escape closes active Spotlight before Keynote deck handles anything
+  // Escape closes active Spotlight and Left/Right step variants before Keynote deck handles anything
   useEffect(() => {
     if (!spotlightSlug) return;
 
@@ -195,31 +232,49 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
       if (e.key === 'Escape') {
         e.stopPropagation();
         e.preventDefault();
-        setSpotlightSlug(null);
+        closeSpotlight();
+      } else if (e.key === 'ArrowRight' && catalogRows.length > 0 && spotlightIndex >= 0) {
+        e.stopPropagation();
+        e.preventDefault();
+        clearSpotlightTimer();
+        setIsSpotlightClosing(false);
+        setSpotlightSlug(catalogRows[(spotlightIndex + 1) % catalogRows.length].slug);
+      } else if (e.key === 'ArrowLeft' && catalogRows.length > 0 && spotlightIndex >= 0) {
+        e.stopPropagation();
+        e.preventDefault();
+        clearSpotlightTimer();
+        setIsSpotlightClosing(false);
+        setSpotlightSlug(
+          catalogRows[(spotlightIndex - 1 + catalogRows.length) % catalogRows.length].slug
+        );
       }
     };
 
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [spotlightSlug]);
+  }, [spotlightSlug, spotlightIndex, catalogRows, closeSpotlight, clearSpotlightTimer]);
 
   const openSpotlight = (e: React.MouseEvent, slug: string) => {
     e.stopPropagation();
     clearPkgTimer();
+    clearSpotlightTimer();
     setActivePkgSlug(null);
     setClosingPkgSlug(null);
-    setSpotlightSlug(slug);
+    setIsSpotlightClosing(false);
+    setSpotlightSlug((prev) => (prev === slug ? null : slug));
   };
 
   const stepSpotlight = (e: React.MouseEvent, dir: -1 | 1) => {
     e.stopPropagation();
     if (spotlightIndex < 0 || catalogRows.length === 0) return;
+    clearSpotlightTimer();
+    setIsSpotlightClosing(false);
     const nextIdx = (spotlightIndex + dir + catalogRows.length) % catalogRows.length;
     setSpotlightSlug(catalogRows[nextIdx].slug);
   };
 
   const renderShelfItem = (item: SupplierComparisonItem, globalIdx: number) => {
-    const isSpotlighted = spotlightSlug === item.slug;
+    const isSpotlighted = spotlightSlug === item.slug && !isSpotlightClosing;
     const isPkgOpen = activePkgSlug === item.slug && !spotlightSlug;
     const isPkgClosing = closingPkgSlug === item.slug && !isPkgOpen;
     const shortName = getShortDisplayName(item);
@@ -385,21 +440,20 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
         </div>
       </div>
 
-      {/* 3. Interactive Product Spotlight (Dimmed Backdrop + Elevated Showcase) */}
+      {/* 3. Integrated In-Slide Product Spotlight (Shelves Remain Softly Visible) */}
       {spotlightItem && (
         <div
-          role="dialog"
-          aria-modal="true"
+          role="region"
           aria-label={`Sorotan Produk ${spotlightItem.name}`}
-          className="sb-shelf-dim-backdrop pf-no-print"
+          className={`sb-shelf-dim-backdrop pf-no-print ${isSpotlightClosing ? 'is-closing' : ''}`}
           data-interactive="true"
           onClick={(e) => {
             e.stopPropagation();
-            setSpotlightSlug(null);
+            closeSpotlight();
           }}
         >
           <div
-            className="sb-shelf-spotlight"
+            className={`sb-shelf-spotlight ${isSpotlightClosing ? 'is-closing' : ''}`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Left Studio Photography Column */}
@@ -450,7 +504,7 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setSpotlightSlug(null);
+                    closeSpotlight();
                   }}
                   aria-label="Tutup sorotan produk"
                   className="sb-spotlight-close"
@@ -552,11 +606,11 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setSpotlightSlug(null);
+                    closeSpotlight();
                   }}
                   className="sb-spotlight-done-btn"
                 >
-                  Tutup (Esc)
+                  Kembali ke rak (Esc)
                 </button>
               </div>
             </div>

@@ -2,14 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, BookOpen, RotateCcw, Search } from 'lucide-react';
 import { formatDateJakartaID } from '../../lib/articleSort';
 import { resolveArticleCoverImage } from '../../data/articleStockImages';
-import { getVerifiedArticlePortfolio } from '../portfolioData';
+import {
+  getArticleCategorySummary,
+  getVerifiedArticlePortfolio,
+  normalizeArticleCategory,
+} from '../portfolioData';
 import { ResilientArticleImage } from '../../components/ui/ResilientArticleImage';
 import type { Article } from '../../lib/articlesData';
 import type { SlideRenderProps } from './EditorialShared';
-
-function normalizeCategory(raw: string): string {
-  return raw === 'Produk Teman Mama' ? 'Produk SobatBunda' : raw;
-}
 
 /**
  * Picks up to `limit` diverse published articles across categories so the
@@ -21,7 +21,7 @@ function pickDiverseShowcase(articles: Article[], limit: number): Article[] {
   const usedCategories = new Set<string>();
 
   for (const art of articles) {
-    const cat = normalizeCategory(art.category);
+    const cat = normalizeArticleCategory(art.category);
     if (!usedCategories.has(cat)) {
       usedCategories.add(cat);
       usedSlugs.add(art.slug);
@@ -54,18 +54,23 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
     [liveArticles]
   );
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const a of articles) {
-      if (a.category) set.add(normalizeCategory(a.category));
-    }
-    return ['Semua', ...Array.from(set)];
-  }, [articles]);
+  const { total: totalArticles, categories: categorySummary } = useMemo(
+    () => getArticleCategorySummary(articles),
+    [articles]
+  );
+
+  const filterTabs = useMemo(
+    () => [
+      { name: 'Semua', count: totalArticles },
+      ...categorySummary.filter((c) => c.count > 0),
+    ],
+    [categorySummary, totalArticles]
+  );
 
   const filteredPool = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return articles.filter((a) => {
-      const cat = normalizeCategory(a.category);
+      const cat = normalizeArticleCategory(a.category);
       if (categoryFilter !== 'Semua' && cat !== categoryFilter) return false;
       if (!q) return true;
       return (
@@ -88,7 +93,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
   const isFiltered = categoryFilter !== 'Semua' || Boolean(searchQuery.trim());
 
   const openReaderPreview = (art: Article) => {
-    const cat = normalizeCategory(art.category);
+    const cat = normalizeArticleCategory(art.category);
     const formattedDate = art.publishedDate
       ? formatDateJakartaID(art.publishedDate)
       : 'Terbit';
@@ -121,8 +126,9 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
         <div>
           <h2 className="sb-lgs-title">Published Content Showcase</h2>
           <p className="sb-lgs-exhibit-sub">
-            {articles.length} artikel terbit ·{' '}
+            {totalArticles} artikel terbit ·{' '}
             {isLiveArticles ? 'Live CMS' : 'Arsip bundled'}
+            {isFiltered ? ` · ${filteredPool.length} cocok` : ''}
           </p>
         </div>
 
@@ -153,20 +159,21 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
         </div>
       </header>
 
-      {/* Slim Category Filter Strip */}
+      {/* Slim Synchronized Category Filter Strip with Consistent Counts */}
       <div className="sb-lgs-cat-strip" role="tablist" aria-label="Filter kategori artikel">
-        {categories.map((cat) => {
-          const active = categoryFilter === cat;
+        {filterTabs.map((tab) => {
+          const active = categoryFilter === tab.name;
           return (
             <button
-              key={cat}
+              key={tab.name}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setCategoryFilter(cat)}
+              onClick={() => setCategoryFilter(tab.name)}
               className={`sb-lgs-cat-btn ${active ? 'is-active' : ''}`}
             >
-              {cat}
+              <span>{tab.name}</span>
+              <span className="sb-lgs-cat-count portfolio-tabular">{tab.count}</span>
             </button>
           );
         })}
@@ -187,7 +194,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
           </button>
         </div>
       ) : (
-        <div className="sb-lgs-mag-spread">
+        <div className="sb-lgs-mag-spread sb-lgs-mag-animate" key={`${categoryFilter}-${searchQuery.trim()}`}>
           {featured && (
             <article
               key={featured.slug}
@@ -203,7 +210,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
                 }
               }}
             >
-              <div className="sb-lgs-mag-feature-media">
+              <div className="sb-lgs-mag-feature-media sb-ba-img-shell">
                 <ResilientArticleImage
                   coverImage={featured.coverImage}
                   category={featured.category}
@@ -215,7 +222,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
               <div className="sb-lgs-mag-feature-body">
                 <div className="sb-lgs-mag-feature-meta">
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{normalizeCategory(featured.category)}</span>
+                  <span>{normalizeArticleCategory(featured.category)}</span>
                 </div>
 
                 <h3 className="sb-lgs-item-title-wrap">
@@ -253,7 +260,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
               {secondary.map((art, idx) => (
                 <article
                   key={art.slug}
-                  className="sb-lgs-mag-card"
+                  className="sb-lgs-mag-card sb-lgs-mag-card-v2"
                   style={{ '--row-idx': idx + 1 } as React.CSSProperties}
                   role="button"
                   tabIndex={0}
@@ -265,7 +272,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
                     }
                   }}
                 >
-                  <div className="sb-lgs-mag-card-media">
+                  <div className="sb-lgs-mag-card-media sb-ba-img-shell">
                     <ResilientArticleImage
                       coverImage={art.coverImage}
                       category={art.category}
@@ -275,7 +282,7 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
                   </div>
                   <div className="sb-lgs-mag-card-body">
                     <div className="sb-lgs-mag-card-cat">
-                      {normalizeCategory(art.category)}
+                      {normalizeArticleCategory(art.category)}
                     </div>
                     <h3 className="sb-lgs-item-title-wrap">
                       <a
@@ -288,6 +295,9 @@ export const Slide16LiveBlogSearch: React.FC<SlideRenderProps> = ({
                         {art.title}
                       </a>
                     </h3>
+                    {art.excerpt && (
+                      <p className="sb-lgs-mag-card-excerpt">{art.excerpt}</p>
+                    )}
                   </div>
                 </article>
               ))}

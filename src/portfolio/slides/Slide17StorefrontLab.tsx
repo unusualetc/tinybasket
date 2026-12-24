@@ -205,10 +205,12 @@ const TITLE_FORMULA_TOKENS: TitleFormulaToken[] = [
 
 export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, visitEpoch }) => {
   const [mode, setMode] = useState<OptimizationMode>('discoverability');
+  const [activeTokenId, setActiveTokenId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isActive) return;
     setMode('discoverability');
+    setActiveTokenId(null);
   }, [isActive, visitEpoch]);
 
   const activeStrategy = STRATEGIES.find((s) => s.id === mode) || STRATEGIES[0];
@@ -510,8 +512,8 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
         </div>
       </div>
 
-      {/* Keyword-First Actual Product Title Formula Strip (shown on Discoverability focus) */}
-      {mode === 'discoverability' && (
+      {/* Keyword-First Actual Product Title Formula Strip (interactive on Discoverability) */}
+      {mode === 'discoverability' ? (
         <section
           className="sb-lab-formula-strip is-focused"
           aria-label="Struktur judul listing aktual TikTok Shop"
@@ -520,25 +522,59 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
           <div className="sb-lab-formula-meta">
             <span className="sb-lab-formula-kicker">Rumus Judul Aktual</span>
             <span className="sb-lab-formula-pattern">
-              Kata Kunci Utama + Varian + Ukuran + Kata Kunci Pendukung + Merek
+              {activeTokenId
+                ? `${TITLE_FORMULA_TOKENS.find((t) => t.id === activeTokenId)?.role}: “${TITLE_FORMULA_TOKENS.find((t) => t.id === activeTokenId)?.text}”`
+                : 'Kata Kunci Utama + Varian + Ukuran + Kata Kunci Pendukung + Merek'}
             </span>
           </div>
 
           <div className="sb-lab-formula-tokens">
-            {TITLE_FORMULA_TOKENS.map((tok) => (
-              <React.Fragment key={tok.id}>
-                <div className={`sb-lab-formula-chip ${tok.toneClass}`}>
-                  <span className="sb-lab-formula-word">{tok.text}</span>
-                  <span className="sb-lab-formula-role">{tok.role}</span>
-                </div>
-                {tok.separatorAfter && (
-                  <span className="sb-lab-formula-sep" aria-hidden="true">
-                    {tok.separatorAfter}
-                  </span>
-                )}
-              </React.Fragment>
-            ))}
+            {TITLE_FORMULA_TOKENS.map((tok) => {
+              const isTokActive = activeTokenId === tok.id;
+              return (
+                <React.Fragment key={tok.id}>
+                  <button
+                    type="button"
+                    onMouseEnter={() => setActiveTokenId(tok.id)}
+                    onMouseLeave={() => setActiveTokenId(null)}
+                    onFocus={() => setActiveTokenId(tok.id)}
+                    onBlur={() => setActiveTokenId(null)}
+                    onClick={() =>
+                      setActiveTokenId((prev) => (prev === tok.id ? null : tok.id))
+                    }
+                    className={`sb-lab-formula-chip ${tok.toneClass} ${isTokActive ? 'is-active' : ''}`}
+                    aria-pressed={isTokActive}
+                  >
+                    <span className="sb-lab-formula-word">{tok.text}</span>
+                    <span className="sb-lab-formula-role">{tok.role}</span>
+                  </button>
+                  {tok.separatorAfter && (
+                    <span className="sb-lab-formula-sep" aria-hidden="true">
+                      {tok.separatorAfter}
+                    </span>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
+        </section>
+      ) : (
+        <section
+          className="sb-lab-evidence-bar"
+          aria-live="polite"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="sb-lab-evidence-kicker">
+            {activeStrategy.no} · Bukti Terverifikasi
+          </span>
+          <p className="sb-lab-evidence-line">
+            {mode === 'branding' &&
+              'Tangkapan layar asli Kremesan Teri Nasi: konsistensi warna baby blue & soft pink mempermudah pengenalan lintas varian.'}
+            {mode === 'trust' &&
+              'Banner kemasan terbaru mencantumkan 9+ bln, berbeda dari metadata katalog awal 8M+ — perlu penyelarasan sebelum iklan berbayar.'}
+            {mode === 'bundling' &&
+              'Listing aktual TikTok Shop: Paket Bundling MPASI Tulang Kuat & Tumbuh Gigi (3 varian: Teri Nasi, Ikan Kembung & Lele).'}
+          </p>
         </section>
       )}
     </div>

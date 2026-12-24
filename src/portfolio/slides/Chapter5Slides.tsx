@@ -89,20 +89,23 @@ export const Slide19EvidenceGallery: React.FC<SlideRenderProps> = ({ onOpenLight
                   src={item.image}
                   alt={item.title}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  className={`w-full h-full ${
+                    item.id.includes('tiktok') ? 'object-contain bg-[#F6F9FC]' : 'object-cover'
+                  } group-hover:scale-105 transition-transform duration-500`}
                 />
               </div>
 
               <div className="sb-pin-caption">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] font-bold tracking-wide text-[#052C65]/75">
-                    {item.category}
+                  <span className="sb-pin-prov">
+                    {item.id.includes('tiktok') ? 'Screenshot Aktual' : 'Aset Terverifikasi'}
                   </span>
                   <Eye className="w-3.5 h-3.5 text-[#052C65] opacity-65 group-hover:opacity-100" aria-hidden="true" />
                 </div>
                 <h3 className="portfolio-display text-base sm:text-lg font-bold text-[#052C65] leading-snug">
                   {item.title}
                 </h3>
+                <p className="sb-pin-proof-line">{item.summary}</p>
               </div>
             </button>
           );
@@ -233,6 +236,49 @@ const BRAND_SWATCHES = [
 ] as const;
 
 export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
+  const [copiedHex, setCopiedHex] = useState<string | null>(null);
+
+  const handleCopyHex = (hex: string) => {
+    setCopiedHex(hex);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(hex).catch(() => {});
+    }
+    window.setTimeout(() => {
+      setCopiedHex((curr) => (curr === hex ? null : curr));
+    }, 1400);
+  };
+
+  const BRAND_APPLICATIONS = [
+    {
+      id: 'web',
+      label: 'Website Storefront',
+      caption: 'Halaman utama /',
+      src: KEYNOTE_ASSETS.heroBaby,
+      alt: 'Penerapan identitas visual pada halaman utama website SobatBunda',
+    },
+    {
+      id: 'catalog',
+      label: 'Katalog Aktual · Momacy',
+      caption: 'Kemasan resmi',
+      src: KEYNOTE_ASSETS.kremesanPack,
+      alt: 'Kemasan aktual produk Momacy yang dipasarkan di storefront SobatBunda',
+    },
+    {
+      id: 'edu',
+      label: 'Konten Edukasi',
+      caption: 'Jurnal /artikel',
+      src: KEYNOTE_ASSETS.editorialKitchen,
+      alt: 'Penerapan fotografi hangat untuk konten edukasi MPASI SobatBunda',
+    },
+    {
+      id: 'social',
+      label: 'Media Sosial & LIVE',
+      caption: '@sobatbunda.ofc',
+      src: KEYNOTE_ASSETS.bikinWaktuMakanSeru,
+      alt: 'Penerapan identitas ceria ramah keluarga untuk konten media sosial TikTok',
+    },
+  ] as const;
+
   return (
     <div className="sb-stage sb-brand-sheet" data-interactive="true">
       <div className="sb-stage-head border-b border-[#6B1F2B]/20 pb-3.5">
@@ -241,7 +287,7 @@ export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
           <h2 className="sb-stage-title text-[#6B1F2B]">Warm, Playful &amp; Family-First</h2>
         </div>
         <span className="text-xs font-bold text-[#6B1F2B]/80">
-          Identitas storefront · produk resmi Momacy
+          Identitas storefront SobatBunda · produk resmi Momacy
         </span>
       </div>
 
@@ -268,34 +314,41 @@ export const Slide21BrandExtension: React.FC<SlideRenderProps> = () => {
           </div>
 
           <div className="sb-brand-palette" aria-label="Palet warna utama SobatBunda">
-            {BRAND_SWATCHES.map((sw) => (
-              <div key={sw.hex} className="sb-brand-swatch">
-                <div className="sb-brand-chip" style={{ backgroundColor: sw.hex }} />
-                <strong>{sw.name}</strong>
-                <span>{sw.hex} · {sw.role}</span>
-              </div>
-            ))}
+            {BRAND_SWATCHES.map((sw, idx) => {
+              const isCopied = copiedHex === sw.hex;
+              return (
+                <button
+                  key={sw.hex}
+                  type="button"
+                  onClick={() => handleCopyHex(sw.hex)}
+                  style={{ '--sw-i': idx } as React.CSSProperties}
+                  className={`sb-brand-swatch sb-brand-swatch-btn ${isCopied ? 'is-copied' : ''}`}
+                  title={`Klik untuk salin ${sw.hex}`}
+                >
+                  <div className="sb-brand-chip" style={{ backgroundColor: sw.hex }} />
+                  <strong>{sw.name}</strong>
+                  <span>{isCopied ? 'Tersalin!' : `${sw.hex} · ${sw.role}`}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        {/* RIGHT — Authentic Storefront & Product Applications */}
-        <section className="sb-brand-apps" aria-label="Penerapan visual pada storefront dan katalog">
-          <figure className="sb-brand-app is-hero">
-            <img
-              src={KEYNOTE_ASSETS.heroBaby}
-              alt="Penerapan identitas visual pada halaman utama website SobatBunda"
-              referrerPolicy="no-referrer"
-            />
-            <figcaption>Website &amp; Konten Edukasi</figcaption>
-          </figure>
-          <figure className="sb-brand-app is-jar">
-            <img
-              src={KEYNOTE_ASSETS.kremesanPack}
-              alt="Kemasan aktual produk Momacy yang dipasarkan di storefront SobatBunda"
-              referrerPolicy="no-referrer"
-            />
-            <figcaption>Produk Aktual · Momacy</figcaption>
-          </figure>
+        {/* RIGHT — 4 Distinct Verified Applications */}
+        <section className="sb-brand-apps sb-brand-apps-grid4" aria-label="Penerapan visual lintas kanal SobatBunda">
+          {BRAND_APPLICATIONS.map((app, idx) => (
+            <figure
+              key={app.id}
+              className="sb-brand-app sb-brand-app-tile"
+              style={{ '--app-i': idx } as React.CSSProperties}
+            >
+              <img src={app.src} alt={app.alt} referrerPolicy="no-referrer" />
+              <figcaption>
+                <strong>{app.label}</strong>
+                <span>{app.caption}</span>
+              </figcaption>
+            </figure>
+          ))}
         </section>
       </div>
 
@@ -580,13 +633,20 @@ export const Slide24Closing: React.FC<SlideRenderProps> = ({ onGoToSlide }) => {
       </div>
 
       <div className={approvalOpen ? 'end pf-no-print' : 'end'}>
-        <div className="kicker">UNUSUAL · SobatBunda</div>
+        <div className="sb-closing-callback" aria-label="SobatBunda · 9 SKS · STIE Surakarta">
+          <img
+            src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))"
+            alt=""
+            className="sb-closing-logo"
+          />
+          <span>UNUSUAL · SobatBunda · 9 SKS</span>
+        </div>
         <h2>
           <span className="maskword">
-            <span style={{ '--i': 0, '--x': '-80px' } as React.CSSProperties}>Thank You</span>
+            <span style={{ '--i': 0, '--x': '-36px' } as React.CSSProperties}>Thank You</span>
           </span>
           <span className="maskword">
-            <span style={{ '--i': 1, '--x': '80px' } as React.CSSProperties}>from Our Kitchen Table</span>
+            <span style={{ '--i': 1, '--x': '36px' } as React.CSSProperties}>from Our Kitchen Table</span>
           </span>
         </h2>
         <p>Terima kasih telah menyimak perjalanan tim UNUSUAL bersama SobatBunda.</p>

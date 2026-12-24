@@ -1,9 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  LineChart,
+  Pause,
+  Play,
+  ShoppingBag,
   X,
 } from 'lucide-react';
 import {
@@ -14,18 +19,76 @@ import {
 import { EvidenceStatusText, type SlideRenderProps } from './EditorialShared';
 
 /**
- * SLIDE 01 — Opening (V2-Lite .s1 Signature Composition)
+ * SLIDE 01 — Opening (V2-Lite .s1 Signature Composition + Cinematic Film Reveal)
  */
-export const Slide01Cover: React.FC<SlideRenderProps> = () => {
+export const Slide01Cover: React.FC<SlideRenderProps> = ({ isActive }) => {
+  const photoRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = photoRef.current;
+    if (!el || !isActive) return;
+
+    const mq =
+      typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    if (mq?.matches) {
+      el.style.setProperty('--s01-px', '0px');
+      el.style.setProperty('--s01-py', '0px');
+      return;
+    }
+
+    let rafId: number | null = null;
+    let targetX = 0;
+    let targetY = 0;
+
+    const commit = () => {
+      el.style.setProperty('--s01-px', `${targetX.toFixed(2)}px`);
+      el.style.setProperty('--s01-py', `${targetY.toFixed(2)}px`);
+      rafId = null;
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const nx = e.clientX / Math.max(window.innerWidth, 1) - 0.5;
+      const ny = e.clientY / Math.max(window.innerHeight, 1) - 0.5;
+      targetX = Math.max(-7, Math.min(7, nx * -12));
+      targetY = Math.max(-5, Math.min(5, ny * -8));
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(commit);
+      }
+    };
+
+    const onLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(commit);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerleave', onLeave, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerleave', onLeave);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      el.style.setProperty('--s01-px', '0px');
+      el.style.setProperty('--s01-py', '0px');
+    };
+  }, [isActive]);
+
   return (
     <>
-      <div className="hero-photo">
-        <img
-          className="photo"
-          src={KEYNOTE_ASSETS.heroBundaBayi}
-          alt="Ibu menyuapi MPASI bayi dengan hangat"
-          referrerPolicy="no-referrer"
-        />
+      <div className="hero-photo" ref={photoRef}>
+        <div className="s01-photo-depth">
+          <img
+            className="photo"
+            src={KEYNOTE_ASSETS.heroBundaBayi}
+            alt="Ibu menyuapi MPASI bayi dengan hangat"
+            referrerPolicy="no-referrer"
+          />
+        </div>
       </div>
 
       <div className="intro">
@@ -565,9 +628,14 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
           </h2>
         </header>
 
-        <div className="sb-team-grid" role="list" aria-label="Anggota tim UNUSUAL SobatBunda">
+        <div
+          className={`sb-team-grid ${activeMember && !isClosing ? 'has-selection' : ''}`}
+          role="list"
+          aria-label="Anggota tim UNUSUAL SobatBunda"
+        >
           {MEET_THE_TEAM_MEMBERS.map((member, index) => {
             const isSelected = activeMember?.id === member.id && !isClosing;
+            const charTilts = ['-2.2deg', '1.8deg', '-1.6deg', '2.1deg', '-1.9deg'];
             return (
               <div
                 key={member.id}
@@ -577,6 +645,7 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
                   {
                     '--i': index,
                     '--offset-y': `${member.offsetY}px`,
+                    '--char-tilt': charTilts[index % charTilts.length],
                   } as React.CSSProperties
                 }
               >
@@ -737,116 +806,534 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
 };
 
 /**
- * SLIDE 04 — Project Objectives: "Three Subjects. One Mission." (Midnight Navy)
+ * SLIDE 04 — Project Objectives: "Three Subjects. One Mission." (SobatBunda Solar System)
  */
-export const Slide03Objectives: React.FC<SlideRenderProps> = () => {
+const OBJ_VIEWBOX_W = 1060;
+const OBJ_VIEWBOX_H = 480;
+const OBJ_CX = 530;
+const OBJ_CY = 240;
+const OBJ_RX = 320;
+const OBJ_RY = 152;
+const OBJ_ORBIT_DURATION_MS = 30000;
+
+interface OrbitSubjectNode {
+  id: 'ecommerce' | 'analytics' | 'content';
+  baseAngleDeg: number;
+  title: string;
+  subtitle: string;
+  stroke: string;
+  dotClass: string;
+  badgeClass: string;
+  icon: 'bag' | 'chart' | 'book';
+}
+
+const OBJ_ORBIT_NODES: OrbitSubjectNode[] = [
+  {
+    id: 'ecommerce',
+    baseAngleDeg: -90,
+    title: 'E-Commerce',
+    subtitle: 'Katalog & TikTok Shop',
+    stroke: '#BCE4F4',
+    dotClass: 'is-blue',
+    badgeClass: 'is-blue',
+    icon: 'bag',
+  },
+  {
+    id: 'analytics',
+    baseAngleDeg: 30,
+    title: 'Google Ads & Analytics',
+    subtitle: 'Pengukuran & evaluasi',
+    stroke: '#FFF7E8',
+    dotClass: 'is-cream',
+    badgeClass: 'is-cream',
+    icon: 'chart',
+  },
+  {
+    id: 'content',
+    baseAngleDeg: 150,
+    title: 'Content Marketing',
+    subtitle: 'Blog & SEO organik',
+    stroke: '#FCC4C4',
+    dotClass: 'is-pink',
+    badgeClass: 'is-pink',
+    icon: 'book',
+  },
+];
+
+interface StarSpec {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+  opacity: number;
+  color: string;
+  duration: number;
+  delay: number;
+}
+
+// Deterministic pseudo-random starfield (quiet behind headline, hub, and footer)
+const CELESTIAL_STARS: StarSpec[] = (() => {
+  let seed = 202604;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const colors = ['#FFF7E8', '#FFF7E8', '#BCE4F4', '#BCE4F4', '#FCC4C4'];
+  const stars: StarSpec[] = [];
+  let attempts = 0;
+  while (stars.length < 104 && attempts < 400) {
+    attempts += 1;
+    const x = 2 + rand() * 96;
+    const y = 3 + rand() * 94;
+    // Keep title band and exact central hub visually calm
+    const inTitleBand = y < 22 && x > 22 && x < 78;
+    const inCenterHub = Math.hypot((x - 50) * 1.15, (y - 54)) < 16;
+    if (inTitleBand || inCenterHub) continue;
+    stars.push({
+      id: stars.length,
+      x: Number(x.toFixed(2)),
+      y: Number(y.toFixed(2)),
+      size: Number((1.1 + rand() * 1.8).toFixed(2)),
+      opacity: Number((0.26 + rand() * 0.62).toFixed(2)),
+      color: colors[Math.floor(rand() * colors.length)],
+      duration: Number((3.8 + rand() * 4.4).toFixed(2)),
+      delay: Number((-rand() * 7).toFixed(2)),
+    });
+  }
+  return stars;
+})();
+
+const HAND_DRAWN_STARS = [
+  { x: 9, y: 18, size: 16, color: '#BCE4F4', duration: 5.4, delay: -1.1 },
+  { x: 15, y: 40, size: 11, color: '#FFF7E8', duration: 6.2, delay: -3.2 },
+  { x: 10, y: 74, size: 15, color: '#FCC4C4', duration: 4.9, delay: -0.8 },
+  { x: 24, y: 86, size: 10, color: '#BCE4F4', duration: 5.8, delay: -2.4 },
+  { x: 89, y: 19, size: 15, color: '#FCC4C4', duration: 5.1, delay: -2.1 },
+  { x: 84, y: 43, size: 11, color: '#BCE4F4', duration: 6.6, delay: -4.0 },
+  { x: 91, y: 72, size: 16, color: '#FFF7E8', duration: 5.6, delay: -1.7 },
+  { x: 76, y: 86, size: 10, color: '#FCC4C4', duration: 4.7, delay: -3.6 },
+];
+
+const OrbitSubjectIcon: React.FC<{ icon: OrbitSubjectNode['icon'] }> = ({ icon }) => {
+  if (icon === 'bag') return <ShoppingBag className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />;
+  if (icon === 'book') return <BookOpen className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />;
+  return <LineChart className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />;
+};
+
+function computeOrbitState(angleRad: number) {
+  const cos = Math.cos(angleRad);
+  const sin = Math.sin(angleRad);
+  const x = OBJ_CX + OBJ_RX * cos;
+  const y = OBJ_CY + OBJ_RY * sin;
+
+  const mx = (OBJ_CX + x) * 0.5 - sin * 22;
+  const my = (OBJ_CY + y) * 0.5 + cos * 14;
+  const pathD = `M ${OBJ_CX} ${OBJ_CY} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+
+  const labelShiftX = cos * 62;
+  const labelShiftY = sin * 40;
+
+  const depth = (sin + 1) * 0.5;
+  const scale = 0.92 + depth * 0.12;
+  const opacity = 0.82 + depth * 0.18;
+  const zIndex = sin >= 0 ? 6 : 2;
+
+  return {
+    x,
+    y,
+    xPct: (x / OBJ_VIEWBOX_W) * 100,
+    yPct: (y / OBJ_VIEWBOX_H) * 100,
+    pathD,
+    labelShiftX,
+    labelShiftY,
+    scale,
+    opacity,
+    zIndex,
+    sin,
+  };
+}
+
+export const Slide03Objectives: React.FC<SlideRenderProps> = ({ isActive }) => {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [manualPaused, setManualPaused] = useState<boolean>(false);
+
+  const isPaused = manualPaused || hoveredId !== null || selectedId !== null;
+  const emphasizedId = selectedId ?? hoveredId;
+
+  const isPausedRef = useRef<boolean>(false);
+  const emphasizedIdRef = useRef<string | null>(null);
+  const angleOffsetRef = useRef<number>(0);
+
+  const lineRefs = useRef<(SVGPathElement | null)[]>([]);
+  const dotRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const glowRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const nodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const applyOrbitFrame = useCallback((offsetRad: number) => {
+    const activeEmphasis = emphasizedIdRef.current;
+
+    OBJ_ORBIT_NODES.forEach((node, idx) => {
+      const rad = (node.baseAngleDeg * Math.PI) / 180 + offsetRad;
+      const s = computeOrbitState(rad);
+      const isEmphasized = activeEmphasis === node.id;
+      const isDimmed = activeEmphasis !== null && !isEmphasized;
+
+      const lineEl = lineRefs.current[idx];
+      if (lineEl) {
+        lineEl.setAttribute('d', s.pathD);
+        const baseOpacity = 0.44 + ((s.sin + 1) * 0.5) * 0.42;
+        lineEl.setAttribute(
+          'stroke-opacity',
+          String((isEmphasized ? 1 : isDimmed ? 0.2 : baseOpacity).toFixed(2))
+        );
+        lineEl.setAttribute('stroke-width', isEmphasized ? '3.4' : '2.2');
+      }
+
+      const dotEl = dotRefs.current[idx];
+      if (dotEl) {
+        dotEl.setAttribute('cx', s.x.toFixed(1));
+        dotEl.setAttribute('cy', s.y.toFixed(1));
+        const baseR = 5.6 + ((s.sin + 1) * 0.5) * 1.6;
+        dotEl.setAttribute('r', (isEmphasized ? baseR + 2.4 : baseR).toFixed(2));
+        dotEl.setAttribute('opacity', isDimmed ? '0.42' : '1');
+      }
+
+      const glowEl = glowRefs.current[idx];
+      if (glowEl) {
+        glowEl.setAttribute('cx', s.x.toFixed(1));
+        glowEl.setAttribute('cy', s.y.toFixed(1));
+        const baseGlowR = 12 + ((s.sin + 1) * 0.5) * 4;
+        glowEl.setAttribute('r', (isEmphasized ? baseGlowR + 8 : baseGlowR).toFixed(2));
+        glowEl.setAttribute(
+          'opacity',
+          (isEmphasized ? 0.48 : isDimmed ? 0.06 : 0.14 + ((s.sin + 1) * 0.5) * 0.16).toFixed(2)
+        );
+      }
+
+      const nodeEl = nodeRefs.current[idx];
+      if (nodeEl) {
+        nodeEl.style.left = `${s.xPct.toFixed(3)}%`;
+        nodeEl.style.top = `${s.yPct.toFixed(3)}%`;
+        const effScale = isEmphasized ? Math.max(1.06, s.scale * 1.07) : s.scale;
+        const effOpacity = isEmphasized ? 1 : isDimmed ? 0.44 : s.opacity;
+        nodeEl.style.transform = `translate(calc(-50% + ${s.labelShiftX.toFixed(1)}px), calc(-50% + ${s.labelShiftY.toFixed(1)}px)) scale(${effScale.toFixed(3)})`;
+        nodeEl.style.opacity = effOpacity.toFixed(3);
+        nodeEl.style.zIndex = String(isEmphasized ? 8 : s.zIndex);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
+
+  useEffect(() => {
+    emphasizedIdRef.current = emphasizedId;
+    applyOrbitFrame(angleOffsetRef.current);
+  }, [emphasizedId, applyOrbitFrame]);
+
+  useEffect(() => {
+    if (!isActive) {
+      setHoveredId(null);
+      setSelectedId(null);
+      setManualPaused(false);
+    }
+  }, [isActive]);
+
+  useEffect(() => {
+    applyOrbitFrame(angleOffsetRef.current);
+
+    if (!isActive) return;
+
+    const mq =
+      typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+
+    if (mq?.matches) {
+      angleOffsetRef.current = 0;
+      applyOrbitFrame(0);
+      return;
+    }
+
+    let rafId: number | null = null;
+    let lastTime: number | null = null;
+
+    const tick = (now: number) => {
+      if (lastTime === null) lastTime = now;
+      const delta = Math.min(64, Math.max(0, now - lastTime));
+      lastTime = now;
+
+      if (!isPausedRef.current) {
+        angleOffsetRef.current =
+          (angleOffsetRef.current + (delta / OBJ_ORBIT_DURATION_MS) * Math.PI * 2) %
+          (Math.PI * 2);
+        applyOrbitFrame(angleOffsetRef.current);
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const handleMotionPref = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        angleOffsetRef.current = 0;
+        applyOrbitFrame(0);
+      }
+    };
+
+    mq?.addEventListener('change', handleMotionPref);
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      mq?.removeEventListener('change', handleMotionPref);
+    };
+  }, [isActive, applyOrbitFrame]);
+
+  const handleTogglePause = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (selectedId) {
+      setSelectedId(null);
+      setHoveredId(null);
+      setManualPaused(false);
+    } else {
+      setManualPaused((prev) => !prev);
+    }
+  };
+
   return (
-    <div className="sb-obj-canvas">
-      <header className="sb-obj-head">
-        <h2 className="sb-obj-title">
-          Three Subjects.{' '}
-          <span className="sb-obj-accent">One Mission.</span>
-        </h2>
-        <p className="sb-obj-sub">
-          Ekosistem e-commerce produk MPASI Momacy · 9 SKS STIE Surakarta
-        </p>
-      </header>
-
-      <div className="sb-obj-diagram" role="img" aria-label="Diagram ekosistem proyek SobatBunda menghubungkan E-Commerce, Content Marketing, dan Google Ads & Analytics">
-        {/* Connecting Orbit & Radial Vector Lines */}
-        <svg className="sb-obj-svg" viewBox="0 0 920 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          {/* Outer subtle editorial orbit */}
-          <ellipse
-            cx="460"
-            cy="218"
-            rx="315"
-            ry="152"
-            fill="none"
-            stroke="#BCE4F4"
-            strokeOpacity="0.18"
-            strokeWidth="1.5"
-            strokeDasharray="6 8"
+    <>
+      {/* Subtle Celestial Illustrated Starfield Atmosphere */}
+      <div className="sb-obj-sky" aria-hidden="true">
+        <div className="sb-obj-nebula sb-obj-nebula-1" />
+        <div className="sb-obj-nebula sb-obj-nebula-2" />
+        {CELESTIAL_STARS.map((star) => (
+          <span
+            key={star.id}
+            className="sb-obj-star"
+            style={
+              {
+                left: `${star.x}%`,
+                top: `${star.y}%`,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                backgroundColor: star.color,
+                '--star-base-op': star.opacity,
+                '--star-dur': `${star.duration}s`,
+                '--star-delay': `${star.delay}s`,
+              } as React.CSSProperties
+            }
           />
-          <ellipse
-            cx="460"
-            cy="218"
-            rx="168"
-            ry="82"
-            fill="none"
-            stroke="#FCC4C4"
-            strokeOpacity="0.18"
-            strokeWidth="1.2"
-          />
-
-          {/* Three connecting curves from center hub to each academic node */}
-          <path
-            d="M460 218 C460 140, 460 112, 460 72"
-            fill="none"
-            stroke="#BCE4F4"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            className="sb-obj-line"
-          />
-          <path
-            d="M460 218 C365 245, 295 276, 206 312"
-            fill="none"
-            stroke="#FCC4C4"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            className="sb-obj-line is-delay-1"
-          />
-          <path
-            d="M460 218 C555 245, 625 276, 714 312"
-            fill="none"
-            stroke="#FFF7E8"
-            strokeOpacity="0.72"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            className="sb-obj-line is-delay-2"
-          />
-
-          {/* Anchor dot accents */}
-          <circle cx="460" cy="72" r="5" fill="#BCE4F4" />
-          <circle cx="206" cy="312" r="5" fill="#FCC4C4" />
-          <circle cx="714" cy="312" r="5" fill="#FFF7E8" />
-        </svg>
-
-        {/* Center Storefront Hub */}
-        <div className="sb-obj-hub">
-          <img
-            src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))"
-            alt=""
-            className="sb-obj-hub-logo"
-          />
-          <strong>SobatBunda</strong>
-          <span>Storefront</span>
-        </div>
-
-        {/* Discipline 1 — Top Center */}
-        <div className="sb-obj-node is-top">
-          <span className="sb-obj-node-dot is-blue" aria-hidden="true" />
-          <h3>E-Commerce</h3>
-          <p>Katalog &amp; TikTok Shop</p>
-        </div>
-
-        {/* Discipline 2 — Bottom Left */}
-        <div className="sb-obj-node is-left">
-          <span className="sb-obj-node-dot is-pink" aria-hidden="true" />
-          <h3>Content Marketing</h3>
-          <p>Blog &amp; SEO organik</p>
-        </div>
-
-        {/* Discipline 3 — Bottom Right */}
-        <div className="sb-obj-node is-right">
-          <span className="sb-obj-node-dot is-cream" aria-hidden="true" />
-          <h3>Google Ads &amp; Analytics</h3>
-          <p>Pengukuran &amp; evaluasi</p>
-        </div>
+        ))}
+        {HAND_DRAWN_STARS.map((star, idx) => (
+          <svg
+            key={`spark-${idx}`}
+            viewBox="0 0 28 28"
+            className="sb-obj-spark"
+            style={
+              {
+                left: `${star.x}%`,
+                top: `${star.y}%`,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                '--star-dur': `${star.duration}s`,
+                '--star-delay': `${star.delay}s`,
+              } as React.CSSProperties
+            }
+          >
+            <path
+              d="M14 2 C14.8 9.2, 18.8 13.2, 26 14 C18.8 14.8, 14.8 18.8, 14 26 C13.2 18.8, 9.2 14.8, 2 14 C9.2 13.2, 13.2 9.2, 14 2 Z"
+              fill={star.color}
+            />
+          </svg>
+        ))}
       </div>
 
-      <p className="sb-obj-footnote">
-        Tim UNUSUAL · Memasarkan produk MPASI Momacy
-      </p>
-    </div>
+      <div className="sb-obj-canvas">
+        <header className="sb-obj-head">
+          <h2 className="sb-obj-title">
+            Three Subjects.{' '}
+            <span className="sb-obj-accent">One Mission.</span>
+          </h2>
+          <p className="sb-obj-sub">
+            Ekosistem e-commerce produk MPASI Momacy · 9 SKS STIE Surakarta
+          </p>
+        </header>
+
+        <div
+          className={`sb-obj-diagram ${isPaused ? 'is-orbit-paused' : ''}`}
+          role="region"
+          aria-label="Diagram orbit tata surya ekosistem SobatBunda menghubungkan E-Commerce, Content Marketing, dan Google Ads & Analytics"
+          onMouseLeave={() => setHoveredId(null)}
+        >
+          <div className="sb-obj-stage">
+            <svg
+              className="sb-obj-svg"
+              viewBox={`0 0 ${OBJ_VIEWBOX_W} ${OBJ_VIEWBOX_H}`}
+              preserveAspectRatio="xMidYMid meet"
+              aria-hidden="true"
+            >
+              <ellipse
+                cx={OBJ_CX}
+                cy={OBJ_CY}
+                rx={OBJ_RX}
+                ry={OBJ_RY}
+                fill="none"
+                stroke="#BCE4F4"
+                strokeOpacity="0.24"
+                strokeWidth="1.5"
+                strokeDasharray="6 9"
+                className="sb-obj-orbit-track"
+              />
+              <ellipse
+                cx={OBJ_CX}
+                cy={OBJ_CY}
+                rx="184"
+                ry="88"
+                fill="none"
+                stroke="#FCC4C4"
+                strokeOpacity="0.2"
+                strokeWidth="1.2"
+              />
+
+              {OBJ_ORBIT_NODES.map((node, idx) => {
+                const init = computeOrbitState((node.baseAngleDeg * Math.PI) / 180);
+                return (
+                  <path
+                    key={`line-${node.id}`}
+                    ref={(el) => {
+                      lineRefs.current[idx] = el;
+                    }}
+                    d={init.pathD}
+                    fill="none"
+                    stroke={node.stroke}
+                    strokeOpacity="0.72"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    className="sb-obj-orbit-line"
+                  />
+                );
+              })}
+
+              {OBJ_ORBIT_NODES.map((node, idx) => {
+                const init = computeOrbitState((node.baseAngleDeg * Math.PI) / 180);
+                return (
+                  <g key={`dot-${node.id}`}>
+                    <circle
+                      ref={(el) => {
+                        glowRefs.current[idx] = el;
+                      }}
+                      cx={init.x.toFixed(1)}
+                      cy={init.y.toFixed(1)}
+                      r="14"
+                      fill={node.stroke}
+                      opacity="0.2"
+                    />
+                    <circle
+                      ref={(el) => {
+                        dotRefs.current[idx] = el;
+                      }}
+                      cx={init.x.toFixed(1)}
+                      cy={init.y.toFixed(1)}
+                      r="6"
+                      fill={node.stroke}
+                      stroke="#052C65"
+                      strokeWidth="2"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+
+            {/* Stationary Central Sun Hub (SobatBunda Storefront) */}
+            <div className="sb-obj-hub" aria-label="SobatBunda Storefront — pusat ekosistem">
+              <span className="sb-obj-hub-corona" aria-hidden="true" />
+              <img
+                src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))"
+                alt=""
+                className="sb-obj-hub-logo"
+              />
+              <strong>SobatBunda</strong>
+              <span>Storefront</span>
+            </div>
+
+            {/* Three Interactive Orbiting Subject Nodes */}
+            {OBJ_ORBIT_NODES.map((node, idx) => {
+              const init = computeOrbitState((node.baseAngleDeg * Math.PI) / 180);
+              const isSelected = selectedId === node.id;
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  data-interactive="true"
+                  ref={(el) => {
+                    nodeRefs.current[idx] = el;
+                  }}
+                  className={`sb-obj-node is-orbit-node is-${node.id} ${
+                    emphasizedId === node.id ? 'is-emphasized' : ''
+                  }`}
+                  style={{
+                    left: `${init.xPct.toFixed(3)}%`,
+                    top: `${init.yPct.toFixed(3)}%`,
+                    transform: `translate(calc(-50% + ${init.labelShiftX.toFixed(1)}px), calc(-50% + ${init.labelShiftY.toFixed(1)}px)) scale(${init.scale.toFixed(3)})`,
+                    opacity: init.opacity,
+                    zIndex: init.zIndex,
+                  }}
+                  aria-pressed={isSelected}
+                  onMouseEnter={() => setHoveredId(node.id)}
+                  onFocus={() => setHoveredId(node.id)}
+                  onBlur={() => setHoveredId((prev) => (prev === node.id ? null : prev))}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedId((prev) => (prev === node.id ? null : node.id));
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.stopPropagation();
+                    }
+                  }}
+                >
+                  <span className={`sb-obj-node-badge ${node.badgeClass}`} aria-hidden="true">
+                    <OrbitSubjectIcon icon={node.icon} />
+                  </span>
+                  <h3>{node.title}</h3>
+                  <p>{node.subtitle}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <footer className="sb-obj-footer">
+          <p className="sb-obj-footnote">
+            Tim UNUSUAL · Memasarkan produk MPASI Momacy
+          </p>
+          <button
+            type="button"
+            data-interactive="true"
+            onClick={handleTogglePause}
+            aria-pressed={manualPaused || selectedId !== null}
+            className="sb-obj-orbit-toggle pf-no-print"
+          >
+            {manualPaused || selectedId !== null ? (
+              <>
+                <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Lanjutkan orbit</span>
+              </>
+            ) : (
+              <>
+                <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Jeda orbit</span>
+              </>
+            )}
+          </button>
+        </footer>
+      </div>
+    </>
   );
 };

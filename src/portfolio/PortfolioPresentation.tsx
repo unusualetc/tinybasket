@@ -115,7 +115,6 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   const [outgoingIdx, setOutgoingIdx] = useState<number | null>(null);
   const [enteringIdx, setEnteringIdx] = useState<number | null>(null);
   const [pushOutActive, setPushOutActive] = useState<boolean>(false);
-  const [isBusy, setIsBusy] = useState<boolean>(false);
   const [visitEpoch, setVisitEpoch] = useState<number>(1);
   const [flowRunning, setFlowRunning] = useState<boolean>(false);
   const [notesOpen, setNotesOpen] = useState<boolean>(false);
@@ -149,12 +148,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
 
   const go = useCallback(
     (targetIdx: number) => {
-      if (
-        targetIdx < 0 ||
-        targetIdx >= TOTAL_SLIDES ||
-        targetIdx === currentIdx ||
-        isBusy
-      ) {
+      if (targetIdx < 0 || targetIdx >= TOTAL_SLIDES || targetIdx === currentIdx) {
         return;
       }
 
@@ -163,36 +157,36 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       const prevIdx = currentIdx;
       const pushOut = PORTFOLIO_SLIDES[targetIdx]?.transition === 'verticalPushOut';
 
-      setIsBusy(true);
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+
       setOutgoingIdx(prevIdx);
       setPushOutActive(pushOut);
       setEnteringIdx(targetIdx);
       setCurrentIdx(targetIdx);
       setVisitEpoch((e) => e + 1);
 
-      if (targetIdx === EDITORIAL_ENGINE_SLIDE_INDEX) {
-        // Reset before auto-play effect runs so animation replays cleanly on revisit
+      // Pause/reset Slide 12 editorial engine whenever navigating to or away from it
+      if (targetIdx === EDITORIAL_ENGINE_SLIDE_INDEX || prevIdx === EDITORIAL_ENGINE_SLIDE_INDEX) {
         setFlowRunning(false);
       }
 
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
       timerRef.current = window.setTimeout(
         () => {
           setOutgoingIdx(null);
           setEnteringIdx(null);
           setPushOutActive(false);
-          setIsBusy(false);
+          timerRef.current = null;
         },
-        reduced ? 15 : 580
+        reduced ? 15 : 520
       );
     },
-    [currentIdx, isBusy, closeOverlays, isReducedMotion]
+    [currentIdx, closeOverlays, isReducedMotion]
   );
 
   const runFlowOnSlide11 = useCallback(() => {
-    if (isBusy) return;
     if (flowRunning) {
       setFlowRunning(false);
       window.requestAnimationFrame(() =>
@@ -201,19 +195,18 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
     } else {
       setFlowRunning(true);
     }
-  }, [isBusy, flowRunning]);
+  }, [flowRunning]);
 
   const next = useCallback(() => {
-    if (isBusy) return;
     if (currentIdx < TOTAL_SLIDES - 1) {
       go(currentIdx + 1);
     }
-  }, [isBusy, currentIdx, go]);
+  }, [currentIdx, go]);
 
   const prev = useCallback(() => {
-    if (isBusy || currentIdx <= 0) return;
+    if (currentIdx <= 0) return;
     go(currentIdx - 1);
-  }, [isBusy, currentIdx, go]);
+  }, [currentIdx, go]);
 
   const toggleFullscreen = useCallback(async () => {
     if (typeof document === 'undefined') return;
@@ -282,7 +275,17 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   // Listen to manual hash changes
   useEffect(() => {
     const onHash = () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
       const idx = parseSlideIndexFromLocation();
+      setOutgoingIdx(null);
+      setEnteringIdx(null);
+      setPushOutActive(false);
+      if (idx !== EDITORIAL_ENGINE_SLIDE_INDEX) {
+        setFlowRunning(false);
+      }
       setCurrentIdx(idx);
       setVisitEpoch((e) => e + 1);
     };

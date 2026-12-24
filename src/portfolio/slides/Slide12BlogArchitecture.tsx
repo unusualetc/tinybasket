@@ -1,50 +1,48 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, ExternalLink, Globe, Laptop, RotateCcw } from 'lucide-react';
-import { getVerifiedArticlePortfolio } from '../portfolioData';
+import {
+  getArticleCategorySummary,
+  getVerifiedArticlePortfolio,
+  normalizeArticleCategory,
+} from '../portfolioData';
 import { ResilientArticleImage } from '../../components/ui/ResilientArticleImage';
 import type { SlideRenderProps } from './EditorialShared';
-
-const CATEGORY_ORDER = [
-  'Nutrisi Bayi',
-  'Resep MPASI',
-  'Tips Bunda',
-  'Parenting',
-  'Produk SobatBunda',
-] as const;
-
-function normalizeCategoryLabel(raw: string): string {
-  return raw === 'Produk Teman Mama' ? 'Produk SobatBunda' : raw;
-}
 
 export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
   liveArticles,
   isLiveArticles = false,
 }) => {
   const [viewMode, setViewMode] = useState<'local' | 'live'>('local');
+  const [selectedCat, setSelectedCat] = useState<string>('Semua');
+  const [iframeReady, setIframeReady] = useState<boolean>(false);
 
   const verifiedArticles = useMemo(
     () => getVerifiedArticlePortfolio(liveArticles),
     [liveArticles]
   );
 
-  const categoryCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const art of verifiedArticles) {
-      const label = normalizeCategoryLabel(art.category);
-      counts.set(label, (counts.get(label) || 0) + 1);
-    }
-    return CATEGORY_ORDER.map((name) => ({
-      name,
-      count: counts.get(name) || 0,
-    }));
-  }, [verifiedArticles]);
+  const { total: totalArticles, categories: categoryCounts } = useMemo(
+    () => getArticleCategorySummary(verifiedArticles),
+    [verifiedArticles]
+  );
 
-  const leadArticle = verifiedArticles[0];
+  const filteredArticles = useMemo(() => {
+    if (selectedCat === 'Semua') return verifiedArticles;
+    return verifiedArticles.filter(
+      (art) => normalizeArticleCategory(art.category) === selectedCat
+    );
+  }, [verifiedArticles, selectedCat]);
+
+  const leadArticle = filteredArticles[0] || verifiedArticles[0];
   const sideArticles = useMemo(() => {
+    const pool = filteredArticles.slice(1);
+    if (selectedCat !== 'Semua') return pool.slice(0, 3);
     const picked: typeof verifiedArticles = [];
-    const seen = new Set<string>(leadArticle ? [normalizeCategoryLabel(leadArticle.category)] : []);
-    for (const art of verifiedArticles.slice(1)) {
-      const cat = normalizeCategoryLabel(art.category);
+    const seen = new Set<string>(
+      leadArticle ? [normalizeArticleCategory(leadArticle.category)] : []
+    );
+    for (const art of pool) {
+      const cat = normalizeArticleCategory(art.category);
       if (!seen.has(cat)) {
         seen.add(cat);
         picked.push(art);
@@ -52,17 +50,23 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
       if (picked.length === 3) break;
     }
     if (picked.length < 3) {
-      for (const art of verifiedArticles.slice(1)) {
+      for (const art of pool) {
         if (!picked.some((p) => p.slug === art.slug)) picked.push(art);
         if (picked.length === 3) break;
       }
     }
     return picked;
-  }, [verifiedArticles, leadArticle]);
+  }, [filteredArticles, verifiedArticles, leadArticle, selectedCat]);
+
+  useEffect(() => {
+    if (viewMode !== 'live') {
+      setIframeReady(false);
+    }
+  }, [viewMode]);
 
   const sourceLabel = isLiveArticles
-    ? `${verifiedArticles.length} artikel · Live CMS`
-    : `${verifiedArticles.length} artikel · Arsip bundled`;
+    ? `${totalArticles} artikel · Live CMS`
+    : `${totalArticles} artikel · Arsip bundled`;
 
   const stopBubble = (e: React.SyntheticEvent) => {
     e.stopPropagation();
@@ -94,23 +98,51 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
         </a>
       </header>
 
-      {/* Dominant Visual Preview + Slim Category Column */}
+      {/* Dominant Visual Preview + Interactive Category Column */}
       <div className="sb-ba-v2-layout">
-        {/* Left: Compact 5-Category Taxonomy */}
-        <aside className="sb-ba-v2-cats" aria-label="Lima kategori artikel blog SobatBunda">
-          <div className="sb-ba-v2-cats-title">5 Kategori</div>
+        {/* Left: Synchronized Interactive Category Taxonomy */}
+        <aside className="sb-ba-v2-cats" aria-label="Kategori artikel blog SobatBunda">
+          <div className="sb-ba-v2-cats-title">
+            <span>{categoryCounts.length} Kategori</span>
+            {selectedCat !== 'Semua' && (
+              <button
+                type="button"
+                className="sb-ba-v2-reset"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedCat('Semua');
+                }}
+              >
+                Semua
+              </button>
+            )}
+          </div>
           <ul className="sb-ba-v2-cat-list">
-            {categoryCounts.map((cat) => (
-              <li key={cat.name}>
-                <span className="sb-ba-v2-cat-name">{cat.name}</span>
-                <strong className="sb-ba-v2-cat-count portfolio-tabular">{cat.count}</strong>
-              </li>
-            ))}
+            {categoryCounts.map((cat) => {
+              const active = selectedCat === cat.name;
+              return (
+                <li key={cat.name}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setViewMode('local');
+                      setSelectedCat((prev) => (prev === cat.name ? 'Semua' : cat.name));
+                    }}
+                    className={`sb-ba-v2-cat-btn ${active ? 'is-active' : ''}`}
+                    aria-pressed={active}
+                  >
+                    <span className="sb-ba-v2-cat-name">{cat.name}</span>
+                    <strong className="sb-ba-v2-cat-count portfolio-tabular">{cat.count}</strong>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="sb-ba-v2-prov">
             <span className={isLiveArticles ? 'is-live' : 'is-bundled'}>
-              {isLiveArticles ? 'Live CMS Feed' : 'Arsip Bundled'}
+              {isLiveArticles ? 'Live CMS Feed' : 'Arsip Bundled'} · Total {totalArticles}
             </span>
           </div>
         </aside>
@@ -132,7 +164,12 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
 
               <div className="sb-ba-url-bar">
                 <Laptop className="w-3 h-3 shrink-0 text-[#052C65]" aria-hidden="true" />
-                <span>sobatbunda.vercel.app/artikel</span>
+                <span>
+                  sobatbunda.vercel.app/artikel
+                  {viewMode === 'local' && selectedCat !== 'Semua'
+                    ? `?kategori=${encodeURIComponent(selectedCat)}`
+                    : ''}
+                </span>
               </div>
 
               <div className="sb-ba-browser-actions">
@@ -171,14 +208,20 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
             <div className="sb-ba-v2-screen">
               {viewMode === 'live' ? (
                 <div className="sb-ba-iframe-scale-wrap">
+                  {!iframeReady && (
+                    <div className="sb-ba-iframe-loading" role="status">
+                      <span>Memuat halaman /artikel secara langsung…</span>
+                    </div>
+                  )}
                   <iframe
                     src="/artikel"
                     title="Tampilan langsung Blog SobatBunda (/artikel)"
-                    className="sb-ba-live-iframe"
+                    className={`sb-ba-live-iframe ${iframeReady ? 'is-ready' : ''}`}
+                    onLoad={() => setIframeReady(true)}
                   />
                 </div>
               ) : (
-                <div className="sb-ba-local-blog">
+                <div className="sb-ba-local-blog" key={selectedCat}>
                   {/* Simulated authentic /artikel masthead */}
                   <div className="sb-ba-local-nav">
                     <div className="sb-ba-local-brand">
@@ -203,17 +246,18 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
                         onClick={stopBubble}
                         className="sb-ba-local-hero"
                       >
-                        <div className="sb-ba-local-hero-img">
+                        <div className="sb-ba-local-hero-img sb-ba-img-shell">
                           <ResilientArticleImage
                             coverImage={leadArticle.coverImage}
                             category={leadArticle.category}
                             slug={leadArticle.slug}
                             alt={leadArticle.coverImageAlt || leadArticle.title}
+                            loading="eager"
                           />
                         </div>
                         <div className="sb-ba-local-hero-copy">
                           <span className="sb-ba-local-cat">
-                            {normalizeCategoryLabel(leadArticle.category)}
+                            {normalizeArticleCategory(leadArticle.category)}
                           </span>
                           <h3>{leadArticle.title}</h3>
                           <p>{leadArticle.excerpt}</p>
@@ -231,17 +275,18 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
                           onClick={stopBubble}
                           className="sb-ba-local-item"
                         >
-                          <div className="sb-ba-local-item-img">
+                          <div className="sb-ba-local-item-img sb-ba-img-shell">
                             <ResilientArticleImage
                               coverImage={art.coverImage}
                               category={art.category}
                               slug={art.slug}
                               alt={art.coverImageAlt || art.title}
+                              loading="eager"
                             />
                           </div>
                           <div className="sb-ba-local-item-copy">
                             <span className="sb-ba-local-cat">
-                              {normalizeCategoryLabel(art.category)}
+                              {normalizeArticleCategory(art.category)}
                             </span>
                             <strong>{art.title}</strong>
                           </div>

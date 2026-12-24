@@ -17,6 +17,8 @@ interface JourneyStageSpec {
   kpiLabel: string;
   placement: 'above' | 'below';
   anchor: { x: number; y: number };
+  sariOffset: { x: number; y: number };
+  arrivedFacing: 1 | -1;
   targetProgress: number;
 }
 
@@ -43,6 +45,8 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     kpiLabel: 'Target KPI: Views & New Users',
     placement: 'above',
     anchor: { x: 145, y: 292 },
+    sariOffset: { x: -82, y: 44 },
+    arrivedFacing: 1,
     targetProgress: 0,
   },
   {
@@ -59,6 +63,8 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     kpiLabel: 'Target KPI: Watch Time & CTR',
     placement: 'below',
     anchor: { x: 425, y: 164 },
+    sariOffset: { x: 150, y: 48 },
+    arrivedFacing: -1,
     targetProgress: 0.34,
   },
   {
@@ -75,6 +81,8 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     kpiLabel: 'Target KPI: CVR, Orders & ROAS',
     placement: 'above',
     anchor: { x: 745, y: 298 },
+    sariOffset: { x: -84, y: 42 },
+    arrivedFacing: 1,
     targetProgress: 0.67,
   },
   {
@@ -91,6 +99,8 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     kpiLabel: 'Target KPI: Repeat Order & Rating',
     placement: 'below',
     anchor: { x: 1055, y: 164 },
+    sariOffset: { x: -138, y: 76 },
+    arrivedFacing: 1,
     targetProgress: 1,
   },
 ];
@@ -100,13 +110,14 @@ function easeInOutCubic(t: number): number {
 }
 
 export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, visitEpoch }) => {
-  const [activeIdx, setActiveIdx] = useState<number>(0);
+  const [targetIdx, setTargetIdx] = useState<number>(0);
+  const [arrivedIdx, setArrivedIdx] = useState<number>(0);
   const [totalPathLen, setTotalPathLen] = useState<number>(1180);
   const [traversedProgress, setTraversedProgress] = useState<number>(0);
   const [sariCoords, setSariCoords] = useState<{ xPct: number; yPct: number; facing: 1 | -1 }>({
-    xPct: (JOURNEY_STAGES[0].anchor.x / VIEWBOX_W) * 100,
-    yPct: (JOURNEY_STAGES[0].anchor.y / VIEWBOX_H) * 100,
-    facing: 1,
+    xPct: ((JOURNEY_STAGES[0].anchor.x + JOURNEY_STAGES[0].sariOffset.x) / VIEWBOX_W) * 100,
+    yPct: ((JOURNEY_STAGES[0].anchor.y + JOURNEY_STAGES[0].sariOffset.y) / VIEWBOX_H) * 100,
+    facing: JOURNEY_STAGES[0].arrivedFacing,
   });
   const [isWalking, setIsWalking] = useState<boolean>(false);
 
@@ -114,9 +125,15 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const stopProgressRef = useRef<number[]>(JOURNEY_STAGES.map((s) => s.targetProgress));
   const currentProgressRef = useRef<number>(0);
+  const currentOffsetRef = useRef<{ x: number; y: number }>({
+    x: JOURNEY_STAGES[0].sariOffset.x,
+    y: JOURNEY_STAGES[0].sariOffset.y,
+  });
+  const moveTokenRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
 
-  const activeStage = JOURNEY_STAGES[activeIdx];
+  const activeStage = JOURNEY_STAGES[arrivedIdx];
+  const isTraveling = isWalking && targetIdx !== arrivedIdx;
 
   // Sample exact curve parameter t closest to each destination anchor once SVG mounts
   useEffect(() => {
@@ -151,23 +168,34 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     });
 
     stopProgressRef.current = mapped;
+    const initialStage = JOURNEY_STAGES[0];
     const initialT = mapped[0] ?? 0;
     currentProgressRef.current = initialT;
+    currentOffsetRef.current = { ...initialStage.sariOffset };
     setTraversedProgress(initialT);
     const pt = pathEl.getPointAtLength(len * initialT);
     setSariCoords({
-      xPct: (pt.x / VIEWBOX_W) * 100,
-      yPct: (pt.y / VIEWBOX_H) * 100,
-      facing: 1,
+      xPct: ((pt.x + initialStage.sariOffset.x) / VIEWBOX_W) * 100,
+      yPct: ((pt.y + initialStage.sariOffset.y) / VIEWBOX_H) * 100,
+      facing: initialStage.arrivedFacing,
     });
   }, []);
 
-  // Reset cleanly to Discover when entering the slide
+  // Reset cleanly to Discover stopping zone when entering or leaving the slide
   useEffect(() => {
+    moveTokenRef.current += 1;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     if (!isActive) return;
-    setActiveIdx(0);
+
+    const initialStage = JOURNEY_STAGES[0];
+    setTargetIdx(0);
+    setArrivedIdx(0);
     const startT = stopProgressRef.current[0] ?? 0;
     currentProgressRef.current = startT;
+    currentOffsetRef.current = { ...initialStage.sariOffset };
     setTraversedProgress(startT);
     setIsWalking(false);
 
@@ -176,14 +204,14 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       const len = pathEl.getTotalLength();
       const pt = pathEl.getPointAtLength(len * startT);
       setSariCoords({
-        xPct: (pt.x / VIEWBOX_W) * 100,
-        yPct: (pt.y / VIEWBOX_H) * 100,
-        facing: 1,
+        xPct: ((pt.x + initialStage.sariOffset.x) / VIEWBOX_W) * 100,
+        yPct: ((pt.y + initialStage.sariOffset.y) / VIEWBOX_H) * 100,
+        facing: initialStage.arrivedFacing,
       });
     }
   }, [isActive, visitEpoch]);
 
-  // Smooth continuous SVG path traversal for Sari along the curved trail
+  // Smooth continuous SVG path traversal synchronized to arrival state (safe against rapid clicks)
   useEffect(() => {
     const pathEl = pathRef.current;
     if (!pathEl) return;
@@ -191,9 +219,13 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     const len = pathEl.getTotalLength();
     if (!Number.isFinite(len) || len <= 0) return;
 
-    const targetT = stopProgressRef.current[activeIdx] ?? JOURNEY_STAGES[activeIdx].targetProgress;
+    const targetStage = JOURNEY_STAGES[targetIdx];
+    const targetT = stopProgressRef.current[targetIdx] ?? targetStage.targetProgress;
+    const targetOffset = targetStage.sariOffset;
     const startT = currentProgressRef.current;
+    const startOffset = { ...currentOffsetRef.current };
 
+    const token = ++moveTokenRef.current;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -204,46 +236,79 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (Math.abs(targetT - startT) < 0.002 || prefersReducedMotion || !isActive) {
+    const distToOffset = Math.hypot(targetOffset.x - startOffset.x, targetOffset.y - startOffset.y);
+    if ((Math.abs(targetT - startT) < 0.002 && distToOffset < 1) || prefersReducedMotion || !isActive) {
       currentProgressRef.current = targetT;
+      currentOffsetRef.current = { ...targetOffset };
       setTraversedProgress(targetT);
       const pt = pathEl.getPointAtLength(len * targetT);
       setSariCoords({
-        xPct: (pt.x / VIEWBOX_W) * 100,
-        yPct: (pt.y / VIEWBOX_H) * 100,
-        facing: targetT >= startT ? 1 : -1,
+        xPct: ((pt.x + targetOffset.x) / VIEWBOX_W) * 100,
+        yPct: ((pt.y + targetOffset.y) / VIEWBOX_H) * 100,
+        facing: targetStage.arrivedFacing,
       });
+      setArrivedIdx(targetIdx);
       setIsWalking(false);
       return;
     }
 
     const distanceRatio = Math.abs(targetT - startT);
-    const duration = Math.min(1450, Math.max(680, distanceRatio * 1650));
-    const facingDir: 1 | -1 = targetT >= startT ? 1 : -1;
+    const duration = Math.min(1400, Math.max(680, distanceRatio * 1650));
+    const travelFacing: 1 | -1 = targetT >= startT ? 1 : -1;
     let startTime: number | null = null;
     setIsWalking(true);
 
+    const isDirectAdjacentBridge =
+      (targetIdx === 2 && startOffset.x > 0 && targetOffset.x < 0 && targetT > startT) ||
+      (targetIdx === 1 && startOffset.x < 0 && targetOffset.x > 0 && targetT < startT);
+
     const step = (now: number) => {
+      if (moveTokenRef.current !== token) return;
       if (startTime === null) startTime = now;
       const elapsed = now - startTime;
       const ratio = Math.min(1, elapsed / duration);
       const eased = easeInOutCubic(ratio);
       const nextT = startT + (targetT - startT) * eased;
 
+      let ox = 0;
+      let oy = 0;
+      if (isDirectAdjacentBridge) {
+        ox = startOffset.x + (targetOffset.x - startOffset.x) * eased;
+        oy = startOffset.y + (targetOffset.y - startOffset.y) * eased;
+      } else if (ratio < 0.22) {
+        const leaveProgress = easeInOutCubic(ratio / 0.22);
+        ox = startOffset.x * (1 - leaveProgress);
+        oy = startOffset.y * (1 - leaveProgress);
+      } else if (ratio > 0.78) {
+        const arriveProgress = easeInOutCubic((ratio - 0.78) / 0.22);
+        ox = targetOffset.x * arriveProgress;
+        oy = targetOffset.y * arriveProgress;
+      }
+
       currentProgressRef.current = nextT;
+      currentOffsetRef.current = { x: ox, y: oy };
       setTraversedProgress(nextT);
 
       const pt = pathEl.getPointAtLength(len * nextT);
       setSariCoords({
-        xPct: (pt.x / VIEWBOX_W) * 100,
-        yPct: (pt.y / VIEWBOX_H) * 100,
-        facing: facingDir,
+        xPct: ((pt.x + ox) / VIEWBOX_W) * 100,
+        yPct: ((pt.y + oy) / VIEWBOX_H) * 100,
+        facing: ratio < 0.96 ? travelFacing : targetStage.arrivedFacing,
       });
 
       if (ratio < 1) {
         rafRef.current = requestAnimationFrame(step);
       } else {
         rafRef.current = null;
+        currentProgressRef.current = targetT;
+        currentOffsetRef.current = { ...targetOffset };
+        setTraversedProgress(targetT);
+        setSariCoords({
+          xPct: ((pt.x + targetOffset.x) / VIEWBOX_W) * 100,
+          yPct: ((pt.y + targetOffset.y) / VIEWBOX_H) * 100,
+          facing: targetStage.arrivedFacing,
+        });
+        setArrivedIdx(targetIdx);
         setIsWalking(false);
       }
     };
@@ -256,11 +321,11 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
         rafRef.current = null;
       }
     };
-  }, [activeIdx, isActive]);
+  }, [targetIdx, isActive]);
 
   const handleSelectStage = (e: React.SyntheticEvent, idx: number) => {
     e.stopPropagation();
-    setActiveIdx(idx);
+    setTargetIdx(idx);
   };
 
   const handleStopKeyDown = (e: React.KeyboardEvent, idx: number) => {
@@ -268,13 +333,13 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       e.preventDefault();
       e.stopPropagation();
       const nextIdx = Math.min(JOURNEY_STAGES.length - 1, idx + 1);
-      setActiveIdx(nextIdx);
+      setTargetIdx(nextIdx);
       tabRefs.current[nextIdx]?.focus();
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
       const prevIdx = Math.max(0, idx - 1);
-      setActiveIdx(prevIdx);
+      setTargetIdx(prevIdx);
       tabRefs.current[prevIdx]?.focus();
     }
   };
@@ -402,8 +467,9 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
           {/* All Four Destinations Permanently Visible */}
           <div className="sb-jrn-stops-layer" role="tablist" aria-label="Tahapan Customer Journey">
             {JOURNEY_STAGES.map((stage, idx) => {
-              const isSelected = idx === activeIdx;
-              const isVisited = idx <= activeIdx;
+              const isArrived = idx === arrivedIdx && !isTraveling;
+              const isDestination = idx === targetIdx && isTraveling;
+              const isVisited = idx <= arrivedIdx;
               const leftPct = (stage.anchor.x / VIEWBOX_W) * 100;
               const topPct = (stage.anchor.y / VIEWBOX_H) * 100;
 
@@ -415,15 +481,15 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
                   }}
                   type="button"
                   role="tab"
-                  aria-selected={isSelected}
+                  aria-selected={idx === targetIdx}
                   aria-controls="sb-jrn-story-bar"
                   id={`sb-jrn-tab-${stage.id}`}
                   onClick={(e) => handleSelectStage(e, idx)}
                   onKeyDown={(e) => handleStopKeyDown(e, idx)}
                   style={{ left: `${leftPct}%`, top: `${topPct}%` }}
                   className={`sb-jrn-stop sb-jrn-stop-${idx + 1} is-${stage.placement} ${
-                    isSelected ? 'is-selected' : ''
-                  } ${isVisited ? 'is-visited' : ''}`}
+                    isArrived ? 'is-selected' : ''
+                  } ${isDestination ? 'is-destination' : ''} ${isVisited ? 'is-visited' : ''}`}
                 >
                   <span className="sb-jrn-stop-peg" aria-hidden="true">
                     <span>{stage.num}</span>
@@ -431,7 +497,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
 
                   <span className="sb-jrn-stop-visual">
                     <span className="sb-jrn-stop-illu-wrap">
-                      <StopIllustration stage={stage.id} active={isSelected} />
+                      <StopIllustration stage={stage.id} active={isArrived} />
                     </span>
                     <span className="sb-jrn-stop-meta">
                       <span className="sb-jrn-stop-name">
@@ -466,20 +532,24 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
         </div>
       </div>
 
-      {/* Strict Minimal Active-Stage Editorial Ribbon */}
+      {/* Strict Minimal Active-Stage Editorial Ribbon (updates on Sari's arrival) */}
       <footer
-        key={activeStage.id}
+        key={`${activeStage.id}-${arrivedIdx}`}
         id="sb-jrn-story-bar"
         role="tabpanel"
         aria-labelledby={`sb-jrn-tab-${activeStage.id}`}
-        className="sb-jrn-story-bar"
+        className={`sb-jrn-story-bar ${isTraveling ? 'is-traveling' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sb-jrn-story-stage">
           <span className="sb-jrn-story-num">
-            {activeStage.num} — {activeStage.label}
+            {isTraveling
+              ? `Menuju ${JOURNEY_STAGES[targetIdx].num} — ${JOURNEY_STAGES[targetIdx].label}`
+              : `${activeStage.num} — ${activeStage.label}`}
           </span>
-          <span className="sb-jrn-story-funnel">{activeStage.funnelCategory}</span>
+          <span className="sb-jrn-story-funnel">
+            {isTraveling ? 'Sari sedang berjalan...' : activeStage.funnelCategory}
+          </span>
         </div>
 
         <p className="sb-jrn-story-thought">{activeStage.customerThought}</p>

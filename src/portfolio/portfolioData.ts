@@ -1085,6 +1085,58 @@ export function getVerifiedArticlePortfolio(liveArticles?: Article[]): Article[]
   );
 }
 
+export const CANONICAL_ARTICLE_CATEGORIES = [
+  'Nutrisi Bayi',
+  'Resep MPASI',
+  'Tips Bunda',
+  'Parenting',
+  'Produk SobatBunda',
+] as const;
+
+export function normalizeArticleCategory(raw?: string | null): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return 'Lainnya';
+  return trimmed === 'Produk Teman Mama' ? 'Produk SobatBunda' : trimmed;
+}
+
+export interface ArticleCategorySummaryItem {
+  name: string;
+  count: number;
+}
+
+/**
+ * Single consistent category breakdown shared by Slide 10 (Blog Architecture)
+ * and Slide 13 (Published Content Showcase). Preserves canonical order for the
+ * 5 core categories and appends any additional live CMS categories so the sum
+ * of category counts always equals totalVerifiedArticles.
+ */
+export function getArticleCategorySummary(articles: Article[]): {
+  total: number;
+  categories: ArticleCategorySummaryItem[];
+} {
+  const counts = new Map<string, number>();
+  for (const art of articles) {
+    const label = normalizeArticleCategory(art.category);
+    counts.set(label, (counts.get(label) || 0) + 1);
+  }
+
+  const ordered: ArticleCategorySummaryItem[] = CANONICAL_ARTICLE_CATEGORIES.map((name) => ({
+    name,
+    count: counts.get(name) || 0,
+  }));
+
+  const canonicalSet = new Set<string>(CANONICAL_ARTICLE_CATEGORIES);
+  const extras = Array.from(counts.entries())
+    .filter(([name]) => !canonicalSet.has(name))
+    .sort(([a], [b]) => a.localeCompare(b, 'id'));
+
+  for (const [name, count] of extras) {
+    ordered.push({ name, count });
+  }
+
+  return { total: articles.length, categories: ordered };
+}
+
 export interface KeywordClusterRow {
   focusKeyword: string;
   category: string;
