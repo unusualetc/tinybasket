@@ -717,6 +717,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot dokumentasi diskusi penyelarasan katalog, konten blog, dan analitik.',
     palette: 'burgundy',
     motif: 'table',
+    photoSrc: '/images/bts/unusual (1).webp',
   },
   {
     id: 'bts-02',
@@ -726,6 +727,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot foto persiapan kamera, pencahayaan ring light, dan produk demo live.',
     palette: 'blue',
     motif: 'live',
+    photoSrc: '/images/bts/unusual (2).webp',
   },
   {
     id: 'bts-03',
@@ -735,6 +737,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot dokumentasi pengambilan gambar detail tekstur kremesan dan abon.',
     palette: 'pink',
     motif: 'studio',
+    photoSrc: '/images/bts/unusual (3).webp',
   },
   {
     id: 'bts-04',
@@ -744,6 +747,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot foto papan ide penentuan sudut cerita edukasi MPASI 6M+ hingga GTM.',
     palette: 'navy',
     motif: 'board',
+    photoSrc: '/images/bts/unusual (4).webp',
   },
   {
     id: 'bts-05',
@@ -753,6 +757,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot dokumentasi koordinasi lapangan bersama mitra terkait 24 SKU kering.',
     palette: 'blue',
     motif: 'pack',
+    photoSrc: '/images/bts/unusual (5).webp',
   },
   {
     id: 'bts-06',
@@ -762,6 +767,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot dokumentasi pengujian keranjang web menuju WhatsApp Bunda Care.',
     palette: 'pink',
     motif: 'notes',
+    photoSrc: '/images/bts/unusual (6).webp',
   },
   {
     id: 'bts-07',
@@ -771,6 +777,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot foto momen interaksi host menjawab pertanyaan tekstur dari penonton.',
     palette: 'navy',
     motif: 'live',
+    photoSrc: '/images/bts/unusual (7).webp',
   },
   {
     id: 'bts-08',
@@ -780,6 +787,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot foto komposisi flat-lay untuk tiga varian paket bundling hemat 15%.',
     palette: 'cream',
     motif: 'studio',
+    photoSrc: '/images/bts/unusual (8).webp',
   },
   {
     id: 'bts-09',
@@ -789,6 +797,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot dokumentasi pengecekan fakta gizi dan batasan usia pada artikel.',
     palette: 'burgundy',
     motif: 'board',
+    photoSrc: '/images/bts/unusual (9).webp',
   },
   {
     id: 'bts-10',
@@ -798,6 +807,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot dokumentasi pemeriksaan label informasi nilai gizi dan segel jar.',
     palette: 'blue',
     motif: 'pack',
+    photoSrc: '/images/bts/unusual (10).webp',
   },
   {
     id: 'bts-11',
@@ -807,6 +817,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot dokumentasi rapat evaluasi mingguan antar lima pemegang peran agensi.',
     palette: 'navy',
     motif: 'table',
+    photoSrc: '/images/bts/unusual (11).webp',
   },
   {
     id: 'bts-12',
@@ -816,6 +827,7 @@ export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
     caption: 'Slot dokumentasi latihan presentasi akhir tim sebelum penilaian terpadu.',
     palette: 'pink',
     motif: 'notes',
+    photoSrc: '/images/bts/unusual (12).webp',
   },
 ];
 
