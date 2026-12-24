@@ -699,7 +699,7 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     role: 'E-Commerce & Campaign Support',
     isPlaceholder: false,
     avatarVariant: 5,
-    photoSrc: '/images/team/dama.webp',
+    photoSrc: '/images/team/dama2.webp',
     frameBg: '#83BDD9',
     frameAccent: '#FFF7E8',
     photoScale: 1.0,
