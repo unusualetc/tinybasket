@@ -45,9 +45,9 @@ export const PERSONA_CUTOUT_CONFIG: Record<PersonaId, PersonaCutoutConfig> = {
     roleTitle: 'The Working Mom',
     segmentLabel: 'Hipotesis Representatif · Segmen 01 (Bayi 6–12 Bulan)',
     accentTheme: 'blue',
-    photoSrc: '/images/personas/sari-working-mom.png',
+    photoSrc: '/images/personas/sari.webp',
     photoAlt: 'Potongan foto Sari, 27 tahun, ibu bekerja yang menyiapkan MPASI praktis',
-    isPlaceholderCutout: true,
+    isPlaceholderCutout: false,
     quote: '“Pengin si kecil tetap makan protein asli tanpa harus bangun subuh ulek kaldu tiap hari.”',
     stickyTitle: 'Catatan Harian Sari',
     stickyPoints: [
@@ -89,9 +89,9 @@ export const PERSONA_CUTOUT_CONFIG: Record<PersonaId, PersonaCutoutConfig> = {
     roleTitle: 'The Stay-at-Home Mom',
     segmentLabel: 'Hipotesis Representatif · Segmen 02 (Anak 8–24 Bulan+)',
     accentTheme: 'pink',
-    photoSrc: '/images/personas/zahra-stay-at-home-mom.png',
+    photoSrc: '/images/personas/zahra.webp',
     photoAlt: 'Potongan foto Zahra, 40 tahun, ibu rumah tangga yang menghadapi fase GTM anak',
-    isPlaceholderCutout: true,
+    isPlaceholderCutout: false,
     quote: '“Anak lagi fase GTM dan bosan rasa yang itu-itu saja—yang penting aman, bergizi, dan bikin lahap.”',
     stickyTitle: 'Catatan Harian Zahra',
     stickyPoints: [
