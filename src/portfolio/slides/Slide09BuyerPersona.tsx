@@ -1,10 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Baby,
+  Briefcase,
+  CheckCircle2,
+  Home,
+  MapPin,
+  ShieldAlert,
+  ShoppingBag,
+  Smartphone,
+  Utensils,
+  X,
+} from 'lucide-react';
 import { type SlideRenderProps } from './EditorialShared';
 import {
   PERSONA_CUTOUT_CONFIG,
+  type PersonaAttributeIcon,
   type PersonaCutoutConfig,
   type PersonaId,
+  type PersonaInsightKey,
 } from './personaCutoutConfig';
 import {
   HandwrittenArrowSvg,
@@ -27,6 +42,38 @@ const ZAHRA_DOODLES: { kind: ScrapbookDoodleKind; slotClass: string }[] = [
   { kind: 'toy', slotClass: 'slot-zahra-3' },
   { kind: 'smartphone-pink', slotClass: 'slot-zahra-4' },
 ];
+
+const renderAttributeIcon = (icon: PersonaAttributeIcon) => {
+  const cls = 'w-3.5 h-3.5 shrink-0';
+  switch (icon) {
+    case 'mapPin':
+      return <MapPin className={cls} aria-hidden="true" />;
+    case 'baby':
+      return <Baby className={cls} aria-hidden="true" />;
+    case 'briefcase':
+      return <Briefcase className={cls} aria-hidden="true" />;
+    case 'home':
+      return <Home className={cls} aria-hidden="true" />;
+    case 'utensils':
+    default:
+      return <Utensils className={cls} aria-hidden="true" />;
+  }
+};
+
+const renderInsightIcon = (key: PersonaInsightKey) => {
+  const cls = 'w-4 h-4 shrink-0';
+  switch (key) {
+    case 'painPoints':
+      return <AlertCircle className={cls} aria-hidden="true" />;
+    case 'digitalHabits':
+      return <Smartphone className={cls} aria-hidden="true" />;
+    case 'buyingBarriers':
+      return <ShieldAlert className={cls} aria-hidden="true" />;
+    case 'buyingTriggers':
+    default:
+      return <CheckCircle2 className={cls} aria-hidden="true" />;
+  }
+};
 
 export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) => {
   const [selectedId, setSelectedId] = useState<PersonaId | null>(null);
@@ -71,6 +118,13 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
     const isSelected = selectedId === persona.id;
     const isDimmed = selectedId !== null && !isSelected;
 
+    const cutoutVars = {
+      '--sc-frame-scale': String(persona.cutoutMetrics.frameScale),
+      '--sc-shift-x': `${persona.cutoutMetrics.shiftXPct}%`,
+      '--sc-shift-y': `${persona.cutoutMetrics.shiftYPct}%`,
+      '--sc-rest-rot': `${persona.cutoutMetrics.restRotateDeg}deg`,
+    } as React.CSSProperties;
+
     return (
       <section
         className={`sb-sc-spread is-${side} is-${persona.accentTheme} ${
@@ -78,10 +132,11 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
         } ${isDimmed ? 'is-dimmed' : ''}`}
         aria-label={`${persona.name}, ${persona.age} tahun — ${persona.roleTitle}`}
       >
-        {/* Photo & Torn Paper Cutout Stage */}
+        {/* Oversized Editorial Cutout Stage: Torn Paper + Lined Scrap + Full-Body Subject + Doodles */}
         <div className="sb-sc-collage-stage">
-          {/* Irregular Torn Paper Backing */}
+          {/* Supporting Torn Paper Backing with upper washi tape */}
           <div className="sb-sc-torn-paper" aria-hidden="true">
+            <span className="sb-sc-paper-tape" aria-hidden="true" />
             <TornPaperScrapSvg variant={persona.accentTheme} className="w-full h-full" />
           </div>
 
@@ -99,7 +154,7 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
             </div>
           ))}
 
-          {/* Interactive Transparent PNG Cutout Button (White Silhouette Outline + Tape + Ambient Motion) */}
+          {/* Interactive Transparent WebP Cutout Button (White Silhouette Outline + Overlapping Tape) */}
           <button
             type="button"
             onClick={(e) => togglePersona(e, persona.id)}
@@ -108,21 +163,23 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
               isSelected ? 'Tutup catatan' : 'Buka catatan lengkap'
             } ${persona.name}, ${persona.age} tahun (${persona.roleTitle})`}
             className="sb-sc-cutout-btn"
+            style={cutoutVars}
           >
-            <span className="sb-sc-tape sb-sc-tape-top" aria-hidden="true" />
-            <span className="sb-sc-tape sb-sc-tape-side" aria-hidden="true" />
             <span className="sb-sc-cutout-frame">
-              <img
-                src={persona.photoSrc}
-                alt={persona.photoAlt}
-                referrerPolicy="no-referrer"
-                className="sb-sc-cutout-img"
-              />
+              <span className="sb-sc-cutout-motion">
+                <img
+                  src={persona.photoSrc}
+                  alt={persona.photoAlt}
+                  referrerPolicy="no-referrer"
+                  className="sb-sc-cutout-img"
+                />
+              </span>
+              <span className="sb-sc-tape sb-sc-tape-hem" aria-hidden="true" />
             </span>
           </button>
         </div>
 
-        {/* Handwritten Arrow + Stationary Identity + Tilted Sticky Note */}
+        {/* Identity, Anchored Handwritten Arrow Connector & Daily Sticky Note */}
         <div className="sb-sc-notes-zone">
           <div className="sb-sc-identity">
             <div className="sb-sc-identity-top">
@@ -134,28 +191,32 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
             <blockquote className="sb-sc-quote">{persona.quote}</blockquote>
           </div>
 
-          <div className="sb-sc-sticky-cluster">
-            <button
-              type="button"
-              onClick={(e) => togglePersona(e, persona.id)}
-              className={`sb-sc-sticky is-${persona.accentTheme}`}
-              aria-label={`Lihat catatan lengkap ${persona.name}`}
-            >
-              <span className="sb-sc-arrow-wrap" aria-hidden="true">
-                <HandwrittenArrowSvg direction={persona.id} className="w-full h-full" />
-              </span>
-              <span className="sb-sc-sticky-tape" aria-hidden="true" />
-              <span className="sb-sc-sticky-head">{persona.stickyTitle}</span>
-              <ul className="sb-sc-sticky-list">
-                {persona.stickyPoints.map((pt) => (
-                  <li key={pt}>{pt}</li>
-                ))}
-              </ul>
-              <span className="sb-sc-sticky-sku portfolio-tabular">
-                <strong>{persona.recommendedOffer}</strong>
-                <span>{persona.recommendedPrice}</span>
-              </span>
-            </button>
+          <div className="sb-sc-sticky-anchor">
+            {/* Dedicated non-rotating connector keeps arrowhead 4–8px above note across all viewports */}
+            <div className={`sb-sc-arrow-connector is-${persona.id}`} aria-hidden="true">
+              <HandwrittenArrowSvg direction={persona.id} className="sb-sc-arrow-svg" />
+            </div>
+
+            <div className="sb-sc-sticky-cluster">
+              <button
+                type="button"
+                onClick={(e) => togglePersona(e, persona.id)}
+                className={`sb-sc-sticky is-${persona.accentTheme}`}
+                aria-label={`Lihat catatan lengkap ${persona.name}`}
+              >
+                <span className="sb-sc-sticky-tape" aria-hidden="true" />
+                <span className="sb-sc-sticky-head">{persona.stickyTitle}</span>
+                <ul className="sb-sc-sticky-list">
+                  {persona.stickyPoints.map((pt) => (
+                    <li key={pt}>{pt}</li>
+                  ))}
+                </ul>
+                <span className="sb-sc-sticky-sku portfolio-tabular">
+                  <strong>{persona.recommendedOffer}</strong>
+                  <span>{persona.recommendedPrice}</span>
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -163,8 +224,8 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
   };
 
   return (
-    <div className="sb-s09-scrapbook" data-interactive="true">
-      {/* Non-Destructive SVG Filter: Automatically Outlines ANY Transparent PNG Human Silhouette in Crisp Paper White + Cutout Shadow */}
+    <div className="sb-s09-scrapbook sb-s07-editorial" data-interactive="true">
+      {/* Non-Destructive SVG Filter: Clean proportional paper-white cutout outline + soft editorial shadow */}
       <svg
         width="0"
         height="0"
@@ -174,21 +235,21 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
         <defs>
           <filter
             id="sb-persona-cutout-filter"
-            x="-18%"
+            x="-22%"
             y="-18%"
-            width="136%"
+            width="144%"
             height="136%"
             colorInterpolationFilters="sRGB"
           >
-            <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="DILATED" />
+            <feMorphology in="SourceAlpha" operator="dilate" radius="4.5" result="DILATED" />
             <feFlood floodColor="#FFFDF8" floodOpacity="1" result="PAPER_WHITE" />
             <feComposite in="PAPER_WHITE" in2="DILATED" operator="in" result="WHITE_OUTLINE" />
             <feDropShadow
               dx="2"
-              dy="6"
-              stdDeviation="4.5"
+              dy="8"
+              stdDeviation="6"
               floodColor="#052C65"
-              floodOpacity="0.22"
+              floodOpacity="0.18"
               in="WHITE_OUTLINE"
               result="OUTLINE_WITH_SHADOW"
             />
@@ -228,7 +289,7 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
 
           <div className="sb-sc-head-meta">
             <p className="sb-sc-hypothesis-note">
-              <strong>Hipotesis Strategis</strong> · Bukan data survei lapangan
+              <strong>Hipotesis Strategis</strong> · Visualisasi AI persona fiktif, bukan data survei lapangan
             </p>
           </div>
         </header>
@@ -255,24 +316,21 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
           <article
             role="dialog"
             aria-modal="true"
-            aria-label={`Catatan lengkap persona ${selectedPersona.name}`}
-            className={`sb-sc-folded-sheet pf-no-print is-${selectedPersona.accentTheme} is-side-${
+            aria-label={`Snapshot persona ${selectedPersona.name}`}
+            className={`sb-sc-folded-sheet sb-sc-snapshot pf-no-print is-${selectedPersona.accentTheme} is-side-${
               selectedPersona.id === 'sari' ? 'right' : 'left'
             }`}
             data-interactive="true"
             onClick={(e) => e.stopPropagation()}
           >
             <span className="sb-sc-sheet-tape" aria-hidden="true" />
-            <div className="sb-sc-sheet-crease" aria-hidden="true" />
 
-            <header className="sb-sc-sheet-head">
-              <div>
-                <div className="sb-sc-sheet-kicker">{selectedPersona.segmentLabel}</div>
-                <h3 className="sb-sc-sheet-title">
-                  {selectedPersona.name}, {selectedPersona.age} Tahun ·{' '}
-                  <span>{selectedPersona.roleTitle}</span>
+            <header className="sb-sc-snap-head">
+              <div className="sb-sc-snap-identity">
+                <h3 className="sb-sc-snap-name">
+                  {selectedPersona.name}, <span>{selectedPersona.age}</span>
                 </h3>
-                <p className="sb-sc-sheet-demo">{selectedPersona.details.demographics}</p>
+                <p className="sb-sc-snap-archetype">{selectedPersona.roleTitle}</p>
               </div>
               <button
                 type="button"
@@ -280,73 +338,63 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
                   e.stopPropagation();
                   setSelectedId(null);
                 }}
-                aria-label="Tutup catatan persona"
-                className="sb-sc-sheet-close"
+                aria-label="Tutup snapshot persona"
+                className="sb-sc-snap-close"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </header>
 
-            <div className="sb-sc-sheet-grid pf-scroll-subtle">
-              <div className="sb-sc-sheet-block">
-                <h4>Pain Points Utama</h4>
-                <ul>
-                  {selectedPersona.details.painPoints.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
+            <ul className="sb-sc-snap-attrs" aria-label="Atribut profil">
+              {selectedPersona.snapshot.attributes.map((attr) => (
+                <li key={attr.label} className="sb-sc-snap-attr">
+                  {renderAttributeIcon(attr.icon)}
+                  <span>{attr.label}</span>
+                </li>
+              ))}
+            </ul>
 
-              <div className="sb-sc-sheet-block">
-                <h4>Perilaku Digital</h4>
-                <ul>
-                  {selectedPersona.details.digitalBehavior.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="sb-sc-sheet-block">
-                <h4>Objections / Keraguan</h4>
-                <ul>
-                  {selectedPersona.details.objections.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="sb-sc-sheet-block">
-                <h4>Buying Triggers</h4>
-                <ul>
-                  {selectedPersona.details.buyingTriggers.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
+            <div className="sb-sc-snap-grid">
+              {selectedPersona.snapshot.insights.map((card, idx) => (
+                <section
+                  key={card.key}
+                  className={`sb-sc-snap-card is-${card.key}`}
+                  style={{ '--card-i': idx } as React.CSSProperties}
+                >
+                  <div className="sb-sc-snap-card-head">
+                    {renderInsightIcon(card.key)}
+                    <h4>{card.title}</h4>
+                  </div>
+                  <ul>
+                    {card.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
 
-            <footer className="sb-sc-sheet-foot portfolio-tabular">
-              <div className="sb-sc-sheet-offer">
-                <span className="sb-sc-sheet-offer-label">Rekomendasi Pintu Masuk SKU</span>
-                <strong className="sb-sc-sheet-offer-name">
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{selectedPersona.recommendedOffer}</span>
-                </strong>
+            <footer className="sb-sc-snap-product portfolio-tabular">
+              <div className="sb-sc-snap-product-main">
+                <span className="sb-sc-snap-product-icon" aria-hidden="true">
+                  <ShoppingBag className="w-4 h-4" />
+                </span>
+                <div className="sb-sc-snap-product-copy">
+                  <span className="sb-sc-snap-product-label">Rekomendasi Produk</span>
+                  <strong className="sb-sc-snap-product-name">
+                    {selectedPersona.recommendedOffer}
+                  </strong>
+                </div>
               </div>
-              <div className="sb-sc-sheet-price-wrap">
-                <strong className="sb-sc-sheet-price">{selectedPersona.recommendedPrice}</strong>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedId(null);
-                  }}
-                  className="sb-sc-sheet-done"
-                >
-                  Tutup (Esc)
-                </button>
+              <div className="sb-sc-snap-product-price">
+                <span>{selectedPersona.recommendedPrice}</span>
+                <ArrowRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
               </div>
             </footer>
+
+            <p className="sb-sc-snap-disclaimer">
+              Hipotesis strategis · Representasi &amp; foto AI fiktif, bukan data survei pelanggan.
+            </p>
           </article>
         </>
       )}

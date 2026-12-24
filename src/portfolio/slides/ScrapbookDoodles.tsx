@@ -357,26 +357,38 @@ export const HandwrittenArrowSvg: React.FC<{
   direction: 'sari' | 'zahra';
   className?: string;
 }> = ({ direction, className = '' }) => {
-  const stroke = direction === 'sari' ? '#052C65' : '#6B1F2B';
-  const shaftD =
-    direction === 'sari'
-      ? 'M12 10 C18 40, 50 52, 90 45'
-      : 'M12 12 C20 41, 52 51, 90 45';
+  const isSari = direction === 'sari';
+  const stroke = isSari ? '#052C65' : '#6B1F2B';
+  // Tangent-aligned organic curve ending at y=52.5 inside viewBox 88x56
+  // so paired with the connector's bottom margin it leaves a clean 4–8px gap.
+  const shaftD = isSari
+    ? 'M14 4 C10 28, 44 26, 50 52.5'
+    : 'M74 4 C78 28, 44 26, 38 52.5';
+  const headD = isSari
+    ? 'M42 44.5 L50 52.5 L54 41.7'
+    : 'M46 44.5 L38 52.5 L34 41.7';
 
   return (
-    <svg viewBox="0 0 110 66" fill="none" aria-hidden="true" focusable="false" className={className}>
+    <svg
+      viewBox="0 0 88 56"
+      fill="none"
+      preserveAspectRatio="xMidYMax meet"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
       <path
         className="sb-hw-arrow-shaft"
         d={shaftD}
         stroke={stroke}
-        strokeWidth="2.5"
+        strokeWidth="2.4"
         strokeLinecap="round"
       />
       <path
         className="sb-hw-arrow-head"
-        d="M78 37 L92 45 L81 55"
+        d={headD}
         stroke={stroke}
-        strokeWidth="2.5"
+        strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

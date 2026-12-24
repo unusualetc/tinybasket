@@ -181,153 +181,6 @@ export const JourneyAmbientScenery: React.FC = () => {
   );
 };
 
-/**
- * Illustrated Sari character with synchronized anatomical pivots so legs, arms,
- * tote bag, torso, and head move as a single cohesive figure along the path.
- */
-export const SariTravelerIllustration: React.FC = () => {
-  return (
-    <svg
-      className="sb-jrn-sari-svg"
-      viewBox="0 0 96 128"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      {/* Back leg pivoted cleanly inside hip socket */}
-      <g className="sb-jrn-sari-leg-back">
-        <rect x="43" y="75" width="9" height="27" rx="4.5" fill="#04224F" stroke="#052C65" strokeWidth="2" />
-        <path
-          d="M42 100H54C56.2 100 58 101.8 58 104C58 105.5 56.8 106.5 55.2 106.5H42.5C41 106.5 40 105.3 40 103.8V101.5C40 100.7 40.9 100 42 100Z"
-          fill="#591722"
-          stroke="#052C65"
-          strokeWidth="1.8"
-        />
-      </g>
-
-      {/* Back arm pivoted cleanly at shoulder */}
-      <g className="sb-jrn-sari-arm-back">
-        <path
-          d="M45 48C42 55 41 62 43 68"
-          stroke="#BCE4F4"
-          strokeWidth="8.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M45 48C42 55 41 62 43 68"
-          stroke="#052C65"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <circle cx="43.5" cy="70.5" r="4" fill="#FDE1CF" stroke="#052C65" strokeWidth="1.8" />
-      </g>
-
-      {/* Upper body / tunic / skirt overlapping hip & shoulder sockets */}
-      <g className="sb-jrn-sari-body">
-        {/* Flowing pleated tunic in Baby Blue */}
-        <path
-          d="M36 45C36 41 58 41 58 45L62 79C55 82 40 82 33 79L36 45Z"
-          fill="#BCE4F4"
-          stroke="#052C65"
-          strokeWidth="2.3"
-          strokeLinejoin="round"
-        />
-        {/* Soft tunic pocket & belt trim */}
-        <path d="M35.5 64H59.5" stroke="#6B1F2B" strokeWidth="2.6" strokeLinecap="round" />
-        <rect x="44" y="61.5" width="7" height="5" rx="1.6" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.5" />
-        {/* Pink Salmon collar bow */}
-        <path
-          d="M42 44.5L47.5 47.5L53 44.5"
-          stroke="#6B1F2B"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="47.5" cy="46.5" r="2.4" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.4" />
-
-        {/* Front leg pivoted inside hip */}
-        <g className="sb-jrn-sari-leg-front">
-          <rect x="43.5" y="75" width="9.5" height="27.5" rx="4.7" fill="#052C65" stroke="#052C65" strokeWidth="2" />
-          <path
-            d="M42.5 100.5H55.5C57.8 100.5 59.5 102.3 59.5 104.5C59.5 106 58.3 107 56.6 107H43C41.5 107 40.5 105.8 40.5 104.3V102C40.5 101.1 41.4 100.5 42.5 100.5Z"
-            fill="#6B1F2B"
-            stroke="#052C65"
-            strokeWidth="1.9"
-          />
-        </g>
-
-        {/* Head & Hair Group */}
-        <g className="sb-jrn-sari-head">
-          {/* Neck */}
-          <rect x="44" y="36" width="7" height="8" rx="3" fill="#FDE1CF" stroke="#052C65" strokeWidth="1.8" />
-          {/* Hair back bun */}
-          <circle cx="33" cy="23" r="8" fill="#2B1B1B" stroke="#052C65" strokeWidth="2" />
-          {/* Ribbon bow on bun */}
-          <circle cx="37.5" cy="21" r="3.4" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.5" />
-          {/* Face */}
-          <circle cx="48" cy="24" r="14" fill="#FDE1CF" stroke="#052C65" strokeWidth="2.2" />
-          {/* Hair bangs & crown */}
-          <path
-            d="M34.5 22C35 12 43 8.5 52 9.5C58 10.2 61.8 14.5 62 20C57.5 18 53 16 49 16.5C44.5 17 40 21 34.5 22Z"
-            fill="#2B1B1B"
-            stroke="#052C65"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          {/* Rosy cheeks */}
-          <ellipse cx="44" cy="27.5" rx="2.6" ry="1.5" fill="#FCC4C4" />
-          <ellipse cx="56" cy="27.5" rx="2.6" ry="1.5" fill="#FCC4C4" />
-          {/* Friendly eyes & warm smile */}
-          <circle cx="46.5" cy="23.5" r="1.7" fill="#052C65" className="sb-jrn-sari-eye" />
-          <circle cx="55.5" cy="23.5" r="1.7" fill="#052C65" className="sb-jrn-sari-eye" />
-          <path
-            d="M48 29C50 31.2 53.5 31.2 55.2 29"
-            stroke="#6B1F2B"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-          />
-        </g>
-
-        {/* Front arm & carried Pink Salmon SobatBunda mini tote */}
-        <g className="sb-jrn-sari-arm-front">
-          {/* Sleeve & arm */}
-          <path
-            d="M48 48C50 56 52 63 54 69"
-            stroke="#DDF3FC"
-            strokeWidth="9"
-            strokeLinecap="round"
-          />
-          <path
-            d="M48 48C50 56 52 63 54 69"
-            stroke="#052C65"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-          {/* Shoulder cap seam */}
-          <circle cx="48" cy="48" r="4.6" fill="#BCE4F4" stroke="#052C65" strokeWidth="1.8" />
-          {/* Hand */}
-          <circle cx="54" cy="70.5" r="4" fill="#FDE1CF" stroke="#052C65" strokeWidth="1.8" />
-          {/* Cute Pink Salmon tote bag */}
-          <path
-            d="M52 72.5C52 69 57 69 57 72.5"
-            stroke="#6B1F2B"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-          <path
-            d="M47 73.5H62L63.5 87H45.5L47 73.5Z"
-            fill="#FCC4C4"
-            stroke="#6B1F2B"
-            strokeWidth="1.9"
-            strokeLinejoin="round"
-          />
-          <circle cx="54.5" cy="80.5" r="2.3" fill="#FFF7E8" />
-        </g>
-      </g>
-    </svg>
-  );
-};
-
 interface StopIllustrationProps {
   stage: JourneyStageId;
   active: boolean;
@@ -470,9 +323,11 @@ export const StopIllustration: React.FC<StopIllustrationProps> = ({ stage, activ
           <rect x="46" y="10" width="24" height="7" rx="3.2" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.8" />
           <rect x="53" y="23" width="20" height="14" rx="3" fill="#BCE4F4" />
           <path d="M56 28.5H69M58 33H67" stroke="#052C65" strokeWidth="1.6" strokeLinecap="round" />
-          {/* Nutrition badge circle */}
-          <circle cx="81" cy="30" r="6" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.6" />
-          <path d="M78.5 30L80.2 31.8L83.8 28.2" stroke="#6B1F2B" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Nutrition checklist badge */}
+          <g className="sb-jrn-check-pop">
+            <circle cx="81" cy="30" r="6" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="1.6" />
+            <path d="M78.5 30L80.2 31.8L83.8 28.2" stroke="#6B1F2B" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
         </g>
 
         {/* TikTok LIVE mini smartphone */}

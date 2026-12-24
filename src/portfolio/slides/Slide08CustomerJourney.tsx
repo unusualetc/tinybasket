@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type SlideRenderProps } from './EditorialShared';
 import {
   JourneyAmbientScenery,
-  SariTravelerIllustration,
   StopIllustration,
   type JourneyStageId,
 } from './JourneyIllustrations';
@@ -17,9 +16,7 @@ interface JourneyStageSpec {
   kpiLabel: string;
   placement: 'above' | 'below';
   anchor: { x: number; y: number };
-  sariOffset: { x: number; y: number };
-  arrivedFacing: 1 | -1;
-  targetProgress: number;
+  fallbackProgress: number;
 }
 
 const VIEWBOX_W = 1200;
@@ -29,6 +26,8 @@ const JOURNEY_PATH_D =
   'M 145 292 C 258 292, 290 164, 425 164 C 560 164, 608 298, 745 298 C 882 298, 934 164, 1055 164';
 
 const REPEAT_LOOP_PATH_D = 'M 1055 144 C 955 24, 600 24, 452 138';
+
+const SARI_AVATAR_SRC = '/images/personas/sari.webp';
 
 const JOURNEY_STAGES: JourneyStageSpec[] = [
   {
@@ -45,9 +44,7 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     kpiLabel: 'Target KPI: Views & New Users',
     placement: 'above',
     anchor: { x: 145, y: 292 },
-    sariOffset: { x: -82, y: 44 },
-    arrivedFacing: 1,
-    targetProgress: 0,
+    fallbackProgress: 0,
   },
   {
     id: 'explore',
@@ -63,9 +60,7 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     kpiLabel: 'Target KPI: Watch Time & CTR',
     placement: 'below',
     anchor: { x: 425, y: 164 },
-    sariOffset: { x: 150, y: 48 },
-    arrivedFacing: -1,
-    targetProgress: 0.34,
+    fallbackProgress: 0.34,
   },
   {
     id: 'shop',
@@ -81,9 +76,7 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     kpiLabel: 'Target KPI: CVR, Orders & ROAS',
     placement: 'above',
     anchor: { x: 745, y: 298 },
-    sariOffset: { x: -84, y: 42 },
-    arrivedFacing: 1,
-    targetProgress: 0.67,
+    fallbackProgress: 0.67,
   },
   {
     id: 'return',
@@ -99,9 +92,7 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     kpiLabel: 'Target KPI: Repeat Order & Rating',
     placement: 'below',
     anchor: { x: 1055, y: 164 },
-    sariOffset: { x: -138, y: 76 },
-    arrivedFacing: 1,
-    targetProgress: 1,
+    fallbackProgress: 1,
   },
 ];
 
@@ -112,39 +103,58 @@ function easeInOutCubic(t: number): number {
 export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, visitEpoch }) => {
   const [targetIdx, setTargetIdx] = useState<number>(0);
   const [arrivedIdx, setArrivedIdx] = useState<number>(0);
-  const [totalPathLen, setTotalPathLen] = useState<number>(1180);
-  const [traversedProgress, setTraversedProgress] = useState<number>(0);
-  const [sariCoords, setSariCoords] = useState<{ xPct: number; yPct: number; facing: 1 | -1 }>({
-    xPct: ((JOURNEY_STAGES[0].anchor.x + JOURNEY_STAGES[0].sariOffset.x) / VIEWBOX_W) * 100,
-    yPct: ((JOURNEY_STAGES[0].anchor.y + JOURNEY_STAGES[0].sariOffset.y) / VIEWBOX_H) * 100,
-    facing: JOURNEY_STAGES[0].arrivedFacing,
-  });
-  const [isWalking, setIsWalking] = useState<boolean>(false);
+  const [isMoving, setIsMoving] = useState<boolean>(false);
+  const [arrivalPulseEpoch, setArrivalPulseEpoch] = useState<number>(0);
 
   const pathRef = useRef<SVGPathElement | null>(null);
+  const traversedPathRef = useRef<SVGPathElement | null>(null);
+  const pinRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const stopProgressRef = useRef<number[]>(JOURNEY_STAGES.map((s) => s.targetProgress));
+
+  const totalPathLenRef = useRef<number>(1180);
+  const stopProgressRef = useRef<number[]>(JOURNEY_STAGES.map((s) => s.fallbackProgress));
   const currentProgressRef = useRef<number>(0);
-  const currentOffsetRef = useRef<{ x: number; y: number }>({
-    x: JOURNEY_STAGES[0].sariOffset.x,
-    y: JOURNEY_STAGES[0].sariOffset.y,
-  });
   const moveTokenRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
+  const hasMountedRef = useRef<boolean>(false);
+  const lastVisitEpochRef = useRef<number>(visitEpoch);
 
   const activeStage = JOURNEY_STAGES[arrivedIdx];
-  const isTraveling = isWalking && targetIdx !== arrivedIdx;
+  const isTraveling = isMoving && targetIdx !== arrivedIdx;
 
-  // Sample exact curve parameter t closest to each destination anchor once SVG mounts
+  // Imperatively place the pin's exact bottom tip on the SVG centerline and sync the pink route fill.
+  const applyProgressToDom = (progress: number) => {
+    const clamped = Math.max(0, Math.min(1, progress));
+    currentProgressRef.current = clamped;
+
+    const pathEl = pathRef.current;
+    const pinEl = pinRef.current;
+    const traversedEl = traversedPathRef.current;
+    const len = totalPathLenRef.current;
+
+    if (pathEl && len > 0) {
+      const pt = pathEl.getPointAtLength(len * clamped);
+      if (pinEl) {
+        pinEl.style.left = `${(pt.x / VIEWBOX_W) * 100}%`;
+        pinEl.style.top = `${(pt.y / VIEWBOX_H) * 100}%`;
+      }
+      if (traversedEl) {
+        traversedEl.setAttribute('stroke-dasharray', String(len));
+        traversedEl.setAttribute('stroke-dashoffset', String(Math.max(0, len * (1 - clamped))));
+      }
+    }
+  };
+
+  // Sample exact arc-length parameter t on the mounted SVG curve for every checkpoint anchor.
   useEffect(() => {
     const pathEl = pathRef.current;
     if (!pathEl) return;
+
     const len = pathEl.getTotalLength();
     if (!Number.isFinite(len) || len <= 0) return;
+    totalPathLenRef.current = len;
 
-    setTotalPathLen(len);
-
-    const samples = 260;
+    const samples = 400;
     const sampledPoints: { t: number; x: number; y: number }[] = [];
     for (let i = 0; i <= samples; i++) {
       const t = i / samples;
@@ -153,7 +163,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     }
 
     const mapped = JOURNEY_STAGES.map((stage) => {
-      let bestT = stage.targetProgress;
+      let bestT = stage.fallbackProgress;
       let bestDist = Infinity;
       for (const p of sampledPoints) {
         const dx = p.x - stage.anchor.x;
@@ -168,64 +178,48 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     });
 
     stopProgressRef.current = mapped;
-    const initialStage = JOURNEY_STAGES[0];
-    const initialT = mapped[0] ?? 0;
-    currentProgressRef.current = initialT;
-    currentOffsetRef.current = { ...initialStage.sariOffset };
-    setTraversedProgress(initialT);
-    const pt = pathEl.getPointAtLength(len * initialT);
-    setSariCoords({
-      xPct: ((pt.x + initialStage.sariOffset.x) / VIEWBOX_W) * 100,
-      yPct: ((pt.y + initialStage.sariOffset.y) / VIEWBOX_H) * 100,
-      facing: initialStage.arrivedFacing,
-    });
+    applyProgressToDom(mapped[0] ?? 0);
+    hasMountedRef.current = true;
   }, []);
 
-  // Reset cleanly to Discover stopping zone when entering or leaving the slide
+  // Reset cleanly to Discover when entering or leaving the slide.
   useEffect(() => {
     moveTokenRef.current += 1;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    if (!isActive) return;
 
-    const initialStage = JOURNEY_STAGES[0];
+    lastVisitEpochRef.current = visitEpoch;
+
+    if (!isActive) {
+      setIsMoving(false);
+      return;
+    }
+
+    const startT = stopProgressRef.current[0] ?? 0;
     setTargetIdx(0);
     setArrivedIdx(0);
-    const startT = stopProgressRef.current[0] ?? 0;
-    currentProgressRef.current = startT;
-    currentOffsetRef.current = { ...initialStage.sariOffset };
-    setTraversedProgress(startT);
-    setIsWalking(false);
-
-    const pathEl = pathRef.current;
-    if (pathEl) {
-      const len = pathEl.getTotalLength();
-      const pt = pathEl.getPointAtLength(len * startT);
-      setSariCoords({
-        xPct: ((pt.x + initialStage.sariOffset.x) / VIEWBOX_W) * 100,
-        yPct: ((pt.y + initialStage.sariOffset.y) / VIEWBOX_H) * 100,
-        facing: initialStage.arrivedFacing,
-      });
-    }
+    setIsMoving(false);
+    setArrivalPulseEpoch((n) => n + 1);
+    applyProgressToDom(startT);
   }, [isActive, visitEpoch]);
 
-  // Smooth continuous SVG path traversal synchronized to arrival state (safe against rapid clicks)
+  // Smooth, interruptible, distance-based SVG path traversal (forward & backward).
   useEffect(() => {
+    if (!hasMountedRef.current) return;
+    if (visitEpoch !== lastVisitEpochRef.current) return;
     const pathEl = pathRef.current;
     if (!pathEl) return;
 
     const len = pathEl.getTotalLength();
     if (!Number.isFinite(len) || len <= 0) return;
+    totalPathLenRef.current = len;
 
-    const targetStage = JOURNEY_STAGES[targetIdx];
-    const targetT = stopProgressRef.current[targetIdx] ?? targetStage.targetProgress;
-    const targetOffset = targetStage.sariOffset;
+    const targetT = stopProgressRef.current[targetIdx] ?? JOURNEY_STAGES[targetIdx].fallbackProgress;
     const startT = currentProgressRef.current;
-    const startOffset = { ...currentOffsetRef.current };
-
     const token = ++moveTokenRef.current;
+
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -236,80 +230,38 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const distToOffset = Math.hypot(targetOffset.x - startOffset.x, targetOffset.y - startOffset.y);
-    if ((Math.abs(targetT - startT) < 0.002 && distToOffset < 1) || prefersReducedMotion || !isActive) {
-      currentProgressRef.current = targetT;
-      currentOffsetRef.current = { ...targetOffset };
-      setTraversedProgress(targetT);
-      const pt = pathEl.getPointAtLength(len * targetT);
-      setSariCoords({
-        xPct: ((pt.x + targetOffset.x) / VIEWBOX_W) * 100,
-        yPct: ((pt.y + targetOffset.y) / VIEWBOX_H) * 100,
-        facing: targetStage.arrivedFacing,
-      });
+    const distanceRatio = Math.abs(targetT - startT);
+    if (distanceRatio < 0.0015 || prefersReducedMotion || !isActive) {
+      applyProgressToDom(targetT);
       setArrivedIdx(targetIdx);
-      setIsWalking(false);
+      setIsMoving(false);
+      setArrivalPulseEpoch((n) => n + 1);
       return;
     }
 
-    const distanceRatio = Math.abs(targetT - startT);
-    const duration = Math.min(1400, Math.max(680, distanceRatio * 1650));
-    const travelFacing: 1 | -1 = targetT >= startT ? 1 : -1;
+    const distancePx = distanceRatio * len;
+    const duration = Math.min(1320, Math.max(460, distancePx * 1.12));
     let startTime: number | null = null;
-    setIsWalking(true);
-
-    const isDirectAdjacentBridge =
-      (targetIdx === 2 && startOffset.x > 0 && targetOffset.x < 0 && targetT > startT) ||
-      (targetIdx === 1 && startOffset.x < 0 && targetOffset.x > 0 && targetT < startT);
+    setIsMoving(true);
 
     const step = (now: number) => {
       if (moveTokenRef.current !== token) return;
       if (startTime === null) startTime = now;
-      const elapsed = now - startTime;
-      const ratio = Math.min(1, elapsed / duration);
+
+      const ratio = Math.min(1, (now - startTime) / duration);
       const eased = easeInOutCubic(ratio);
       const nextT = startT + (targetT - startT) * eased;
 
-      let ox = 0;
-      let oy = 0;
-      if (isDirectAdjacentBridge) {
-        ox = startOffset.x + (targetOffset.x - startOffset.x) * eased;
-        oy = startOffset.y + (targetOffset.y - startOffset.y) * eased;
-      } else if (ratio < 0.22) {
-        const leaveProgress = easeInOutCubic(ratio / 0.22);
-        ox = startOffset.x * (1 - leaveProgress);
-        oy = startOffset.y * (1 - leaveProgress);
-      } else if (ratio > 0.78) {
-        const arriveProgress = easeInOutCubic((ratio - 0.78) / 0.22);
-        ox = targetOffset.x * arriveProgress;
-        oy = targetOffset.y * arriveProgress;
-      }
-
-      currentProgressRef.current = nextT;
-      currentOffsetRef.current = { x: ox, y: oy };
-      setTraversedProgress(nextT);
-
-      const pt = pathEl.getPointAtLength(len * nextT);
-      setSariCoords({
-        xPct: ((pt.x + ox) / VIEWBOX_W) * 100,
-        yPct: ((pt.y + oy) / VIEWBOX_H) * 100,
-        facing: ratio < 0.96 ? travelFacing : targetStage.arrivedFacing,
-      });
+      applyProgressToDom(nextT);
 
       if (ratio < 1) {
         rafRef.current = requestAnimationFrame(step);
       } else {
         rafRef.current = null;
-        currentProgressRef.current = targetT;
-        currentOffsetRef.current = { ...targetOffset };
-        setTraversedProgress(targetT);
-        setSariCoords({
-          xPct: ((pt.x + targetOffset.x) / VIEWBOX_W) * 100,
-          yPct: ((pt.y + targetOffset.y) / VIEWBOX_H) * 100,
-          facing: targetStage.arrivedFacing,
-        });
+        applyProgressToDom(targetT);
         setArrivedIdx(targetIdx);
-        setIsWalking(false);
+        setIsMoving(false);
+        setArrivalPulseEpoch((n) => n + 1);
       }
     };
 
@@ -325,6 +277,10 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
 
   const handleSelectStage = (e: React.SyntheticEvent, idx: number) => {
     e.stopPropagation();
+    if (idx === targetIdx && !isMoving) {
+      setArrivalPulseEpoch((n) => n + 1);
+      return;
+    }
     setTargetIdx(idx);
   };
 
@@ -344,10 +300,8 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     }
   };
 
-  const dashOffset = Math.max(0, totalPathLen * (1 - traversedProgress));
-
   return (
-    <div className="sb-jrn-canvas" data-interactive="true">
+    <div className="sb-jrn-canvas sb-s08-pin-edition" data-interactive="true">
       {/* Compact Editorial Slide Title */}
       <header className="sb-jrn-head">
         <div>
@@ -358,13 +312,16 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             </span>
           </h2>
         </div>
+        <p className="sb-jrn-hint">
+          Hipotesis perjalanan persona fiktif · Klik titik untuk memindahkan pin Sari
+        </p>
       </header>
 
       {/* ~85% Illustrated Storybook Landscape */}
       <div
         className="sb-jrn-board"
         role="region"
-        aria-label="Peta perjalanan interaktif Bunda bersama Sari"
+        aria-label="Peta perjalanan interaktif Bunda bersama pin Sari"
         onClick={(e) => e.stopPropagation()}
       >
         <JourneyAmbientScenery />
@@ -401,7 +358,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
 
             {/* Repeat Purchase Highlight Arc (Return -> Explore) */}
             <path
-              className={`sb-jrn-loop-path ${activeStage.id === 'return' ? 'is-highlighted' : ''}`}
+              className={`sb-jrn-loop-path ${activeStage.id === 'return' && !isTraveling ? 'is-highlighted' : ''}`}
               d={REPEAT_LOOP_PATH_D}
               stroke="#6B1F2B"
               strokeWidth="2.8"
@@ -420,28 +377,29 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
               strokeLinejoin="round"
             />
 
-            {/* Unvisited Baby Blue Storybook Path */}
+            {/* Upcoming Soft Blue Storybook Path (master SVG geometry reference) */}
             <path
               ref={pathRef}
               className="sb-jrn-road-base"
               d={JOURNEY_PATH_D}
               stroke="#BCE4F4"
-              strokeOpacity="0.72"
+              strokeOpacity="0.82"
               strokeWidth="15"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
 
-            {/* Traversed Pink Salmon Path Synced to Sari */}
+            {/* Completed Soft Pink Path Synchronized to the Moving Persona Pin */}
             <path
+              ref={traversedPathRef}
               className="sb-jrn-road-traversed"
               d={JOURNEY_PATH_D}
               stroke="#FCC4C4"
               strokeWidth="15"
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeDasharray={totalPathLen}
-              strokeDashoffset={dashOffset}
+              strokeDasharray={totalPathLenRef.current}
+              strokeDashoffset={totalPathLenRef.current}
             />
 
             {/* Storybook Center Stitching */}
@@ -456,13 +414,15 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             />
           </svg>
 
-          {/* Repeat Loop Micro-Label */}
-          <div
-            className={`sb-jrn-loop-label ${activeStage.id === 'return' ? 'is-highlighted' : ''}`}
-            aria-hidden="true"
+          {/* Repeat Loop Micro-Label (clickable shortcut back to Explore if user chooses) */}
+          <button
+            type="button"
+            className={`sb-jrn-loop-label ${activeStage.id === 'return' && !isTraveling ? 'is-highlighted' : ''}`}
+            onClick={(e) => handleSelectStage(e, 1)}
+            aria-label="Ulangi siklus menuju tahap Explore"
           >
             Siklus Repeat Order
-          </div>
+          </button>
 
           {/* All Four Destinations Permanently Visible */}
           <div className="sb-jrn-stops-layer" role="tablist" aria-label="Tahapan Customer Journey">
@@ -491,6 +451,18 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
                     isArrived ? 'is-selected' : ''
                   } ${isDestination ? 'is-destination' : ''} ${isVisited ? 'is-visited' : ''}`}
                 >
+                  {/* Exact centerline road anchor dot + expanding arrival ring */}
+                  <span className="sb-jrn-node-dot" aria-hidden="true">
+                    {isArrived && (
+                      <span
+                        key={arrivalPulseEpoch}
+                        className="sb-jrn-arrival-ring"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+
+                  {/* Numbered badge placed cleanly beneath the road node so the pin never hides it */}
                   <span className="sb-jrn-stop-peg" aria-hidden="true">
                     <span>{stage.num}</span>
                   </span>
@@ -511,28 +483,40 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             })}
           </div>
 
-          {/* Living Anatomical Sari Character Walking Along the Path */}
+          {/* Personalized Photographic Persona Location Pin (tip anchored precisely to SVG centerline) */}
           <div
-            className={`sb-jrn-sari ${isWalking ? 'is-walking' : ''}`}
+            ref={pinRef}
+            className={`sb-jrn-pin ${isTraveling ? 'is-moving' : 'is-arrived'}`}
             style={{
-              left: `${sariCoords.xPct}%`,
-              top: `${sariCoords.yPct}%`,
+              left: `${(JOURNEY_STAGES[0].anchor.x / VIEWBOX_W) * 100}%`,
+              top: `${(JOURNEY_STAGES[0].anchor.y / VIEWBOX_H) * 100}%`,
             }}
             aria-hidden="true"
           >
-            <div className="sb-jrn-sari-shadow" />
-            <div
-              className="sb-jrn-sari-cutout"
-              style={{ transform: `scaleX(${sariCoords.facing})` }}
+            <span className="sb-jrn-pin-shadow" />
+            <span
+              key={isTraveling ? 'moving' : `settled-${arrivedIdx}-${arrivalPulseEpoch}`}
+              className="sb-jrn-pin-body"
             >
-              <SariTravelerIllustration />
-            </div>
-            <span className="sb-jrn-sari-tag">Sari · Bunda</span>
+              <span className="sb-jrn-pin-frame">
+                <span className="sb-jrn-pin-ring">
+                  <span className="sb-jrn-pin-crop">
+                    <img
+                      src={SARI_AVATAR_SRC}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="sb-jrn-pin-avatar"
+                    />
+                  </span>
+                </span>
+              </span>
+              <span className="sb-jrn-pin-tip" />
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Strict Minimal Active-Stage Editorial Ribbon (updates on Sari's arrival) */}
+      {/* Minimal Active-Stage Editorial Ribbon (synchronized to pin arrival) */}
       <footer
         key={`${activeStage.id}-${arrivedIdx}`}
         id="sb-jrn-story-bar"
@@ -548,7 +532,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
               : `${activeStage.num} — ${activeStage.label}`}
           </span>
           <span className="sb-jrn-story-funnel">
-            {isTraveling ? 'Sari sedang berjalan...' : activeStage.funnelCategory}
+            {isTraveling ? 'Bergerak mengikuti rute...' : activeStage.funnelCategory}
           </span>
         </div>
 

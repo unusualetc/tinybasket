@@ -164,14 +164,14 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     kicker: 'BEHIND THE SCENES',
     shortTitle: 'Behind the Scenes',
     headline: 'Behind the Scenes',
-    subtitleId: 'Kolase mozaik proses pembuatan proyek SobatBunda oleh tim UNUSUAL.',
+    subtitleId: 'The moments in between.',
     surface: 'cream',
     isDark: false,
     transition: 'photoShutter',
     presenterNotes: [
-      'Slide ini menampilkan suasana kerja tim UNUSUAL di balik layar dalam bentuk mozaik dinamis yang berganti komposisi setiap tiga detik.',
-      'Dua belas slot saat ini menggunakan placeholder grafis jujur agar tidak menampilkan foto fiktif sebelum dokumentasi asli tim diunggah ke portfolioData.ts.',
-      'Tombol Pause/Play tersedia di kanan atas untuk menghentikan gerak saat menjelaskan momen tertentu. Selanjutnya, kita masuk ke tujuan utama proyek tiga mata kuliah.',
+      'Slide ini menampilkan dua belas foto momen asli tim UNUSUAL dalam galeri mozaik hidup yang berpindah komposisi secara halus.',
+      'Klik foto mana pun untuk memperbesarnya secara penuh tanpa distraksi; mozaik otomatis dijeda selama pratinjau terbuka.',
+      'Tombol Pause/Play tersedia di kanan atas untuk menahan komposisi kapan saja saat presentasi. Selanjutnya, kita masuk ke tujuan utama proyek tiga mata kuliah.',
     ],
   },
   {
@@ -240,8 +240,10 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     thumbImage: sectionImages.bikinWaktuMakanSeru,
     presenterNotes: [
       'Kami menyusun dua hipotesis persona sebagai panduan komunikasi: Sari, ibu bekerja usia 27 tahun yang butuh lauk praktis aman pagi hari, dan Zahra, ibu 40 tahun yang menghadapi fase anak pilih-pilih makanan.',
-      'Perlu dicatat secara jujur bahwa keduanya merupakan hipotesis strategis berdasarkan pedoman MPASI, bukan hasil survei responden lapangan.',
-      'Klik foto Sari atau Zahra jika ingin melihat kebutuhan dan rekomendasi produknya. Mari kita ikuti langkah perjalanan Sari pada slide berikutnya.',
+      'Perlu dicatat secara jujur bahwa keduanya merupakan hipotesis strategis berdasarkan pedoman MPASI, bukan hasil survei responden lapangan. Foto dan kutipan merupakan visualisasi AI fiktif.',
+      'Konteks Sari (Segmen 01, bayi 6–12 bulan, area urban, mengandalkan pengasuh/daycare): mencari info gizi di Google/TikTok saat istirahat atau malam hari; khawatir tersedak, pengawet, dan MSG; merespons entry SKU Abon 50g (Rp38.000–Rp68.000), tabel gizi per 10g, serta Dual Checkout WhatsApp.',
+      'Konteks Zahra (Segmen 02, balita 8–24 bulan+, terbiasa memasak menu keluarga): aktif di grup WA parenting dan TikTok Live; khawatir anak bosan (GTM), pengolahan protein tanpa amis, dan izin produksi/standar dapur; tertarik Paket Bundling 3 Varian Kremesan (hemat 14–15%, Rp99.000–Rp162.000), gratis ongkir ≥ Rp120.000, dan panduan resep WA Bunda Care.',
+      'Klik foto Sari atau Zahra jika ingin melihat ringkasan snapshot dan rekomendasi produknya. Mari kita ikuti langkah perjalanan Sari pada slide berikutnya.',
     ],
   },
   {
@@ -586,6 +588,11 @@ export interface TeamMemberProfile {
   isPlaceholder: boolean;
   avatarVariant: 1 | 2 | 3 | 4 | 5;
   photoSrc?: string;
+  frameBg: string;
+  frameAccent: string;
+  photoScale: number;
+  photoBottomPct: number;
+  photoShiftXPct: number;
   offsetY: number;
   realizedActivities: string[];
   plannedResponsibilities: string[];
@@ -600,6 +607,11 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     isPlaceholder: false,
     avatarVariant: 1,
     photoSrc: '/images/team/yanuar.webp',
+    frameBg: '#F7B8C4',
+    frameAccent: '#FFF7E8',
+    photoScale: 1.24,
+    photoBottomPct: -16.5,
+    photoShiftXPct: -2.5,
     offsetY: -12,
     realizedActivities: [
       'Pengembangan website e-commerce SobatBunda, sistem artikel/blog CMS, dan portofolio interaktif.',
@@ -619,6 +631,11 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     isPlaceholder: false,
     avatarVariant: 2,
     photoSrc: '/images/team/maria.webp',
+    frameBg: '#83BDD9',
+    frameAccent: '#FFF7E8',
+    photoScale: 1.62,
+    photoBottomPct: -32,
+    photoShiftXPct: 1,
     offsetY: 16,
     realizedActivities: [
       'TikTok LIVE hosting pada siaran @sobatbunda.ofc serta komunikasi produk MPASI kering kepada penonton.',
@@ -637,6 +654,11 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     isPlaceholder: false,
     avatarVariant: 3,
     photoSrc: '/images/team/cindy.webp',
+    frameBg: '#83BDD9',
+    frameAccent: '#FCC4C4',
+    photoScale: 1.42,
+    photoBottomPct: -22.5,
+    photoShiftXPct: -1,
     offsetY: -8,
     realizedActivities: [
       'TikTok LIVE hosting serta komunikasi produk langsung untuk menjawab pertanyaan audiens seputar varian 6M+ & 8M+.',
@@ -655,6 +677,11 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     isPlaceholder: false,
     avatarVariant: 4,
     photoSrc: '/images/team/oni.webp',
+    frameBg: '#F7B8C4',
+    frameAccent: '#BCE4F4',
+    photoScale: 1.48,
+    photoBottomPct: -29,
+    photoShiftXPct: -2,
     offsetY: 14,
     realizedActivities: [
       'TikTok LIVE hosting pada rangkaian sesi siaran interaktif @sobatbunda.ofc (periode Sep–Nov 2026).',
@@ -673,6 +700,11 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     isPlaceholder: false,
     avatarVariant: 5,
     photoSrc: '/images/team/dama.webp',
+    frameBg: '#83BDD9',
+    frameAccent: '#FFF7E8',
+    photoScale: 1.0,
+    photoBottomPct: -1,
+    photoShiftXPct: 1.5,
     offsetY: -10,
     realizedActivities: [
       'Upload produk ke etalase TikTok Shop serta kelengkapan deskripsi varian kering suhu ruang.',
@@ -685,149 +717,92 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
   },
 ];
 
-export type BehindTheScenesCategory =
-  | 'Kerja Kelompok'
-  | 'TikTok Live'
-  | 'Product Photography'
-  | 'Brainstorming'
-  | 'Behind the Scenes';
+export type BehindTheScenesOrientation = 'landscape' | 'portrait';
 
-export interface BehindTheScenesSlot {
+export interface BehindTheScenesPhoto {
   id: string;
-  slotNo: string;
-  category: BehindTheScenesCategory;
-  title: string;
-  caption: string;
-  palette: 'burgundy' | 'blue' | 'pink' | 'navy' | 'cream';
-  motif: 'table' | 'live' | 'studio' | 'board' | 'pack' | 'notes';
-  photoSrc?: string;
+  photoSrc: string;
+  alt: string;
+  orientation: BehindTheScenesOrientation;
 }
 
 /**
- * 12 slot foto Behind the Scenes.
- * Cukup isi properti `photoSrc` pada slot mana pun dengan path foto asli tim
- * (mis. '/images/bts/01.jpg') untuk mengganti placeholder secara langsung.
+ * 12 foto momen Behind the Scenes Tim UNUSUAL.
+ * Orientasi dicocokkan langsung dengan rasio asli berkas di /public/images/bts/
+ * agar komposisi mozaik menjaga subjek tetap proporsional tanpa metadata fiktif.
  */
-export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesSlot[] = [
+export const BEHIND_THE_SCENES_ITEMS: BehindTheScenesPhoto[] = [
   {
     id: 'bts-01',
-    slotNo: '01',
-    category: 'Kerja Kelompok',
-    title: 'Sinkronisasi Tim Lintas Mata Kuliah',
-    caption: 'Slot dokumentasi diskusi penyelarasan katalog, konten blog, dan analitik.',
-    palette: 'burgundy',
-    motif: 'table',
     photoSrc: '/images/bts/unusual (1).webp',
+    alt: 'Behind the scenes moment 1',
+    orientation: 'landscape',
   },
   {
     id: 'bts-02',
-    slotNo: '02',
-    category: 'TikTok Live',
-    title: 'Set Lampu & Meja Siaran @sobatbunda.ofc',
-    caption: 'Slot foto persiapan kamera, pencahayaan ring light, dan produk demo live.',
-    palette: 'blue',
-    motif: 'live',
     photoSrc: '/images/bts/unusual (2).webp',
+    alt: 'Behind the scenes moment 2',
+    orientation: 'landscape',
   },
   {
     id: 'bts-03',
-    slotNo: '03',
-    category: 'Product Photography',
-    title: 'Tata Properti Studio Kemasan 80g & 125g',
-    caption: 'Slot dokumentasi pengambilan gambar detail tekstur kremesan dan abon.',
-    palette: 'pink',
-    motif: 'studio',
     photoSrc: '/images/bts/unusual (3).webp',
+    alt: 'Behind the scenes moment 3',
+    orientation: 'landscape',
   },
   {
     id: 'bts-04',
-    slotNo: '04',
-    category: 'Brainstorming',
-    title: 'Pemetaan Klaster Keyword & Persona Bunda',
-    caption: 'Slot foto papan ide penentuan sudut cerita edukasi MPASI 6M+ hingga GTM.',
-    palette: 'navy',
-    motif: 'board',
     photoSrc: '/images/bts/unusual (4).webp',
+    alt: 'Behind the scenes moment 4',
+    orientation: 'portrait',
   },
   {
     id: 'bts-05',
-    slotNo: '05',
-    category: 'Behind the Scenes',
-    title: 'Wawancara Mitra Produsen Momacy MPASI',
-    caption: 'Slot dokumentasi koordinasi lapangan bersama mitra terkait 24 SKU kering.',
-    palette: 'blue',
-    motif: 'pack',
     photoSrc: '/images/bts/unusual (5).webp',
+    alt: 'Behind the scenes moment 5',
+    orientation: 'portrait',
   },
   {
     id: 'bts-06',
-    slotNo: '06',
-    category: 'Kerja Kelompok',
-    title: 'Uji Coba Alur Dual Checkout & Notion CMS',
-    caption: 'Slot dokumentasi pengujian keranjang web menuju WhatsApp Bunda Care.',
-    palette: 'pink',
-    motif: 'notes',
     photoSrc: '/images/bts/unusual (6).webp',
+    alt: 'Behind the scenes moment 6',
+    orientation: 'portrait',
   },
   {
     id: 'bts-07',
-    slotNo: '07',
-    category: 'TikTok Live',
-    title: 'Di Balik Layar Demo Tekstur Selama Live',
-    caption: 'Slot foto momen interaksi host menjawab pertanyaan tekstur dari penonton.',
-    palette: 'navy',
-    motif: 'live',
     photoSrc: '/images/bts/unusual (7).webp',
+    alt: 'Behind the scenes moment 7',
+    orientation: 'landscape',
   },
   {
     id: 'bts-08',
-    slotNo: '08',
-    category: 'Product Photography',
-    title: 'Eksperimen Sudut Foto Paket Bundling',
-    caption: 'Slot foto komposisi flat-lay untuk tiga varian paket bundling hemat 15%.',
-    palette: 'cream',
-    motif: 'studio',
     photoSrc: '/images/bts/unusual (8).webp',
+    alt: 'Behind the scenes moment 8',
+    orientation: 'portrait',
   },
   {
     id: 'bts-09',
-    slotNo: '09',
-    category: 'Brainstorming',
-    title: 'Review Naskah Editorial & Referensi IDAI/WHO',
-    caption: 'Slot dokumentasi pengecekan fakta gizi dan batasan usia pada artikel.',
-    palette: 'burgundy',
-    motif: 'board',
     photoSrc: '/images/bts/unusual (9).webp',
+    alt: 'Behind the scenes moment 9',
+    orientation: 'portrait',
   },
   {
     id: 'bts-10',
-    slotNo: '10',
-    category: 'Behind the Scenes',
-    title: 'Quality Check Sampel Kemasan Suhu Ruang',
-    caption: 'Slot dokumentasi pemeriksaan label informasi nilai gizi dan segel jar.',
-    palette: 'blue',
-    motif: 'pack',
     photoSrc: '/images/bts/unusual (10).webp',
+    alt: 'Behind the scenes moment 10',
+    orientation: 'portrait',
   },
   {
     id: 'bts-11',
-    slotNo: '11',
-    category: 'Kerja Kelompok',
-    title: 'Audit Mingguan KPI, UTM & Margin Kontribusi',
-    caption: 'Slot dokumentasi rapat evaluasi mingguan antar lima pemegang peran agensi.',
-    palette: 'navy',
-    motif: 'table',
     photoSrc: '/images/bts/unusual (11).webp',
+    alt: 'Behind the scenes moment 11',
+    orientation: 'portrait',
   },
   {
     id: 'bts-12',
-    slotNo: '12',
-    category: 'Behind the Scenes',
-    title: 'Persiapan Presentasi & Sidang STIE Surakarta',
-    caption: 'Slot dokumentasi latihan presentasi akhir tim sebelum penilaian terpadu.',
-    palette: 'pink',
-    motif: 'notes',
     photoSrc: '/images/bts/unusual (12).webp',
+    alt: 'Behind the scenes moment 12',
+    orientation: 'landscape',
   },
 ];
 

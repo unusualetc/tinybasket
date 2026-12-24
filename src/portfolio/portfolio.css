@@ -93,7 +93,7 @@
   z-index: 3;
 }
 
-.sb-scene.active:has(.sb-modal-backdrop, .sb-shelf-dim-backdrop, .sb-sc-paper-backdrop, .sb-team-spotlight-backdrop) {
+.sb-scene.active:has(.sb-modal-backdrop, .sb-shelf-dim-backdrop, .sb-sc-paper-backdrop, .sb-team-spotlight-backdrop, .sb-bts-viewer-backdrop) {
   z-index: 60;
 }
 
@@ -17007,3 +17007,1897 @@
     transform: translate3d(-50%, 0, 0) !important;
   }
 }
+
+/* =====================================================================
+   SLIDE 02 & SLIDE 03 — Team Cutout Showcase & Living Photo Journal
+   ===================================================================== */
+
+/* --- Slide 02: 8 Layered Full-Sky Parallax Clouds (12–24s, 8–15vw travel) --- */
+@keyframes sbSkyCloudDriftA {
+  0%,
+  100% {
+    transform: translate3d(calc(var(--dx, 10vw) * -0.5), calc(var(--dy, -6px) * -0.5), 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--dx, 10vw) * 0.5), calc(var(--dy, -6px) * 0.5), 0);
+  }
+}
+
+@keyframes sbSkyCloudDriftB {
+  0%,
+  100% {
+    transform: translate3d(calc(var(--dx, 10vw) * 0.5), calc(var(--dy, 5px) * 0.5), 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--dx, 10vw) * -0.5), calc(var(--dy, 5px) * -0.5), 0);
+  }
+}
+
+.sb-s02-team .sb-team-clouds {
+  z-index: 0;
+}
+
+.sb-s02-team .sb-team-cloud {
+  will-change: transform;
+  pointer-events: none;
+}
+
+.sb-s02-team .sb-cloud-1 {
+  top: 5%;
+  right: 4%;
+  width: clamp(148px, 16vw, 240px);
+  opacity: 0.72;
+  --dx: 11vw;
+  --dy: -8px;
+  animation: sbSkyCloudDriftA 18s ease-in-out -3s infinite;
+}
+
+.sb-s02-team .sb-cloud-2 {
+  top: 11%;
+  left: 3%;
+  right: auto;
+  width: clamp(128px, 14vw, 206px);
+  opacity: 0.56;
+  --dx: 13vw;
+  --dy: 7px;
+  animation: sbSkyCloudDriftB 21s ease-in-out -8s infinite;
+}
+
+.sb-s02-team .sb-cloud-3 {
+  top: 14%;
+  left: 42%;
+  right: auto;
+  width: clamp(106px, 11.5vw, 176px);
+  opacity: 0.42;
+  --dx: 9vw;
+  --dy: -5px;
+  animation: sbSkyCloudDriftA 24s ease-in-out -11s infinite;
+}
+
+.sb-s02-team .sb-cloud-4 {
+  top: 39%;
+  left: 6%;
+  right: auto;
+  width: clamp(134px, 14.5vw, 220px);
+  opacity: 0.52;
+  --dx: 14vw;
+  --dy: 6px;
+  animation: sbSkyCloudDriftA 16s ease-in-out -5s infinite;
+}
+
+.sb-s02-team .sb-cloud-5 {
+  top: 45%;
+  left: 38%;
+  right: auto;
+  width: clamp(144px, 15.5vw, 238px);
+  opacity: 0.46;
+  --dx: 12vw;
+  --dy: -7px;
+  animation: sbSkyCloudDriftB 19s ease-in-out -14s infinite;
+}
+
+.sb-s02-team .sb-cloud-6 {
+  top: 37%;
+  right: 8%;
+  width: clamp(122px, 13.2vw, 198px);
+  opacity: 0.58;
+  --dx: 15vw;
+  --dy: 6px;
+  animation: sbSkyCloudDriftB 14s ease-in-out -2s infinite;
+}
+
+.sb-s02-team .sb-cloud-7 {
+  top: 25%;
+  right: 26%;
+  width: clamp(84px, 9vw, 136px);
+  opacity: 0.36;
+  --dx: 8vw;
+  --dy: -4px;
+  animation: sbSkyCloudDriftA 12s ease-in-out -6s infinite;
+}
+
+.sb-s02-team .sb-cloud-8 {
+  bottom: 14%;
+  left: 19%;
+  top: auto;
+  right: auto;
+  width: clamp(126px, 13.5vw, 204px);
+  opacity: 0.38;
+  --dx: 11vw;
+  --dy: 5px;
+  animation: sbSkyCloudDriftA 22s ease-in-out -9s infinite;
+}
+
+/* --- Slide 02: Arch Portrait Frames, Subtle Decor & Normalized Cutouts --- */
+.sb-s02-team .sb-team-portrait {
+  position: relative;
+  border-radius: 999px 999px 22px 22px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 247, 232, 0.72);
+  box-shadow:
+    0 14px 28px -16px rgba(5, 44, 101, 0.28),
+    inset 0 -18px 26px -18px rgba(5, 44, 101, 0.14);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease,
+    border-color 0.28s ease;
+}
+
+.sb-s02-team .sb-team-portrait.is-blue-frame {
+  border-color: rgba(255, 247, 232, 0.8);
+}
+
+.sb-s02-team .sb-team-portrait.is-pink-frame {
+  border-color: rgba(255, 247, 232, 0.85);
+}
+
+/* Replace any earlier tilt settle with a calm, dignified vertical rise */
+.sb-s02-team.playing .sb-team-portrait {
+  animation: sbTeamCalmRise 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(0.14s + var(--i, 0) * 0.055s);
+}
+
+@keyframes sbTeamCalmRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sb-s02-team .sb-team-card-btn:hover .sb-team-portrait,
+.sb-s02-team .sb-team-card-btn:focus-visible .sb-team-portrait,
+.sb-s02-team .sb-team-member.is-selected .sb-team-portrait {
+  transform: translateY(-6px) scale(1.018);
+  border-color: #FFFDF8;
+  box-shadow:
+    0 0 0 4px rgba(255, 247, 232, 0.58),
+    0 20px 34px -14px rgba(107, 31, 43, 0.3);
+}
+
+.sb-s02-team .sb-team-frame-decor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.sb-s02-team .sb-team-portrait .sb-team-cutout-img,
+.sb-s02-team .sb-team-spot-portrait .sb-team-cutout-img {
+  position: absolute;
+  left: 50%;
+  bottom: var(--photo-bottom, 0%);
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  transform: translateX(calc(-50% + var(--photo-shift-x, 0%))) scale(var(--photo-scale, 1));
+  transform-origin: 50% 100%;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sb-s02-team .sb-team-spot-portrait {
+  position: relative;
+  border-radius: 999px 999px 22px 22px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 247, 232, 0.8);
+}
+
+/* --- Slide 03: The Living Photo Journal & Minimalist Lightbox --- */
+.sb-s03-bts .sb-bts-journal {
+  background: transparent;
+  padding: 2px;
+}
+
+.sb-s03-bts .sb-bts-journal .sb-bts-grid-inner {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.sb-s03-bts .sb-bts-tile.sb-bts-photo-tile {
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #EFE4D2;
+  box-shadow: 0 8px 22px -16px rgba(43, 27, 27, 0.38);
+  transition:
+    left 0.92s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.92s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.92s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.92s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease,
+    transform 0.28s ease;
+  cursor: zoom-in;
+}
+
+.sb-s03-bts .sb-bts-tile.sb-bts-photo-tile:hover,
+.sb-s03-bts .sb-bts-tile.sb-bts-photo-tile:focus-visible {
+  z-index: 8;
+  box-shadow: 0 16px 32px -16px rgba(43, 27, 27, 0.48);
+  outline: 2px solid rgba(107, 31, 43, 0.5);
+  outline-offset: 2px;
+}
+
+.sb-s03-bts .sb-bts-photo-tile .sb-bts-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 24%;
+  opacity: 0;
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-s03-bts .sb-bts-photo-tile.is-loaded .sb-bts-img {
+  opacity: 1;
+}
+
+.sb-s03-bts .sb-bts-photo-tile:hover .sb-bts-img {
+  transform: scale(1.032);
+}
+
+/* Minimalist Full-Screen Photo Lightbox */
+.sb-bts-viewer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(18, 13, 18, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 4vw, 56px);
+  animation: sbBtsViewerFade 0.24s ease both;
+}
+
+@keyframes sbBtsViewerFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sb-bts-viewer-frame {
+  max-width: min(90vw, 1400px);
+  max-height: 86vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.65);
+  animation: sbBtsViewerZoom 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sbBtsViewerZoom {
+  from {
+    opacity: 0.72;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sb-bts-viewer-img {
+  max-width: min(88vw, 1360px);
+  max-height: 86vh;
+  width: auto;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.sb-bts-viewer-close,
+.sb-bts-viewer-nav {
+  position: fixed;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 247, 232, 0.28);
+  background: rgba(24, 18, 22, 0.52);
+  color: #FFF7E8;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  z-index: 95;
+}
+
+.sb-bts-viewer-close:hover,
+.sb-bts-viewer-nav:hover {
+  background: rgba(255, 247, 232, 0.2);
+  border-color: rgba(255, 247, 232, 0.6);
+}
+
+.sb-bts-viewer-close:focus-visible,
+.sb-bts-viewer-nav:focus-visible {
+  outline: 2px solid #FFF7E8;
+  outline-offset: 2px;
+}
+
+.sb-bts-viewer-close {
+  top: clamp(16px, 3vh, 28px);
+  right: clamp(16px, 3vw, 32px);
+  width: 44px;
+  height: 44px;
+}
+
+.sb-bts-viewer-nav {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+}
+
+.sb-bts-viewer-nav.is-prev {
+  left: clamp(12px, 2.4vw, 28px);
+}
+
+.sb-bts-viewer-nav.is-next {
+  right: clamp(12px, 2.4vw, 28px);
+}
+
+.sb-bts-viewer-nav:hover {
+  transform: translateY(-50%) scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-s02-team .sb-team-cloud,
+  .sb-s02-team.playing .sb-team-portrait,
+  .sb-s03-bts.playing .sb-bts-tile,
+  .sb-bts-viewer-backdrop,
+  .sb-bts-viewer-frame {
+    animation: none !important;
+  }
+  .sb-s03-bts .sb-bts-tile.sb-bts-photo-tile,
+  .sb-s03-bts .sb-bts-photo-tile .sb-bts-img,
+  .sb-s02-team .sb-team-portrait {
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+   SLIDE 07 — Oversized Editorial Paper Cutout Refinement
+   Scoped strictly to .sb-s09-scrapbook.sb-s07-editorial
+   ============================================================================ */
+
+.sb-s09-scrapbook.sb-s07-editorial {
+  /* Target visual head-to-shoe height (~182–194% of prior rendered cutout height) */
+  --sc-body-h: clamp(305px, 44.5vh, 420px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-canvas {
+  top: 8.4vh;
+  bottom: 8.6vh;
+  left: 3.8vw;
+  right: 3.8vw;
+  max-width: 1460px;
+  gap: clamp(10px, 1.6vh, 18px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-head {
+  padding-bottom: clamp(6px, 0.9vh, 11px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-head-meta {
+  max-width: 460px;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-hypothesis-note {
+  font-size: clamp(10.5px, 0.8vw, 12px);
+  line-height: 1.38;
+}
+
+/* Two-page magazine spread with subtle center fold divider */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spreads {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(26px, 3.2vw, 56px);
+  align-items: stretch;
+  overflow: visible;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spreads::after {
+  content: "";
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 50%;
+  width: 0;
+  border-left: 1px dashed rgba(107, 31, 43, 0.16);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Asymmetric gatefold inside each persona spread:
+   Left spread  = [Sari oversized cutout]  [Sari story + arrow -> note]
+   Right spread = [Zahra story + arrow -> note]  [Zahra oversized cutout] */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread {
+  display: grid;
+  grid-template-columns: minmax(220px, 44%) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(10px, 1.3vw, 22px);
+  min-height: 0;
+  overflow: visible;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 44%);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-collage-stage {
+  order: 2;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-notes-zone {
+  order: 1;
+}
+
+/* Cutout stage: grounded baseline, full overflow visibility so heads/shoes never clip */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-collage-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: clamp(18px, 4.4vh, 52px);
+  overflow: visible;
+  min-height: 0;
+}
+
+/* Supporting torn paper positioned behind torso/hips (~56% of visible body height)
+   so head rises prominently above and shoes step cleanly past the lower edge */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-torn-paper {
+  position: absolute;
+  width: min(100%, calc(var(--sc-body-h) * 0.64));
+  height: calc(var(--sc-body-h) * 0.56);
+  bottom: calc(clamp(18px, 4.4vh, 52px) + var(--sc-body-h) * 0.19);
+  left: 50%;
+  margin-left: calc(min(100%, calc(var(--sc-body-h) * 0.64)) * -0.5);
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 18px rgba(5, 44, 101, 0.09));
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-left .sb-sc-torn-paper {
+  transform: rotate(-3.2deg) translate(-4px, 0);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-torn-paper {
+  transform: rotate(3deg) translate(4px, 0);
+}
+
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-left .sb-sc-torn-paper {
+  animation: sbS07PaperLeft 0.62s var(--ease) 0.12s both;
+}
+
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-torn-paper {
+  animation: sbS07PaperRight 0.62s var(--ease) 0.2s both;
+}
+
+/* Upper corner washi tape attached behind the subject onto torn paper */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-paper-tape {
+  position: absolute;
+  top: -6px;
+  width: clamp(46px, 4vw, 62px);
+  height: 15px;
+  z-index: 2;
+  border-left: 1px dashed rgba(107, 31, 43, 0.18);
+  border-right: 1px dashed rgba(107, 31, 43, 0.18);
+  box-shadow: 0 2px 5px rgba(5, 44, 101, 0.1);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-blue .sb-sc-paper-tape {
+  left: -8px;
+  background: rgba(188, 228, 244, 0.78);
+  transform: rotate(-28deg);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-pink .sb-sc-paper-tape {
+  right: -8px;
+  background: rgba(252, 196, 196, 0.8);
+  transform: rotate(27deg);
+}
+
+/* Secondary lined journal scrap tucked diagonally behind torso */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-lined-scrap {
+  position: absolute;
+  width: min(94%, calc(var(--sc-body-h) * 0.56));
+  height: calc(var(--sc-body-h) * 0.44);
+  bottom: calc(clamp(18px, 4.4vh, 52px) + var(--sc-body-h) * 0.12);
+  left: 50%;
+  margin-left: calc(min(94%, calc(var(--sc-body-h) * 0.56)) * -0.5);
+  padding: 9px 10px;
+  z-index: 2;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-left .sb-sc-lined-scrap {
+  transform: rotate(5deg) translate(16px, 0);
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-lined-scrap {
+  transform: rotate(-4.8deg) translate(-16px, 0);
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-scrap-caption {
+  font-size: 9px;
+  max-width: 68px;
+}
+
+/* Oversized human cutout button & alpha-normalized frame */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-btn {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: visible;
+  /* Prevent the wide 2:3 transparent button box from swallowing side clicks */
+  pointer-events: auto;
+  animation: none !important;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-frame {
+  position: relative;
+  display: block;
+  height: calc(var(--sc-body-h) * var(--sc-frame-scale, 1.12));
+  aspect-ratio: 2 / 3;
+  width: auto;
+  overflow: visible;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: 50% 94%;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-btn:hover .sb-sc-cutout-frame,
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-btn:focus-visible .sb-sc-cutout-frame {
+  transform: translateY(-5px) scale(1.024);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-selected .sb-sc-cutout-frame {
+  transform: translateY(-7px) scale(1.045);
+}
+
+/* Middle motion layer: subtle one-shot paper-cutout entrance -> calm static rest */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-motion {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 94%;
+  transform: rotate(var(--sc-rest-rot, 0deg));
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-left:not(.is-selected) .sb-sc-cutout-motion {
+  animation: sbS07CutoutSettleLeft 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right:not(.is-selected) .sb-sc-cutout-motion {
+  animation: sbS07CutoutSettleRight 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.36s both;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-selected .sb-sc-cutout-motion {
+  animation: none !important;
+  transform: rotate(0deg);
+}
+
+/* Inner image: locked alpha-bounding-box normalization (centerX + shared shoe baseline) */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+  transform: translate(var(--sc-shift-x, 0%), var(--sc-shift-y, 0%)) !important;
+  animation: none !important;
+  will-change: auto;
+  filter: url(#sb-persona-cutout-filter);
+}
+
+/* Foreground translucent masking tape kissing the lower trouser/culotte edge
+   right as the figure steps past the bottom edge of the torn paper */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-tape.sb-sc-tape-hem {
+  width: clamp(38px, 3.2vw, 52px);
+  height: 13px;
+  z-index: 7;
+  background: rgba(255, 244, 214, 0.84);
+  border-left: 1px dashed rgba(107, 31, 43, 0.18);
+  border-right: 1px dashed rgba(107, 31, 43, 0.18);
+  box-shadow: 0 2px 6px rgba(5, 44, 101, 0.12);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-blue .sb-sc-tape.sb-sc-tape-hem {
+  bottom: calc(var(--sc-body-h) * 0.155);
+  right: 21%;
+  left: auto;
+  top: auto;
+  transform: rotate(-16deg);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-pink .sb-sc-tape.sb-sc-tape-hem {
+  bottom: calc(var(--sc-body-h) * 0.16);
+  left: 20%;
+  right: auto;
+  top: auto;
+  transform: rotate(15deg);
+}
+
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-tape.sb-sc-tape-hem {
+  animation: sbScTapeStick 0.34s var(--ease) 0.72s both;
+}
+
+/* Rebalanced floating decorative icons around the enlarged figures
+   (independent restrained drift after entrance; paused when selected) */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-doodle-wrap {
+  width: clamp(34px, 3.1vw, 48px);
+  height: clamp(34px, 3.1vw, 48px);
+  z-index: 6;
+  filter: drop-shadow(0 4px 7px rgba(5, 44, 101, 0.11));
+}
+
+/* Sari doodle anchors */
+.sb-s09-scrapbook.sb-s07-editorial .slot-sari-1 {
+  top: 7%;
+  left: -1%;
+  bottom: auto;
+  right: auto;
+}
+.sb-s09-scrapbook.sb-s07-editorial .slot-sari-2 {
+  top: 12%;
+  right: -2%;
+  bottom: auto;
+  left: auto;
+}
+.sb-s09-scrapbook.sb-s07-editorial .slot-sari-3 {
+  bottom: 24%;
+  left: -3%;
+  top: auto;
+  right: auto;
+}
+.sb-s09-scrapbook.sb-s07-editorial .slot-sari-4 {
+  bottom: 7%;
+  right: 2%;
+  top: auto;
+  left: auto;
+}
+
+/* Zahra doodle anchors */
+.sb-s09-scrapbook.sb-s07-editorial .slot-zahra-1 {
+  top: 11%;
+  left: -2%;
+  bottom: auto;
+  right: auto;
+}
+.sb-s09-scrapbook.sb-s07-editorial .slot-zahra-2 {
+  top: 6%;
+  right: -1%;
+  bottom: auto;
+  left: auto;
+}
+.sb-s09-scrapbook.sb-s07-editorial .slot-zahra-3 {
+  bottom: 8%;
+  left: 2%;
+  top: auto;
+  right: auto;
+}
+.sb-s09-scrapbook.sb-s07-editorial .slot-zahra-4 {
+  bottom: 25%;
+  right: -3%;
+  top: auto;
+  left: auto;
+}
+
+/* Independent gentle float on doodle wraps after pop-in */
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread:not(.is-selected) .slot-sari-1 {
+  animation: sbScDoodlePop 0.36s var(--ease) 0.34s both, sbS07IconDriftA 6.8s ease-in-out 0.9s infinite;
+}
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread:not(.is-selected) .slot-sari-2 {
+  animation: sbScDoodlePop 0.36s var(--ease) 0.42s both, sbS07IconDriftB 7.6s ease-in-out 1.2s infinite;
+}
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread:not(.is-selected) .slot-sari-3 {
+  animation: sbScDoodlePop 0.36s var(--ease) 0.5s both, sbS07IconDriftC 8.2s ease-in-out 1.5s infinite;
+}
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread:not(.is-selected) .slot-sari-4 {
+  animation: sbScDoodlePop 0.36s var(--ease) 0.56s both, sbS07IconDriftA 7.2s ease-in-out 1.9s infinite;
+}
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread:not(.is-selected) .slot-zahra-1 {
+  animation: sbScDoodlePop 0.36s var(--ease) 0.38s both, sbS07IconDriftB 7.4s ease-in-out 1.0s infinite;
+}
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread:not(.is-selected) .slot-zahra-2 {
+  animation: sbScDoodlePop 0.36s var(--ease) 0.46s both, sbS07IconDriftC 6.6s ease-in-out 1.4s infinite;
+}
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread:not(.is-selected) .slot-zahra-3 {
+  animation: sbScDoodlePop 0.36s var(--ease) 0.54s both, sbS07IconDriftA 8.0s ease-in-out 1.7s infinite;
+}
+.sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread:not(.is-selected) .slot-zahra-4 {
+  animation: sbScDoodlePop 0.36s var(--ease) 0.6s both, sbS07IconDriftB 7.0s ease-in-out 2.1s infinite;
+}
+
+/* Move twinkle stars gently away from the enlarged cutouts */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-star.star-1 {
+  top: 19vh;
+  left: 49.2%;
+}
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-star.star-2 {
+  top: 22vh;
+  left: 1.6vw;
+}
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-star.star-3 {
+  bottom: 16vh;
+  right: 1.6vw;
+}
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-star.star-4 {
+  bottom: 15vh;
+  left: 49.2%;
+}
+
+/* Notes column: vertical editorial stack (Identity -> Anchored Arrow -> Sticky Note) */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-notes-zone {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(4px, 0.9vh, 10px);
+  padding: clamp(6px, 1.2vh, 16px) 0;
+  min-width: 0;
+  overflow: visible;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-identity {
+  text-align: right;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-identity-top {
+  align-items: flex-end;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-name {
+  font-size: clamp(23px, 2.3vw, 36px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-quote {
+  margin-top: 8px;
+  font-size: clamp(12px, 0.98vw, 14px);
+  line-height: 1.46;
+}
+
+/* Dedicated relative anchor keeping arrow permanently aligned above each sticky note */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-anchor {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: visible;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: clamp(42px, 5.4vh, 54px);
+  /* Combined with arrow SVG internal 2.5-unit bottom clearance, produces a 5–7px deliberate gap */
+  margin-bottom: 5px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector.is-sari {
+  justify-content: flex-start;
+  padding-left: clamp(12px, 6%, 28px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector.is-zahra {
+  justify-content: flex-end;
+  padding-right: clamp(12px, 6%, 28px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-svg {
+  width: clamp(68px, 6.2vw, 88px);
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Calm, stable daily sticky note (no continuous swaying that would detach from the arrow) */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky {
+  padding: clamp(12px, 1.45vh, 16px) clamp(14px, 1.3vw, 18px) clamp(11px, 1.25vh, 14px);
+  gap: 6px;
+  animation: none !important;
+  transition: transform 0.22s var(--ease), box-shadow 0.22s ease;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky.is-blue {
+  transform: rotate(-0.9deg);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky.is-pink {
+  transform: rotate(0.9deg);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky.is-blue:hover,
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky.is-blue:focus-visible {
+  transform: rotate(-0.3deg) translateY(-2px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky.is-pink:hover,
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky.is-pink:focus-visible {
+  transform: rotate(0.3deg) translateY(-2px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-list {
+  font-size: clamp(11px, 0.88vw, 12.5px);
+  line-height: 1.42;
+  gap: 3px;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-sku {
+  font-size: clamp(10.5px, 0.8vw, 11.5px);
+  padding-top: 6px;
+}
+
+/* Keyframes: subtle paper-cutout entrance & calm independent icon drift */
+@keyframes sbS07PaperLeft {
+  from {
+    opacity: 0;
+    transform: rotate(-7.5deg) translate(-28px, 14px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-3.2deg) translate(-4px, 0);
+  }
+}
+
+@keyframes sbS07PaperRight {
+  from {
+    opacity: 0;
+    transform: rotate(7.5deg) translate(28px, 14px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(3deg) translate(4px, 0);
+  }
+}
+
+@keyframes sbS07CutoutSettleLeft {
+  0% {
+    opacity: 0;
+    transform: translate(-10px, 18px) rotate(-4.2deg) scale(1.035);
+  }
+  68% {
+    opacity: 1;
+    transform: translate(1px, -2px) rotate(-0.6deg) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(var(--sc-rest-rot, -1.4deg)) scale(1);
+  }
+}
+
+@keyframes sbS07CutoutSettleRight {
+  0% {
+    opacity: 0;
+    transform: translate(10px, 18px) rotate(4.2deg) scale(1.035);
+  }
+  68% {
+    opacity: 1;
+    transform: translate(-1px, -2px) rotate(0.6deg) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(var(--sc-rest-rot, 1.3deg)) scale(1);
+  }
+}
+
+@keyframes sbS07IconDriftA {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4.5px) rotate(-2.5deg); }
+}
+
+@keyframes sbS07IconDriftB {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(4px) rotate(2.8deg); }
+}
+
+@keyframes sbS07IconDriftC {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(2.5px, -3.5px) rotate(-2deg); }
+}
+
+/* Short-height landscape laptops (keep head/shoes clear of deck chrome) */
+@media (max-height: 640px) and (orientation: landscape) {
+  .sb-s09-scrapbook.sb-s07-editorial {
+    --sc-body-h: clamp(220px, 44vh, 290px);
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-canvas {
+    top: 7.4vh;
+    bottom: 8vh;
+    gap: 6px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-collage-stage {
+    padding-bottom: clamp(10px, 2.8vh, 24px);
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-torn-paper {
+    bottom: calc(clamp(10px, 2.8vh, 24px) + var(--sc-body-h) * 0.19);
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-lined-scrap {
+    bottom: calc(clamp(10px, 2.8vh, 24px) + var(--sc-body-h) * 0.12);
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector {
+    height: 30px;
+    margin-bottom: 4px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky {
+    padding: 8px 11px;
+  }
+}
+
+/* Narrow tablet / mobile portrait: graceful single-column spreads */
+@media (max-width: 790px) and (orientation: portrait) {
+  .sb-s09-scrapbook.sb-s07-editorial {
+    --sc-body-h: 250px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spreads {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spreads::after {
+    display: none;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-collage-stage,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-notes-zone {
+    order: initial;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-identity {
+    text-align: left;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-identity-top {
+    align-items: flex-start;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-collage-stage {
+    min-height: 292px;
+    padding-bottom: 20px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-torn-paper {
+    width: 196px;
+    height: 146px;
+    margin-left: -98px;
+    bottom: 66px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-lined-scrap {
+    width: 170px;
+    height: 112px;
+    margin-left: -85px;
+    bottom: 50px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector {
+    height: 36px;
+    margin-bottom: 4px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector.is-sari {
+    justify-content: flex-start;
+    padding-left: 14px;
+    padding-right: 0;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector.is-zahra {
+    justify-content: flex-end;
+    padding-right: 14px;
+    padding-left: 0;
+  }
+}
+
+/* Reduced motion: preserve normalization, resting visibility, and fully drawn arrows */
+@media (prefers-reduced-motion: reduce) {
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-motion,
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-torn-paper,
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-tape,
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-doodle-wrap,
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-motion,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-motion {
+    transform: rotate(var(--sc-rest-rot, 0deg)) !important;
+    transition: none !important;
+  }
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-img,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-cutout-img {
+    transform: translate(var(--sc-shift-x, 0%), var(--sc-shift-y, 0%)) !important;
+  }
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-hw-arrow-shaft,
+  .sb-scene.playing .sb-s09-scrapbook.sb-s07-editorial .sb-hw-arrow-head,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-hw-arrow-shaft,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-hw-arrow-head {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+/* ============================================================================
+   SLIDE 07 — Expanded Buyer Persona Editorial Snapshot Panel
+   Compact, scannable, scrapbook-styled modal with zero desktop scrolling.
+   Scoped strictly to .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot
+   ============================================================================ */
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot {
+  --snap-accent: #052C65;
+  --snap-accent-soft: #E5F4FC;
+  --snap-accent-tint: rgba(188, 228, 244, 0.34);
+  --snap-accent-line: rgba(5, 44, 101, 0.14);
+  --snap-dot: #1E6FA0;
+  --snap-ink-muted: rgba(43, 27, 27, 0.72);
+  width: min(580px, 47vw);
+  max-height: none;
+  overflow: visible;
+  padding: 24px 26px 18px;
+  gap: 13px;
+  border-radius: 10px;
+  border: 1px solid var(--snap-accent-line);
+  background-color: #FFFDF8;
+  background-image: radial-gradient(rgba(5, 44, 101, 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
+  box-shadow:
+    0 26px 64px -18px rgba(5, 44, 101, 0.28),
+    0 4px 12px rgba(5, 44, 101, 0.08);
+  color: #052C65;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot.is-pink {
+  --snap-accent: #6B1F2B;
+  --snap-accent-soft: #FDE7E7;
+  --snap-accent-tint: rgba(252, 196, 196, 0.3);
+  --snap-accent-line: rgba(107, 31, 43, 0.16);
+  --snap-dot: #A94452;
+  background-image: radial-gradient(rgba(107, 31, 43, 0.055) 1px, transparent 1px);
+  color: #6B1F2B;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot .sb-sc-sheet-tape {
+  top: -9px;
+  width: 84px;
+  height: 17px;
+  background: rgba(188, 228, 244, 0.84);
+  border-left: 1px dashed rgba(5, 44, 101, 0.2);
+  border-right: 1px dashed rgba(5, 44, 101, 0.2);
+  box-shadow: 0 2px 5px rgba(5, 44, 101, 0.12);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot.is-pink .sb-sc-sheet-tape {
+  background: rgba(252, 196, 196, 0.86);
+  border-left-color: rgba(107, 31, 43, 0.2);
+  border-right-color: rgba(107, 31, 43, 0.2);
+}
+
+/* Header: Name + Age + Archetype + Close */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-identity {
+  min-width: 0;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-name {
+  margin: 0;
+  font-family: var(--head);
+  font-size: clamp(26px, 2.3vw, 34px);
+  font-weight: 700;
+  line-height: 1.02;
+  color: var(--snap-accent);
+  letter-spacing: -0.01em;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-name span {
+  font-weight: 500;
+  font-size: 0.78em;
+  opacity: 0.72;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-archetype {
+  margin: 3px 0 0;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--snap-ink-muted);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-close {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--snap-accent-line);
+  background: rgba(255, 253, 248, 0.92);
+  color: var(--snap-accent);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-close:hover,
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-close:focus-visible {
+  background: var(--snap-accent);
+  border-color: var(--snap-accent);
+  color: #FFFDF8;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-close:focus-visible {
+  outline: 2px solid var(--snap-accent);
+  outline-offset: 2px;
+}
+
+/* Unboxed lifestyle attribute strip (zero pill borders) */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-attrs {
+  margin: 0;
+  padding: 9px 0 11px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  border-top: 1px dashed var(--snap-accent-line);
+  border-bottom: 1px dashed var(--snap-accent-line);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-attr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--body);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--snap-accent);
+  white-space: nowrap;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-attr svg {
+  opacity: 0.78;
+}
+
+/* Compact 2x2 strategic insight cards (single-level tinted paper washes, no nested borders) */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 12px;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card {
+  border-radius: 8px;
+  padding: 13px 15px 12px;
+  background: rgba(255, 250, 240, 0.78);
+  border: 1px solid rgba(43, 27, 27, 0.06);
+  animation: sbS07SnapCardIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) calc(0.08s + var(--card-i, 0) * 0.045s) both;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card.is-buyingTriggers {
+  background: var(--snap-accent-tint);
+  border-color: var(--snap-accent-line);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: var(--snap-accent);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card-head svg {
+  opacity: 0.88;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card-head h4 {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--snap-accent);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card li {
+  position: relative;
+  padding-left: 12px;
+  font-family: var(--body);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: #2B1B1B;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.56em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--snap-dot);
+  opacity: 0.65;
+}
+
+/* Visually distinct Recommended Product band */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  background: var(--snap-accent-soft);
+  border: 1px solid var(--snap-accent-line);
+  color: var(--snap-accent);
+  animation: sbS07SnapCardIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #FFFDF8;
+  color: var(--snap-accent);
+  box-shadow: 0 2px 6px rgba(5, 44, 101, 0.08);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product-label {
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--snap-ink-muted);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product-name {
+  font-family: var(--head);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--snap-accent);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product-price {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--head);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--snap-accent);
+  white-space: nowrap;
+}
+
+/* Concise academic honesty disclaimer */
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-disclaimer {
+  margin: -2px 0 0;
+  font-family: var(--body);
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(43, 27, 27, 0.62);
+  text-align: center;
+}
+
+@keyframes sbS07SnapCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Short-height landscape laptops: keep full snapshot comfortably inside viewport */
+@media (max-height: 640px) and (orientation: landscape) {
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot {
+    width: min(560px, 52vw);
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 18px 20px 14px;
+    gap: 9px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card {
+    padding: 9px 12px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-attrs {
+    padding: 6px 0 8px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product {
+    padding: 9px 12px;
+  }
+}
+
+/* Mobile portrait fallback: accessible scroll + stacked layout + sticky close */
+@media (max-width: 790px) and (orientation: portrait) {
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot {
+    left: 4vw;
+    right: 4vw;
+    width: auto;
+    max-height: 86dvh;
+    overflow-y: auto;
+    padding: 22px 18px 16px;
+    gap: 11px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-grid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-attrs {
+    gap: 6px 12px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product-price {
+    padding-left: 45px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-close {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snapshot {
+    transform: translateY(-50%) !important;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-card,
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-snap-product {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+ * SLIDE 08 — MOVING PERSONA PIN EDITION (Sari Photographic Location Marker)
+ * Scoped exclusively to .sb-s08-journey .sb-s08-pin-edition
+ * ============================================================================ */
+.sb-s08-journey .sb-s08-pin-edition {
+  --jrn-pin-d: clamp(52px, 4.1vw, 76px);
+  --jrn-pin-total-h: calc(var(--jrn-pin-d) + 22px);
+  --jrn-above-gap: clamp(8px, 1vh, 12px);
+  --jrn-peg-offset: clamp(25px, 2.2vw, 31px);
+  --jrn-below-offset: clamp(46px, 3.8vw, 56px);
+}
+
+/* Clickable Repeat Loop Micro-Label Button */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-loop-label {
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.25;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-loop-label:hover {
+  opacity: 1;
+  background: #fce0e0;
+  border-style: solid;
+  transform: translateX(-50%) scale(1.04);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-loop-label:focus-visible {
+  outline: 2px solid var(--burgundy);
+  outline-offset: 3px;
+  opacity: 1;
+}
+
+/* Exact-Centerline Stop Anchor Box */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop:focus-visible {
+  outline: 2px solid var(--burgundy);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+/* Road Centerline Anchor Dot + Finite Expanding Arrival Ring */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-node-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: #fffdf8;
+  border: 2.5px solid var(--navy);
+  box-shadow: 0 2px 5px rgba(5, 44, 101, 0.22);
+  z-index: 3;
+  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop.is-visited .sb-jrn-node-dot {
+  background: var(--pink);
+  border-color: var(--burgundy);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop.is-selected .sb-jrn-node-dot {
+  background: var(--burgundy);
+  border-color: #fffdf8;
+  transform: translate(-50%, -50%) scale(1.18);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-arrival-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2.5px solid #6b1f2b;
+  background: rgba(252, 196, 196, 0.45);
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-arrival-ring {
+  animation: sbJrnArrivalRing 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Numbered Peg Badge Beneath Road Node (always 100% readable even when pin sits above) */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-peg {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--jrn-peg-offset));
+  transform: translate(-50%, -50%);
+  width: clamp(24px, 2.05vw, 30px);
+  height: clamp(24px, 2.05vw, 30px);
+  font-size: clamp(10px, 0.84vw, 12px);
+  z-index: 4;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop:hover .sb-jrn-stop-peg {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop.is-selected .sb-jrn-stop-peg {
+  transform: translate(-50%, -50%) scale(1.14);
+}
+
+/* Balanced, Collision-Free Stop Illustrations */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-visual {
+  left: 50%;
+  width: clamp(148px, 14.8vw, 208px);
+  gap: 2px;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop.is-above .sb-jrn-stop-visual {
+  left: 50%;
+  bottom: calc(50% + var(--jrn-pin-total-h) + var(--jrn-above-gap));
+  transform-origin: center bottom;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop.is-below .sb-jrn-stop-visual {
+  left: 50%;
+  top: calc(50% + var(--jrn-below-offset));
+  transform-origin: center top;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-illu-wrap {
+  width: clamp(104px, 11.2vw, 154px);
+  height: clamp(78px, 11.6vh, 118px);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop:hover .sb-jrn-stop-visual,
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop.is-selected .sb-jrn-stop-visual {
+  transform: translateX(-50%) scale(1.05);
+}
+
+/* Playful Photographic Persona Location Pin (exact tip anchored to SVG centerline) */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 16;
+  opacity: 0;
+  will-change: left, top;
+}
+
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-pin {
+  animation: sbSoftIn 0.52s var(--ease) 0.72s both;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: calc(var(--jrn-pin-d) * 0.54);
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(5, 44, 101, 0.34) 0%,
+    rgba(5, 44, 101, 0) 76%
+  );
+  transition: transform 0.24s ease, opacity 0.24s ease;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin.is-moving .sb-jrn-pin-shadow {
+  transform: translateX(-50%) scale(0.84);
+  opacity: 0.74;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 100%;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin.is-moving .sb-jrn-pin-body {
+  transform: translateY(-3px) scale(1.03);
+}
+
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-pin.is-arrived .sb-jrn-pin-body {
+  animation: sbJrnPinSettle 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-frame {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: calc(var(--jrn-pin-d) + 12px);
+  height: calc(var(--jrn-pin-d) + 12px);
+  padding: 3.5px;
+  border-radius: 999px;
+  background: #6b1f2b;
+  box-shadow: 0 10px 22px -6px rgba(5, 44, 101, 0.34), 0 3px 6px rgba(107, 31, 43, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-ring {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  background: #fffdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-crop {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #bce4f4;
+  box-shadow: inset 0 2px 5px rgba(5, 44, 101, 0.14);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-avatar {
+  position: absolute;
+  width: 255%;
+  height: auto;
+  max-width: none;
+  left: -69.6%;
+  top: -19.2%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-tip {
+  position: relative;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  margin-top: -3px;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-top: 13px solid #6b1f2b;
+  filter: drop-shadow(0 3px 2px rgba(5, 44, 101, 0.16));
+}
+
+/* Enhanced Scene Microanimations: Explore Check Pop & Return Rising Steam */
+.sb-s08-journey.playing
+  .sb-s08-pin-edition
+  .sb-jrn-illu.is-explore.is-stage-active
+  .sb-jrn-check-pop {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: sbJrnCheckPop 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+
+.sb-s08-journey.playing
+  .sb-s08-pin-edition
+  .sb-jrn-illu.is-return.is-stage-active
+  .sb-jrn-steam {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: sbJrnSteamRise 2.2s ease-out 2 both;
+}
+
+/* Visibly Noticeable Yet Calm Ambient Cloud Drift */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-1 {
+  animation: sbJrnPinCloudA 26s ease-in-out infinite;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-2 {
+  animation: sbJrnPinCloudB 34s ease-in-out infinite;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-3 {
+  animation: sbJrnPinCloudC 29s ease-in-out infinite;
+}
+
+@keyframes sbJrnPinSettle {
+  0% {
+    transform: translateY(-7px) scale(1.04);
+  }
+  42% {
+    transform: translateY(1.5px) scale(0.97, 1.03);
+  }
+  72% {
+    transform: translateY(-2px) scale(1.01, 0.99);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sbJrnArrivalRing {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.5);
+  }
+}
+
+@keyframes sbJrnCheckPop {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.18) rotate(5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes sbJrnSteamRise {
+  0% {
+    opacity: 0.15;
+    transform: translateY(3px) scaleY(0.88);
+  }
+  38% {
+    opacity: 0.85;
+    transform: translateY(-3px) scaleY(1.04);
+  }
+  100% {
+    opacity: 0.25;
+    transform: translateY(-10px) scaleY(1.1);
+  }
+}
+
+@keyframes sbJrnPinCloudA {
+  0%,
+  100% {
+    transform: translateX(-46px);
+  }
+  50% {
+    transform: translateX(74px);
+  }
+}
+
+@keyframes sbJrnPinCloudB {
+  0%,
+  100% {
+    transform: translateX(52px);
+  }
+  50% {
+    transform: translateX(-64px);
+  }
+}
+
+@keyframes sbJrnPinCloudC {
+  0%,
+  100% {
+    transform: translateX(-38px);
+  }
+  50% {
+    transform: translateX(58px);
+  }
+}
+
+/* Short Landscape Viewports */
+@media (max-height: 640px) and (orientation: landscape) {
+  .sb-s08-journey .sb-s08-pin-edition {
+    --jrn-pin-d: clamp(40px, 6.8vh, 52px);
+    --jrn-pin-total-h: calc(var(--jrn-pin-d) + 20px);
+    --jrn-above-gap: 5px;
+    --jrn-peg-offset: 22px;
+    --jrn-below-offset: 39px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-illu-wrap {
+    width: clamp(78px, 9.6vw, 108px);
+    height: clamp(56px, 10.2vh, 78px);
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-tip {
+    border-left-width: 7px;
+    border-right-width: 7px;
+    border-top-width: 11px;
+  }
+}
+
+/* Mobile Portrait Viewports (horizontal scroll storybook canvas) */
+@media (max-width: 790px) and (orientation: portrait) {
+  .sb-s08-journey .sb-s08-pin-edition {
+    --jrn-pin-d: 38px;
+    --jrn-pin-total-h: 56px;
+    --jrn-above-gap: 4px;
+    --jrn-peg-offset: 22px;
+    --jrn-below-offset: 38px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-board {
+    height: 360px;
+    min-height: 340px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-track-frame {
+    width: 780px;
+    height: 292px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-visual {
+    width: 142px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-illu-wrap {
+    width: 82px;
+    height: 56px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-frame {
+    padding: 3px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-ring {
+    padding: 2.5px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-tip {
+    border-left-width: 7px;
+    border-right-width: 7px;
+    border-top-width: 11px;
+  }
+}
+
+/* Reduced Motion Respect (keeps pin tip & stops anchored accurately) */
+@media (prefers-reduced-motion: reduce) {
+  .sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-stop {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  .sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-pin {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: translate(-50%, -100%) !important;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-body,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-shadow,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-check-pop,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-steam {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-body {
+    transform: none !important;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-arrival-ring {
+    display: none !important;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-visual {
+    transform: translateX(-50%) !important;
+  }
+}
+
+
+

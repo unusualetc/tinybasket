@@ -1,5 +1,19 @@
 export type PersonaId = 'sari' | 'zahra';
 
+export type PersonaAttributeIcon = 'mapPin' | 'baby' | 'briefcase' | 'home' | 'utensils';
+export type PersonaInsightKey = 'painPoints' | 'digitalHabits' | 'buyingBarriers' | 'buyingTriggers';
+
+export interface PersonaSnapshotAttribute {
+  icon: PersonaAttributeIcon;
+  label: string;
+}
+
+export interface PersonaSnapshotInsight {
+  key: PersonaInsightKey;
+  title: string;
+  items: string[];
+}
+
 export interface PersonaCutoutConfig {
   id: PersonaId;
   name: string;
@@ -22,12 +36,29 @@ export interface PersonaCutoutConfig {
   stickyPoints: string[];
   recommendedOffer: string;
   recommendedPrice: string;
+  /** Concise scannable snapshot shown inside the expanded persona panel. */
+  snapshot: {
+    attributes: PersonaSnapshotAttribute[];
+    insights: PersonaSnapshotInsight[];
+  };
+  /** Non-visible extended reference data preserved for presenter notes & documentation. */
   details: {
     demographics: string;
     digitalBehavior: string[];
     painPoints: string[];
     objections: string[];
     buyingTriggers: string[];
+  };
+  /**
+   * Normalized framing metrics measured from the 1024x1536 alpha silhouette
+   * (alpha >= 128) so both figures share identical visual head-to-shoe height,
+   * rest on a matched shoe ground plane, and center inside their torn paper.
+   */
+  cutoutMetrics: {
+    frameScale: number;
+    shiftXPct: number;
+    shiftYPct: number;
+    restRotateDeg: number;
   };
 }
 
@@ -58,6 +89,58 @@ export const PERSONA_CUTOUT_CONFIG: Record<PersonaId, PersonaCutoutConfig> = {
     recommendedOffer: 'Abon Ayam & Abon Ikan Lele (6M+) · Entry SKU',
     recommendedPrice: 'Rp38.000 – Rp68.000',
     scrapBullets: ['Keterbatasan Waktu', 'Kepraktisan', 'Kepercayaan Produk', 'Perilaku Digital'],
+    snapshot: {
+      attributes: [
+        { icon: 'mapPin', label: 'Area urban' },
+        { icon: 'baby', label: 'Bayi 6–12 bulan' },
+        { icon: 'briefcase', label: 'Kerja & pengasuh' },
+      ],
+      insights: [
+        {
+          key: 'painPoints',
+          title: 'Pain Points',
+          items: [
+            'Waktu terbatas',
+            'Kekhawatiran tekstur MPASI',
+            'Keamanan bahan pangan',
+          ],
+        },
+        {
+          key: 'digitalHabits',
+          title: 'Digital Habits',
+          items: [
+            'Google Search',
+            'TikTok',
+            'WhatsApp Checkout',
+          ],
+        },
+        {
+          key: 'buyingBarriers',
+          title: 'Buying Barriers',
+          items: [
+            'Keaslian bahan',
+            'Kesesuaian tekstur',
+            'Daya simpan produk',
+          ],
+        },
+        {
+          key: 'buyingTriggers',
+          title: 'Buying Triggers',
+          items: [
+            'Harga terjangkau',
+            'Informasi gizi jelas',
+            'Praktis disajikan',
+          ],
+        },
+      ],
+    },
+    cutoutMetrics: {
+      // alpha >= 128 bounds: y 122..1456 (86.91% height), centerX 45.36%, bottom pad 5.14%
+      frameScale: 1.1506,
+      shiftXPct: 4.64,
+      shiftYPct: 5.14,
+      restRotateDeg: -1.4,
+    },
     details: {
       demographics:
         'Ibu bekerja usia 27 tahun di area urban, bayi usia 6–12 bulan (fase awal MPASI), mengandalkan pengasuh atau daycare saat jam kerja.',
@@ -102,6 +185,58 @@ export const PERSONA_CUTOUT_CONFIG: Record<PersonaId, PersonaCutoutConfig> = {
     recommendedOffer: 'Paket Bundling 3 Varian Kremesan (8M+) · AOV Booster',
     recommendedPrice: 'Rp99.000 – Rp162.000',
     scrapBullets: ['Fase GTM', 'Variasi Menu', 'Keamanan Produk', 'Komunitas Parenting'],
+    snapshot: {
+      attributes: [
+        { icon: 'home', label: 'Ibu rumah tangga' },
+        { icon: 'baby', label: 'Balita 8–24 bulan+' },
+        { icon: 'utensils', label: 'Masak menu keluarga' },
+      ],
+      insights: [
+        {
+          key: 'painPoints',
+          title: 'Pain Points',
+          items: [
+            'Fase GTM & menu berulang',
+            'Olah protein tanpa amis',
+            'Konsistensi asupan harian',
+          ],
+        },
+        {
+          key: 'digitalHabits',
+          title: 'Digital Habits',
+          items: [
+            'Grup WhatsApp parenting',
+            'TikTok Live',
+            'Artikel edukasi',
+          ],
+        },
+        {
+          key: 'buyingBarriers',
+          title: 'Buying Barriers',
+          items: [
+            'Risiko anak bosan',
+            'Penolakan rasa tertentu',
+            'Izin & standar dapur',
+          ],
+        },
+        {
+          key: 'buyingTriggers',
+          title: 'Buying Triggers',
+          items: [
+            'Bundling 3 varian hemat',
+            'Gratis ongkir ≥ Rp120rb',
+            'Panduan resep WA Care',
+          ],
+        },
+      ],
+    },
+    cutoutMetrics: {
+      // alpha >= 128 bounds: y 129..1517 (90.43% height), centerX 49.56%, bottom pad 1.17%
+      frameScale: 1.1058,
+      shiftXPct: 0.44,
+      shiftYPct: 1.17,
+      restRotateDeg: 1.3,
+    },
     details: {
       demographics:
         'Ibu rumah tangga usia 40 tahun yang mendampingi langsung tumbuh kembang balita usia 8–24 bulan+ dan terbiasa memasak menu keluarga.',

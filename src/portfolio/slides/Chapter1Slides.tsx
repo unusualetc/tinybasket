@@ -474,6 +474,50 @@ const EditorialMemberPortrait: React.FC<{ variant: TeamMemberProfile['avatarVari
   }
 };
 
+const PortraitFrameDecor: React.FC<{
+  variant: TeamMemberProfile['avatarVariant'];
+  accent: string;
+  isPinkFrame: boolean;
+}> = ({ variant, accent, isPinkFrame }) => {
+  const lineStroke = isPinkFrame ? '#FFF7E8' : '#BCE4F4';
+  const dotFill = isPinkFrame ? '#BCE4F4' : '#FCC4C4';
+  return (
+    <svg
+      viewBox="0 0 240 296"
+      className="sb-team-frame-decor"
+      aria-hidden="true"
+    >
+      {variant % 2 === 1 ? (
+        <>
+          <circle cx="186" cy="64" r="36" fill={accent} opacity="0.52" />
+          <path
+            d="M14 96 C48 68, 86 108, 126 84"
+            fill="none"
+            stroke={lineStroke}
+            strokeWidth="7"
+            strokeLinecap="round"
+            opacity="0.62"
+          />
+          <circle cx="44" cy="214" r="18" fill={dotFill} opacity="0.46" />
+        </>
+      ) : (
+        <>
+          <circle cx="52" cy="70" r="30" fill={accent} opacity="0.55" />
+          <circle cx="192" cy="206" r="28" fill={dotFill} opacity="0.5" />
+          <path
+            d="M142 54 C168 38, 196 58, 224 44"
+            fill="none"
+            stroke={lineStroke}
+            strokeWidth="6"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+        </>
+      )}
+    </svg>
+  );
+};
+
 /**
  * SLIDE 02 — Meet the Team (Baby Blue Editorial Portrait Showcase + Profile Spotlight)
  */
@@ -570,9 +614,9 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
 
   return (
     <>
-      {/* Subtle Warm Cream Drifting Clouds (Primary Upper-Right Sky Space) */}
+      {/* 8 Layered Warm Cream Parallax Clouds Across the Pastel Sky */}
       <div className="sb-team-clouds" aria-hidden="true">
-        {/* Cloud 1: Foreground wide cumulus (upper-right) */}
+        {/* Cloud 1: Wide upper-right foreground cumulus */}
         <svg viewBox="0 0 260 110" className="sb-team-cloud sb-cloud-1">
           <path
             d="M32 94 H222 C240 94 250 82 250 68 C250 53 237 42 221 43 C215 21 193 6 168 6 C144 6 123 19 115 39 C108 35 99 33 90 33 C69 33 52 48 49 67 C34 68 22 76 22 86 C22 91 26 94 32 94 Z"
@@ -580,7 +624,7 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
           />
         </svg>
 
-        {/* Cloud 2: Midground sculpted puff (far upper-right edge) */}
+        {/* Cloud 2: Upper-left soft drift puff */}
         <svg viewBox="0 0 210 92" className="sb-team-cloud sb-cloud-2">
           <path
             d="M24 78 H182 C196 78 204 68 204 56 C204 44 194 35 181 36 C176 17 158 5 137 5 C119 5 103 15 96 31 C88 26 78 24 68 25 C50 27 37 41 35 58 C23 59 14 65 14 72 C14 76 18 78 24 78 Z"
@@ -588,7 +632,7 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
           />
         </svg>
 
-        {/* Cloud 3: Distant elongated wisp (upper center-right horizon) */}
+        {/* Cloud 3: Distant upper-center horizon wisp */}
         <svg viewBox="0 0 240 72" className="sb-team-cloud sb-cloud-3">
           <path
             d="M18 58 H218 C229 58 235 51 235 43 C235 35 227 29 216 30 C210 18 195 10 177 10 C161 10 147 16 140 27 C131 20 119 16 105 17 C87 18 73 29 69 42 C57 38 42 40 32 47 C22 48 12 52 12 56 C12 57 15 58 18 58 Z"
@@ -596,18 +640,42 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
           />
         </svg>
 
-        {/* Cloud 4: Mid-far soft twin-puff (upper-right mid-altitude) */}
-        <svg viewBox="0 0 180 86" className="sb-team-cloud sb-cloud-4">
+        {/* Cloud 4: Mid-left cloud behind portraits */}
+        <svg viewBox="0 0 220 90" className="sb-team-cloud sb-cloud-4">
           <path
-            d="M24 74 H154 C166 74 174 65 174 54 C174 44 165 36 153 36 C149 20 134 9 116 9 C99 9 85 18 79 32 C72 28 63 27 55 29 C40 32 30 44 29 58 C20 59 14 64 14 69 C14 72 18 74 24 74 Z"
+            d="M26 76 H192 C205 76 212 66 212 54 C212 42 201 33 187 34 C182 16 164 6 144 6 C124 6 108 17 102 33 C92 27 80 25 69 27 C50 30 37 44 35 59 C22 60 12 66 12 72 C12 75 18 76 26 76 Z"
             fill="#FFF7E8"
           />
         </svg>
 
-        {/* Cloud 5: Far delicate accent puff (gentle upper-center depth balance) */}
-        <svg viewBox="0 0 150 68" className="sb-team-cloud sb-cloud-5">
+        {/* Cloud 5: Mid-center soft cloud gliding between arches */}
+        <svg viewBox="0 0 250 96" className="sb-team-cloud sb-cloud-5">
+          <path
+            d="M28 82 H218 C232 82 242 71 242 58 C242 45 230 35 216 36 C210 19 192 8 171 8 C150 8 132 19 125 36 C115 30 103 28 92 30 C72 33 58 46 56 62 C40 62 28 68 20 75 C14 80 19 82 28 82 Z"
+            fill="#FFF7E8"
+          />
+        </svg>
+
+        {/* Cloud 6: Mid-right layered cumulus behind portraits */}
+        <svg viewBox="0 0 195 84" className="sb-team-cloud sb-cloud-6">
+          <path
+            d="M24 72 H170 C182 72 189 63 189 52 C189 41 180 33 168 34 C163 18 148 8 130 8 C113 8 98 18 92 32 C84 27 74 26 65 28 C48 31 36 44 35 57 C23 58 14 63 14 68 C14 71 18 72 24 72 Z"
+            fill="#FFF7E8"
+          />
+        </svg>
+
+        {/* Cloud 7: Distant small sky puff upper-mid */}
+        <svg viewBox="0 0 150 68" className="sb-team-cloud sb-cloud-7">
           <path
             d="M20 58 H128 C138 58 144 51 144 42 C144 33 136 27 126 28 C122 15 109 6 93 6 C78 6 65 14 60 27 C53 24 44 25 37 30 C28 36 24 44 23 50 C16 51 12 54 12 56 C12 57 15 58 20 58 Z"
+            fill="#FFF7E8"
+          />
+        </svg>
+
+        {/* Cloud 8: Soft lower-horizon distant puff */}
+        <svg viewBox="0 0 210 74" className="sb-team-cloud sb-cloud-8">
+          <path
+            d="M22 60 H186 C197 60 204 52 204 43 C204 34 196 27 185 28 C180 15 166 7 149 7 C134 7 120 14 114 26 C106 21 96 19 86 21 C71 24 59 34 57 45 C42 44 28 48 18 54 C12 58 15 60 22 60 Z"
             fill="#FFF7E8"
           />
         </svg>
@@ -635,7 +703,7 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
         >
           {MEET_THE_TEAM_MEMBERS.map((member, index) => {
             const isSelected = activeMember?.id === member.id && !isClosing;
-            const charTilts = ['-2.2deg', '1.8deg', '-1.6deg', '2.1deg', '-1.9deg'];
+            const isPinkFrame = member.frameBg.toLowerCase() === '#f7b8c4';
             return (
               <div
                 key={member.id}
@@ -645,7 +713,7 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
                   {
                     '--i': index,
                     '--offset-y': `${member.offsetY}px`,
-                    '--char-tilt': charTilts[index % charTilts.length],
+                    '--frame-bg': member.frameBg,
                   } as React.CSSProperties
                 }
               >
@@ -660,12 +728,28 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
                   aria-label={`Lihat profil dan kontribusi ${member.name}, NIM ${member.nim}, ${member.role}`}
                   className="sb-team-card-btn"
                 >
-                  <div className="sb-team-portrait">
+                  <div
+                    className={`sb-team-portrait ${isPinkFrame ? 'is-pink-frame' : 'is-blue-frame'}`}
+                    style={{ backgroundColor: member.frameBg }}
+                  >
+                    <PortraitFrameDecor
+                      variant={member.avatarVariant}
+                      accent={member.frameAccent}
+                      isPinkFrame={isPinkFrame}
+                    />
                     {member.photoSrc ? (
                       <img
                         src={member.photoSrc}
                         alt={member.name}
                         referrerPolicy="no-referrer"
+                        className="sb-team-cutout-img"
+                        style={
+                          {
+                            '--photo-scale': member.photoScale,
+                            '--photo-bottom': `${member.photoBottomPct}%`,
+                            '--photo-shift-x': `${member.photoShiftXPct}%`,
+                          } as React.CSSProperties
+                        }
                       />
                     ) : (
                       <EditorialMemberPortrait variant={member.avatarVariant} />
@@ -709,12 +793,28 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
           >
             {/* Left Portrait Column */}
             <div className="sb-team-spot-left">
-              <div className="sb-team-spot-portrait">
+              <div
+                className="sb-team-spot-portrait"
+                style={{ backgroundColor: activeMember.frameBg }}
+              >
+                <PortraitFrameDecor
+                  variant={activeMember.avatarVariant}
+                  accent={activeMember.frameAccent}
+                  isPinkFrame={activeMember.frameBg.toLowerCase() === '#f7b8c4'}
+                />
                 {activeMember.photoSrc ? (
                   <img
                     src={activeMember.photoSrc}
                     alt={activeMember.name}
                     referrerPolicy="no-referrer"
+                    className="sb-team-cutout-img"
+                    style={
+                      {
+                        '--photo-scale': activeMember.photoScale,
+                        '--photo-bottom': `${activeMember.photoBottomPct}%`,
+                        '--photo-shift-x': `${activeMember.photoShiftXPct}%`,
+                      } as React.CSSProperties
+                    }
                   />
                 ) : (
                   <EditorialMemberPortrait variant={activeMember.avatarVariant} />
