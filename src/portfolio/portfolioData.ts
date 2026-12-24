@@ -618,6 +618,7 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     role: 'Content Scriptwriter & Live Host',
     isPlaceholder: false,
     avatarVariant: 2,
+    photoSrc: '/images/team/maria.webp',
     offsetY: 16,
     realizedActivities: [
       'TikTok LIVE hosting pada siaran @sobatbunda.ofc serta komunikasi produk MPASI kering kepada penonton.',
@@ -635,6 +636,7 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     role: 'Blog Writer & Live Host',
     isPlaceholder: false,
     avatarVariant: 3,
+    photoSrc: '/images/team/cindy.webp',
     offsetY: -8,
     realizedActivities: [
       'TikTok LIVE hosting serta komunikasi produk langsung untuk menjawab pertanyaan audiens seputar varian 6M+ & 8M+.',
@@ -652,6 +654,7 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     role: 'Live Commerce & Creative Support',
     isPlaceholder: false,
     avatarVariant: 4,
+    photoSrc: '/images/team/oni.webp',
     offsetY: 14,
     realizedActivities: [
       'TikTok LIVE hosting pada rangkaian sesi siaran interaktif @sobatbunda.ofc (periode Sep–Nov 2026).',
@@ -669,6 +672,7 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     role: 'E-Commerce & Campaign Support',
     isPlaceholder: false,
     avatarVariant: 5,
+    photoSrc: '/images/team/dama.webp',
     offsetY: -10,
     realizedActivities: [
       'Upload produk ke etalase TikTok Shop serta kelengkapan deskripsi varian kering suhu ruang.',
