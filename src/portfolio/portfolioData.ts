@@ -599,6 +599,7 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     role: 'Project Lead & Digital Strategist',
     isPlaceholder: false,
     avatarVariant: 1,
+    photoSrc: '/images/team/yanuar.webp',
     offsetY: -12,
     realizedActivities: [
       'Pengembangan website e-commerce SobatBunda, sistem artikel/blog CMS, dan portofolio interaktif.',
