@@ -688,8 +688,8 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     photoSrc: '/images/team/dama2.png',
     frameBg: '#83BDD9',
     frameAccent: '#FFF7E8',
-    photoScale: 1.0,
-    photoBottomPct: -1,
+    photoScale: 1.3,
+    photoBottomPct: -28.5,
     photoShiftXPct: 1.5,
     offsetY: -10,
     realizedActivities: [
