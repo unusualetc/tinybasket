@@ -6,6 +6,7 @@ import {
   getTikTokShopUrl,
   getWhatsAppCheckoutUrl,
 } from '../../lib/utils';
+import { trackCheckout } from '../../lib/analytics';
 import { siteConfig } from '../../data/siteConfig';
 import { Doodle } from './Doodle';
 import { TikTokIcon, WhatsAppIcon } from './Icons';
@@ -164,6 +165,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </button>
                 <a
                   href={getTikTokShopUrl()}
+                  data-sb-shop-link=""
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111111] hover:text-[#D9008B] hover:underline"
@@ -315,6 +317,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <a
                   href={getTikTokShopUrl()}
+                  data-sb-checkout=""
+                  onClick={() => trackCheckout('tiktok', items, 'cart')}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-playful w-full py-2.5 px-3 bg-[#111111] hover:bg-[#262626] text-white font-display text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer group text-center"
@@ -326,6 +330,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                 <a
                   href={getWhatsAppCheckoutUrl(buildStructuredWhatsAppMessage())}
+                  data-sb-checkout=""
+                  onClick={() => trackCheckout('whatsapp', items, 'cart')}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-playful w-full py-2.5 px-3 bg-[#25D366] hover:bg-[#1ebd5b] text-white font-display text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer group text-center"

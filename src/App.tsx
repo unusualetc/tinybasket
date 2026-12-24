@@ -23,6 +23,9 @@ import type { Product } from './data/products';
 import {
   resolveRouteSEO,
 } from './lib/seo';
+import { AnalyticsConsent } from './components/ui/AnalyticsConsent';
+import { isAnalyticsAvailable, isPortfolioPath, readAnalyticsConsent, saveAnalyticsConsent, stopAnalytics, trackGa4Page, type AnalyticsConsent as Consent } from './lib/ga4';
+import { trackAddToCart, trackArticleView, trackProductView, trackSiteLinkClick } from './lib/analytics';
 import { Header } from './components/ui/Header';
 import { Footer } from './components/ui/Footer';
 import { SearchOverlay } from './components/ui/SearchOverlay';
@@ -93,6 +96,15 @@ export default function App({
   const etagRef = useRef<string | null>(initialArticlesMeta?.etag || null);
   const requestSeqRef = useRef<number>(0);
   const inflightFetchRef = useRef<Promise<void> | null>(null);
+  const [analyticsConsent, setAnalyticsConsent] = useState<Consent | null | undefined>(undefined);
+  useEffect(() => {
+    setAnalyticsConsent(readAnalyticsConsent());
+  }, []);
+  const chooseAnalytics = (value: Consent) => {
+    saveAnalyticsConsent(value);
+    setAnalyticsConsent(value);
+  };
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
@@ -369,6 +381,7 @@ export default function App({
   // Listen to browser back/forward navigation
   useEffect(() => {
     const onPopState = () => {
+      if (isPortfolioPath(window.location.pathname)) stopAnalytics();
       setCurrentRoute(
         window.location.pathname + window.location.search + window.location.hash
       );
@@ -379,6 +392,12 @@ export default function App({
 
   const navigate = (href: string) => {
     if (typeof window !== 'undefined') {
+      const destination = new URL(href, window.location.origin);
+      if (isPortfolioPath(destination.pathname) !== isPortfolioPath(window.location.pathname)) {
+        if (isPortfolioPath(destination.pathname)) stopAnalytics();
+        window.location.assign(destination.href);
+        return;
+      }
       window.history.pushState({}, '', href);
       setCurrentRoute(href);
 
@@ -429,6 +448,7 @@ export default function App({
       ];
     });
     setCartOpen(true);
+    trackAddToCart({ product, quantity, size: resolvedSize, unitPrice });
   };
 
   const handleUpdateCartQty = (cartItemId: string, delta: number) => {
@@ -547,6 +567,35 @@ export default function App({
     }
     ldScript.textContent = JSON.stringify(seo.jsonLd);
   }, [cleanPathname, rawSearch, products, articles, articlesStatus]);
+
+  useEffect(() => {
+    if (!isAnalyticsAvailable() || analyticsConsent !== 'granted' || isPortfolioPath(cleanPathname)) {
+      stopAnalytics();
+      return;
+    }
+    const product = cleanPathname.startsWith('/product/') ? getProductBySlug(cleanPathname.slice('/product/'.length)) : undefined;
+    const article = cleanPathname.startsWith('/artikel/') ? articles.find(a => a.slug === cleanPathname.slice('/artikel/'.length)) : undefined;
+    const isPublicPage = [
+      '/', '/shop', '/shop/semua', '/shop/kremesan', '/shop/abon', '/shop/best-seller', '/shop/paket',
+      '/artikel', '/bandingkan', '/tentang-kami', '/filosofi', '/standar-kualitas', '/yang-kami-lakukan',
+      '/faq', '/kontak', '/kebijakan-privasi', '/syarat-ketentuan',
+    ].includes(cleanPathname);
+    if (!isPublicPage && !product && !article) {
+      stopAnalytics();
+      return;
+    }
+    const seo = resolveRouteSEO({ pathname: cleanPathname, search: '', products, articles });
+    if (trackGa4Page({ path: cleanPathname, title: seo.title })) {
+      if (product) trackProductView(product);
+      if (article) trackArticleView(article.slug);
+    }
+  }, [cleanPathname, analyticsConsent, products, articles]);
+
+  useEffect(() => {
+    if (analyticsConsent !== 'granted') return;
+    document.addEventListener('click', trackSiteLinkClick, true);
+    return () => document.removeEventListener('click', trackSiteLinkClick, true);
+  }, [analyticsConsent]);
 
   const totalCartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
 
@@ -730,6 +779,7 @@ export default function App({
         </main>
 
         <Footer onNavigate={navigate} />
+        <AnalyticsConsent decision={analyticsConsent} onDecision={chooseAnalytics} />
 
         {/* Global Search Overlay */}
         <SearchOverlay
