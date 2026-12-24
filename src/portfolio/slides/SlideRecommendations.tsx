@@ -39,8 +39,8 @@ const ROADMAP_STAGES: RoadmapStage[] = [
         icon: 'store',
       },
       {
-        area: 'Analytics & Tracking',
-        action: 'Rutin mengekspor laporan GA4, GSC, dan Seller Center tiap bulan.',
+        area: 'Evaluasi Data Kanal',
+        action: 'Rutin mengekspor laporan Seller Center, Live Center, dan TikTok Ads saat kampanye berjalan.',
         icon: 'analytics',
       },
     ],

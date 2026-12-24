@@ -55,7 +55,7 @@ export const Slide14PaidMediaBlueprint: React.FC<SlideRenderProps> = () => {
           <div className="kicker text-[#BCE4F4]">04A / Paid acquisition blueprint</div>
           <h2 className="sb-stage-title text-[#FFF7E8]">Three Campaign Angles Before Launch</h2>
           <p className="sb-stage-sub text-[#BCE4F4]">
-            Tiga kelompok kampanye berstandar UTM menuju hook GA4, dipisahkan ketat dari realisasi spend &amp; ROAS.
+            Tiga kelompok sudut kampanye TikTok Ads sebagai rencana pra-tayang, dipisahkan ketat dari realisasi spend &amp; ROAS.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -106,12 +106,12 @@ export const Slide14PaidMediaBlueprint: React.FC<SlideRenderProps> = () => {
             </p>
           </div>
           <div className="lg:col-span-6 bg-[#031D44] p-4 border border-[#BCE4F4]/25 space-y-2">
-            <span className="kicker text-[#BCE4F4]">Standar Atribusi UTM Terpasang</span>
-            <p className="font-mono text-xs text-[#FCC4C4] break-all">
-              ?utm_source=google|tiktok&amp;utm_medium=cpc|paid_social&amp;utm_campaign=mpasi_q1&amp;utm_content=bundling_8m
+            <span className="kicker text-[#BCE4F4]">Catatan Pelaksanaan Iklan</span>
+            <p className="text-xs text-[#FCC4C4] leading-relaxed">
+              Tim tidak menjalankan kampanye Google Ads. TikTok Ads adalah satu-satunya kanal iklan berbayar yang direncanakan.
             </p>
             <p className="text-[11px] text-[#FFF7E8]/75">
-              Pengukuran 5 event konversi sudah siap di web; ekspor spend/CTR/CPC/ROAS menunggu lampiran resmi.
+              Seluruh angka spend, CTR, CPC, dan ROAS menunggu ekspor laporan kampanye resmi saat iklan mulai berjalan.
             </p>
           </div>
         </div>
@@ -121,15 +121,15 @@ export const Slide14PaidMediaBlueprint: React.FC<SlideRenderProps> = () => {
         open={auditOpen}
         onClose={() => setAuditOpen(false)}
         kicker="Kejujuran Data Iklan Berbayar"
-        title="Pemisahan Tracking Aktif vs Realisasi Iklan"
+        title="Pemisahan Rencana Kampanye vs Realisasi Iklan"
       >
         <div className="divide-y divide-[#6B1F2B]/15 border-t border-b border-[#6B1F2B]/20 text-xs sm:text-sm">
           {[
-            ['Pelacakan Event GA4 Web', 'Terpasang (5 Event)', 'verified'],
-            ['Struktur 3 Ad Group & Taksonomi UTM', 'Blueprint Siap Uji', 'conceptual'],
-            ['Realisasi Spend Iklan (Rp)', 'Menunggu Invoice / CSV', 'pending'],
-            ['Impressions, Clicks, CTR, CPC', 'Menunggu Ekspor Ads', 'pending'],
-            ['Konversi & ROAS Teratribusi', 'Menunggu GA4 + Ads Match', 'pending'],
+            ['Kampanye Google Ads', 'Tidak Dijalankan', 'pending'],
+            ['Struktur 3 Sudut Kreatif TikTok Ads', 'Blueprint Siap Uji', 'conceptual'],
+            ['Realisasi Spend Iklan (Rp)', 'Menunggu Laporan Resmi', 'pending'],
+            ['Impressions, Clicks, CTR, CPC', 'Menunggu Ekspor TikTok Ads', 'pending'],
+            ['Konversi & ROAS Teratribusi', 'Menunggu Ekspor Kampanye', 'pending'],
           ].map(([label, state, tier]) => (
             <div key={label} className="py-3 flex items-center justify-between gap-4">
               <span className="font-bold text-[#052C65]">{label}</span>
@@ -389,19 +389,19 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
 
   const ledger = [
     {
-      layer: 'Web Storefront & Interactive Hub',
-      ready: '12 Varian / 24 SKU + 6 Bundling + 5 Hook Event GA4',
-      pending: 'Total Sessions & GA4 Property ID menunggu lampiran',
+      layer: 'Web Storefront & Katalog',
+      ready: '12 Varian / 24 SKU + 6 Paket Bundling',
+      pending: 'Ekspor pesanan & trafik web menunggu laporan resmi',
     },
     {
       layer: 'Organic SEO & Blog Content',
       ready: `${publishedCount} Artikel Terbit + Dynamic XML Sitemap + Prerender`,
-      pending: 'Impressions, Organic Clicks, & Avg. Position dari Search Console',
+      pending: 'Impressions, Organic Clicks & posisi pencarian dievaluasi pasca-rilis',
     },
     {
-      layer: 'Paid Media (TikTok Ads Only) & Analytics',
-      ready: 'Rencana kreatif TikTok Ads + alur event GA4 terpasang',
-      pending: 'Spend, CTR, CPC, ROAS & ekspor GA4/GSC menunggu lampiran',
+      layer: 'Paid Media (TikTok Ads Only)',
+      ready: 'Rencana 3 sudut kreatif TikTok Ads (tanpa Google Ads)',
+      pending: 'Spend, CTR, CPC & ROAS menunggu ekspor resmi TikTok Ads',
     },
     {
       layer: 'TikTok Shop & WhatsApp Checkout',
@@ -526,7 +526,7 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
       >
         <div className="space-y-4">
           <p className="text-xs sm:text-sm text-[#2B1B1B]/85 leading-relaxed">
-            {TIKTOK_LIVE_RECAP.disclaimer} Demi integritas ilmiah STIE Surakarta, seluruh metrik konversi, GMV, dan ROAS aktual tetap menunggu ekspor Seller Center / GA4 / Ads resmi.
+            {TIKTOK_LIVE_RECAP.disclaimer} Demi integritas ilmiah STIE Surakarta, seluruh metrik konversi, GMV, dan ROAS aktual tetap menunggu ekspor Seller Center, Live Center, dan TikTok Ads resmi.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">

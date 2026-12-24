@@ -76,7 +76,7 @@ const EVALUATION_STEPS: EvaluationStep[] = [
     tag: 'Improve',
     prompt: 'What comes next',
     headline: 'Bukti Data & Konversi',
-    detail: 'Ekspor resmi Live Center, Seller Center, GA4, dan GSC masih perlu dilengkapi.',
+    detail: 'Ekspor resmi Live Center, Seller Center, dan laporan TikTok Ads masih perlu dilengkapi.',
     evidenceNote: 'Kesenjangan bukti terbuka: tidak ada klaim GMV, ROAS, atau kampanye Google Ads berjalan.',
     kind: 'gap',
     tone: 'pink',
@@ -197,7 +197,7 @@ export const SlideProjectEvaluation: React.FC<SlideRenderProps> = ({ isActive })
         <p>
           {focusedStep
             ? focusedStep.evidenceNote
-            : 'Capaian dibangun dan dieksekusi nyata; kesenjangan ekspor Live Center, Seller Center, GA4, dan GSC tetap ditandai terbuka.'}
+            : 'Capaian dibangun dan dieksekusi nyata; kesenjangan ekspor Live Center, Seller Center, dan laporan TikTok Ads tetap ditandai terbuka.'}
         </p>
       </footer>
     </div>

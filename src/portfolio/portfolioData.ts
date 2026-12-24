@@ -187,7 +187,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     transition: 'documentUnfold',
     presenterNotes: [
       'SobatBunda adalah storefront e-commerce dan proyek pemasaran digital terpadu Tim UNUSUAL yang memasarkan produk MPASI Momacy—kami bukan produsen makanan mandiri.',
-      'Tiga mata kuliah (9 SKS) terhubung langsung ke satu tujuan: E-Commerce mengelola katalog & TikTok Shop, Content Marketing membangun blog edukasi & SEO organik, sedangkan Google Ads & Analytics menyiapkan pengukuran dan evaluasi kanal.',
+      'Tiga mata kuliah (9 SKS) terhubung langsung ke satu tujuan: E-Commerce mengelola katalog & TikTok Shop, Content Marketing membangun blog edukasi & SEO organik, sedangkan Google Ads & Analytics menjadi payung perencanaan TikTok Ads dan evaluasi kanal secara jujur.',
       'Pemilihan produk kering suhu ruang merupakan ketentuan awal perkuliahan dari dosen, bukan klaim penemuan strategi tim. Mari kita lihat bagaimana kanal-kanal ini saling terhubung.',
     ],
   },
@@ -222,7 +222,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     thumbImage: productImages['kremesan-hati-ayam']?.[0] || sectionImages.kategoriKremesan,
     presenterNotes: [
       'Berdasarkan koordinasi dengan pemasok resmi Momacy, kami memfokuskan etalase ke 24 kemasan kering yang aman suhu ruang: 10 varian Kremesan dan 2 varian Abon halus untuk bayi mulai enam bulan.',
-      'Setiap toples dapat diklik untuk membuka detail nilai gizi dan perbandingan harga pemasok terhadap harga jual resmi yang menjaga aturan batas harga bawah (MAP).',
+      'Setiap toples dapat diklik untuk membuka ringkasan produk & harga. Margin kotor merupakan selisih langsung Harga Jual SobatBunda (patuh batas minimum Anti-Dumping MAP Momacy) dikurangi Harga Supplier Momacy sebelum biaya operasional (admin marketplace, kemasan pengiriman, promo, & iklan).',
       'Setelah memahami produknya, mari kita lihat siapa sosok orang tua yang sebenarnya kami tuju.',
     ],
   },
@@ -275,9 +275,11 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     isDark: false,
     transition: 'deviceChoreo',
     presenterNotes: [
-      'Di Storefront Lab ini kami membedah listing asli TikTok Shop @sobatbunda.ofc melalui empat fokus: penamaan berbasis kata kunci, konsistensi warna baby blue dan soft pink, transparansi label kemasan, dan paket bundling.',
-      'Rumus judul kami menempatkan kata kunci utama terlebih dahulu agar relevan saat dicari, lalu diikuti varian, ukuran, dan merek MOMACY—tanpa mengklaim peringkat pencarian otomatis.',
-      'Kami juga mencatat jujur perbedaan label usia pada banner kemasan terbaru (9+ bulan) dibandingkan catatan katalog awal (8M+). Selanjutnya, kita lihat sisi website dan blog edukasinya.',
+      'Konsep "Storefront Under the Microscope": tangkapan layar asli TikTok Shop @sobatbunda.ofc tetap menjadi sumber bukti utama, lalu detail pentingnya diperbesar langsung dari koordinat gambar asli (1206×2622) agar terbaca di layar kelas.',
+      '01 Discoverability membedah rumus judul aktual (MPASI Kremesan Daging Sapi 80g & 125g | Lauk Praktis Bayi | MOMACY) menjadi 5 komponen warna—diposisikan sebagai strategi penamaan yang dimaksudkan untuk mempermudah pencarian, bukan klaim kenaikan peringkat.',
+      '02 Visual Branding menyandingkan artwork asli Daging Sapi dan Teri Nasi (palet baby blue, soft pink, warm cream, navy) untuk menunjukkan konsistensi lintas varian tanpa membuat gambar buatan.',
+      '03 Product Trust memperbesar informasi label yang tercantum pada banner pemasok (Real Food, Tanpa MSG, Tanpa Pengawet, 9+ Bulan, ukuran 80g & 125g) sekaligus mencatat jujur perbedaan label usia banner terbaru (9+ bln) dengan metadata katalog awal (8M+).',
+      '04 Smart Bundling menampilkan listing asli Paket Tulang Kuat & Tumbuh Gigi (3 varian: Teri Nasi, Ikan Kembung, Ikan Lele · Rp138.000) sebagai strategi paket berbasis kebutuhan, cross-selling, dan AOV—tanpa mengklaim peningkatan AOV aktual.',
     ],
   },
   {
@@ -286,15 +288,16 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     chapter: 'konten-seo',
     kicker: 'THE CONTENT ECOSYSTEM',
     shortTitle: 'Blog architecture',
-    headline: 'Our Blog Home at /artikel',
-    subtitleId: 'Pratinjau rumah blog SobatBunda beserta lima kategori artikel edukasi MPASI.',
+    headline: 'More Than a Blog.',
+    subtitleId: 'Edukasi dahulu, promosi kemudian — ekosistem editorial SobatBunda di /artikel.',
     surface: 'cream',
     isDark: false,
     transition: 'layerAssemble',
     presenterNotes: [
-      'Slide ini berfokus pada rumah blog aktual SobatBunda di rute /artikel dengan lima kategori: Nutrisi Bayi, Resep MPASI, Tips Bunda, Parenting, dan Produk SobatBunda.',
-      'Secara default kami menampilkan pratinjau lokal berkecepatan tinggi agar presentasi di kelas tetap lancar tanpa ketergantungan jaringan; tombol Muat Live di kanan atas tersedia bila ingin memuat rute /artikel langsung.',
-      'Jumlah artikel secara transparan memisahkan Live CMS feed dari arsip bundled fallback (22 artikel). Selanjutnya, mari lihat strategi SEO yang membawa pembaca ke blog ini.',
+      'Slide 10 menegaskan identitas blog /artikel sebagai ekosistem editorial SobatBunda: edukasi dahulu, promosi kemudian. Seluruh total artikel dan distribusi kategori dihitung dinamis dari dataset CMS terverifikasi yang sama (jika Live CMS aktif maka memakai feed langsung; saat offline memakai arsip bundled fallback sehingga jumlah kategori selalu cocok dengan total).',
+      'Catatan verifikasi arsitektur: rancangan akademik awal mencantumkan Notion CMS → Astro → Vercel. Setelah verifikasi repositori produksi aktual (package.json, vercel.json, api/articles.ts), implementasi yang berjalan adalah Notion CMS (Content Management) → React + Vite dengan SSR prerender (Web Framework) → Vercel (Deployment & scheduled cron).',
+      'Visualisasi kabel energi di bagian bawah bersifat konseptual untuk menggambarkan alur arsitektur konten dari Notion CMS ke React + Vite hingga tayang di Vercel — bukan monitor transfer data real-time.',
+      'Secara default pratinjau browser lokal tampil cepat tanpa ketergantungan jaringan, sementara tombol Muat Live tersedia untuk memuat halaman /artikel langsung.',
     ],
   },
   {
@@ -309,9 +312,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     isDark: false,
     transition: 'constellation',
     presenterNotes: [
-      'Enam bahan SEO SobatBunda meliputi: (1) Keyword Research berbasis intensi pencarian Bunda dengan deteksi duplikasi, (2) On-Page SEO pada title, meta, H1–H3, dan clean URL /artikel/[slug], (3) Internal Linking terverifikasi ke 12 varian SKU dan artikel terkait.',
-      '(4) Technical SEO lewat XML Sitemap, robots.txt, URL kanonikal, serta Schema BlogPosting & Product (halaman /portfolio diberi noindex agar tidak terindeks publik), (5) Content Strategy edukatif pada lima kategori berujukan IDAI/WHO, dan (6) Search Monitoring lewat tag verifikasi Google Search Console.',
-      'Lima praktik teknis sudah diimplementasikan pada kode produksi; angka impressions, clicks, CTR, dan posisi rata-rata Google Search Console masih menunggu ekspor resmi tim. Klik toples mana pun untuk menampilkan ringkasan singkatnya secara inline.',
+      'Enam bahan SEO SobatBunda: (1) Keyword Research berbasis search intent (Informational, How-To, Recipe, Commercial Investigation) yang memetakan TOFU → MOFU → BOFU, (2) On-Page SEO (title, meta, H1–H3, slug /artikel/[slug]), (3) Internal Linking terverifikasi menuju artikel terkait, /shop, /bandingkan, dan 12 varian SKU.',
+      '(4) Technical SEO lewat XML Sitemap, robots.txt, URL kanonikal, dan Schema BlogPosting & Product (halaman /portfolio diberi noindex), (5) Content Strategy edukatif pada lima kategori berujukan IDAI/WHO yang menjembatani pembaca dari artikel edukasi ke katalog produk dan CTA TikTok Shop, serta (6) Evaluasi Pencarian pasca-peluncuran.',
+      'Penting: strategi kata kunci saat ini merupakan klaster kurasi/usulan tim — belum merupakan riset volume pencarian tervalidasi (volume & CPC Keyword Planner menunggu ekspor resmi). GA4 kini terpasang dan menerima event uji; belum ada klaim peringkat Google, trafik organik, konversi, atau penggunaan Google Ads.',
     ],
   },
   {
@@ -326,9 +329,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     isDark: true,
     transition: 'diagonal',
     presenterNotes: [
-      'Alur editorial kami berjalan dalam empat tahap utama: Plan & Brief (riset topik & antrean), Draft (penyusunan naskah awal dari Notion), Edit & QC (penyuntingan bahasa ramah Bunda, cek tautan katalog, serta penyaringan topik sensitif bayi <12 bulan), lalu Publish otomatis pukul 08.00 WIB.',
-      'Perlu ditegaskan: penyaringan QC memadukan kurasi tim dan asistensi AI—bukan validasi dokter anak maupun ahli gizi klinis tersertifikasi.',
-      'Animasi berjalan otomatis tanpa menghalangi navigasi slide. Selanjutnya, mari lihat hasil konten terbit nyata yang kami sajikan.',
+      'Alur editorial berjalan dalam empat tahap: Plan & Brief (strategi keyword, pemetaan intent TOFU/MOFU/BOFU, dan antrean topik), Draft (naskah awal dari Notion CMS), Edit & QC (penyuntingan bahasa ramah Bunda, cek internal link ke katalog/TikTok Shop CTA, serta penyaringan topik sensitif bayi <12 bulan), lalu Publish terjadwal pukul 08.00 WIB lewat cron Vercel.',
+      'Perlu ditegaskan: penyaringan QC memadukan kurasi tim dan asistensi AI — bukan validasi dokter anak maupun ahli gizi klinis tersertifikasi, dan belum mencakup data performa trafik/konversi aktual.',
+      'Animasi pesawat kertas menulis "SobatBunda" berjalan otomatis tanpa menghalangi navigasi slide. Selanjutnya, mari lihat hasil konten terbit nyata.',
     ],
   },
   {
@@ -344,9 +347,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     transition: 'pageTurn',
     thumbImage: sectionImages.heroBanner,
     presenterNotes: [
-      'Secara default slide ini menampilkan lima artikel pilihan lintas kategori agar keberagaman konten SobatBunda langsung terlihat tanpa perlu mengetik pencarian.',
-      'Skor internal editorial sengaja tidak ditampilkan sebagai angka peringkat agar tidak disalahartikan sebagai posisi ranking pencarian Google.',
-      'Filter kategori dan pencarian tetap tersedia secara opsional saat sesi tanya jawab; klik kartu untuk pratinjau ringkas atau klik judul untuk membuka artikel aslinya di tab baru.',
+      'Slide ini menampilkan bukti artikel terbit aktual lintas kategori (Nutrisi Bayi = edukasi TOFU, Resep MPASI & Tips Bunda = panduan MOFU, Produk SobatBunda = jembatan BOFU menuju katalog /shop dan CTA TikTok Shop) menggunakan dataset terverifikasi yang sama dengan Slide 10.',
+      'Skor internal editorial sengaja tidak ditampilkan sebagai angka peringkat agar tidak disalahartikan sebagai ranking Google. Belum ada klaim volume pencarian, impresi organik, atau atribusi penjualan dari blog.',
+      'Filter kategori dan pencarian tetap tersedia saat sesi tanya jawab; klik kartu untuk pratinjau ringkas atau klik judul untuk membuka artikel aslinya di tab baru.',
     ],
   },
   {
@@ -395,30 +398,13 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     isDark: false,
     transition: 'verticalPush',
     presenterNotes: [
-      'Tim UNUSUAL tidak menjalankan kampanye Google Ads. TikTok Ads merupakan satu-satunya kanal iklan berbayar dalam proyek ini.',
-      'Saat ini data sinkronisasi Google Sheets (/api/analytics/tiktok-ads) belum memuat rekaman harian aktual sehingga status ditampilkan sebagai pra-tayang (plan & tracking siap; execution & hasil belum tersedia).',
-      'Tiga sudut kreatif: Demo Tekstur (menuju /shop), Solusi GTM (ke /artikel/*), dan Paket Hemat (ke /shop/paket). Struktur UTM rencana: utm_source=tiktok&utm_medium=paid_social dengan utm_content per konsep.',
+      'Tim UNUSUAL tidak menjalankan kampanye Google Ads. TikTok Ads merupakan satu-satunya kanal iklan berbayar yang direncanakan dalam proyek ini.',
+      'Saat ini data sinkronisasi Google Sheets (/api/analytics/tiktok-ads) belum memuat rekaman harian aktual sehingga status ditampilkan sebagai pra-tayang (rencana kreatif siap; eksekusi & hasil belum tersedia).',
+      'Tiga sudut kreatif: Demo Tekstur (menuju /shop), Solusi GTM (ke /artikel/*), dan Paket Hemat (ke /shop/paket) sebagai rencana pengujian awal saat kampanye dimulai.',
     ],
   },
   {
     number: 17,
-    id: 'slide-14-ga',
-    chapter: 'media-ekonomi',
-    kicker: 'MEASUREMENT & ANALYTICS',
-    shortTitle: 'Analytics & GA4',
-    headline: 'Built to Measure Every Click',
-    subtitleId: 'Implementasi GA4, Search Console, dan sinkronisasi TikTok Ads untuk mata kuliah Google Ads & Analytics.',
-    surface: 'navy',
-    isDark: true,
-    transition: 'layerAssemble',
-    presenterNotes: [
-      'Nama mata kuliah resmi adalah Google Ads & Analytics (3 SKS). Secara jujur, tim tidak menjalankan kampanye Google Ads berbayar sehingga slide ini difokuskan pada kesiapan pengukuran nyata website SobatBunda.',
-      'Alur event GA4 yang sudah terpasang mencakup: view_item → add_to_cart → begin_checkout / whatsapp_click → purchase. Tag verifikasi Google Search Console sudah disiapkan di kode produksi.',
-      'Penting: tracking terpasang tidak sama dengan penjualan. Ekspor laporan GA4, Search Console, dan hasil kampanye TikTok Ads masih menunggu lampiran resmi tim.',
-    ],
-  },
-  {
-    number: 18,
     id: 'slide-15',
     chapter: 'media-ekonomi',
     kicker: 'BUNDLING & PRICING STRATEGY',
@@ -436,7 +422,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 19,
+    number: 18,
     id: 'slide-16',
     chapter: 'refleksi-pengesahan',
     kicker: 'PRODUCTION EVIDENCE',
@@ -450,11 +436,11 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     presenterNotes: [
       'Slide ini berbeda dari Behind the Scenes: di sini hanya ditampilkan dokumentasi autentik dan tangkapan layar aktual yang sudah terverifikasi di repositori proyek.',
       'Klik foto mana pun untuk membuka tampilan perbesaran (lightbox) agar detail listing dan paket bundling TikTok Shop mudah dibaca di layar kelas.',
-      'Lampiran yang belum tersedia—ekspor GA4, Google Search Console, TikTok Ads, Seller Center, dan Live Center—dirangkum dalam satu baris catatan tanpa membuat kartu kosong.',
+      'Lampiran yang belum tersedia—ekspor TikTok Ads, Seller Center, dan Live Center—dirangkum dalam satu baris catatan tanpa membuat kartu kosong.',
     ],
   },
   {
-    number: 20,
+    number: 19,
     id: 'slide-17',
     chapter: 'refleksi-pengesahan',
     kicker: 'STOREFRONT VISUAL IDENTITY',
@@ -472,7 +458,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 21,
+    number: 20,
     id: 'slide-18-eval',
     chapter: 'refleksi-pengesahan',
     kicker: 'PROJECT EVALUATION',
@@ -485,11 +471,11 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     presenterNotes: [
       'Evaluasi ini merangkum perjalanan nyata proyek: storefront 24 SKU & blog CMS selesai dibangun, delapan sesi TikTok LIVE terlaksana dengan rekap 30.828 likes.',
       'Tantangan lapangan terbesar adalah menjawab pertanyaan tekstur/alergi secara spontan saat LIVE serta menjaga kejelasan nilai paket di tengah batasan harga MAP produsen.',
-      'Ruang perbaikan utama adalah melengkapi ekspor resmi Live Center, Seller Center, GA4, dan GSC agar evaluasi tidak berhenti di metrik interaksi.',
+      'Ruang perbaikan utama adalah melengkapi ekspor resmi Live Center, Seller Center, dan laporan TikTok Ads agar evaluasi tidak berhenti di metrik interaksi.',
     ],
   },
   {
-    number: 22,
+    number: 21,
     id: 'slide-19-rec',
     chapter: 'refleksi-pengesahan',
     kicker: 'FUTURE IMPROVEMENTS',
@@ -502,11 +488,11 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     presenterNotes: [
       'Enam rekomendasi ini diturunkan langsung dari temuan nyata tim: menyelaraskan label usia kemasan (8M+ vs 9M+) di kartu SKU, mengangkat pertanyaan penonton LIVE menjadi artikel blog, dan menyiapkan kartu ringkas alergi bagi host.',
       'Untuk iklan berbayar, pengujian TikTok Ads sebaiknya dimulai dari konten organik yang terbukti mendapat respon sebelum memperbesar anggaran.',
-      'Di sisi analitik dan pengalaman pelanggan, ekspor rutin bulanan GA4/GSC/Seller Center serta panduan alergi via WhatsApp menjadi prioritas paling realistis.',
+      'Di sisi evaluasi dan pengalaman pelanggan, ekspor rutin bulanan Seller Center, Live Center, serta laporan iklan TikTok dan panduan alergi via WhatsApp menjadi prioritas paling realistis.',
     ],
   },
   {
-    number: 23,
+    number: 22,
     id: 'slide-20-synth',
     chapter: 'refleksi-pengesahan',
     kicker: 'INTEGRATED PROJECT SYNTHESIS',
@@ -517,12 +503,12 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     isDark: true,
     transition: 'iris',
     presenterNotes: [
-      'Tiga mata kuliah (9 SKS) menyatu dalam satu storefront: E-Commerce menghadirkan katalog 24 SKU Momacy, bundling, dan 8 sesi TikTok LIVE; Content Marketing: Blog membangun /artikel dan SEO teknis; Google Ads & Analytics menyiapkan pengukuran GA4/GSC serta rencana dan sinkronisasi TikTok Ads sebagai kanal iklan tunggal.',
-      'Hasilnya bukan sekadar konsep kelas, melainkan platform digital aktif yang dibangun dan dievaluasi secara jujur tanpa memalsukan metrik.',
+      'Tiga mata kuliah (9 SKS) menyatu dalam satu storefront: E-Commerce menghadirkan katalog 24 SKU Momacy, bundling, dan 8 sesi TikTok LIVE; Content Marketing: Blog membangun /artikel dan SEO teknis; Google Ads & Analytics menjadi payung perencanaan TikTok Ads (kanal iklan tunggal) serta evaluasi kanal berbasis bukti.',
+      'Hasilnya bukan sekadar konsep kelas, melainkan platform digital aktif yang dibangun dan dievaluasi secara jujur tanpa memalsukan metrik atau mengklaim alat yang belum digunakan.',
     ],
   },
   {
-    number: 24,
+    number: 23,
     id: 'slide-18',
     chapter: 'refleksi-pengesahan',
     kicker: 'UNUSUAL · SOBATBUNDA',
@@ -568,7 +554,7 @@ export const ACADEMIC_METADATA = {
       name: 'Google Ads & Analytics',
       sks: 3,
       lecturer: 'Gilang Habib Azky Pratama H. P., S.Pd., M.M.',
-      focus: 'Arsitektur pengukuran GA4/GSC/UTM, blueprint kampanye Ads, evaluasi funnel & ROAS',
+      focus: 'Perencanaan kampanye TikTok Ads, evaluasi funnel & unit economics, serta integritas pelaporan',
     },
   ],
   approvers: {
@@ -620,7 +606,7 @@ export const MEET_THE_TEAM_MEMBERS: TeamMemberProfile[] = [
     ],
     plannedResponsibilities: [
       'Content planning terjadwal lintas kanal untuk mendukung siklus publikasi harian.',
-      'Perencanaan dan evaluasi kampanye TikTok Ads serta pengukuran konversi GA4/GSC.',
+      'Perencanaan dan evaluasi kampanye TikTok Ads serta pelaporan performa kanal.',
     ],
   },
   {
@@ -1295,12 +1281,12 @@ export const EVIDENCE_GALLERY_ITEMS: EvidenceGalleryItem[] = [
   },
   {
     id: 'ev-gsc-ads',
-    title: 'Lampiran Ekspor GA4, Search Console & TikTok Ads',
-    category: 'Ekspor GA4 · GSC · TikTok Ads',
+    title: 'Lampiran Laporan Kampanye TikTok Ads',
+    category: 'Paid Media · TikTok Ads',
     status: 'pending',
-    summary: 'Ruang unggahan tangkapan layar indeksasi GSC dan kinerja TikTok Ads setelah tayang.',
+    summary: 'Ruang unggahan laporan kinerja TikTok Ads setelah kampanye mulai berjalan.',
     detailText:
-      'Menunggu ekspor laporan resmi Google Search Console, properti GA4, serta laporan TikTok Ads saat kampanye mulai berjalan.',
+      'Menunggu ekspor laporan resmi TikTok Ads saat kampanye mulai dijalankan. Tim tidak menjalankan kampanye Google Ads.',
   },
   {
     id: 'ev-tiktok-live',

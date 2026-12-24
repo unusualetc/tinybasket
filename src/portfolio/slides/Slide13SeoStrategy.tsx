@@ -30,7 +30,7 @@ interface KitchenIngredient {
   outlineColor: string;
   particleShape: 'grain' | 'flake' | 'bead' | 'pearl' | 'leaf' | 'crystal';
   phrases: string[];
-  implementationStatus: 'Implemented' | 'Active + Scheduled';
+  implementationStatus: 'Implemented' | 'Active + Scheduled' | 'Planned / Post-Launch';
   evidenceParagraphs: string[];
   evidenceMeta: Array<{ label: string; value: string }>;
 }
@@ -226,19 +226,19 @@ const KITCHEN_INGREDIENTS: KitchenIngredient[] = [
     outlineColor: '#6B1F2B',
     particleShape: 'crystal',
     phrases: [
-      'Google Search Console',
-      'Indexing & impression checks',
-      'CTR & average position',
+      'Evaluasi indeksasi pasca-rilis',
+      'Pantau klik & impresi organik',
+      'Tinjau CTR & posisi kata kunci',
     ],
-    implementationStatus: 'Active + Scheduled',
+    implementationStatus: 'Planned / Post-Launch',
     evidenceParagraphs: [
-      'Tag verifikasi Google Search Console sudah terpasang di situs utama untuk menghubungkan domain SobatBunda dengan pelaporan pencarian resmi.',
-      'Pemantauan lanjutan (status indexing coverage, impressions, clicks, CTR, dan average position) merupakan agenda evaluasi berkala setelah peluncuran — tim tidak mengisi angka trafik sebelum ekspor GSC resmi tersedia.',
+      'Lima fondasi teknis dan konten SEO telah selesai dibangun di storefront SobatBunda (riset keyword, on-page SEO, internal linking, technical SEO, dan strategi konten).',
+      'Pemantauan performa pencarian organik (impressions, clicks, CTR, dan posisi rata-rata) merupakan agenda evaluasi pasca-peluncuran — tim belum menampilkan angka trafik atau klaim penggunaan Google Search Console aktif.',
     ],
     evidenceMeta: [
-      { label: 'Verifikasi Site', value: 'Meta Tag Terpasang' },
-      { label: 'Laporan GSC', value: 'Terjadwal / Menunggu Ekspor' },
-      { label: 'Metrik Fokus', value: 'Index · Clicks · CTR · Pos' },
+      { label: 'Status Teknis', value: '5/6 Fondasi Aktif' },
+      { label: 'Evaluasi Organik', value: 'Rencana Pasca-Rilis' },
+      { label: 'Metrik Target', value: 'Index · Clicks · CTR · Pos' },
     ],
   },
 ];
@@ -1312,7 +1312,7 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                     }`}
                   >
                     {captionIngredient.id === 'monitoring'
-                      ? 'Menunggu GSC'
+                      ? 'Pasca-Rilis'
                       : 'Aktif'}
                   </span>
                   {selectedIngredient && (
@@ -1345,7 +1345,7 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                   <span className="sb-kit-caption-title">Fondasi SEO Terpadu</span>
                   <span className="sb-kit-caption-dash" aria-hidden="true">·</span>
                   <span className="sb-kit-caption-status is-pending">
-                    Performa GSC menunggu ekspor
+                    Evaluasi organik pasca-peluncuran
                   </span>
                 </div>
                 <div className="sb-kit-caption-phrases">

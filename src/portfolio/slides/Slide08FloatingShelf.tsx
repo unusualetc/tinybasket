@@ -2,83 +2,29 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import {
   getCatalogComparisonRows,
-  getVerifiedBundleRows,
   type SupplierComparisonItem,
 } from '../portfolioData';
 import { formatIdr, type SlideRenderProps } from './EditorialShared';
 import { ShelfPackagingArt } from './ShelfPackagingArt';
 import { ProteinDoodle } from './ProteinDoodle';
 
-interface ShelfRoleInfo {
-  roleLabel: string;
-  roleSummary: string;
-}
-
-const SKU_STRATEGIC_ROLES: Record<string, ShelfRoleInfo> = {
-  'abon-ayam': {
-    roleLabel: 'Entry SKU · Pintu Masuk 6M+',
-    roleSummary:
-      'Varian pembuka usia 6 bulan+ (Rp38.000 / 50g) dengan tekstur sehalus kapas untuk menarik Bunda pemula.',
-  },
-  'abon-ikan-lele': {
-    roleLabel: 'Entry SKU · Pintu Masuk 6M+',
-    roleSummary:
-      'Alternatif protein ikan tawar 6 bulan+ (Rp38.000 / 50g) tanpa duri untuk memperluas adopsi awal.',
-  },
-  'kremesan-ayam-kampung': {
-    roleLabel: 'Entry SKU Kremesan · 8M+',
-    roleSummary:
-      'Titik masuk harga terendah lini Kremesan (Rp37.000 / 80g) dengan rasa kaldu familiar bagi bayi.',
-  },
-  'kremesan-ikan-lele': {
-    roleLabel: 'Entry SKU Kremesan · 8M+',
-    roleSummary:
-      'Pilihan ekonomis ikan air tawar (Rp37.000 / 80g) guna menjaga frekuensi repeat order mingguan.',
-  },
-  'kremesan-ikan-kembung': {
-    roleLabel: 'Hero SKU · Omega-3 & Traffic',
-    roleSummary:
-      'Motor utama pencarian edukasi Omega-3 lokal setara salmon dengan spread MAP 34,2% (80g).',
-  },
-  'kremesan-hati-ayam': {
-    roleLabel: 'Hero SKU · Zat Besi & Anti-GTM',
-    roleSummary:
-      'Varian paling dicari untuk keluhan zat besi & GTM dengan potensi penggerak paket bundling.',
-  },
-  'kremesan-daging-sapi': {
-    roleLabel: 'Hero SKU · BB Booster & Zinc',
-    roleSummary:
-      'Kandidat utama penarik AOV di kategori daging merah dengan margin kotor 35,7% (80g).',
-  },
-  'kremesan-otak-sapi': {
-    roleLabel: 'Hero SKU · Fat Booster Margin Tinggi',
-    roleSummary:
-      'Varian spesialis kejar berat badan dengan margin kotor 37,2%–37,7% sebelum biaya operasional.',
-  },
-  'kremesan-ikan-gabus': {
-    roleLabel: 'Varian Spesialis · Albumin & Margin Tertinggi',
-    roleSummary:
-      'Varian pemulihan & imunitas tinggi albumin dengan margin kotor hingga 41,9% pada kemasan 80g.',
-  },
-  'kremesan-bebek': {
-    roleLabel: 'Varian Rotasi · Padat Kalori',
-    roleSummary:
-      'Memperkaya rotasi rasa unggas dan mendukung strategi paket bundling BB Booster.',
-  },
-  'kremesan-teri-nasi': {
-    roleLabel: 'Varian Rotasi · Kalsium & Gigi',
-    roleSummary:
-      'Jangkar Paket Tulang Kuat (Rp99.000 / 3×80g) dengan spread kotor 39,0% pada kemasan 80g.',
-  },
-  'kremesan-ikan-tenggiri': {
-    roleLabel: 'Varian Rotasi · Fillet Ikan Laut',
-    roleSummary:
-      'Pelengkap Paket Pintar Omega-3 dengan spread kotor 40,5% pada ukuran 80g.',
-  },
+const SKU_STRATEGIC_ROLES: Record<string, string> = {
+  'abon-ayam': 'Entry SKU 6M+ untuk menarik Bunda pemula pada pembelian pertama.',
+  'abon-ikan-lele': 'Entry SKU 6M+ alternatif ikan air tawar guna memperluas adopsi awal.',
+  'kremesan-ayam-kampung': 'Entry SKU lini Kremesan dengan titik masuk harga rendah dan rasa familiar.',
+  'kremesan-ikan-lele': 'Entry SKU ekonomis untuk menjaga frekuensi repeat order mingguan.',
+  'kremesan-ikan-kembung': 'Hero SKU penggerak traffic pencarian edukasi dan paket bundling.',
+  'kremesan-hati-ayam': 'Hero SKU penarik trafik keluhan GTM sekaligus jangkar paket bundling.',
+  'kremesan-daging-sapi': 'Hero SKU pendorong nilai keranjang (AOV) dan upselling kemasan hemat.',
+  'kremesan-otak-sapi': 'Hero SKU margin tinggi untuk upselling varian premium.',
+  'kremesan-ikan-gabus': 'Varian spesialis dengan margin kotor tertinggi di katalog Kremesan.',
+  'kremesan-bebek': 'Varian rotasi unggas pendukung kombinasi paket bundling.',
+  'kremesan-teri-nasi': 'Varian rotasi ikan laut pendukung strategi paket bundling.',
+  'kremesan-ikan-tenggiri': 'Varian rotasi pelengkap variasi rasa dalam paket bundling.',
 };
 
 function computeGrossMarginPct(sellingPrice: number, supplierPrice: number): string {
-  if (sellingPrice <= 0) return '0.0%';
+  if (sellingPrice <= 0) return '0,0%';
   const pct = ((sellingPrice - supplierPrice) / sellingPrice) * 100;
   return `${pct.toFixed(1).replace('.', ',')}%`;
 }
@@ -92,7 +38,6 @@ function getShortDisplayName(item: SupplierComparisonItem): string {
 
 export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) => {
   const catalogRows = useMemo(() => getCatalogComparisonRows(), []);
-  const bundleRows = useMemo(() => getVerifiedBundleRows(), []);
 
   const topShelfRows = useMemo(() => catalogRows.slice(0, 6), [catalogRows]);
   const bottomShelfRows = useMemo(() => catalogRows.slice(6, 12), [catalogRows]);
@@ -213,11 +158,6 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
     () => (spotlightSlug ? catalogRows.findIndex((r) => r.slug === spotlightSlug) : -1),
     [catalogRows, spotlightSlug]
   );
-
-  const relatedBundles = useMemo(() => {
-    if (!spotlightItem) return [];
-    return bundleRows.filter((b) => b.items.some((bi) => bi.slug === spotlightItem.slug));
-  }, [bundleRows, spotlightItem]);
 
   // Reset gallery index when switching spotlight product
   useEffect(() => {
@@ -359,11 +299,9 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
     );
   };
 
-  const roleMeta = spotlightItem
-    ? SKU_STRATEGIC_ROLES[spotlightItem.slug] || {
-        roleLabel: 'Katalog Resmi Momacy × SobatBunda',
-        roleSummary: 'Varian protein hewani kering stabil suhu ruang patuh harga minimum MAP.',
-      }
+  const strategicRole = spotlightItem
+    ? SKU_STRATEGIC_ROLES[spotlightItem.slug] ||
+      'Bagian dari katalog resmi Momacy × SobatBunda dengan harga patuh MAP.'
     : null;
 
   return (
@@ -440,7 +378,7 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
         </div>
       </div>
 
-      {/* 3. Integrated In-Slide Product Spotlight (Shelves Remain Softly Visible) */}
+      {/* 3. Integrated In-Slide Product & Pricing Snapshot */}
       {spotlightItem && (
         <div
           role="region"
@@ -482,21 +420,16 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
                   ))}
                 </div>
               )}
-
-              <div className="sb-spotlight-meta-line">
-                <span>{spotlightItem.category === 'kremesan' ? 'Kremesan Bayi' : 'Abon Bayi'}</span>
-                <span aria-hidden="true">·</span>
-                <span>Usia {spotlightItem.ageRange}</span>
-                <span aria-hidden="true">·</span>
-                <span>{spotlightItem.proteinHighlight}</span>
-              </div>
             </div>
 
-            {/* Right Pricing, Supplier HPP, Spread & Margin Column */}
+            {/* Right Product & Pricing Snapshot Column */}
             <div className="sb-spotlight-info">
               <div className="sb-spotlight-head">
-                <div>
-                  {roleMeta && <div className="sb-spotlight-role">{roleMeta.roleLabel}</div>}
+                <div className="sb-spotlight-identity">
+                  <div className="sb-spotlight-kicker">
+                    {spotlightItem.category === 'kremesan' ? 'Kremesan Bayi' : 'Abon Bayi'} · Usia{' '}
+                    {spotlightItem.ageRange}
+                  </div>
                   <h3 className="sb-spotlight-title">{spotlightItem.name}</h3>
                   <p className="sb-spotlight-desc">{spotlightItem.shortDescription}</p>
                 </div>
@@ -513,74 +446,73 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
                 </button>
               </div>
 
-              {/* Exact 2-Size Pricing & Gross Margin Breakdown */}
-              <div className="sb-spotlight-skus portfolio-tabular">
+              {/* Exact 2-Size Pricing & Gross Margin Snapshot */}
+              <div className="sb-spotlight-skus portfolio-tabular" key={spotlightItem.slug}>
                 {[
                   {
-                    label: 'Kemasan Standar',
+                    label: 'Standar',
                     weight: spotlightItem.smallWeight,
                     supplier: spotlightItem.momacySmallPrice,
                     retail: spotlightItem.sobatSmallPrice,
+                    isLarge: false,
                   },
                   {
-                    label: 'Kemasan Hemat',
+                    label: 'Hemat',
                     weight: spotlightItem.largeWeight,
                     supplier: spotlightItem.momacyLargePrice,
                     retail: spotlightItem.sobatLargePrice,
+                    isLarge: true,
                   },
-                ].map((sku) => {
-                  const spread = sku.retail - sku.supplier;
+                ].map((sku, idx) => {
+                  const grossProfit = sku.retail - sku.supplier;
                   const marginPct = computeGrossMarginPct(sku.retail, sku.supplier);
                   return (
-                    <div key={sku.weight} className="sb-spotlight-sku-col">
+                    <div
+                      key={sku.weight}
+                      className={`sb-spotlight-sku-col ${sku.isLarge ? 'is-large' : ''}`}
+                      style={{ '--sku-i': idx } as React.CSSProperties}
+                    >
                       <div className="sb-sku-col-head">
-                        <span className="sb-sku-col-kicker">{sku.label}</span>
                         <strong className="sb-sku-col-size">{sku.weight}</strong>
+                        <span className="sb-sku-col-kicker">{sku.label}</span>
                       </div>
-                      <dl className="sb-sku-ledger">
-                        <div>
-                          <dt>Harga Supplier (Momacy)</dt>
+
+                      <div className="sb-sku-hero-price">
+                        <span className="sb-sku-hero-label">Harga Jual (MAP)</span>
+                        <strong className="sb-sku-hero-value">{formatIdr(sku.retail)}</strong>
+                      </div>
+
+                      <dl className="sb-sku-meta-row">
+                        <div className="sb-sku-meta-item">
+                          <dt>Harga Supplier</dt>
                           <dd>{formatIdr(sku.supplier)}</dd>
                         </div>
-                        <div className="is-retail">
-                          <dt>Harga Jual SobatBunda (MAP)</dt>
-                          <dd>{formatIdr(sku.retail)}</dd>
-                        </div>
-                        <div>
-                          <dt>Selisih Harga</dt>
-                          <dd>+{formatIdr(spread)}</dd>
-                        </div>
-                        <div className="is-margin">
-                          <dt>Margin Kotor*</dt>
-                          <dd>{marginPct}</dd>
+                        <div className="sb-sku-meta-item">
+                          <dt>Laba Kotor</dt>
+                          <dd>+{formatIdr(grossProfit)}</dd>
                         </div>
                       </dl>
+
+                      <div className="sb-sku-margin-strip">
+                        <span className="sb-sku-margin-label">Margin Kotor (%)</span>
+                        <strong className="sb-sku-margin-value">{marginPct}</strong>
+                      </div>
                     </div>
                   );
                 })}
               </div>
 
               <p className="sb-spotlight-disclaimer">
-                *Margin kotor merupakan selisih langsung Harga Jual SobatBunda (patuh batas minimum Anti-Dumping MAP) dikurangi Harga Supplier Momacy <strong>sebelum</strong> biaya operasional (admin marketplace, kemasan pengiriman, promo, &amp; iklan).
+                Margin sebelum biaya operasional. Harga mengikuti ketentuan MAP Momacy.
               </p>
 
-              {/* Academic & Bundling Context */}
-              <div className="sb-spotlight-academic">
-                {roleMeta && <p className="sb-spotlight-role-note">{roleMeta.roleSummary}</p>}
-                {relatedBundles.length > 0 && (
-                  <p className="sb-spotlight-bundle-note">
-                    <strong>Strategi Bundling:</strong>{' '}
-                    {relatedBundles
-                      .map(
-                        (b) =>
-                          `${b.name} (${formatIdr(b.pricing['80g'].bundlePrice)} / ${formatIdr(
-                            b.pricing['125g'].bundlePrice
-                          )}, hemat ${b.pricing['80g'].savingsPercent}%)`
-                      )
-                      .join(' · ')}
-                  </p>
-                )}
-              </div>
+              {/* Strategic Role */}
+              {strategicRole && (
+                <div className="sb-spotlight-role-block">
+                  <span className="sb-spotlight-role-label">STRATEGIC ROLE</span>
+                  <p className="sb-spotlight-role-text">{strategicRole}</p>
+                </div>
+              )}
 
               {/* Footer Stepper & Close */}
               <div className="sb-spotlight-foot">
@@ -591,14 +523,14 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
                     className="sb-spotlight-step-btn"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Varian Sebelumnya</span>
+                    <span>Sebelumnya</span>
                   </button>
                   <button
                     type="button"
                     onClick={(e) => stepSpotlight(e, 1)}
                     className="sb-spotlight-step-btn"
                   >
-                    <span>Varian Berikutnya</span>
+                    <span>Berikutnya</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
