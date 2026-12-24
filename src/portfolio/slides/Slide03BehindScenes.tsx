@@ -404,8 +404,8 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
             </span>
           </h2>
           <p className="sb-bts-micro">
-            The making of SobatBunda · {realPhotoCount > 0 ? `${realPhotoCount}/12 foto asli terpasang` : '0/12 foto asli · slot siap diisi'}
-          </p>
+  The moments in between.
+</p>
         </div>
         {!prefersReducedMotion && (
           <button
