@@ -156,7 +156,7 @@ const CHALLENGES_LIST = [
     no: '05',
     problem: 'Fragmentasi Pengukuran Web, WA & TikTok Shop',
     risk: 'Atribusi konversi terputus apabila parameter kampanye tidak konsisten.',
-    mitigation: 'Standarisasi taksonomi UTM baku + 5 hook event GA4 + pencatatan WA Bunda Care.',
+    mitigation: 'Penyelarasan pencatatan kanal web, WhatsApp Bunda Care, dan TikTok Shop.',
   },
 ] as const;
 
@@ -368,7 +368,7 @@ const ROADMAP_PHASES = [
     phase: 'Q1 · Bulan 1–2',
     title: 'Validasi Empiris',
     points: [
-      'Mengumpulkan 30 hari data Google Search Console & properti GA4 live.',
+      'Evaluasi awal performa kanal organik & indeksasi pencarian pasca-peluncuran.',
       'Uji saldo iklan terukur guna mematok angka CPA aktual.',
       'Finalisasi unggahan bukti Seller Center & Live Center.',
     ],

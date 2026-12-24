@@ -328,26 +328,42 @@ export const TornPaperScrapSvg: React.FC<{
 
   if (variant === 'blue') {
     return (
-      <svg viewBox="0 0 340 310" fill="none" aria-hidden="true" focusable="false" className={className}>
+      <svg
+        viewBox="0 0 260 360"
+        preserveAspectRatio="none"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+        className={className}
+      >
         <path
-          d="M16 24 L42 15 L68 21 L104 11 L138 19 L174 10 L212 18 L254 12 L292 20 L322 14 L328 48 L319 86 L329 128 L321 168 L330 212 L318 256 L325 289 L288 296 L246 286 L204 297 L166 288 L122 298 L82 287 L44 295 L14 286 L20 242 L11 198 L19 156 L10 112 L18 68 Z"
+          d="M14 18 L40 10 L68 16 L98 8 L130 15 L164 8 L198 16 L228 10 L248 18 L252 54 L245 96 L253 142 L246 188 L254 236 L244 282 L251 324 L244 348 L214 353 L182 344 L148 354 L112 345 L78 353 L44 345 L14 350 L9 314 L16 270 L8 224 L16 176 L9 128 L16 80 L10 42 Z"
           fill={fill}
           stroke={stroke}
           strokeWidth="1.5"
           strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
         />
       </svg>
     );
   }
 
   return (
-    <svg viewBox="0 0 340 310" fill="none" aria-hidden="true" focusable="false" className={className}>
+    <svg
+      viewBox="0 0 260 360"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
       <path
-        d="M18 18 L54 11 L92 22 L128 12 L168 20 L208 10 L246 19 L288 12 L324 22 L319 64 L329 104 L320 148 L330 194 L321 236 L328 282 L292 292 L252 283 L210 296 L172 286 L132 297 L88 286 L50 295 L15 284 L21 238 L12 192 L20 148 L11 104 L19 60 Z"
+        d="M15 14 L46 9 L78 17 L112 8 L146 16 L180 8 L214 16 L245 11 L252 46 L244 88 L253 136 L245 184 L254 232 L246 278 L252 322 L245 346 L216 352 L182 344 L146 353 L110 345 L74 354 L40 346 L14 351 L17 310 L9 266 L16 220 L8 172 L15 124 L9 78 L16 38 Z"
         fill={fill}
         stroke={stroke}
         strokeWidth="1.5"
         strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
       />
     </svg>
   );

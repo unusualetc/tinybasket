@@ -140,12 +140,13 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
             <TornPaperScrapSvg variant={persona.accentTheme} className="w-full h-full" />
           </div>
 
-          {/* Faint Journal Grid Scrap Layer */}
-          <div className="sb-sc-lined-scrap" aria-hidden="true">
-            <span className="sb-sc-scrap-caption">
-              {persona.id === 'sari' ? '01 · Praktis' : '02 · Anti-GTM'}
-            </span>
-          </div>
+          {/* Tall Vertical Lined Notebook Scrap Layer */}
+          <div className="sb-sc-lined-scrap" aria-hidden="true" />
+
+          {/* Editorial Corner Paper Tab Label (outside lined-scrap stacking context so never obscured) */}
+          <span className={`sb-sc-scrap-caption sb-sc-scrap-tab is-${persona.accentTheme}`} aria-hidden="true">
+            {persona.id === 'sari' ? '01 · Praktis' : '02 · Anti-GTM'}
+          </span>
 
           {/* 4 Companion Hand-Drawn SVG Doodles */}
           {doodles.map((d) => (

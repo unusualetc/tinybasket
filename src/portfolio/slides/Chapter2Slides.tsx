@@ -13,7 +13,7 @@ const JOURNEY_STAGES = [
     question: '“Bayiku GTM dan berat badan seret, harus mulai dari menu apa?”',
     mechanism: 'Artikel blog berbasis IDAI/WHO + video pendek suasana meja makan yang tenang.',
     channels: ['Google Organic Search', 'TikTok Short Video (@sobatbunda.ofc)', 'TikTok Ads (Rencana)'],
-    metric: 'Organic Clicks, Hook Retention, UTM Source',
+    metric: 'Jangkauan Organik & Retensi Video',
   },
   {
     code: '02 · MOFU',
@@ -22,7 +22,7 @@ const JOURNEY_STAGES = [
     question: '“Apakah produk ini 0% MSG, aman natriumnya, dan cocok untuk usia bayiku?”',
     mechanism: 'Bandingkan Nutrisi 10g (/bandingkan), Kuis MPASI, Kalkulator Gizi, & SKU link.',
     channels: ['Internal Link Blog ke SKU', 'Kalkulator Gizi Web', 'Kuis Pencocokkan'],
-    metric: 'select_item, matchmaker_click, nutrition_calculator_click',
+    metric: 'Interaksi Kuis, Kalkulator & Halaman SKU',
   },
   {
     code: '03 · BOFU',
@@ -117,7 +117,7 @@ export const Slide07OmnichannelFunnel: React.FC<SlideRenderProps> = () => {
               </ul>
             </div>
             <div className="border-t border-[#6B1F2B]/15 pt-2.5 text-xs text-[#052C65] font-bold">
-              Metrik GA4 / KPI: <span className="text-[#2B1B1B] font-semibold">{current.metric}</span>
+              Target KPI: <span className="text-[#2B1B1B] font-semibold">{current.metric}</span>
             </div>
           </div>
         </div>

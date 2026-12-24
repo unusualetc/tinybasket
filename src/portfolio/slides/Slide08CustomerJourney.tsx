@@ -54,7 +54,7 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     customerThought: '“Apa komposisinya aman, proteinnya jelas, dan teksturnya pas?”',
     strategyPhrases: [
       'Panduan varian & izin pangan',
-      'Hook event GA4 klik CTA',
+      'Perbandingan nutrisi & tekstur',
       'Rencana demo tekstur LIVE',
     ],
     kpiLabel: 'Target KPI: Watch Time & CTR',
