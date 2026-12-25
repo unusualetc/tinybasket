@@ -405,6 +405,24 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
   },
   {
     number: 17,
+    id: 'slide-analytics-room',
+    chapter: 'media-ekonomi',
+    kicker: 'GOOGLE ADS & ANALYTICS · MEASUREMENT INFRASTRUCTURE',
+    shortTitle: 'Analytics control room',
+    headline: 'Houston, We Have Data.',
+    subtitleId: 'Turning search visibility and website interactions into measurable insights.',
+    surface: 'navy',
+    isDark: true,
+    transition: 'fadeScene',
+    presenterNotes: [
+      'Setelah membangun website dan ekosistem konten SobatBunda, kami menghubungkan dua instrumen pengukuran digital, yaitu Google Search Console dan Google Analytics 4.',
+      'Search Console membantu kami memahami visibilitas website di Google, sementara GA4 digunakan untuk mengukur interaksi pengunjung setelah mereka memasuki website.',
+      'Kami juga telah menerapkan custom event tracking untuk aktivitas penting, seperti membaca artikel, melihat produk, dan menambahkan produk ke keranjang. Dengan demikian, SobatBunda memiliki fondasi pengukuran yang dapat digunakan untuk evaluasi dan pengembangan strategi berikutnya.',
+      'Catatan: seluruh tombol interaktif pada konsol (Event Simulation) hanya simulasi ilustratif di dalam presentasi dan tidak dikirim ke properti GA4 produksi.',
+    ],
+  },
+  {
+    number: 18,
     id: 'slide-15',
     chapter: 'media-ekonomi',
     kicker: 'BUNDLING & PRICING STRATEGY',
@@ -422,7 +440,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 18,
+    number: 19,
     id: 'slide-16',
     chapter: 'refleksi-pengesahan',
     kicker: 'PRODUCTION EVIDENCE',
@@ -440,7 +458,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 19,
+    number: 20,
     id: 'slide-17',
     chapter: 'refleksi-pengesahan',
     kicker: 'STOREFRONT VISUAL IDENTITY',
@@ -458,7 +476,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 20,
+    number: 21,
     id: 'slide-18-eval',
     chapter: 'refleksi-pengesahan',
     kicker: 'PROJECT EVALUATION',
@@ -475,7 +493,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 21,
+    number: 22,
     id: 'slide-19-rec',
     chapter: 'refleksi-pengesahan',
     kicker: 'FUTURE IMPROVEMENTS',
@@ -492,7 +510,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 22,
+    number: 23,
     id: 'slide-20-synth',
     chapter: 'refleksi-pengesahan',
     kicker: 'INTEGRATED PROJECT SYNTHESIS',
@@ -508,7 +526,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     ],
   },
   {
-    number: 23,
+    number: 24,
     id: 'slide-18',
     chapter: 'refleksi-pengesahan',
     kicker: 'UNUSUAL · SOBATBUNDA',

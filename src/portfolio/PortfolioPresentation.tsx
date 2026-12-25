@@ -32,6 +32,7 @@ import { Slide16LiveBlogSearch } from './slides/Slide16LiveBlogSearch';
 import { Slide17StorefrontLab } from './slides/Slide17StorefrontLab';
 import { Slide18TikTokLiveExecution } from './slides/Slide18TikTokLiveExecution';
 import { SlideTikTokAdsPerformance } from './slides/SlideTikTokAdsPerformance';
+import { SlideAnalyticsControlRoom } from './slides/SlideAnalyticsControlRoom';
 import { SlideBundleStrategy } from './slides/SlideBundleStrategy';
 import { Slide17MetricsIntegrity } from './slides/Chapter4Slides';
 import {
@@ -89,6 +90,7 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide18TikTokLiveExecution,
   Slide17MetricsIntegrity,
   SlideTikTokAdsPerformance,
+  SlideAnalyticsControlRoom,
   SlideBundleStrategy,
   Slide19EvidenceGallery,
   Slide21BrandExtension,
@@ -432,6 +434,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           'slide-12': 'sb-s18-tiktok',
           'slide-13': 'sb-s17',
           'slide-14': 'sb-scene-ads',
+          'slide-analytics-room': 'sb-acr',
           'slide-15': 'sb-scene-bundle',
           'slide-16': 'sb-s19-archive',
           'slide-17': 'sb-s21-brand',
