@@ -1,3 +1,9 @@
+import {
+  PORTFOLIO_TIKTOK_SHOP_PRICING,
+  PORTFOLIO_VERIFIED_BUNDLE_PRICING,
+  formatPortfolioIdr,
+} from '../productPricing';
+
 export type PersonaId = 'sari' | 'zahra';
 
 export type PersonaAttributeIcon = 'mapPin' | 'baby' | 'briefcase' | 'home' | 'utensils';
@@ -87,7 +93,7 @@ export const PERSONA_CUTOUT_CONFIG: Record<PersonaId, PersonaCutoutConfig> = {
       'Cek ulasan & label gizi lewat HP malam hari',
     ],
     recommendedOffer: 'Abon Ayam & Abon Ikan Lele (6M+) · Entry SKU',
-    recommendedPrice: 'Rp38.000 – Rp68.000',
+    recommendedPrice: `${formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.abon.smallPrice)} – ${formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.abon.largePrice)}`,
     scrapBullets: ['Keterbatasan Waktu', 'Kepraktisan', 'Kepercayaan Produk', 'Perilaku Digital'],
     snapshot: {
       attributes: [
@@ -159,7 +165,7 @@ export const PERSONA_CUTOUT_CONFIG: Record<PersonaId, PersonaCutoutConfig> = {
         '“Apakah teksturnya cukup halus untuk bayi 6 bulan pertama?”',
       ],
       buyingTriggers: [
-        'Entry SKU terjangkau (Abon 50g Rp38.000) untuk uji kecocokan pertama tanpa risiko besar.',
+        `Entry SKU Abon 50g (${formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.abon.smallPrice)} di TikTok Shop) untuk uji kecocokan pertama.`,
         'Transparansi tabel gizi per 10g & jaminan 0% MSG sintetis rujukan standar IDAI/WHO.',
         'Kemasan praktis tinggal tabur dan tahan suhu ruang untuk bekal atau stok pengasuh.',
       ],
@@ -182,8 +188,8 @@ export const PERSONA_CUTOUT_CONFIG: Record<PersonaId, PersonaCutoutConfig> = {
       'Utamakan keamanan pangan & variasi rasa',
       'Aktif di grup parenting WA & TikTok Live',
     ],
-    recommendedOffer: 'Paket Bundling 3 Varian Kremesan (8M+) · AOV Booster',
-    recommendedPrice: 'Rp99.000 – Rp162.000',
+    recommendedOffer: 'Paket Bundling 3 Varian · TikTok Shop',
+    recommendedPrice: `Mulai ${formatPortfolioIdr(PORTFOLIO_VERIFIED_BUNDLE_PRICING.tiktokShopTulangKuat.listingStartPrice)}`,
     scrapBullets: ['Fase GTM', 'Variasi Menu', 'Keamanan Produk', 'Komunitas Parenting'],
     snapshot: {
       attributes: [
@@ -255,7 +261,7 @@ export const PERSONA_CUTOUT_CONFIG: Record<PersonaId, PersonaCutoutConfig> = {
         '“Apakah izin produksi dan standar dapurnya aman dikonsumsi rutin anak?”',
       ],
       buyingTriggers: [
-        'Paket Bundling 3 varian berbeda (hemat 14–15%, Rp99rb–Rp162rb) untuk rotasi rasa anti-bosan.',
+        `Paket Bundling 3 varian terverifikasi di TikTok Shop (Mulai ${formatPortfolioIdr(PORTFOLIO_VERIFIED_BUNDLE_PRICING.tiktokShopTulangKuat.listingStartPrice)}) untuk rotasi rasa anti-bosan (satuan Kremesan ${formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.kremesan.smallPrice)}/${formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.kremesan.largePrice)}).`,
         'Ambang Gratis Ongkir ≥ Rp120.000 serta informasi jujur klaim nutrisi dan status legalitas.',
         'Panduan resep & rotasi menu ramah anak melalui WhatsApp Bunda Care.',
       ],

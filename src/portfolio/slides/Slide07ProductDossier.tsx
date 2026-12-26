@@ -11,8 +11,11 @@ import {
 import {
   KEYNOTE_ASSETS,
   getCatalogComparisonRows,
-  getVerifiedBundleRows,
 } from '../portfolioData';
+import {
+  formatGrossMarginPct,
+  getPortfolioPricingSummary,
+} from '../productPricing';
 import { sectionImages } from '../../data/sectionImages';
 import { formatIdr, type SlideRenderProps } from './EditorialShared';
 
@@ -150,7 +153,6 @@ export const Slide07ProductDossier: React.FC<SlideRenderProps> = ({
   const skuCount = useAnimatedCounter(24, isActive, visitEpoch);
 
   const catalogRows = useMemo(() => getCatalogComparisonRows(), []);
-  const bundleRows = useMemo(() => getVerifiedBundleRows(), []);
 
   // Close immersive dossier overlay on Escape
   useEffect(() => {
@@ -433,40 +435,48 @@ export const Slide07ProductDossier: React.FC<SlideRenderProps> = ({
                 </div>
               )}
 
-              {activeLayer === 'pricing' && (
+              {activeLayer === 'pricing' && (() => {
+                const summary = getPortfolioPricingSummary();
+                return (
                 <div className="sb-dos-layer-pricing">
-                  {/* Architectural Distinction: Supplier vs Retail MAP vs Simulated Gross Margin */}
+                  {/* Architectural Distinction: Supplier vs Retail TikTok Shop vs Gross Spread */}
                   <div className="sb-dos-pricing-tiers">
                     <div className="sb-dos-tier-col">
-                      <span className="sb-dos-tag-line">01 · Harga Supplier (HPP Momacy)</span>
-                      <strong className="sb-dos-tier-val">Rp25.000 – Rp60.000</strong>
-                      <p>Harga beli resmi ke produsen Momacy untuk kemasan 50g, 80g, 100g, dan 125g.</p>
+                      <span className="sb-dos-tag-line">01 · Harga Supplier (MOMACY Kremesan)</span>
+                      <strong className="sb-dos-tier-val">
+                        {formatIdr(summary.supplierMin)} – {formatIdr(summary.supplierMax)}
+                      </strong>
+                      <p>Harga supplier resmi Kremesan 80g &amp; 125g. Harga supplier Abon terbaru belum tersedia.</p>
                     </div>
                     <div className="sb-dos-tier-col">
-                      <span className="sb-dos-tag-line">02 · Harga Ritel Patuh MAP</span>
-                      <strong className="sb-dos-tier-val">Rp37.000 – Rp68.000</strong>
-                      <p>Harga jual web &amp; TikTok Shop terkunci &ge; harga resmi Momacy (12 varian / 24 SKU).</p>
+                      <span className="sb-dos-tag-line">02 · Harga Jual TikTok Shop</span>
+                      <strong className="sb-dos-tier-val">
+                        {formatIdr(summary.sellingMin)} – {formatIdr(summary.sellingMax)}
+                      </strong>
+                      <p>Kremesan 80g/125g (Rp56rb/Rp72rb) &amp; Abon 50g/100g (Rp62rb/Rp110rb) — 12 varian / 24 SKU.</p>
                     </div>
                     <div className="sb-dos-tier-col">
-                      <span className="sb-dos-tag-line">03 · Simulasi Margin &amp; Bundling</span>
-                      <strong className="sb-dos-tier-val">+Rp6.000 – +Rp17.000 / SKU</strong>
+                      <span className="sb-dos-tag-line">03 · Spread Kotor Kremesan</span>
+                      <strong className="sb-dos-tier-val">
+                        +{formatIdr(summary.grossSpreadMin)} – +{formatIdr(summary.grossSpreadMax)} / SKU
+                      </strong>
                       <p>
-                        Spread kotor sebelum biaya admin, kemasan, promo &amp; iklan; {bundleRows.length}{' '}
-                        Paket Bundling (Rp99rb–Rp162rb, hemat 14–15%).
+                        Margin kotor {formatGrossMarginPct(summary.grossMarginPctMin)}–
+                        {formatGrossMarginPct(summary.grossMarginPctMax)} sebelum biaya ops; bukan laba bersih.
                       </p>
                     </div>
                   </div>
 
-                  {/* Verified 24-SKU MAP & Margin Ledger */}
+                  {/* Verified 24-SKU Pricing & Margin Ledger */}
                   <div className="sb-dos-table-wrap">
                     <table className="sb-dos-table portfolio-tabular">
                       <thead>
                         <tr>
                           <th>Varian (Usia · SKU)</th>
                           <th>Ukuran Kemasan</th>
-                          <th>Harga Supplier Momacy</th>
-                          <th>Harga Ritel SobatBunda (MAP)</th>
-                          <th>Simulasi Spread Kotor*</th>
+                          <th>Supplier MOMACY</th>
+                          <th>Jual TikTok Shop</th>
+                          <th>Spread Kotor*</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -480,14 +490,17 @@ export const Slide07ProductDossier: React.FC<SlideRenderProps> = ({
                               {row.smallWeight} / {row.largeWeight} (2 SKU)
                             </td>
                             <td>
-                              {formatIdr(row.momacySmallPrice)} / {formatIdr(row.momacyLargePrice)}
+                              {row.momacySmallPrice !== null && row.momacyLargePrice !== null
+                                ? `${formatIdr(row.momacySmallPrice)} / ${formatIdr(row.momacyLargePrice)}`
+                                : 'Belum tersedia'}
                             </td>
                             <td className="font-bold text-[#052C65]">
                               {formatIdr(row.sobatSmallPrice)} / {formatIdr(row.sobatLargePrice)}
                             </td>
                             <td className="font-bold text-[#2D6E26]">
-                              +{formatIdr(row.sobatSmallPrice - row.momacySmallPrice)} / +
-                              {formatIdr(row.sobatLargePrice - row.momacyLargePrice)}
+                              {row.momacySmallPrice !== null && row.momacyLargePrice !== null
+                                ? `+${formatIdr(row.sobatSmallPrice - row.momacySmallPrice)} / +${formatIdr(row.sobatLargePrice - row.momacyLargePrice)}`
+                                : '—'}
                             </td>
                           </tr>
                         ))}
@@ -496,12 +509,13 @@ export const Slide07ProductDossier: React.FC<SlideRenderProps> = ({
                   </div>
 
                   <p className="sb-dos-pricing-footnote">
-                    *Simulasi spread kotor adalah selisih langsung antara Harga Ritel MAP dan Harga Supplier Momacy
-                    sebelum potongan admin marketplace, pengemasan, subsidi ongkir, maupun biaya iklan — bukan laporan
-                    keuangan realisasi.
+                    *Spread kotor adalah selisih Harga Jual TikTok Shop dan Harga Supplier MOMACY sebelum potongan admin
+                    marketplace, pengemasan, promo, maupun biaya iklan — bukan laba bersih. Harga supplier terbaru kedua
+                    varian Abon belum tersedia.
                   </p>
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         </div>

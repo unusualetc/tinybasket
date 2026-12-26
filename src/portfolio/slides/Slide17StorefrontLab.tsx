@@ -879,7 +879,7 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
                   </div>
 
                   <p className="sb-lab-bundle-strategy-line">
-                    Need-based packages · Cross-selling · AOV strategy.
+                    Harga bundling terverifikasi TikTok Shop (Rp138.000) — bukan penjumlahan harga satuan (3 × Rp56.000).
                   </p>
                 </div>
               </div>

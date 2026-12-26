@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Clock, MessageCircle, RefreshCw, ShoppingBag, Video } from 'lucide-react';
 import { TIKTOK_LIVE_RECAP, getVerifiedArticlePortfolio } from '../portfolioData';
+import {
+  PORTFOLIO_TIKTOK_SHOP_PRICING,
+  PORTFOLIO_VERIFIED_BUNDLE_PRICING,
+} from '../productPricing';
 import { HISTORICAL_LIVE_BASELINE } from '../../lib/liveChronicleTypes';
 import {
   formatDurationMinutes,
@@ -725,7 +729,7 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
 /**
  * SLIDE 18 — Unit Economics Waterfall & AOV/ROAS Simulator (Pink Salmon)
  */
-type EconomicsScenarioKey = 'bundle80' | 'singleKremesan' | 'singleAbon';
+type EconomicsScenarioKey = 'bundleTiktok' | 'singleKremesan80' | 'singleKremesan125';
 
 const ECONOMICS_SCENARIOS: Record<
   EconomicsScenarioKey,
@@ -738,34 +742,34 @@ const ECONOMICS_SCENARIOS: Record<
     defaultAdCost: number;
   }
 > = {
-  bundle80: {
+  bundleTiktok: {
     shortLabel: 'Bundling 3×80g',
-    label: 'Paket Bundling 3×80g (Hemat 15%)',
-    sellingPrice: 113000,
-    cogsMomacy: 78000,
+    label: 'Paket Tulang Kuat TikTok Shop (3×80g)',
+    sellingPrice: PORTFOLIO_VERIFIED_BUNDLE_PRICING.tiktokShopTulangKuat.listingStartPrice,
+    cogsMomacy: PORTFOLIO_VERIFIED_BUNDLE_PRICING.tiktokShopTulangKuat.momacySupplierSum80g,
     packagingAndHandling: 3500,
     defaultAdCost: 18000,
   },
-  singleKremesan: {
+  singleKremesan80: {
     shortLabel: 'Kremesan 1×80g',
-    label: 'Satuan Kremesan 80g (MAP)',
-    sellingPrice: 39000,
-    cogsMomacy: 26000,
+    label: 'Satuan Kremesan 80g Ikan (TikTok Shop)',
+    sellingPrice: PORTFOLIO_TIKTOK_SHOP_PRICING.kremesan.smallPrice,
+    cogsMomacy: 27000,
     packagingAndHandling: 2000,
     defaultAdCost: 9000,
   },
-  singleAbon: {
-    shortLabel: 'Abon 1×50g',
-    label: 'Satuan Abon Ayam 50g (MAP)',
-    sellingPrice: 38000,
-    cogsMomacy: 32000,
-    packagingAndHandling: 2000,
-    defaultAdCost: 4000,
+  singleKremesan125: {
+    shortLabel: 'Kremesan 1×125g',
+    label: 'Satuan Kremesan 125g (TikTok Shop)',
+    sellingPrice: PORTFOLIO_TIKTOK_SHOP_PRICING.kremesan.largePrice,
+    cogsMomacy: 38500,
+    packagingAndHandling: 2500,
+    defaultAdCost: 10000,
   },
 };
 
 export const Slide18UnitEconomics: React.FC<SlideRenderProps> = () => {
-  const [scenario, setScenario] = useState<EconomicsScenarioKey>('bundle80');
+  const [scenario, setScenario] = useState<EconomicsScenarioKey>('bundleTiktok');
   const [feePercent, setFeePercent] = useState<number>(8);
   const [promoPercent, setPromoPercent] = useState<number>(5);
   const [adCostPerOrder, setAdCostPerOrder] = useState<number>(18000);

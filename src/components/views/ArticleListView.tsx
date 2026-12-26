@@ -3,7 +3,12 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
 import { canonicalizeArticleCategory } from '../../lib/articlesData';
 import { sortArticlesDescending } from '../../lib/articleSort';
-import { BLOG_ARTICLES_PER_PAGE, paginateBlogArticles } from '../../lib/articlePagination';
+import {
+  BLOG_ARTICLES_PER_PAGE,
+  getPaginationItems,
+  paginateBlogArticles,
+  type PaginationViewportMode,
+} from '../../lib/articlePagination';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
@@ -26,7 +31,25 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
 }) => {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [currentPage, setCurrentPage] = useState(1);
+  const [paginationMode, setPaginationMode] = useState<PaginationViewportMode>('xs');
   const articleListRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const updateMode = () => {
+      const w = window.innerWidth;
+      if (w >= 640) {
+        setPaginationMode('desktop');
+      } else if (w >= 400) {
+        setPaginationMode('sm');
+      } else {
+        setPaginationMode('xs');
+      }
+    };
+    updateMode();
+    window.addEventListener('resize', updateMode, { passive: true });
+    return () => window.removeEventListener('resize', updateMode);
+  }, []);
 
   useEffect(() => {
     setSelectedCategory(initialCategory || 'Semua');
@@ -77,9 +100,11 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
     }
   };
 
+  const paginationItems = getPaginationItems(activePage, totalPages, paginationMode);
+
   return (
-    <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8] min-h-screen">
-      <div className="max-w-[1240px] mx-auto">
+    <div className="pt-5 pb-6 sm:pt-9 sm:pb-8 px-3 sm:px-6 lg:px-8 bg-[#FFF7E8] min-h-screen">
+      <div className="max-w-[1240px] mx-auto min-w-0">
         <Breadcrumbs
           items={[
             { name: 'Beranda', href: '/' },
@@ -153,7 +178,7 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
           <div
             aria-busy="true"
             aria-label="Memuat artikel SobatBunda"
-            className="space-y-8 pb-14"
+            className="space-y-8 pb-4"
           >
             {/* Featured Article Skeleton */}
             <div className="organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xs animate-pulse">
@@ -218,7 +243,7 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
             </button>
           </div>
         ) : (
-          <div ref={articleListRef} className="space-y-8 pb-14 scroll-mt-24">
+          <div ref={articleListRef} className="space-y-7 sm:space-y-8 pb-0 scroll-mt-24 min-w-0">
             {featuredArticle && (
               <ArticleCard
                 article={featuredArticle}
@@ -228,7 +253,7 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
             )}
 
             {gridArticles.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 min-w-0">
                 {gridArticles.map((art) => (
                   <ArticleCard
                     key={art.id}
@@ -239,47 +264,60 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
               </div>
             )}
 
-            {/* Pagination Controls */}
+            {/* Compact Responsive Pagination Controls */}
             {totalPages > 1 && (
               <nav
                 role="navigation"
                 aria-label="Navigasi Halaman Artikel"
-                className="pt-8 pb-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#4A2525]/12"
+                className="pt-6 pb-1 sm:pt-7 sm:pb-2 flex flex-col lg:flex-row items-center justify-between gap-3 sm:gap-4 border-t border-[#4A2525]/12 w-full min-w-0"
               >
-                <p className="text-xs sm:text-sm text-[#4A2525]/75 font-medium">
-                  Menampilkan halaman <strong className="text-[#6B1F2B] font-bold">{activePage}</strong> dari{' '}
-                  <strong className="text-[#6B1F2B] font-bold">{totalPages}</strong> ({filteredArticles.length} artikel)
+                <p className="text-xs sm:text-sm text-[#4A2525]/75 font-medium text-center lg:text-left">
+                  Halaman <strong className="text-[#6B1F2B] font-bold">{activePage}</strong> dari{' '}
+                  <strong className="text-[#6B1F2B] font-bold">{totalPages}</strong> ·{' '}
+                  <span className="tabular-nums">{filteredArticles.length}</span> artikel
                 </p>
 
-                <div className="flex items-center gap-1.5 sm:gap-2">
+                <div className="flex items-center justify-center gap-1 sm:gap-1.5 max-w-full">
                   {/* Tombol Sebelumnya */}
                   <button
                     type="button"
                     onClick={() => handlePageChange(activePage - 1)}
                     disabled={activePage <= 1}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#FFFDF8] hover:bg-[#FFD84D]/40 text-[#4A2525] border border-[#4A2525]/15 transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shadow-2xs"
+                    className="inline-flex items-center justify-center gap-1 min-w-[36px] h-9 md:h-10 px-2 md:px-3 rounded-xl text-xs sm:text-sm font-bold bg-[#FFFDF8] hover:bg-[#FFD84D]/40 text-[#4A2525] border border-[#4A2525]/15 transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shadow-2xs shrink-0"
                     aria-label="Halaman sebelumnya"
                   >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span className="hidden sm:inline">Sebelumnya</span>
+                    <ChevronLeft className="w-4 h-4 shrink-0" />
+                    <span className="hidden md:inline">Sebelumnya</span>
                   </button>
 
-                  {/* Angka Halaman */}
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
-                    const isActive = pageNum === activePage;
+                  {/* Angka Halaman + Elipsis Dinamis */}
+                  {paginationItems.map((item, idx) => {
+                    if (item === 'ellipsis') {
+                      return (
+                        <span
+                          key={`ellipsis-${idx}`}
+                          aria-hidden="true"
+                          className="w-5 sm:w-7 h-9 md:h-10 inline-flex items-center justify-center text-xs sm:text-sm font-bold text-[#4A2525]/55 select-none shrink-0"
+                        >
+                          &hellip;
+                        </span>
+                      );
+                    }
+                    const isActive = item === activePage;
                     return (
                       <button
-                        key={pageNum}
+                        key={item}
                         type="button"
-                        onClick={() => handlePageChange(pageNum)}
+                        onClick={() => handlePageChange(item)}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-display text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center ${
+                        aria-label={`Halaman ${item}`}
+                        className={`min-w-[36px] h-9 md:min-w-[40px] md:h-10 px-1.5 rounded-xl font-display text-xs sm:text-sm font-bold tabular-nums transition-all cursor-pointer inline-flex items-center justify-center shrink-0 ${
                           isActive
-                            ? 'bg-[#6B1F2B] text-white shadow-xs scale-105'
+                            ? 'bg-[#6B1F2B] text-white shadow-xs'
                             : 'bg-[#FFFDF8] hover:bg-[#FCC4C4]/50 text-[#4A2525] border border-[#4A2525]/15'
                         }`}
                       >
-                        {pageNum}
+                        {item}
                       </button>
                     );
                   })}
@@ -289,11 +327,11 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
                     type="button"
                     onClick={() => handlePageChange(activePage + 1)}
                     disabled={activePage >= totalPages}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#FFFDF8] hover:bg-[#FFD84D]/40 text-[#4A2525] border border-[#4A2525]/15 transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shadow-2xs"
+                    className="inline-flex items-center justify-center gap-1 min-w-[36px] h-9 md:h-10 px-2 md:px-3 rounded-xl text-xs sm:text-sm font-bold bg-[#FFFDF8] hover:bg-[#FFD84D]/40 text-[#4A2525] border border-[#4A2525]/15 transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shadow-2xs shrink-0"
                     aria-label="Halaman selanjutnya"
                   >
-                    <span className="hidden sm:inline">Selanjutnya</span>
-                    <ChevronRight className="w-4 h-4" />
+                    <span className="hidden md:inline">Selanjutnya</span>
+                    <ChevronRight className="w-4 h-4 shrink-0" />
                   </button>
                 </div>
               </nav>

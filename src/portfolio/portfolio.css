@@ -4496,8 +4496,9 @@
 }
 
 .sb-s05 .sb-shelf-spotlight {
-  width: min(920px, 92vw);
-  max-height: min(86vh, 590px);
+  width: min(940px, calc(100% - 36px));
+  height: min(548px, calc(100% - 32px));
+  max-height: calc(100% - 24px);
   background: var(--cream);
   color: var(--navy);
   border: 1px solid rgba(5, 44, 101, 0.14);
@@ -4506,7 +4507,8 @@
     0 32px 76px -22px rgba(5, 44, 101, 0.42),
     0 10px 24px -10px rgba(107, 31, 43, 0.16);
   display: grid;
-  grid-template-columns: minmax(250px, 38%) 1fr;
+  grid-template-columns: minmax(270px, 37%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   animation: sbSpotlightPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -4549,40 +4551,55 @@
 }
 
 .sb-s05 .sb-spotlight-media {
-  background: linear-gradient(165deg, rgba(188, 228, 244, 0.52) 0%, rgba(252, 196, 196, 0.34) 100%);
-  padding: 20px;
+  background: linear-gradient(165deg, rgba(188, 228, 244, 0.48) 0%, rgba(252, 196, 196, 0.28) 100%);
+  padding: 22px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sb-s05 .sb-spotlight-photo-frame {
   aspect-ratio: 1 / 1;
-  width: 100%;
-  max-height: min(46vh, 360px);
+  width: min(100%, 296px);
+  max-height: calc(100% - 64px);
+  height: auto;
+  flex: 0 1 auto;
   border-radius: 12px;
   overflow: hidden;
   background: #fffdf8;
-  box-shadow: 0 14px 30px -14px rgba(5, 44, 101, 0.3);
+  box-shadow: 0 14px 30px -14px rgba(5, 44, 101, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sb-s05 .sb-spotlight-photo-frame img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
 .sb-s05 .sb-spotlight-thumbs {
   display: flex;
-  gap: 8px;
+  align-items: center;
   justify-content: center;
+  gap: 8px;
+  height: 52px;
+  min-height: 52px;
+  flex-shrink: 0;
 }
 
 .sb-s05 .sb-spotlight-thumb-btn {
   width: 52px;
   height: 52px;
+  flex: 0 0 52px;
+  aspect-ratio: 1 / 1;
   padding: 0;
   border-radius: 8px;
   overflow: hidden;
@@ -4603,18 +4620,29 @@
 .sb-s05 .sb-spotlight-thumb-btn img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
 .sb-s05 .sb-spotlight-info {
-  padding: 24px 28px 20px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   overflow: hidden;
+  background: var(--cream);
+}
+
+.sb-s05 .sb-spotlight-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 26px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .sb-s05 .sb-spotlight-head {
@@ -4626,6 +4654,7 @@
 
 .sb-s05 .sb-spotlight-identity {
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .sb-s05 .sb-spotlight-kicker {
@@ -4634,23 +4663,34 @@
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--wine);
+  line-height: 1.25;
   margin-bottom: 4px;
 }
 
 .sb-s05 .sb-spotlight-title {
   font-family: var(--head);
-  font-size: clamp(22px, 2.3vw, 31px);
+  font-size: clamp(20px, 2vw, 26px);
   font-weight: 600;
   color: var(--navy);
-  line-height: 1.08;
+  line-height: 1.14;
+  min-height: 2.28em;
   margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .sb-s05 .sb-spotlight-desc {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
-  line-height: 1.42;
-  color: rgba(43, 27, 27, 0.8);
+  line-height: 1.4;
+  min-height: 2.8em;
+  color: rgba(43, 27, 27, 0.78);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .sb-s05 .sb-spotlight-close {
@@ -4676,22 +4716,29 @@
 .sb-s05 .sb-spotlight-skus {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 14px;
+  align-items: stretch;
 }
 
 .sb-s05 .sb-spotlight-sku-col {
   background: #fffdf9;
+  border: 1px solid rgba(5, 44, 101, 0.08);
   border-radius: 14px;
-  padding: 16px 18px 14px;
-  box-shadow: 0 8px 20px -16px rgba(5, 44, 101, 0.32);
+  padding: 15px 16px 13px;
+  box-shadow: 0 8px 20px -16px rgba(5, 44, 101, 0.28);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 10px;
+  height: 100%;
+  min-width: 0;
   animation: sbPriceCardIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--sku-i, 0) * 70ms + 90ms) both;
 }
 
 .sb-s05 .sb-spotlight-sku-col.is-large {
-  background: linear-gradient(165deg, rgba(188, 228, 244, 0.24) 0%, #fffdf9 68%);
+  background: rgba(188, 228, 244, 0.18);
+  border-color: rgba(5, 44, 101, 0.12);
 }
 
 .sb-s05 .sb-sku-col-head {
@@ -4706,7 +4753,7 @@
   font-size: 20px;
   font-weight: 600;
   color: var(--navy);
-  line-height: 1;
+  line-height: 1.05;
 }
 
 .sb-s05 .sb-sku-col-kicker {
@@ -4721,7 +4768,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-bottom: 10px;
+  padding-bottom: 9px;
   border-bottom: 1px solid rgba(5, 44, 101, 0.1);
 }
 
@@ -4729,71 +4776,120 @@
   font-size: 10.5px;
   font-weight: 600;
   color: rgba(43, 27, 27, 0.68);
+  line-height: 1.25;
 }
 
 .sb-s05 .sb-sku-hero-value {
   font-family: var(--head);
-  font-size: clamp(24px, 2.2vw, 30px);
+  font-size: clamp(23px, 2.05vw, 28px);
   font-weight: 600;
   color: var(--navy);
-  line-height: 1.05;
+  line-height: 1.08;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .sb-s05 .sb-sku-meta-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
+  gap: 8px;
+  margin: 0;
 }
 
 .sb-s05 .sb-sku-meta-item {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .sb-s05 .sb-sku-meta-item dt {
   font-size: 10.5px;
   font-weight: 500;
-  color: rgba(43, 27, 27, 0.68);
+  color: #64748b;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .sb-s05 .sb-sku-meta-item dd {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  color: rgba(5, 44, 101, 0.9);
+  line-height: 1.3;
+  min-height: 1.3em;
+  white-space: nowrap;
+  color: #5c6670;
+}
+
+/* Dynamic Financial Information Hierarchy */
+.sb-s05 .sb-sku-meta-item.is-supplier dd {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.sb-s05 .sb-sku-meta-item.is-profit.is-positive dd {
+  color: #26734d;
+}
+
+.sb-s05 .sb-sku-meta-item.is-profit.is-negative dd {
+  color: #a63232;
+}
+
+.sb-s05 .sb-sku-meta-item.is-profit.is-zero dd,
+.sb-s05 .sb-sku-meta-item.is-profit.is-neutral dd {
+  color: #5c6670;
 }
 
 .sb-s05 .sb-sku-margin-strip {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
+  min-height: 38px;
+  padding: 8px 11px;
   border-radius: 10px;
-  background: rgba(252, 196, 196, 0.34);
+  background: #f1f5f9;
+  color: #5c6670;
+}
+
+.sb-s05 .sb-sku-margin-strip.is-positive {
+  background: #e0efdf;
+  color: #26734d;
+}
+
+.sb-s05 .sb-sku-margin-strip.is-negative {
+  background: #fbeaea;
+  color: #a63232;
+}
+
+.sb-s05 .sb-sku-margin-strip.is-zero,
+.sb-s05 .sb-sku-margin-strip.is-neutral {
+  background: #f1f5f9;
+  color: #5c6670;
 }
 
 .sb-s05 .sb-sku-margin-label {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  color: var(--wine);
+  color: currentColor;
+  white-space: nowrap;
 }
 
 .sb-s05 .sb-sku-margin-value {
   font-family: var(--head);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
-  color: var(--wine);
+  color: currentColor;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .sb-s05 .sb-spotlight-disclaimer {
-  margin: -4px 0 0;
+  margin: -2px 0 0;
   font-size: 11px;
-  line-height: 1.38;
-  color: rgba(43, 27, 27, 0.66);
+  line-height: 1.35;
+  min-height: 1.35em;
+  color: #64748b;
 }
 
 .sb-s05 .sb-spotlight-role-block {
@@ -4810,43 +4906,53 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--wine);
+  line-height: 1.25;
 }
 
 .sb-s05 .sb-spotlight-role-text {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.38;
+  min-height: 2.76em;
   color: var(--navy);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .sb-s05 .sb-spotlight-foot {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
+  background: var(--cream);
   border-top: 1px solid rgba(5, 44, 101, 0.1);
-  padding-top: 12px;
+  padding: 12px 26px 18px;
 }
 
 .sb-s05 .sb-spotlight-nav {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .sb-s05 .sb-spotlight-step-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 12px;
+  padding: 8px 13px;
   border-radius: 8px;
   border: 1px solid rgba(5, 44, 101, 0.18);
   background: #fffdf8;
   color: var(--navy);
   font-size: 11.5px;
   font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -4857,13 +4963,16 @@
 }
 
 .sb-s05 .sb-spotlight-done-btn {
-  padding: 7px 15px;
+  padding: 8px 16px;
   border-radius: 8px;
   border: 1px solid var(--wine);
   background: var(--wine);
   color: var(--cream);
   font-size: 11.5px;
   font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -12919,24 +13028,62 @@
     width: 100%;
   }
   .sb-s05 .sb-shelf-spotlight {
-    grid-template-columns: 1fr;
-    max-height: 90dvh;
-    overflow-y: auto;
-  }
-  .sb-s05 .sb-spotlight-info {
-    padding: 16px 18px;
-    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 20px);
+    height: min(88dvh, 720px);
+    max-height: calc(100% - 20px);
+    overflow: hidden;
   }
   .sb-s05 .sb-spotlight-media {
+    flex: 0 0 auto;
     border-right: 0;
     border-bottom: 1px solid rgba(5, 44, 101, 0.1);
-    padding: 14px;
+    padding: 12px 14px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
   }
   .sb-s05 .sb-spotlight-photo-frame {
-    max-height: 200px;
+    width: 112px;
+    height: 112px;
+    max-height: 112px;
+    flex: 0 0 112px;
+  }
+  .sb-s05 .sb-spotlight-thumbs {
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    gap: 6px;
+  }
+  .sb-s05 .sb-spotlight-thumb-btn {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+  }
+  .sb-s05 .sb-spotlight-info {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    overflow: hidden;
+  }
+  .sb-s05 .sb-spotlight-body {
+    padding: 14px 16px 12px;
+    gap: 10px;
   }
   .sb-s05 .sb-spotlight-skus {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .sb-s05 .sb-spotlight-foot {
+    padding: 10px 14px 14px;
+    gap: 6px;
+  }
+  .sb-s05 .sb-spotlight-step-btn,
+  .sb-s05 .sb-spotlight-done-btn {
+    padding: 8px 10px;
+    font-size: 11px;
   }
 
   /* S09 Persona Scrapbook Portrait */
@@ -19907,7 +20054,16 @@
  * ============================================================================ */
 
 .sb-s05 .sb-shelf-exhibition {
+  --shelf-jar-h: clamp(108px, 18vh, 170px);
+  --shelf-jar-w: clamp(100px, 11.4vw, 170px);
   background: #b9e2f3;
+}
+
+.sb-s05 .sb-shelf-stage {
+  top: 7.4vh;
+  bottom: 8.2vh;
+  max-width: 1460px;
+  gap: clamp(8px, 1.25vh, 16px);
 }
 
 .sb-s05 .sb-shelf-ambient {
@@ -19922,13 +20078,13 @@
   background-image:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 253, 248, 0.24) 0px,
-      rgba(255, 253, 248, 0.08) 1px,
+      rgba(255, 253, 248, 0.22) 0px,
+      rgba(255, 253, 248, 0.06) 1px,
       transparent 2px,
       transparent 58px,
       rgba(5, 44, 101, 0.052) 58px,
       rgba(5, 44, 101, 0.025) 59px,
-      rgba(255, 253, 248, 0.16) 60px,
+      rgba(255, 253, 248, 0.14) 60px,
       transparent 61px
     );
   opacity: 0.96;
@@ -19945,38 +20101,40 @@
     linear-gradient(180deg, rgba(164, 211, 232, 0.36) 0%, rgba(146, 198, 224, 0.34) 100%),
     repeating-linear-gradient(
       90deg,
-      rgba(255, 253, 248, 0.18) 0px,
+      rgba(255, 253, 248, 0.16) 0px,
       transparent 2px,
       transparent 29px,
       rgba(5, 44, 101, 0.048) 29px,
-      rgba(255, 253, 248, 0.14) 30px
+      rgba(255, 253, 248, 0.12) 30px
     );
 }
 
-/* Softly recessed architectural wall niche framing the two shelves */
+/* Borderless recessed ambient niche depth (no outer white frame) */
 .sb-s05 .sb-pantry-niche {
   position: absolute;
-  top: 19.5vh;
-  bottom: 7.4vh;
-  left: max(2.2vw, calc(50% - 712px));
-  right: max(2.2vw, calc(50% - 712px));
+  top: 18.5vh;
+  bottom: 6.8vh;
+  left: max(2vw, calc(50% - 752px));
+  right: max(2vw, calc(50% - 752px));
   border-radius: 18px 18px 6px 6px;
-  border: 1px solid rgba(255, 253, 248, 0.52);
-  box-shadow:
-    inset 0 10px 26px -14px rgba(5, 44, 101, 0.12),
-    inset 0 1px 0 rgba(5, 44, 101, 0.05),
-    0 1px 0 rgba(255, 253, 248, 0.55);
-  background: linear-gradient(180deg, rgba(255, 250, 240, 0.2) 0%, rgba(188, 228, 244, 0.06) 65%, rgba(5, 44, 101, 0.03) 100%);
+  border: 0;
+  box-shadow: inset 0 12px 30px -18px rgba(5, 44, 101, 0.1);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 244, 220, 0.14) 0%,
+    rgba(188, 228, 244, 0.04) 62%,
+    rgba(5, 44, 101, 0.025) 100%
+  );
 }
 
-/* Soft ambient daylight & warm boutique wall glow */
+/* Soft natural daylight & warm boutique cabinet wash */
 .sb-s05 .sb-pantry-light-wash {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 64% 38% at 50% 4%, rgba(255, 250, 236, 0.62) 0%, rgba(255, 247, 232, 0.18) 54%, transparent 78%),
-    radial-gradient(ellipse 46% 36% at 88% 82%, rgba(252, 196, 196, 0.24) 0%, transparent 68%),
-    linear-gradient(180deg, rgba(5, 44, 101, 0.06) 0%, transparent 11%, transparent 86%, rgba(5, 44, 101, 0.08) 100%);
+    radial-gradient(ellipse 68% 42% at 50% 4%, rgba(255, 242, 212, 0.48) 0%, rgba(255, 238, 206, 0.16) 54%, transparent 78%),
+    radial-gradient(ellipse 46% 36% at 88% 82%, rgba(252, 196, 196, 0.22) 0%, transparent 68%),
+    linear-gradient(180deg, rgba(5, 44, 101, 0.05) 0%, transparent 12%, transparent 86%, rgba(5, 44, 101, 0.08) 100%);
 }
 
 /* Subtle painted-wall matte texture */
@@ -20007,8 +20165,8 @@
   left: 0;
   right: 0;
   height: 10px;
-  background: linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(242, 232, 214, 0.65) 68%, rgba(214, 200, 178, 0.56) 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.75);
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.7) 0%, rgba(242, 232, 214, 0.62) 68%, rgba(214, 200, 178, 0.54) 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.6);
   border-bottom: 1px solid rgba(5, 44, 101, 0.12);
   box-shadow: 0 5px 12px -4px rgba(5, 44, 101, 0.12);
 }
@@ -20020,7 +20178,7 @@
   right: 0;
   height: clamp(12px, 1.8vh, 20px);
   background: linear-gradient(180deg, #f8efe0 0%, #ede0c9 55%, #dfd0b4 100%);
-  border-top: 1px solid rgba(255, 255, 255, 0.8);
+  border-top: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 -4px 12px -6px rgba(5, 44, 101, 0.14);
 }
 
@@ -20031,13 +20189,28 @@
   height: 100%;
 }
 
-/* Gentle overhead lighting bar & light cone washing directly above each shelf */
+/* Lockstep Enlarged Product Stage (15–20% larger with balanced spacing) */
+.sb-s05 .sb-shelf-jar-stage {
+  width: min(100%, var(--shelf-jar-w));
+  height: var(--shelf-jar-h);
+}
+
+.sb-s05 .sb-shelf-plank {
+  top: calc(var(--shelf-jar-h) - 8px);
+}
+
+.sb-s05 .sb-shelf-items-grid {
+  gap: clamp(8px, 1.15vw, 18px);
+  padding-inline: clamp(8px, 1.4vw, 22px);
+}
+
+/* Soft Warm Natural Cabinet Lighting (replaces hard neon strip) */
 .sb-s05 .sb-shelf-overhead-glow {
   position: absolute;
   left: 3%;
   right: 3%;
   top: -18px;
-  height: calc(clamp(90px, 15.2vh, 144px) + 18px);
+  height: calc(var(--shelf-jar-h) + 18px);
   z-index: 0;
   pointer-events: none;
   display: flex;
@@ -20046,44 +20219,44 @@
 }
 
 .sb-s05 .sb-shelf-lamp-bar {
-  width: min(72%, 780px);
-  height: 3px;
+  width: min(68%, 740px);
+  height: 2px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 250, 232, 0.92) 20%,
-    rgba(255, 253, 244, 1) 50%,
-    rgba(255, 250, 232, 0.92) 80%,
+    rgba(255, 232, 188, 0.36) 18%,
+    rgba(255, 240, 206, 0.54) 50%,
+    rgba(255, 232, 188, 0.36) 82%,
     transparent 100%
   );
   box-shadow:
-    0 2px 10px 1px rgba(255, 247, 224, 0.72),
-    0 4px 18px 2px rgba(255, 244, 210, 0.34);
+    0 2px 14px 2px rgba(255, 225, 168, 0.34),
+    0 6px 26px 4px rgba(255, 218, 152, 0.16);
 }
 
 .sb-s05 .sb-shelf-light-cone {
-  width: 96%;
+  width: 98%;
   flex: 1;
   background: radial-gradient(
-    ellipse 52% 96% at 50% 0%,
-    rgba(255, 251, 238, 0.56) 0%,
-    rgba(255, 247, 232, 0.24) 48%,
-    transparent 82%
+    ellipse 56% 96% at 50% 0%,
+    rgba(255, 239, 202, 0.34) 0%,
+    rgba(255, 234, 192, 0.15) 48%,
+    transparent 84%
   );
   transform-origin: center top;
 }
 
 .sb-s05.playing .sb-shelf-exhibition[data-paused="false"] .sb-shelf-light-cone {
-  animation: sbPantryGlowBreathe 8.5s ease-in-out infinite;
+  animation: sbPantryGlowBreathe 9.5s ease-in-out infinite;
 }
 
 .sb-s05.playing .sb-shelf-exhibition[data-paused="false"] .sb-shelf-row-bottom .sb-shelf-light-cone {
-  animation-delay: -3.2s;
+  animation-delay: -3.6s;
 }
 
 @keyframes sbPantryGlowBreathe {
-  0%, 100% { opacity: 0.88; }
+  0%, 100% { opacity: 0.86; }
   50% { opacity: 1; }
 }
 
@@ -20105,10 +20278,11 @@
 }
 
 .sb-s05 .sb-shelf-plank-top {
-  background: linear-gradient(180deg, #fffefb 0%, #fff6e6 68%, #f5e6cc 100%);
+  background: linear-gradient(180deg, #fffdf8 0%, #fff4e1 68%, #f3e2c4 100%);
+  border-top: 1px solid rgba(255, 248, 232, 0.72);
   box-shadow:
     inset 0 2px 3px rgba(5, 44, 101, 0.08),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.85);
+    inset 0 -1px 0 rgba(255, 250, 238, 0.6);
 }
 
 .sb-s05 .sb-shelf-plank-lip {
@@ -20119,7 +20293,7 @@
   border-top: 1px solid rgba(5, 44, 101, 0.14);
   border-bottom: 1.5px solid rgba(107, 31, 43, 0.22);
   box-shadow:
-    0 2px 0 rgba(255, 253, 248, 0.35),
+    0 2px 0 rgba(255, 253, 248, 0.28),
     0 12px 24px -8px rgba(5, 44, 101, 0.26),
     0 5px 10px -3px rgba(107, 31, 43, 0.12);
 }
@@ -20162,7 +20336,7 @@
 .sb-s05 .sb-shelf-bracket.is-left {
   left: 6px;
   clip-path: polygon(0 0, 100% 0, 38% 100%, 0 100%);
-  border-left: 1px solid rgba(255, 255, 255, 0.5);
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
 }
 
 .sb-s05 .sb-shelf-bracket.is-right {
@@ -20171,25 +20345,53 @@
   border-right: 1px solid rgba(5, 44, 101, 0.12);
 }
 
-/* Grounded shelf contact shadow directly beneath each jar */
+/* Realistic Dual-Layer Physical Contact Shadow beneath each jar/pouch */
 .sb-s05 .sb-shelf-contact-shadow {
+  left: 13%;
+  right: 13%;
+  bottom: -2px;
+  height: 11px;
+  border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    rgba(5, 44, 101, 0.4) 0%,
-    rgba(107, 31, 43, 0.16) 46%,
+    rgba(38, 24, 16, 0.44) 0%,
+    rgba(5, 44, 101, 0.24) 44%,
     transparent 76%
   );
+  filter: blur(0.6px);
+}
+
+.sb-s05 .sb-shelf-contact-shadow::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 2px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(34, 20, 12, 0.42);
+  filter: blur(1.2px);
+}
+
+/* Keep longer prices like Rp110.000 crisp and single-line on shelf tags */
+.sb-s05 .sb-shelf-val {
+  font-size: clamp(10.5px, 0.88vw, 13px);
+  white-space: nowrap;
 }
 
 /* Responsive adjustments for compact laptops & portrait mobile */
 @media (max-height: 760px) {
+  .sb-s05 .sb-shelf-exhibition {
+    --shelf-jar-h: clamp(92px, 16vh, 132px);
+    --shelf-jar-w: clamp(88px, 10.6vw, 136px);
+  }
   .sb-s05 .sb-shelf-overhead-glow {
     top: -12px;
-    height: calc(clamp(76px, 14vh, 112px) + 12px);
+    height: calc(var(--shelf-jar-h) + 12px);
   }
   .sb-s05 .sb-pantry-niche {
-    top: 17.5vh;
-    bottom: 6.8vh;
+    top: 17vh;
+    bottom: 6.4vh;
   }
 }
 
@@ -20197,6 +20399,10 @@
   .sb-s03-bts .sb-bts-doodle-layer,
   .sb-s03-bts .sb-bts-corner-scrap.is-tr-note {
     display: none;
+  }
+  .sb-s05 .sb-shelf-exhibition {
+    --shelf-jar-h: 112px;
+    --shelf-jar-w: 100%;
   }
   .sb-s05 .sb-pantry-deco,
   .sb-s05 .sb-pantry-niche,
@@ -20213,7 +20419,7 @@
     animation: none !important;
   }
   .sb-s05 .sb-shelf-light-cone {
-    opacity: 0.94 !important;
+    opacity: 0.9 !important;
   }
 }
 

@@ -254,7 +254,7 @@ export const FloatingWhatsAppConsultation: React.FC<
       style={{
         bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
       }}
-      className={`fixed right-3.5 sm:right-6 z-40 flex flex-col items-end transition-opacity duration-200 pointer-events-none ${
+      className={`fixed right-3.5 sm:right-6 z-40 max-w-[calc(100vw-1.75rem)] flex flex-col items-end transition-opacity duration-200 pointer-events-none ${
         shouldHideFloatingLayer ? 'opacity-0' : 'opacity-100'
       }`}
     >

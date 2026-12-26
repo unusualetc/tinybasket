@@ -8,25 +8,40 @@ import { formatIdr, type SlideRenderProps } from './EditorialShared';
 import { ShelfPackagingArt } from './ShelfPackagingArt';
 import { ProteinDoodle } from './ProteinDoodle';
 
+import {
+  computePortfolioGrossMargin,
+  formatGrossMarginPct,
+} from '../productPricing';
+
 const SKU_STRATEGIC_ROLES: Record<string, string> = {
   'abon-ayam': 'Entry SKU 6M+ untuk menarik Bunda pemula pada pembelian pertama.',
-  'abon-ikan-lele': 'Entry SKU 6M+ alternatif ikan air tawar guna memperluas adopsi awal.',
-  'kremesan-ayam-kampung': 'Entry SKU lini Kremesan dengan titik masuk harga rendah dan rasa familiar.',
-  'kremesan-ikan-lele': 'Entry SKU ekonomis untuk menjaga frekuensi repeat order mingguan.',
-  'kremesan-ikan-kembung': 'Hero SKU penggerak traffic pencarian edukasi dan paket bundling.',
-  'kremesan-hati-ayam': 'Hero SKU penarik trafik keluhan GTM sekaligus jangkar paket bundling.',
-  'kremesan-daging-sapi': 'Hero SKU pendorong nilai keranjang (AOV) dan upselling kemasan hemat.',
-  'kremesan-otak-sapi': 'Hero SKU margin tinggi untuk upselling varian premium.',
-  'kremesan-ikan-gabus': 'Varian spesialis dengan margin kotor tertinggi di katalog Kremesan.',
-  'kremesan-bebek': 'Varian rotasi unggas pendukung kombinasi paket bundling.',
-  'kremesan-teri-nasi': 'Varian rotasi ikan laut pendukung strategi paket bundling.',
-  'kremesan-ikan-tenggiri': 'Varian rotasi pelengkap variasi rasa dalam paket bundling.',
+  'abon-ikan-lele': 'Entry SKU 6M+ berbahan ikan air tawar untuk memperluas adopsi awal.',
+  'kremesan-ayam-kampung': 'Varian unggas familiar untuk eksplorasi tekstur awal lini Kremesan.',
+  'kremesan-ikan-lele': 'Ikan air tawar dengan margin kotor tertinggi (51,8% pada 80g).',
+  'kremesan-ikan-kembung': 'Hero SKU penggerak trafik pencarian edukasi dan paket bundling.',
+  'kremesan-hati-ayam': 'Hero SKU penarik trafik keluhan GTM sekaligus jangkar bundling.',
+  'kremesan-daging-sapi': 'Hero SKU pendorong nilai keranjang (AOV) dan upsell kemasan 125g.',
+  'kremesan-otak-sapi': 'Hero SKU untuk upselling kebutuhan kalori dan lemak baik bayi.',
+  'kremesan-ikan-gabus': 'Ikan air tawar tinggi albumin dengan margin kotor 51,8% (80g).',
+  'kremesan-bebek': 'Varian rotasi unggas pendukung variasi dan paket bundling.',
+  'kremesan-teri-nasi': 'Ikan laut tinggi kalsium dengan margin kotor 51,8% (80g).',
+  'kremesan-ikan-tenggiri': 'Ikan laut pelengkap variasi rasa dengan margin kotor 51,8% (80g).',
 };
 
-function computeGrossMarginPct(sellingPrice: number, supplierPrice: number): string {
-  if (sellingPrice <= 0) return '0,0%';
-  const pct = ((sellingPrice - supplierPrice) / sellingPrice) * 100;
-  return `${pct.toFixed(1).replace('.', ',')}%`;
+type FinancialTone = 'is-positive' | 'is-negative' | 'is-zero' | 'is-neutral';
+
+function getFinancialTone(value: number | null): FinancialTone {
+  if (value === null || !Number.isFinite(value)) return 'is-neutral';
+  if (value > 0) return 'is-positive';
+  if (value < 0) return 'is-negative';
+  return 'is-zero';
+}
+
+function formatGrossProfit(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return '—';
+  if (value > 0) return `+${formatIdr(value)}`;
+  if (value < 0) return `-${formatIdr(Math.abs(value))}`;
+  return formatIdr(0);
 }
 
 function getShortDisplayName(item: SupplierComparisonItem): string {
@@ -279,7 +294,7 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
           }}
           onClick={(e) => openSpotlight(e, item.slug)}
           aria-pressed={isSpotlighted}
-          aria-label={`Lihat detail harga ${item.name}: ${item.smallWeight} ${formatIdr(item.sobatSmallPrice)}, ${item.largeWeight} ${formatIdr(item.sobatLargePrice)}`}
+          aria-label={`Lihat detail harga ${item.name}: ${item.smallWeight} ${formatIdr(item.sobatSmallPrice)}, ${item.largeWeight} ${formatIdr(item.sobatLargePrice)} di TikTok Shop`}
           className="sb-shelf-tag-btn sb-shelf-pricetag"
         >
           <span className="sb-shelf-tag-cat">{categoryLabel}</span>
@@ -389,23 +404,23 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
         {/* 1. Minimal Concept-Store Header */}
         <header className="sb-shelf-head">
           <div className="sb-shelf-head-left">
-            <div className="kicker sb-shelf-eyebrow">THE SOBATBUNDA COLLECTION</div>
+            <div className="kicker sb-shelf-eyebrow">MOMACY × SOBATBUNDA</div>
             <h2 className="sb-shelf-title">
               <span className="maskword">
-                <span style={{ '--i': 0 } as React.CSSProperties}>Twelve Jars</span>
+                <span style={{ '--i': 0 } as React.CSSProperties}>Our Product</span>
               </span>{' '}
               <span className="maskword">
                 <span style={{ '--i': 1 } as React.CSSProperties}>
-                  <span className="sb-shelf-title-accent">for Growing Appetites</span>
+                  <span className="sb-shelf-title-accent">Collection.</span>
                 </span>
               </span>
             </h2>
-            <p className="sb-shelf-subtitle">12 varian protein hewani kering dalam 24 kemasan praktis</p>
+            <p className="sb-shelf-subtitle">12 varian produk MPASI dalam 24 SKU.</p>
           </div>
 
           <div className="sb-shelf-head-right">
             <span className="text-xs font-bold tracking-wide text-[#052C65]/75">
-              Harga Patuh MAP · Momacy × SobatBunda
+              Harga Jual TikTok Shop · 10 Kremesan &amp; 2 Abon
             </span>
           </div>
         </header>
@@ -492,117 +507,120 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
                 />
               </div>
 
-              {spotlightItem.gallery.length > 1 && (
-                <div className="sb-spotlight-thumbs" role="group" aria-label="Galeri foto produk">
-                  {spotlightItem.gallery.slice(0, 3).map((src, idx) => (
-                    <button
-                      key={src}
-                      type="button"
-                      onClick={() => setGalleryIdx(idx)}
-                      aria-pressed={idx === galleryIdx}
-                      aria-label={`Foto ${idx + 1} ${spotlightItem.variantLabel}`}
-                      className={`sb-spotlight-thumb-btn ${idx === galleryIdx ? 'is-active' : ''}`}
-                    >
-                      <img src={src} alt="" referrerPolicy="no-referrer" />
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="sb-spotlight-thumbs" role="group" aria-label="Galeri foto produk">
+                {spotlightItem.gallery.slice(0, 3).map((src, idx) => (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setGalleryIdx(idx)}
+                    aria-pressed={idx === galleryIdx}
+                    aria-label={`Foto ${idx + 1} ${spotlightItem.variantLabel}`}
+                    className={`sb-spotlight-thumb-btn ${idx === galleryIdx ? 'is-active' : ''}`}
+                  >
+                    <img src={src} alt="" referrerPolicy="no-referrer" />
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Right Product & Pricing Snapshot Column */}
+            {/* Right Product & Pricing Snapshot Column (Scrollable Body + Anchored Footer) */}
             <div className="sb-spotlight-info">
-              <div className="sb-spotlight-head">
-                <div className="sb-spotlight-identity">
-                  <div className="sb-spotlight-kicker">
-                    {spotlightItem.category === 'kremesan' ? 'Kremesan Bayi' : 'Abon Bayi'} · Usia{' '}
-                    {spotlightItem.ageRange}
-                  </div>
-                  <h3 className="sb-spotlight-title">{spotlightItem.name}</h3>
-                  <p className="sb-spotlight-desc">{spotlightItem.shortDescription}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    closeSpotlight();
-                  }}
-                  aria-label="Tutup sorotan produk"
-                  className="sb-spotlight-close"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Exact 2-Size Pricing & Gross Margin Snapshot */}
-              <div className="sb-spotlight-skus portfolio-tabular" key={spotlightItem.slug}>
-                {[
-                  {
-                    label: 'Standar',
-                    weight: spotlightItem.smallWeight,
-                    supplier: spotlightItem.momacySmallPrice,
-                    retail: spotlightItem.sobatSmallPrice,
-                    isLarge: false,
-                  },
-                  {
-                    label: 'Hemat',
-                    weight: spotlightItem.largeWeight,
-                    supplier: spotlightItem.momacyLargePrice,
-                    retail: spotlightItem.sobatLargePrice,
-                    isLarge: true,
-                  },
-                ].map((sku, idx) => {
-                  const grossProfit = sku.retail - sku.supplier;
-                  const marginPct = computeGrossMarginPct(sku.retail, sku.supplier);
-                  return (
-                    <div
-                      key={sku.weight}
-                      className={`sb-spotlight-sku-col ${sku.isLarge ? 'is-large' : ''}`}
-                      style={{ '--sku-i': idx } as React.CSSProperties}
-                    >
-                      <div className="sb-sku-col-head">
-                        <strong className="sb-sku-col-size">{sku.weight}</strong>
-                        <span className="sb-sku-col-kicker">{sku.label}</span>
-                      </div>
-
-                      <div className="sb-sku-hero-price">
-                        <span className="sb-sku-hero-label">Harga Jual (MAP)</span>
-                        <strong className="sb-sku-hero-value">{formatIdr(sku.retail)}</strong>
-                      </div>
-
-                      <dl className="sb-sku-meta-row">
-                        <div className="sb-sku-meta-item">
-                          <dt>Harga Supplier</dt>
-                          <dd>{formatIdr(sku.supplier)}</dd>
-                        </div>
-                        <div className="sb-sku-meta-item">
-                          <dt>Laba Kotor</dt>
-                          <dd>+{formatIdr(grossProfit)}</dd>
-                        </div>
-                      </dl>
-
-                      <div className="sb-sku-margin-strip">
-                        <span className="sb-sku-margin-label">Margin Kotor (%)</span>
-                        <strong className="sb-sku-margin-value">{marginPct}</strong>
-                      </div>
+              <div className="sb-spotlight-body">
+                <div className="sb-spotlight-head">
+                  <div className="sb-spotlight-identity">
+                    <div className="sb-spotlight-kicker">
+                      {spotlightItem.category === 'kremesan' ? 'Kremesan Bayi' : 'Abon Bayi'} · Usia{' '}
+                      {spotlightItem.ageRange}
                     </div>
-                  );
-                })}
+                    <h3 className="sb-spotlight-title">{spotlightItem.name}</h3>
+                    <p className="sb-spotlight-desc">{spotlightItem.shortDescription}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      closeSpotlight();
+                    }}
+                    aria-label="Tutup sorotan produk"
+                    className="sb-spotlight-close"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Exact 2-Size TikTok Shop Selling vs MOMACY Supplier & Gross Margin Snapshot */}
+                <div className="sb-spotlight-skus portfolio-tabular" key={spotlightItem.slug}>
+                  {[
+                    {
+                      label: 'Standar',
+                      weight: spotlightItem.smallWeight,
+                      supplier: spotlightItem.momacySmallPrice,
+                      retail: spotlightItem.sobatSmallPrice,
+                      isLarge: false,
+                    },
+                    {
+                      label: 'Hemat',
+                      weight: spotlightItem.largeWeight,
+                      supplier: spotlightItem.momacyLargePrice,
+                      retail: spotlightItem.sobatLargePrice,
+                      isLarge: true,
+                    },
+                  ].map((sku, idx) => {
+                    const margin = computePortfolioGrossMargin(sku.retail, sku.supplier);
+                    const profitTone = getFinancialTone(margin ? margin.spreadIdr : null);
+                    const marginTone = getFinancialTone(margin ? margin.marginPct : null);
+                    return (
+                      <div
+                        key={sku.weight}
+                        className={`sb-spotlight-sku-col ${sku.isLarge ? 'is-large' : ''}`}
+                        style={{ '--sku-i': idx } as React.CSSProperties}
+                      >
+                        <div className="sb-sku-col-head">
+                          <strong className="sb-sku-col-size">{sku.weight}</strong>
+                          <span className="sb-sku-col-kicker">{sku.label}</span>
+                        </div>
+
+                        <div className="sb-sku-hero-price">
+                          <span className="sb-sku-hero-label">Harga Jual TikTok Shop</span>
+                          <strong className="sb-sku-hero-value">{formatIdr(sku.retail)}</strong>
+                        </div>
+
+                        <dl className="sb-sku-meta-row">
+                          <div className="sb-sku-meta-item is-supplier">
+                            <dt>Supplier MOMACY</dt>
+                            <dd>{sku.supplier !== null ? formatIdr(sku.supplier) : 'Belum tersedia'}</dd>
+                          </div>
+                          <div className={`sb-sku-meta-item is-profit ${profitTone}`}>
+                            <dt>Laba Kotor</dt>
+                            <dd>{formatGrossProfit(margin ? margin.spreadIdr : null)}</dd>
+                          </div>
+                        </dl>
+
+                        <div className={`sb-sku-margin-strip ${marginTone}`}>
+                          <span className="sb-sku-margin-label">Margin Kotor (%)</span>
+                          <strong className="sb-sku-margin-value">
+                            {margin !== null ? formatGrossMarginPct(margin.marginPct) : '—'}
+                          </strong>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="sb-spotlight-disclaimer">
+                  Margin kotor sebelum biaya admin, kemasan, promo, dan iklan.
+                </p>
+
+                {/* Strategic Role */}
+                {strategicRole && (
+                  <div className="sb-spotlight-role-block">
+                    <span className="sb-spotlight-role-label">STRATEGIC ROLE</span>
+                    <p className="sb-spotlight-role-text">{strategicRole}</p>
+                  </div>
+                )}
               </div>
 
-              <p className="sb-spotlight-disclaimer">
-                Margin sebelum biaya operasional. Harga mengikuti ketentuan MAP Momacy.
-              </p>
-
-              {/* Strategic Role */}
-              {strategicRole && (
-                <div className="sb-spotlight-role-block">
-                  <span className="sb-spotlight-role-label">STRATEGIC ROLE</span>
-                  <p className="sb-spotlight-role-text">{strategicRole}</p>
-                </div>
-              )}
-
-              {/* Footer Stepper & Close */}
+              {/* Anchored Footer Stepper & Close */}
               <div className="sb-spotlight-foot">
                 <div className="sb-spotlight-nav">
                   <button
@@ -628,9 +646,11 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
                     e.stopPropagation();
                     closeSpotlight();
                   }}
+                  aria-label="Kembali ke Rak (Esc)"
+                  title="Kembali ke Rak (Esc)"
                   className="sb-spotlight-done-btn"
                 >
-                  Kembali ke rak (Esc)
+                  Kembali ke Rak
                 </button>
               </div>
             </div>

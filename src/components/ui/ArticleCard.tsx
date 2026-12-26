@@ -30,8 +30,8 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
 
   if (featuredLayout) {
     return (
-      <article className="relative organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8]">
-        <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8]">
+      <article className="relative organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8] min-w-0">
+        <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8] min-w-0">
           <ResilientArticleImage
             coverImage={article.coverImage}
             category={article.category}
@@ -42,9 +42,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
             className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
           />
         </div>
-        <div className="lg:col-span-5 space-y-2.5 sm:space-y-3 pr-1 sm:pr-2">
+        <div className="lg:col-span-5 space-y-2.5 sm:space-y-3 pr-1 sm:pr-2 min-w-0">
           {/* Clean Unboxed Metadata */}
-          <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#4A2525]/70">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs text-[#4A2525]/70">
             <span className="font-semibold text-[#D9008B]">
               {canonicalizeArticleCategory(article.category)}
             </span>
@@ -52,7 +52,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
             <time dateTime={editionDate}>{formatDateID(editionDate)}</time>
           </div>
 
-          <h3 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors leading-snug sm:leading-tight">
+          <h3 className="font-display text-lg sm:text-2xl lg:text-3xl font-bold text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors leading-snug sm:leading-tight break-words">
             <a
               href={articleHref}
               onClick={handleAnchorClick}
@@ -62,7 +62,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
             </a>
           </h3>
 
-          <p className="text-xs sm:text-base text-[#4A2525]/80 leading-relaxed line-clamp-3 sm:line-clamp-none">
+          <p className="text-xs sm:text-base text-[#4A2525]/80 leading-relaxed line-clamp-3 sm:line-clamp-none break-words">
             {article.excerpt}
           </p>
 
@@ -84,8 +84,8 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   }
 
   return (
-    <article className="relative organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8]">
-      <div>
+    <article className="relative organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8] min-w-0">
+      <div className="min-w-0">
         <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
           <ResilientArticleImage
             coverImage={article.coverImage}
@@ -99,7 +99,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         </div>
 
         {/* Clean Unboxed Metadata */}
-        <div className="flex items-center gap-1.5 text-xs text-[#4A2525]/70 mb-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#4A2525]/70 mb-1.5">
           <span className="font-semibold text-[#D9008B]">
             {canonicalizeArticleCategory(article.category)}
           </span>
@@ -107,7 +107,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           <time dateTime={editionDate}>{formatDateID(editionDate)}</time>
         </div>
 
-        <h3 className="heading-card text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors mb-2">
+        <h3 className="heading-card text-[#6B1F2B] group-hover:text-[#D9008B] transition-colors mb-2 break-words">
           <a
             href={articleHref}
             onClick={handleAnchorClick}
@@ -117,7 +117,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           </a>
         </h3>
 
-        <p className="text-xs sm:text-sm text-[#4A2525]/75 line-clamp-3 leading-relaxed mb-4">
+        <p className="text-xs sm:text-sm text-[#4A2525]/75 line-clamp-3 leading-relaxed mb-4 break-words">
           {article.excerpt}
         </p>
       </div>

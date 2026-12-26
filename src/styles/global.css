@@ -132,6 +132,7 @@ svg {
   overflow: hidden;
   white-space: nowrap;
   position: relative;
+  max-width: 100%;
 }
 
 .marquee-track {

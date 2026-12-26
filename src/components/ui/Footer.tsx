@@ -82,7 +82,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       {/* Top Magenta Strip (Continuous Running Text Marquee) */}
       <div
         style={{ backgroundColor: 'var(--color-magenta)' }}
-        className="w-full py-2.5 text-xs sm:text-sm font-medium marquee-container"
+        className="w-full max-w-full py-2.5 text-xs sm:text-sm font-medium marquee-container"
       >
         <div className="marquee-track">
           {[0, 1].map((dupIndex) => (
@@ -221,12 +221,12 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
 
           {/* Social Links & WhatsApp Bunda Care (Always Visible) */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 w-full">
             <a
               href={siteConfig.socialLinks.tiktok}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-playful min-h-[42px] px-4 py-2 bg-[#052C65] text-white text-xs font-bold hover:bg-[#FF8A00] hover:text-white transition-all inline-flex items-center"
+              className="btn-playful min-h-[42px] max-w-full px-4 py-2 bg-[#052C65] text-white text-xs font-bold hover:bg-[#FF8A00] hover:text-white transition-all inline-flex items-center text-center"
             >
               TikTok: {siteConfig.contact.tiktok}
             </a>
@@ -234,7 +234,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               href={siteConfig.socialLinks.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-playful min-h-[42px] px-4 py-2 bg-[#25D366] text-[#052C65] text-xs font-bold hover:bg-[#128C7E] hover:text-white transition-all shadow-xs inline-flex items-center"
+              className="btn-playful min-h-[42px] max-w-full px-4 py-2 bg-[#25D366] text-[#052C65] text-xs font-bold hover:bg-[#128C7E] hover:text-white transition-all shadow-xs inline-flex items-center text-center"
             >
               WhatsApp Bunda Care: {siteConfig.contact.whatsapp}
             </a>

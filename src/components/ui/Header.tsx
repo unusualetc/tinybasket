@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Top Announcement Bar (Magenta, Continuous Running Text Marquee) */}
       <div
         style={{ backgroundColor: 'var(--color-magenta)' }}
-        className="w-full text-white text-xs sm:text-sm py-2 font-medium tracking-tight marquee-container"
+        className="w-full max-w-full text-white text-xs sm:text-sm py-2 font-medium tracking-tight marquee-container"
       >
         <div className="marquee-track">
           {[0, 1].map((dupIndex) => (
@@ -78,20 +78,20 @@ export const Header: React.FC<HeaderProps> = ({
         }`}
         onMouseLeave={() => setOpenDesktopMenu(null)}
       >
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+        <div className="max-w-[1240px] mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-1.5 sm:gap-4 min-w-0">
           {/* Zone 1: Brand Wordmark + Custom Baby Head Icon */}
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
             aria-label="SobatBunda Beranda"
-            className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#6B1F2B] shrink-0 flex items-center gap-2 group"
+            className="font-display text-lg min-[360px]:text-xl sm:text-3xl font-bold tracking-tight text-[#6B1F2B] min-w-0 shrink flex items-center gap-1.5 sm:gap-2 group"
           >
             <Doodle
               name="baby-head"
               size={38}
-              className="shrink-0 group-hover:scale-105 transition-transform duration-150"
+              className="w-7 h-7 min-[360px]:w-8 min-[360px]:h-8 sm:w-[38px] sm:h-[38px] shrink-0 group-hover:scale-105 transition-transform duration-150"
             />
-            <span>SobatBunda</span>
+            <span className="truncate">SobatBunda</span>
           </a>
 
           {/* Zone 2: Center Navigation Links (5 links, clean typography with subtle hover underline) */}
@@ -138,7 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Zone 3: Primary Actions (Search + Wishlist + Cart + Mobile Hamburger) */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-0.5 min-[360px]:gap-1.5 sm:gap-2.5 shrink-0">
 
             {onOpenAiConsultation && (
               <button
@@ -159,7 +159,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={(e) => handleLinkClick(e, '/shop?favorit=true')}
                 aria-label={`Produk Favorit (${favoritesCount})`}
                 title="Lihat Produk Favorit yang Disimpan"
-                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#E94B35] hover:bg-[#FCC4C4]/50 transition-colors cursor-pointer"
+                className="relative w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#E94B35] hover:bg-[#FCC4C4]/50 transition-colors cursor-pointer shrink-0"
               >
                 <Heart className="w-4 h-4 sm:w-5 sm:h-5 fill-[#E94B35]" />
                 <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#6B1F2B] text-white rounded-full text-[10px] font-bold flex items-center justify-center">
@@ -172,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={onOpenSearch}
               aria-label="Cari produk atau artikel MPASI"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#4A2525] hover:bg-[#4A2525]/8 transition-colors cursor-pointer"
+              className="w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#4A2525] hover:bg-[#4A2525]/8 transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
@@ -181,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={onOpenCart}
               aria-label={`Tas Belanja SobatBunda (${cartCount} item)`}
-              className="btn-playful px-3 sm:px-4 py-2 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer"
+              className="btn-playful px-2.5 min-[360px]:px-3 sm:px-4 py-1.5 sm:py-2 bg-[#FFD84D] hover:bg-[#FF8A00] hover:text-white text-[#4A2525] text-xs sm:text-sm font-semibold inline-flex items-center gap-1 sm:gap-2 whitespace-nowrap cursor-pointer shrink-0"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Tas Bunda</span>
@@ -193,7 +193,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#4A2525] hover:bg-[#4A2525]/8 transition-colors cursor-pointer"
+              className="lg:hidden w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[#4A2525] hover:bg-[#4A2525]/8 transition-colors cursor-pointer shrink-0"
             >
               {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
             </button>

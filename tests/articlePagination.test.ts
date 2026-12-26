@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   BLOG_ARTICLES_PER_PAGE,
+  getPaginationItems,
   paginateBlogArticles,
 } from '../src/lib/articlePagination.ts';
 import { sortArticlesDescending } from '../src/lib/articleSort.ts';
@@ -112,3 +113,33 @@ test('built /artikel HTML (when dist exists) renders 1 featured card + 6 grid ca
     `Expected 7 <article> elements (1 featured + 6 grid cards) on page 1 of /artikel, got ${articleTags.length}`
   );
 });
+
+test('getPaginationItems builds compact dynamic ellipsis across xs, sm, and desktop modes', () => {
+  // Small page counts never emit ellipsis
+  assert.deepEqual(getPaginationItems(1, 5, 'xs'), [1, 2, 3, 4, 5]);
+  assert.deepEqual(getPaginationItems(3, 6, 'sm'), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(getPaginationItems(4, 8, 'desktop'), [1, 2, 3, 4, 5, 6, 7, 8]);
+
+  // xs (< 400px: 320px, 375px, 390px) with 8 pages (46 articles)
+  assert.deepEqual(getPaginationItems(1, 8, 'xs'), [1, 2, 3, 'ellipsis', 8]);
+  assert.deepEqual(getPaginationItems(2, 8, 'xs'), [1, 2, 3, 'ellipsis', 8]);
+  assert.deepEqual(getPaginationItems(3, 8, 'xs'), [1, 'ellipsis', 3, 'ellipsis', 8]);
+  assert.deepEqual(getPaginationItems(4, 8, 'xs'), [1, 'ellipsis', 4, 'ellipsis', 8]);
+  assert.deepEqual(getPaginationItems(7, 8, 'xs'), [1, 'ellipsis', 6, 7, 8]);
+  assert.deepEqual(getPaginationItems(8, 8, 'xs'), [1, 'ellipsis', 6, 7, 8]);
+
+  // sm (400px-639px: 414px, 430px) with 8 pages
+  assert.deepEqual(getPaginationItems(1, 8, 'sm'), [1, 2, 3, 'ellipsis', 8]);
+  assert.deepEqual(getPaginationItems(4, 8, 'sm'), [1, 'ellipsis', 3, 4, 5, 'ellipsis', 8]);
+  assert.deepEqual(getPaginationItems(8, 8, 'sm'), [1, 'ellipsis', 6, 7, 8]);
+
+  // desktop (>= 640px) with large page count
+  assert.deepEqual(getPaginationItems(1, 12, 'desktop'), [1, 2, 3, 4, 5, 'ellipsis', 12]);
+  assert.deepEqual(getPaginationItems(6, 12, 'desktop'), [1, 'ellipsis', 5, 6, 7, 'ellipsis', 12]);
+  assert.deepEqual(getPaginationItems(12, 12, 'desktop'), [1, 'ellipsis', 8, 9, 10, 11, 12]);
+
+  // Clamping out-of-range activePage
+  assert.deepEqual(getPaginationItems(0, 8, 'xs'), [1, 2, 3, 'ellipsis', 8]);
+  assert.deepEqual(getPaginationItems(99, 8, 'xs'), [1, 'ellipsis', 6, 7, 8]);
+});
+

@@ -9,6 +9,12 @@ import {
 } from '../lib/articlesData';
 import { siteConfig } from '../data/siteConfig';
 import heroBundaBayiImg from '../assets/images/hero-bunda-bayi.jpg';
+import {
+  PORTFOLIO_TIKTOK_SHOP_PRICING,
+  PORTFOLIO_VERIFIED_BUNDLE_PRICING,
+  formatPortfolioIdr,
+  getPortfolioSkuPricing,
+} from './productPricing';
 
 export type EvidenceTier = 'verified' | 'conceptual' | 'pending';
 
@@ -93,7 +99,7 @@ export const KEYNOTE_ASSETS = {
       title: 'Ikan Kembung',
       tag: 'KREMESAN 8M+',
       weight: '80 g',
-      priceText: 'Rp38.000',
+      priceText: formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.kremesan.smallPrice),
       image: productImages['kremesan-ikan-kembung']?.[0] || sectionImages.kategoriKremesan,
     },
     {
@@ -101,7 +107,7 @@ export const KEYNOTE_ASSETS = {
       title: 'Hati Ayam',
       tag: 'KREMESAN 8M+',
       weight: '80 g',
-      priceText: 'Rp39.000',
+      priceText: formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.kremesan.smallPrice),
       image: productImages['kremesan-hati-ayam']?.[0] || sectionImages.kategoriKremesan,
     },
     {
@@ -109,7 +115,7 @@ export const KEYNOTE_ASSETS = {
       title: 'Daging Sapi',
       tag: 'KREMESAN 8M+',
       weight: '80 g',
-      priceText: 'Rp42.000',
+      priceText: formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.kremesan.smallPrice),
       image: productImages['kremesan-daging-sapi']?.[0] || sectionImages.kategoriKremesan,
     },
   ],
@@ -216,17 +222,18 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     number: 6,
     id: 'slide-04',
     chapter: 'strategi',
-    kicker: 'THE SOBATBUNDA COLLECTION',
+    kicker: 'MOMACY × SOBATBUNDA',
     shortTitle: 'Product exhibition',
-    headline: 'Twelve Jars for Growing Appetites',
-    subtitleId: '12 varian protein kering dalam 24 kemasan praktis untuk usia 6 bulan ke atas.',
+    headline: 'Our Product Collection.',
+    subtitleId: '12 varian produk MPASI dalam 24 SKU.',
     surface: 'blue',
     isDark: false,
     transition: 'iris',
     thumbImage: productImages['kremesan-hati-ayam']?.[0] || sectionImages.kategoriKremesan,
     presenterNotes: [
-      'Berdasarkan koordinasi dengan pemasok resmi Momacy, kami memfokuskan etalase ke 24 kemasan kering yang aman suhu ruang: 10 varian Kremesan dan 2 varian Abon halus untuk bayi mulai enam bulan.',
-      'Setiap toples dapat diklik untuk membuka ringkasan produk & harga. Margin kotor merupakan selisih langsung Harga Jual SobatBunda (patuh batas minimum Anti-Dumping MAP Momacy) dikurangi Harga Supplier Momacy sebelum biaya operasional (admin marketplace, kemasan pengiriman, promo, & iklan).',
+      'Berdasarkan koordinasi dengan pemasok resmi Momacy, kami memfokuskan etalase ke 12 varian produk MPASI dalam 24 SKU kering suhu ruang: 10 varian Kremesan (80g & 125g) dan 2 varian Abon (50g & 100g).',
+      'Rak hanya menampilkan Harga Jual TikTok Shop terbaru: Kremesan Rp56.000 (80g) & Rp72.000 (125g), serta Abon Ayam Kampung dan Abon Ikan Lele Rp62.000 (50g) & Rp110.000 (100g).',
+      'Klik setiap kemasan untuk melihat perbandingan Harga Supplier Momacy dan margin kotor Kremesan (45,1%–51,8% sebelum biaya admin, kemasan, promo & iklan — bukan laba bersih). Harga supplier terbaru untuk kedua varian Abon belum tersedia sehingga tidak diasumsikan.',
       'Setelah memahami produknya, mari kita lihat siapa sosok orang tua yang sebenarnya kami tuju.',
     ],
   },
@@ -245,8 +252,8 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     presenterNotes: [
       'Kami menyusun dua hipotesis persona sebagai panduan komunikasi: Sari, ibu bekerja usia 27 tahun yang butuh lauk praktis aman pagi hari, dan Zahra, ibu 40 tahun yang menghadapi fase anak pilih-pilih makanan.',
       'Perlu dicatat secara jujur bahwa keduanya merupakan hipotesis strategis berdasarkan pedoman MPASI, bukan hasil survei responden lapangan. Foto dan kutipan merupakan visualisasi AI fiktif.',
-      'Konteks Sari (Segmen 01, bayi 6–12 bulan, area urban, mengandalkan pengasuh/daycare): mencari info gizi di Google/TikTok saat istirahat atau malam hari; khawatir tersedak, pengawet, dan MSG; merespons entry SKU Abon 50g (Rp38.000–Rp68.000), tabel gizi per 10g, serta Dual Checkout WhatsApp.',
-      'Konteks Zahra (Segmen 02, balita 8–24 bulan+, terbiasa memasak menu keluarga): aktif di grup WA parenting dan TikTok Live; khawatir anak bosan (GTM), pengolahan protein tanpa amis, dan izin produksi/standar dapur; tertarik Paket Bundling 3 Varian Kremesan (hemat 14–15%, Rp99.000–Rp162.000), gratis ongkir ≥ Rp120.000, dan panduan resep WA Bunda Care.',
+      `Konteks Sari (Segmen 01, bayi 6–12 bulan, area urban, mengandalkan pengasuh/daycare): mencari info gizi di Google/TikTok saat istirahat atau malam hari; khawatir tersedak, pengawet, dan MSG; merespons entry SKU Abon 50g (${formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.abon.smallPrice)}–${formatPortfolioIdr(PORTFOLIO_TIKTOK_SHOP_PRICING.abon.largePrice)} di TikTok Shop), tabel gizi per 10g, serta Dual Checkout WhatsApp.`,
+      `Konteks Zahra (Segmen 02, balita 8–24 bulan+, terbiasa memasak menu keluarga): aktif di grup WA parenting dan TikTok Live; khawatir anak bosan (GTM), pengolahan protein tanpa amis, dan izin produksi/standar dapur; tertarik Paket Bundling 3 Varian terverifikasi di TikTok Shop (Mulai ${formatPortfolioIdr(PORTFOLIO_VERIFIED_BUNDLE_PRICING.tiktokShopTulangKuat.listingStartPrice)}), gratis ongkir ≥ Rp120.000, dan panduan resep WA Bunda Care.`,
       'Klik foto Sari atau Zahra jika ingin melihat ringkasan snapshot dan rekomendasi produknya. Mari kita ikuti langkah perjalanan Sari pada slide berikutnya.',
     ],
   },
@@ -283,7 +290,7 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
       '01 Discoverability membedah rumus judul aktual (MPASI Kremesan Daging Sapi 80g & 125g | Lauk Praktis Bayi | MOMACY) menjadi 5 komponen warna—diposisikan sebagai strategi penamaan yang dimaksudkan untuk mempermudah pencarian, bukan klaim kenaikan peringkat.',
       '02 Visual Branding menyandingkan artwork asli Daging Sapi dan Teri Nasi (palet baby blue, soft pink, warm cream, navy) untuk menunjukkan konsistensi lintas varian tanpa membuat gambar buatan.',
       '03 Product Trust memperbesar informasi label yang tercantum pada banner pemasok (Real Food, Tanpa MSG, Tanpa Pengawet, 9+ Bulan, ukuran 80g & 125g) sekaligus mencatat jujur perbedaan label usia banner terbaru (9+ bln) dengan metadata katalog awal (8M+).',
-      '04 Smart Bundling menampilkan listing asli Paket Tulang Kuat & Tumbuh Gigi (3 varian: Teri Nasi, Ikan Kembung, Ikan Lele · Rp138.000) sebagai strategi paket berbasis kebutuhan, cross-selling, dan AOV—tanpa mengklaim peningkatan AOV aktual.',
+      '04 Smart Bundling menampilkan listing asli Paket Tulang Kuat & Tumbuh Gigi (3 varian: Teri Nasi, Ikan Kembung, Ikan Lele · Rp138.000) sebagai harga marketplace terverifikasi—bukan penjumlahan otomatis harga satuan TikTok Shop (3 × Rp56.000) dan tanpa mengklaim peningkatan AOV aktual.',
     ],
   },
   {
@@ -441,9 +448,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     transition: 'verticalPush',
     thumbImage: sectionImages.paketBundlingShowcase,
     presenterNotes: [
-      'Enam paket bundling 3-varian ditampilkan langsung dengan foto produk asli. Di website harga paket tercatat Rp99rb–Rp115rb (hemat referensi ~15%), sedangkan di TikTok Shop listing 3-item teramati mulai Rp138rb dengan bonus dan opsi gratis ongkir.',
+      'Enam paket bundling 3-varian ditampilkan dari arsip katalog web (Rp99rb–Rp115rb pada tier 80g), sementara di TikTok Shop listing 3-item aktual terverifikasi mulai Rp138.000 dan harga satuan terbaru adalah Kremesan Rp56.000/Rp72.000 serta Abon Rp62.000/Rp110.000. Harga paket tidak dihitung dengan menjumlahkan harga satuan.',
       'Kepatuhan batas harga minimum (MAP) Momacy diposisikan sebagai batasan operasional harga dari produsen. Label 80g/125g adalah nama tier paket (varian Abon berukuran 50g/100g).',
-      'Klik tombol Simulasi Margin untuk menguji skenario hipotetis HPP, biaya admin, voucher, dan iklan—hasilnya bukan laba bersih aktual. Laporan orders dan AOV menunggu ekspor Seller Center.',
+      'Klik tombol Simulasi Margin untuk menguji skenario hipotetis dengan Harga Supplier Momacy terbaru pada Kremesan (HPP Abon dibiarkan kosong karena harga supplier terbaru belum tersedia) — hasilnya bukan laba bersih aktual.',
     ],
   },
   {
@@ -1009,8 +1016,9 @@ export interface SupplierComparisonItem {
   variantLabel: string;
   category: 'kremesan' | 'abon';
   ageRange: string;
-  momacySmallPrice: number;
-  momacyLargePrice: number;
+  momacySmallPrice: number | null;
+  momacyLargePrice: number | null;
+  supplierPriceStatus: 'verified' | 'pending_update';
   smallWeight: string;
   largeWeight: string;
   sobatSmallPrice: number;
@@ -1029,24 +1037,9 @@ export interface SupplierComparisonItem {
   };
 }
 
-const MOMACY_SUPPLIER_PRICES: Record<string, { small: number; large: number }> = {
-  'kremesan-ikan-gabus': { small: 25000, large: 37000 },
-  'kremesan-bebek': { small: 27000, large: 37000 },
-  'kremesan-otak-sapi': { small: 27000, large: 38000 },
-  'kremesan-hati-ayam': { small: 27000, large: 38000 },
-  'kremesan-ikan-lele': { small: 25000, large: 37000 },
-  'kremesan-ayam-kampung': { small: 27000, large: 38000 },
-  'kremesan-ikan-tenggiri': { small: 25000, large: 37000 },
-  'kremesan-ikan-kembung': { small: 25000, large: 37000 },
-  'kremesan-teri-nasi': { small: 25000, large: 37000 },
-  'kremesan-daging-sapi': { small: 27000, large: 38000 },
-  'abon-ayam': { small: 32000, large: 60000 },
-  'abon-ikan-lele': { small: 32000, large: 60000 },
-};
-
 export function getCatalogComparisonRows(): SupplierComparisonItem[] {
   return productsData.map((prod: Product) => {
-    const sup = MOMACY_SUPPLIER_PRICES[prod.slug] || { small: 25000, large: 37000 };
+    const pricing = getPortfolioSkuPricing(prod.slug);
     const opt0 = prod.weightOptions[0];
     const opt1 = prod.weightOptions[1];
     return {
@@ -1055,12 +1048,13 @@ export function getCatalogComparisonRows(): SupplierComparisonItem[] {
       variantLabel: prod.variantLabel,
       category: prod.category,
       ageRange: prod.ageRange,
-      momacySmallPrice: sup.small,
-      momacyLargePrice: sup.large,
-      smallWeight: opt0?.label || (prod.category === 'abon' ? '50g' : '80g'),
-      largeWeight: opt1?.label || (prod.category === 'abon' ? '100g' : '125g'),
-      sobatSmallPrice: opt0?.price || prod.price,
-      sobatLargePrice: opt1?.price || prod.price,
+      momacySmallPrice: pricing ? pricing.momacySmallPrice : null,
+      momacyLargePrice: pricing ? pricing.momacyLargePrice : null,
+      supplierPriceStatus: pricing ? pricing.supplierPriceStatus : 'pending_update',
+      smallWeight: pricing?.smallWeight || opt0?.label || (prod.category === 'abon' ? '50g' : '80g'),
+      largeWeight: pricing?.largeWeight || opt1?.label || (prod.category === 'abon' ? '100g' : '125g'),
+      sobatSmallPrice: pricing?.tiktokSmallPrice ?? (opt0?.price || prod.price),
+      sobatLargePrice: pricing?.tiktokLargePrice ?? (opt1?.price || prod.price),
       proteinHighlight: prod.nutritionFacts.keyNutrients[0] || 'Protein Hewani Alami',
       keyBenefit: prod.nutritionFacts.benefitSummary || prod.shortDescription,
       shortDescription: prod.shortDescription,
