@@ -18,6 +18,9 @@
     },
     "api/automation/run.ts": {
       "maxDuration": 300
+    },
+    "api/live/handler.ts": {
+      "maxDuration": 60
     }
   },
   "rewrites": [
@@ -36,6 +39,10 @@
     {
       "source": "/api/articles/:slug",
       "destination": "/api/articles?slug=:slug"
+    },
+    {
+      "source": "/api/live/:path*",
+      "destination": "/api/live/handler?path=:path*"
     },
     {
       "source": "/artikel/:slug",

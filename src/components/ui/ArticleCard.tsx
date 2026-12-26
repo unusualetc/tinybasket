@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
+import { canonicalizeArticleCategory } from '../../lib/articlesData';
 import { getArticleEditionDate } from '../../lib/articleSort';
 import { formatDateID } from '../../lib/utils';
 import { ResilientArticleImage } from './ResilientArticleImage';
@@ -44,7 +45,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
         <div className="lg:col-span-5 space-y-2.5 sm:space-y-3 pr-1 sm:pr-2">
           {/* Clean Unboxed Metadata */}
           <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#4A2525]/70">
-            <span className="font-semibold text-[#D9008B]">{article.category}</span>
+            <span className="font-semibold text-[#D9008B]">
+              {canonicalizeArticleCategory(article.category)}
+            </span>
             <span aria-hidden="true">·</span>
             <time dateTime={editionDate}>{formatDateID(editionDate)}</time>
           </div>
@@ -97,7 +100,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
 
         {/* Clean Unboxed Metadata */}
         <div className="flex items-center gap-1.5 text-xs text-[#4A2525]/70 mb-1.5">
-          <span className="font-semibold text-[#D9008B]">{article.category}</span>
+          <span className="font-semibold text-[#D9008B]">
+            {canonicalizeArticleCategory(article.category)}
+          </span>
           <span aria-hidden="true">·</span>
           <time dateTime={editionDate}>{formatDateID(editionDate)}</time>
         </div>

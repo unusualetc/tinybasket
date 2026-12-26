@@ -28,9 +28,9 @@ import {
 } from './slides/Chapter3Slides';
 import { Slide12BlogArchitecture } from './slides/Slide12BlogArchitecture';
 import { Slide13SeoStrategy } from './slides/Slide13SeoStrategy';
-import { Slide16LiveBlogSearch } from './slides/Slide16LiveBlogSearch';
 import { Slide17StorefrontLab } from './slides/Slide17StorefrontLab';
 import { Slide18TikTokLiveExecution } from './slides/Slide18TikTokLiveExecution';
+import { SlideLiveJourney } from './slides/SlideLiveJourney';
 import { SlideTikTokAdsPerformance } from './slides/SlideTikTokAdsPerformance';
 import { SlideAnalyticsControlRoom } from './slides/SlideAnalyticsControlRoom';
 import { SlideBundleStrategy } from './slides/SlideBundleStrategy';
@@ -86,8 +86,8 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide12BlogArchitecture,
   Slide13SeoStrategy,
   Slide11BlogStrategy,
-  Slide16LiveBlogSearch,
   Slide18TikTokLiveExecution,
+  SlideLiveJourney,
   Slide17MetricsIntegrity,
   SlideTikTokAdsPerformance,
   SlideAnalyticsControlRoom,
@@ -430,8 +430,8 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           'slide-08': 'sb-s12-blog',
           'slide-09': 'sb-s13-seo',
           'slide-10': `sb-s11 ${flowRunning ? 'running' : ''}`,
-          'slide-11': 'sb-s16-search',
           'slide-12': 'sb-s18-tiktok',
+          'slide-live-journey': 'sb-lj',
           'slide-13': 'sb-s17',
           'slide-14': 'sb-scene-ads',
           'slide-analytics-room': 'sb-acr',

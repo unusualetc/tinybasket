@@ -283,6 +283,21 @@ export function resolveRouteSEO(params: {
     };
   }
 
+  // 1b. Protected Admin Studio (never indexed)
+  if (cleanPathname === '/admin/live-sessions') {
+    return {
+      title: `LIVE Chronicle Studio${siteConfig.seoDefaults.titleSuffix}`,
+      description: 'Antarmuka administrator internal SobatBunda.',
+      canonicalUrl: buildCanonicalUrl('/admin/live-sessions'),
+      ogImage: defaultOgImage,
+      ogType: 'website',
+      robots: 'noindex, nofollow',
+      isNotFound: false,
+      breadcrumbs: [],
+      jsonLd: [],
+    };
+  }
+
   // 2. Shop & Categories
   if (cleanPathname === '/shop' || cleanPathname.startsWith('/shop/')) {
     const catSegment = cleanPathname === '/shop' ? 'semua' : cleanPathname.replace('/shop/', '');

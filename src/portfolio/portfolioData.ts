@@ -2,7 +2,11 @@ import { productsData, type Product } from '../data/products';
 import { bundlesData, type ProductBundle } from '../data/bundles';
 import { sectionImages } from '../data/sectionImages';
 import { productImages } from '../data/productImages';
-import { fallbackArticlesData, type Article } from '../lib/articlesData';
+import {
+  canonicalizeArticleCategory,
+  fallbackArticlesData,
+  type Article,
+} from '../lib/articlesData';
 import { siteConfig } from '../data/siteConfig';
 import heroBundaBayiImg from '../assets/images/hero-bunda-bayi.jpg';
 
@@ -312,9 +316,13 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     isDark: false,
     transition: 'constellation',
     presenterNotes: [
-      'Enam bahan SEO SobatBunda: (1) Keyword Research berbasis search intent (Informational, How-To, Recipe, Commercial Investigation) yang memetakan TOFU → MOFU → BOFU, (2) On-Page SEO (title, meta, H1–H3, slug /artikel/[slug]), (3) Internal Linking terverifikasi menuju artikel terkait, /shop, /bandingkan, dan 12 varian SKU.',
-      '(4) Technical SEO lewat XML Sitemap, robots.txt, URL kanonikal, dan Schema BlogPosting & Product (halaman /portfolio diberi noindex), (5) Content Strategy edukatif pada lima kategori berujukan IDAI/WHO yang menjembatani pembaca dari artikel edukasi ke katalog produk dan CTA TikTok Shop, serta (6) Evaluasi Pencarian pasca-peluncuran.',
-      'Penting: strategi kata kunci saat ini merupakan klaster kurasi/usulan tim — belum merupakan riset volume pencarian tervalidasi (volume & CPC Keyword Planner menunggu ekspor resmi). GA4 kini terpasang dan menerima event uji; belum ada klaim peringkat Google, trafik organik, konversi, atau penggunaan Google Ads.',
+      'Kontrol presentasi: slide ini manual penuh (tanpa autoplay). Klik enam toples dalam urutan apa pun untuk menuangkannya ke mangkuk dan membuka ringkasan singkat; saat 6/6 terkumpul, animasi mengaduk dan pesan penutup muncul otomatis. Gunakan Reset Recipe untuk mengulang.',
+      '01 Keyword Research — Fokus pada kebutuhan pencarian (search demand): memetakan kata kunci potensial seputar MPASI berdasarkan intensi pencarian (Informational, How-To, Recipe, Commercial Investigation) serta deteksi duplikasi. Catatan bukti: volume pencarian dan CPC Google Keyword Planner belum diekspor secara resmi.',
+      '02 On-Page SEO — Setiap halaman blog /artikel/[slug] memakai judul SEO, meta description, hierarki subjudul H1–H3, URL bersih, penempatan kata kunci alami, dan teks alternatif (alt text) gambar.',
+      '03 Internal Linking — Pemeriksa tautan menjaga akurasi koneksi antara artikel terbit, halaman kategori (/shop, /shop/kremesan, /shop/abon, /bandingkan), dan 12 halaman SKU (/product/[slug]) agar pengunjung tidak menemui tautan rusak.',
+      '04 Technical SEO — Situs dilengkapi robots.txt yang mengarah ke sitemap.xml, URL kanonikal, data terstruktur JSON-LD (BlogPosting & Product), serta prerender SSR. Halaman presentasi /portfolio dan /admin/live-sessions disetel noindex, nofollow.',
+      '05 Content Strategy — Fokus pada perencanaan editorial dan produksi konten: menentukan topik, lima kategori (Nutrisi Bayi, Resep MPASI, Tips Bunda, Parenting, Produk SobatBunda), dan jadwal publikasi artikel edukasi berujukan IDAI, WHO, Kemenkes, serta AAP. Alur editorial memadukan kurasi tim dan asistensi AI (bukan kepengarangan medis pribadi).',
+      '06 Search Monitoring — Tag verifikasi kepemilikan Google Search Console dan pemasangan GA4 sudah terhubung di situs. Catatan bukti: slide ini belum menampilkan laporan klik, impresi, CTR, maupun posisi organik sebagai hasil performa terverifikasi.',
     ],
   },
   {
@@ -336,54 +344,53 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
   },
   {
     number: 13,
-    id: 'slide-11',
-    chapter: 'konten-seo',
-    kicker: 'CONTENT MARKETING SHOWCASE',
-    shortTitle: 'Published content',
-    headline: 'Published Content Showcase',
-    subtitleId: 'Pameran editorial artikel terbit aktual lintas kategori SobatBunda.',
-    surface: 'cream',
-    isDark: false,
-    transition: 'pageTurn',
-    thumbImage: sectionImages.heroBanner,
-    presenterNotes: [
-      'Slide ini menampilkan bukti artikel terbit aktual lintas kategori (Nutrisi Bayi = edukasi TOFU, Resep MPASI & Tips Bunda = panduan MOFU, Produk SobatBunda = jembatan BOFU menuju katalog /shop dan CTA TikTok Shop) menggunakan dataset terverifikasi yang sama dengan Slide 10.',
-      'Skor internal editorial sengaja tidak ditampilkan sebagai angka peringkat agar tidak disalahartikan sebagai ranking Google. Belum ada klaim volume pencarian, impresi organik, atau atribusi penjualan dari blog.',
-      'Filter kategori dan pencarian tetap tersedia saat sesi tanya jawab; klik kartu untuk pratinjau ringkas atau klik judul untuk membuka artikel aslinya di tab baru.',
-    ],
-  },
-  {
-    number: 14,
     id: 'slide-12',
     chapter: 'media-ekonomi',
-    kicker: 'UTS MILESTONE · TIKTOK LIVE',
-    shortTitle: 'TikTok Live execution',
-    headline: 'Sixty Unscripted Minutes',
-    subtitleId: 'Praktikum siaran langsung 60 menit @sobatbunda.ofc: demo tekstur dan tanya jawab spontan.',
+    kicker: 'THE LIVE CHRONICLE · OFFICIAL UTS SESSION',
+    shortTitle: 'The Day We Went LIVE',
+    headline: 'The Day We Went LIVE.',
+    subtitleId: 'Sesi praktikum resmi UTS 60 menit @sobatbunda.ofc: demo tekstur dan tanya jawab spontan.',
     surface: 'cream',
     isDark: false,
     transition: 'verticalPush',
     presenterNotes: [
-      'Pada ujian tengah semester, tim mengeksekusi siaran langsung berdurasi 60 menit di @sobatbunda.ofc dengan demo tekstur langsung menggunakan mangkuk dan sendok bayi.',
-      'Visual ponsel dan komentar berjalan di slide ini adalah ilustrasi rekonstruksi untuk menunjukkan dinamika ruang siaran, bukan tangkapan layar asli maupun ekspor chat.',
-      'Tantangan utama datang dari pertanyaan spontan soal alergi ikan, tekstur abon 6 bulan, dan GTM. Metrik Views, Avg Watch Time, dan Product Clicks menunggu ekspor resmi Live Center.',
+      'Slide ini menampilkan sesi praktikum resmi UTS dari penyimpanan bukti terverifikasi, membedakan target akademik 60 menit dari durasi siaran aktual.',
+      'Visual ponsel dan komentar berjalan menggambarkan suasana siaran, sementara metrik serta screenshot asli ditarik langsung dari bukti TikTok LIVE Center.',
+      'Klik tombol UTS LIVE Passport di kanan atas untuk meninjau galeri bukti asli, cakupan metrik, dan pencapaian otomatis sesi UTS.',
+    ],
+  },
+  {
+    number: 14,
+    id: 'slide-live-journey',
+    chapter: 'media-ekonomi',
+    kicker: 'THE LIVE CHRONICLE · NOV 2026 – JAN 2027',
+    shortTitle: 'Beyond the Exam',
+    headline: 'Beyond the Exam.',
+    subtitleId: 'Every session. Every milestone. Every lesson.',
+    surface: 'blue',
+    isDark: false,
+    transition: 'pathTrace',
+    presenterNotes: [
+      'Setiap sesi LIVE yang selesai diproses otomatis membentuk checkpoint kronologis sepanjang jalan berkelok dari November 2026 hingga Januari 2027.',
+      'Tata letak menyesuaikan jumlah sesi secara otomatis (polaroid besar untuk 1–7 sesi, jalur serpentin bertingkat dan pin ringkas dengan pratinjau untuk 15–30+ sesi).',
+      'Efek glow merah muda (25% teratas) dan halo emas (rekor likes tertinggi) aktif otomatis setelah minimal 3 sesi tervalidasi, sementara tonggak UTS tetap beridentitas burgundy.',
     ],
   },
   {
     number: 15,
     id: 'slide-13',
     chapter: 'media-ekonomi',
-    kicker: 'TIKTOK LIVE PERFORMANCE',
-    shortTitle: 'Campaign metrics',
-    headline: '30.828 Total LIVE Likes',
-    subtitleId: 'Rekap delapan sesi siaran 27 Sep – 25 Nov 2026: metrik interaksi terpisah dari penjualan.',
+    kicker: 'THE LIVE CHRONICLE · CUMULATIVE IMPACT',
+    shortTitle: 'The Impact of Showing Up',
+    headline: 'The Impact of Showing Up.',
+    subtitleId: 'Akumulasi interaksi sesi selesai sebelum, saat, dan sesudah UTS — terpisah dari penjualan.',
     surface: 'cream',
     isDark: false,
     transition: 'verticalPushOut',
     presenterNotes: [
-      'Selama delapan sesi siaran langsung (27 Sep – 25 Nov 2026), rekap tim mencatat 30.828 likes dan proporsi 69% akun terdaftar berjenis kelamin laki-laki.',
-      'Catatan integritas data: angka 69% hanya menunjukkan gender akun terdaftar dan memerlukan verifikasi profil audiens sebelum menyimpulkan demografi penonton (jangan diasumsikan sebagai ayah muda).',
-      'Metrik interaksi ini dipisahkan tegas dari GMV, pesanan, maupun performa iklan. Selanjutnya, kita masuk ke TikTok Ads sebagai satu-satunya kanal iklan berbayar tim.',
+      'Total kumulatif dihitung otomatis dari setiap sesi selesai yang unik dan tervalidasi tanpa menjumlahkan metrik non-aditif seperti peak concurrent viewers atau rata-rata durasi tonton.',
+      'Tiga kartu fase (Before UTS, UTS Milestone, After UTS) bergerak menyatu ke angka utama dengan penanda cakupan data dan nilai perkiraan (≈) secara jujur.',
+      'Catatan rekap tim historis disimpan terpisah di Audit Sumber Data agar tidak terjadi penghitungan ganda maupun klaim penjualan yang tidak terverifikasi.',
     ],
   },
   {
@@ -1090,9 +1097,7 @@ export const CANONICAL_ARTICLE_CATEGORIES = [
 ] as const;
 
 export function normalizeArticleCategory(raw?: string | null): string {
-  const trimmed = (raw || '').trim();
-  if (!trimmed) return 'Lainnya';
-  return trimmed === 'Produk Teman Mama' ? 'Produk SobatBunda' : trimmed;
+  return canonicalizeArticleCategory(raw);
 }
 
 export interface ArticleCategorySummaryItem {

@@ -44,6 +44,7 @@ import { StaticPagesView } from './components/views/StaticPagesView';
 import { CompareView } from './components/views/CompareView';
 import { NotFoundView } from './components/views/NotFoundView';
 import { PortfolioPresentation } from './portfolio/PortfolioPresentation';
+import { LiveChronicleStudio } from './components/admin/LiveChronicleStudio';
 
 export interface AppProps {
   initialRoute?: string;
@@ -601,6 +602,10 @@ export default function App({
 
   if (cleanPathname === '/portfolio') {
     return <PortfolioPresentation initialRoute={currentRoute} articles={articles} />;
+  }
+
+  if (cleanPathname === '/admin/live-sessions') {
+    return <LiveChronicleStudio onNavigate={navigate} />;
   }
 
   // Route Resolver

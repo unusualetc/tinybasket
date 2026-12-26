@@ -1,17 +1,18 @@
-import React from 'react';
-import { Heart, Maximize2, ShoppingBag } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Heart, Maximize2, RefreshCw, ShoppingBag } from 'lucide-react';
 import { KEYNOTE_ASSETS } from '../portfolioData';
+import {
+  ACADEMIC_UTS_REQUIREMENT_MINUTES,
+  formatDurationMinutes,
+  formatMetricShort,
+} from '../liveChronicleEngine';
+import { useLiveChronicle } from '../useLiveChronicle';
+import {
+  LiveEvidenceProbeImg,
+  LivePerformancePassport,
+} from './LivePerformancePassport';
 import type { SlideRenderProps } from './EditorialShared';
-
-/**
- * Easy-to-update TikTok Live session configuration.
- * Keep actual unverified metrics strictly in presenter notes until Live Center export is attached.
- */
-export const TIKTOK_LIVE_EXECUTION_DATA = {
-  account: '@sobatbunda.ofc',
-  liveTitle: 'Demo Tekstur MPASI 6M+ & 8M+',
-  evidenceScreenshotUrl: undefined as string | undefined,
-} as const;
+import './liveChronicle.css';
 
 interface LiveCommentItem {
   user: string;
@@ -53,7 +54,7 @@ const EDITORIAL_BEATS = [
     id: 'execution',
     label: 'Execution',
     tag: 'Tanya Jawab Live',
-    line: '60 menit tanya jawab spontan soal usia, alergi, dan rasa.',
+    line: 'Format praktikum 60 menit dengan tanya jawab spontan soal usia, alergi, dan rasa.',
   },
   {
     id: 'takeaway',
@@ -63,35 +64,74 @@ const EDITORIAL_BEATS = [
   },
 ] as const;
 
-export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
-  isActive,
-  onOpenLightbox,
-}) => {
-  const [activeBeatId, setActiveBeatId] = React.useState<(typeof EDITORIAL_BEATS)[number]['id']>('concept');
+export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({ isActive }) => {
+  const [activeBeatId, setActiveBeatId] = useState<(typeof EDITORIAL_BEATS)[number]['id']>('concept');
+  const [passportOpen, setPassportOpen] = useState(false);
+  const passportTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const { status, derived, isStale, errorMessage, refresh } = useLiveChronicle();
+  const uts = derived.utsSession;
   const activeBeat = EDITORIAL_BEATS.find((b) => b.id === activeBeatId) || EDITORIAL_BEATS[0];
 
   const stopBubble = (e: React.SyntheticEvent) => {
     e.stopPropagation();
   };
 
-  const openEvidenceLightbox = (e: React.MouseEvent) => {
+  const utsDuration = uts?.session.durationMinutes ?? null;
+  const utsTargetMet =
+    typeof utsDuration === 'number' && utsDuration >= ACADEMIC_UTS_REQUIREMENT_MINUTES;
+
+  const utsMetricItems = [
+    {
+      label: 'Views',
+      value: uts ? formatMetricShort('views', uts.session.metrics.views.value, uts.session.metrics.views.precision) : '—',
+      pending: !uts || uts.session.metrics.views.value === null || uts.session.metrics.views.conflict,
+    },
+    {
+      label: 'Likes',
+      value: uts ? formatMetricShort('likes', uts.session.metrics.likes.value, uts.session.metrics.likes.precision) : '—',
+      pending: !uts || uts.session.metrics.likes.value === null || uts.session.metrics.likes.conflict,
+    },
+    {
+      label: 'Comments',
+      value: uts ? formatMetricShort('comments', uts.session.metrics.comments.value, uts.session.metrics.comments.precision) : '—',
+      pending: !uts || uts.session.metrics.comments.value === null || uts.session.metrics.comments.conflict,
+    },
+    {
+      label: 'Avg Watch',
+      value: uts
+        ? formatMetricShort('avgWatchSeconds', uts.session.metrics.avgWatchSeconds.value, uts.session.metrics.avgWatchSeconds.precision)
+        : '—',
+      pending: !uts || uts.session.metrics.avgWatchSeconds.value === null || uts.session.metrics.avgWatchSeconds.conflict,
+    },
+    {
+      label: 'Peak Viewers',
+      value: uts
+        ? formatMetricShort(
+            'peakConcurrentViewers',
+            uts.session.metrics.peakConcurrentViewers.value,
+            uts.session.metrics.peakConcurrentViewers.precision
+          )
+        : '—',
+      pending:
+        !uts ||
+        uts.session.metrics.peakConcurrentViewers.value === null ||
+        uts.session.metrics.peakConcurrentViewers.conflict,
+    },
+    {
+      label: 'Product Clicks',
+      value: uts
+        ? formatMetricShort('productClicks', uts.session.metrics.productClicks.value, uts.session.metrics.productClicks.precision)
+        : '—',
+      pending:
+        !uts || uts.session.metrics.productClicks.value === null || uts.session.metrics.productClicks.conflict,
+    },
+  ];
+
+  const handleOpenPassport = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    onOpenLightbox({
-      title: 'TikTok LIVE Execution — Praktikum 60 Menit',
-      subtitle: `${TIKTOK_LIVE_EXECUTION_DATA.account} · Catatan Live Center`,
-      tier: TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl ? 'verified' : 'pending',
-      image: TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl,
-      bodyParagraphs: [
-        'Sesi siaran langsung praktikum UTS berdurasi 60 menit di @sobatbunda.ofc menguji demonstrasi tekstur Abon (6M+) dan Kremesan (8M+) dengan properti mangkuk dan sendok bayi.',
-        'Visual studio dan komentar berjalan di dalam frame ponsel merupakan ilustrasi rekonstruksi untuk menggambarkan dinamika siaran, bukan tangkapan layar asli maupun ekspor chat.',
-        'Metrik Views, Avg Watch Time, dan Product Clicks menunggu lampiran ekspor resmi TikTok Live Center.',
-      ],
-      metaPairs: [
-        { label: 'Durasi', value: '60 Menit Live' },
-        { label: 'Akun', value: TIKTOK_LIVE_EXECUTION_DATA.account },
-        { label: 'Bukti Live Center', value: 'Menunggu Ekspor' },
-      ],
-    });
+    if (!uts) return;
+    setPassportOpen(true);
   };
 
   return (
@@ -102,27 +142,49 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
     >
       <header className="sb-tlive-head">
         <div>
-          <div className="sb-tlive-eyebrow">04 · TikTok LIVE Execution</div>
+          <div className="sb-tlive-eyebrow">13 · The LIVE Chronicle · Official UTS Session</div>
           <h2 className="sb-tlive-title">
             <span className="maskword">
-              <span>Sixty Unscripted Minutes</span>
+              <span>The Day We Went LIVE.</span>
             </span>
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={openEvidenceLightbox}
-          className="sb-tlive-proof-trigger"
-          aria-label="Buka catatan dokumentasi TikTok Live Center"
-        >
-          <span>Live Center Notes</span>
-          <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        </button>
+        <div className="sb-live-head-actions">
+          {(isStale || status === 'error') && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                refresh();
+              }}
+              className="sb-live-sync-note"
+              title={errorMessage || 'Menampilkan snapshot terakhir yang tersimpan'}
+            >
+              <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{isStale ? 'Snapshot tersimpan · Muat ulang' : 'Coba muat ulang'}</span>
+            </button>
+          )}
+          <button
+            ref={passportTriggerRef}
+            type="button"
+            onClick={handleOpenPassport}
+            disabled={!uts}
+            className="sb-tlive-proof-trigger"
+            aria-label={
+              uts
+                ? `Buka LIVE Performance Passport sesi resmi UTS (${uts.displayLabel})`
+                : 'Menunggu penentuan sesi resmi UTS'
+            }
+          >
+            <span>{uts ? 'UTS LIVE Passport' : 'Menunggu Sesi UTS'}</span>
+            <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
       <div className="sb-tlive-main" onClick={stopBubble}>
-        {/* LEFT — Dominant Animated Smartphone Mockup */}
+        {/* LEFT — Preserved Animated Smartphone Presentation */}
         <div className="sb-tlive-phone-col">
           <div className="sb-tlive-phone-glow" aria-hidden="true" />
 
@@ -130,20 +192,23 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
             <div
               className="sb-tlive-phone"
               role="region"
-              aria-label="Simulasi animasi siaran langsung TikTok LIVE SobatBunda"
+              aria-label="Presentasi sesi resmi UTS TikTok LIVE SobatBunda"
             >
               <div className="sb-tlive-notch" aria-hidden="true" />
 
               <div className="sb-tlive-screen">
-                <img
-                  src={TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl || KEYNOTE_ASSETS.heroBundaBayi}
-                  alt={
-                    TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl
-                      ? 'Dokumentasi asli siaran TikTok LIVE SobatBunda'
-                      : 'Visual rekonstruksi studio TikTok LIVE SobatBunda'
-                  }
-                  referrerPolicy="no-referrer"
+                <LiveEvidenceProbeImg
+                  src={uts?.session.publicThumbnailUrl}
+                  alt="Dokumentasi asli sesi resmi UTS TikTok LIVE SobatBunda"
                   className="sb-tlive-video-img"
+                  fallback={
+                    <img
+                      src={KEYNOTE_ASSETS.heroBundaBayi}
+                      alt="Ilustrasi suasana sesi UTS TikTok LIVE SobatBunda"
+                      referrerPolicy="no-referrer"
+                      className="sb-tlive-video-img"
+                    />
+                  }
                 />
                 <div className="sb-tlive-video-scrim" aria-hidden="true" />
 
@@ -152,15 +217,17 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
                   <div className="sb-tlive-host-pill">
                     <span className="sb-tlive-avatar-dot" aria-hidden="true">SB</span>
                     <div className="sb-tlive-host-meta">
-                      <strong>{TIKTOK_LIVE_EXECUTION_DATA.account}</strong>
-                      <span>{TIKTOK_LIVE_EXECUTION_DATA.liveTitle}</span>
+                      <strong>{uts?.session.accountHandle || '@sobatbunda.ofc'}</strong>
+                      <span>{uts ? uts.dateLabel : 'Official UTS · Menunggu bukti'}</span>
                     </div>
                   </div>
 
                   <div className="sb-tlive-live-pill">
                     <span className="sb-tlive-live-dot" aria-hidden="true" />
                     <span className="sb-tlive-live-tag">LIVE</span>
-                    <span className="sb-tlive-live-min">60m</span>
+                    <span className="sb-tlive-live-min">
+                      {utsDuration !== null ? formatDurationMinutes(utsDuration) : 'UTS'}
+                    </span>
                   </div>
                 </div>
 
@@ -227,22 +294,21 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
               </div>
             </div>
 
-            {/* Single concise honest disclaimer */}
             <figcaption className="sb-tlive-caption">
-              {TIKTOK_LIVE_EXECUTION_DATA.evidenceScreenshotUrl
-                ? 'Tangkapan layar asli TikTok LIVE · komentar berjalan ilustratif'
-                : 'Simulasi visual & komentar — belum ada rekaman asli Live Center'}
+              {uts?.session.publicThumbnailUrl
+                ? 'Dokumentasi asli sesi resmi UTS · komentar berjalan ilustratif'
+                : 'Ilustrasi panggung UTS · komentar berjalan bukan ekspor chat'}
             </figcaption>
           </figure>
         </div>
 
-        {/* RIGHT — Interactive Campaign Case-Study Statements */}
+        {/* RIGHT — Interactive UTS Case-Study Statements & Validated Backend Facts */}
         <div className="sb-tlive-summary-col">
           <p className="sb-tlive-pullquote">
             Belajar menjawab keraguan Bunda <em>secara langsung, tanpa jeda.</em>
           </p>
 
-          <div className="sb-tlive-beats" role="tablist" aria-label="Tahapan utama TikTok LIVE">
+          <div className="sb-tlive-beats" role="tablist" aria-label="Tahapan sesi resmi UTS TikTok LIVE">
             {EDITORIAL_BEATS.map((beat, idx) => {
               const selected = beat.id === activeBeatId;
               return (
@@ -261,8 +327,60 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({
               );
             })}
           </div>
+
+          {/* Academic Requirement vs Actual Broadcast Duration */}
+          <div className="sb-tlive-duration-compare" aria-label="Perbandingan target akademik dan durasi aktual UTS">
+            <div className="sb-tlive-dur-pair">
+              <span>Target Akademik</span>
+              <strong className="portfolio-tabular">{ACADEMIC_UTS_REQUIREMENT_MINUTES} menit</strong>
+            </div>
+            <div className="sb-tlive-dur-divider" aria-hidden="true" />
+            <div className="sb-tlive-dur-pair">
+              <span>Durasi Aktual (Bukti)</span>
+              <strong className={`portfolio-tabular ${utsDuration === null ? 'is-pending' : utsTargetMet ? 'is-met' : ''}`}>
+                {utsDuration !== null ? formatDurationMinutes(utsDuration) : 'Menunggu bukti'}
+              </strong>
+            </div>
+            <span className="sb-tlive-dur-status">
+              {utsDuration === null
+                ? 'Belum terverifikasi'
+                : utsTargetMet
+                ? 'Terpenuhi berdasarkan bukti'
+                : 'Belum mencapai 60 menit'}
+            </span>
+          </div>
+
+          {/* Validated UTS Metrics Grid or Honest Waiting State */}
+          {status === 'loading' && !uts ? (
+            <div className="sb-tlive-wait-box" role="status">
+              Memuat data resmi sesi UTS...
+            </div>
+          ) : !uts ? (
+            <div className="sb-tlive-wait-box" role="status">
+              {status === 'error'
+                ? 'Data sesi UTS belum dapat dimuat dari server. Periksa koneksi lalu muat ulang.'
+                : 'Sesi resmi UTS belum ditandai atau buktinya belum diunggah. Metrik akan tampil otomatis setelah bukti diproses dan dipilih sebagai sesi UTS.'}
+            </div>
+          ) : (
+            <div className="sb-tlive-uts-facts is-grid-6" aria-label="Ringkasan metrik tervalidasi sesi resmi UTS">
+              {utsMetricItems.map((item) => (
+                <div key={item.label} className="sb-tlive-uts-fact">
+                  <span>{item.label}</span>
+                  <strong className={`portfolio-tabular ${item.pending ? 'is-pending' : ''}`}>
+                    {item.value}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      <LivePerformancePassport
+        enriched={passportOpen ? uts : null}
+        onClose={() => setPassportOpen(false)}
+        returnFocusRef={passportTriggerRef}
+      />
     </div>
   );
 };

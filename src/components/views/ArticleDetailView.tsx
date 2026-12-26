@@ -6,6 +6,7 @@ import {
   type Article,
   type MentionedCategoryType,
 } from '../../lib/notion';
+import { canonicalizeArticleCategory } from '../../lib/articlesData';
 import {
   getArticleEditionDate,
   sortArticlesDescending,
@@ -161,13 +162,18 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
   const sortedPool = sortArticlesDescending(
     allArticles.filter((a) => a.slug !== article.slug)
   );
-  const sameCategoryPool = sortedPool.filter((a) => a.category === article.category);
+  const canonicalCurrentCat = canonicalizeArticleCategory(article.category);
+  const sameCategoryPool = sortedPool.filter(
+    (a) => canonicalizeArticleCategory(a.category) === canonicalCurrentCat
+  );
   const relatedArticles = sortArticlesDescending(
     sameCategoryPool.length >= 3
       ? sameCategoryPool.slice(0, 3)
       : [
           ...sameCategoryPool,
-          ...sortedPool.filter((a) => a.category !== article.category),
+          ...sortedPool.filter(
+            (a) => canonicalizeArticleCategory(a.category) !== canonicalCurrentCat
+          ),
         ].slice(0, 3)
   );
 
@@ -219,7 +225,9 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
               );
               return (
                 <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm text-[#4A2525]/75">
-                  <span className="font-bold text-[#D9008B]">{article.category}</span>
+                  <span className="font-bold text-[#D9008B]">
+                    {canonicalizeArticleCategory(article.category)}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span>Oleh {article.author}</span>
                   <span aria-hidden="true">·</span>

@@ -6,6 +6,15 @@ export type ArticleCategory =
   | 'Produk SobatBunda'
   | string;
 
+export function canonicalizeArticleCategory(raw?: string | null): ArticleCategory {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return 'Lainnya';
+  const lower = trimmed.toLowerCase();
+  if (lower === 'nutrisi mpasi') return 'Nutrisi Bayi';
+  if (lower === 'produk teman mama') return 'Produk SobatBunda';
+  return trimmed;
+}
+
 export type ArticleStatus = 'Draft' | 'Published' | 'Done' | 'In progress' | 'Not started';
 
 export const EDITORIAL_STATUS_VALUES = [

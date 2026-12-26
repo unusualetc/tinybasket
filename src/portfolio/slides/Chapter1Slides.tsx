@@ -80,6 +80,13 @@ export const Slide01Cover: React.FC<SlideRenderProps> = ({ isActive }) => {
 
   return (
     <>
+      {/* Subtle warm editorial paper atmosphere behind the integrated composition */}
+      <div className="s01-paper-bg" aria-hidden="true">
+        <div className="s01-paper-wash" />
+        <div className="s01-paper-grain" />
+      </div>
+
+      {/* Mother-and-child photograph integrated seamlessly into the cream editorial spread */}
       <div className="hero-photo" ref={photoRef}>
         <div className="s01-photo-depth">
           <img
@@ -89,37 +96,173 @@ export const Slide01Cover: React.FC<SlideRenderProps> = ({ isActive }) => {
             referrerPolicy="no-referrer"
           />
         </div>
+        <div className="s01-photo-warmth" aria-hidden="true" />
       </div>
 
+      {/* Hand-drawn pastel doodles placed strictly in negative space (never over faces/feeding) */}
+      <svg
+        className="s01-editorial-doodles"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Top-left delicate organic brush arc framing the opening spread */}
+        <path
+          className="s01-doodle-stroke s01-doodle-draw"
+          d="M66 132 C112 92, 178 96, 224 122"
+          stroke="#FCC4C4"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <g transform="translate(52, 148)">
+          <g className="s01-doodle s01-float-a">
+            <path
+              d="M11 1 C11.6 6.4 14.6 9.4 20 10 C14.6 10.6 11.6 13.6 11 19 C10.4 13.6 7.4 10.6 2 10 C7.4 9.4 10.4 6.4 11 1 Z"
+              fill="#F5DDA0"
+              fillOpacity="0.88"
+              stroke="#6B1F2B"
+              strokeOpacity="0.34"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+
+        {/* Soft pastel hearts drifting in the upper-middle bridge between text and photo */}
+        <g transform="translate(658, 166)">
+          <g className="s01-doodle s01-heart-a">
+            <path
+              d="M15 25 C15 25 3 16.2 3 9 C3 5 6.2 2.5 9.6 2.5 C11.9 2.5 13.9 3.8 15 5.6 C16.1 3.8 18.1 2.5 20.4 2.5 C23.8 2.5 27 5 27 9 C27 16.2 15 25 15 25 Z"
+              fill="#FCC4C4"
+              fillOpacity="0.82"
+              stroke="#6B1F2B"
+              strokeOpacity="0.38"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+        <g transform="translate(702, 134)">
+          <g className="s01-doodle s01-heart-b">
+            <path
+              d="M9 15 C9 15 2 10 2 5.8 C2 3.4 3.9 2 6 2 C7.3 2 8.4 2.7 9 3.7 C9.6 2.7 10.7 2 12 2 C14.1 2 16 3.4 16 5.8 C16 10 9 15 9 15 Z"
+              fill="#BCE4F4"
+              fillOpacity="0.86"
+              stroke="#052C65"
+              strokeOpacity="0.3"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+
+        {/* Subtle curved connector loop bridging headline toward photograph */}
+        <path
+          className="s01-doodle-stroke s01-doodle-draw-2"
+          d="M618 258 C652 246, 682 268, 704 244"
+          stroke="#052C65"
+          strokeOpacity="0.24"
+          strokeWidth="1.9"
+          strokeDasharray="5 6"
+          strokeLinecap="round"
+        />
+
+        {/* Lower-left gentle organic ribbon stroke beneath supporting copy */}
+        <path
+          className="s01-doodle-stroke s01-doodle-draw-3"
+          d="M88 656 C174 676, 268 642, 344 662"
+          stroke="#BCE4F4"
+          strokeOpacity="0.85"
+          strokeWidth="3.4"
+          strokeLinecap="round"
+        />
+        <circle className="s01-doodle s01-float-b" cx="364" cy="656" r="4" fill="#FCC4C4" fillOpacity="0.9" />
+        <circle className="s01-doodle s01-float-a" cx="378" cy="664" r="2.6" fill="#052C65" fillOpacity="0.22" />
+
+        {/* Quiet outer-right corner twinkle star (strictly clear of mother & child) */}
+        <g transform="translate(1366, 118)">
+          <g className="s01-doodle s01-float-b">
+            <path
+              d="M12 1 C12.7 7 15.8 10.1 22 11 C15.8 11.7 12.7 14.8 12 21 C11.3 14.8 8.2 11.7 2 11 C8.2 10.1 11.3 7 12 1 Z"
+              fill="#FFFDF8"
+              fillOpacity="0.9"
+              stroke="#6B1F2B"
+              strokeOpacity="0.28"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+
+        {/* Small curved accent hugging left edge of the 9 SKS stamp zone */}
+        <path
+          className="s01-doodle-stroke s01-doodle-draw-2"
+          d="M1146 720 C1126 704, 1122 680, 1134 660"
+          stroke="#FFFDF8"
+          strokeOpacity="0.7"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <circle className="s01-doodle s01-float-a" cx="1158" cy="646" r="4" fill="#FCC4C4" fillOpacity="0.92" />
+
+        {/* Soft bottom-left margin star near academic footer */}
+        <g transform="translate(302, 742)">
+          <g className="s01-doodle s01-float-a">
+            <path
+              d="M8 1 C8.5 4.8 10.4 6.7 14 7.2 C10.4 7.7 8.5 9.6 8 13.4 C7.5 9.6 5.6 7.7 2 7.2 C5.6 6.7 7.5 4.8 8 1 Z"
+              fill="#BCE4F4"
+              fillOpacity="0.9"
+              stroke="#052C65"
+              strokeOpacity="0.24"
+              strokeWidth="1.1"
+            />
+          </g>
+        </g>
+      </svg>
+
+      {/* Primary editorial typography lockup — vertically balanced around SobatBunda. */}
       <div className="intro">
-        <div className="cover-identity" aria-label="Tim UNUSUAL dan proyek SobatBunda">
-          <span className="team-tag">UNUSUAL</span>
-          <span className="brand-sep" aria-hidden="true">·</span>
-          <span className="brand-name">SobatBunda</span>
+        <div className="s01-eyebrow" aria-label="UNUSUAL, STIE Surakarta">
+          <span className="s01-eyebrow-rule" aria-hidden="true" />
+          <span>UNUSUAL</span>
+          <span className="s01-dot" aria-hidden="true">·</span>
+          <span>STIE SURAKARTA</span>
         </div>
-        <div className="kicker">An Integrated Digital Marketing Project</div>
-        <h1>
-          <span className="maskword">
-            <span style={{ '--i': 0 } as React.CSSProperties}>A Little Spoon,</span>
-          </span>
-          <span className="maskword">
-            <span style={{ '--i': 1 } as React.CSSProperties}>A Shared</span>
-          </span>
-          <span className="maskword">
-            <span style={{ '--i': 2 } as React.CSSProperties}>
-              <span className="accent">Family Story</span>
+
+        <h1 className="s01-headline">
+          <span className="accent s01-brand-accent">
+            <span className="maskword">
+              <span style={{ '--i': 0 } as React.CSSProperties}>Sobat</span>
+            </span>
+            <span className="maskword">
+              <span style={{ '--i': 1 } as React.CSSProperties}>Bunda</span>
             </span>
           </span>
+          <span className="s01-period" aria-hidden="true">.</span>
         </h1>
-        <p>Merangkai strategi digital marketing, cerita keluarga, dan teknologi dalam satu ekosistem.</p>
+
+        <p className="s01-subtitle">Integrated Digital Marketing Project</p>
+
+        <p className="s01-courses">
+          <span>E-Commerce</span>
+          <span className="s01-sep" aria-hidden="true">·</span>
+          <span>Content Marketing</span>
+          <span className="s01-sep" aria-hidden="true">·</span>
+          <span>Google Ads &amp; Analytics</span>
+        </p>
       </div>
 
+      {/* Preserved 9 SKS Stamp with playful bounce entrance + gentle idle sway */}
       <div className="stamp">
-        <small>SEMESTER 5</small>
-        <b>9</b>
-        <small>SKS TERPADU</small>
+        <div className="s01-stamp-inner">
+          <small>SEMESTER 5</small>
+          <b>9</b>
+          <small>SKS TERPADU</small>
+        </div>
       </div>
-      <div className="academic">STIE Surakarta · 2026/2027</div>
+
+      <div className="academic">Semester 5 · 2026/2027</div>
     </>
   );
 };

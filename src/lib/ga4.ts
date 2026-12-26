@@ -28,6 +28,10 @@ export function isPortfolioPath(path: string): boolean {
   return /^\/portfolio(?:\/|$)/i.test(path);
 }
 
+export function isAdminPath(path: string): boolean {
+  return /^\/admin(?:\/|$)/i.test(path);
+}
+
 export function isAnalyticsAvailable(): boolean {
   return typeof window !== 'undefined' && isAnalyticsProduction(window.location.hostname);
 }
@@ -98,7 +102,8 @@ export function safeReferrer(referrer: string, origin: string): string {
 
 function canTrack(): boolean {
   return isAnalyticsAvailable() && readAnalyticsConsent() === 'granted'
-    && !isPortfolioPath(window.location.pathname);
+    && !isPortfolioPath(window.location.pathname)
+    && !isAdminPath(window.location.pathname);
 }
 
 function queueTag(page: AnalyticsPage, location: string, referrer: string): Gtag {
@@ -138,7 +143,7 @@ function queueTag(page: AnalyticsPage, location: string, referrer: string): Gtag
 
 // The App supplies only verified public route paths and titles, never raw query strings or hashes.
 export function trackGa4Page(page: AnalyticsPage): boolean {
-  if (!canTrack() || isPortfolioPath(page.path)) return false;
+  if (!canTrack() || isPortfolioPath(page.path) || isAdminPath(page.path)) return false;
   if (lastPage?.path === page.path) return false;
   const origin = window.location.origin;
   const referrer = lastLocation || safeReferrer(document.referrer, origin);

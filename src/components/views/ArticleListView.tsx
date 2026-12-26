@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
+import { canonicalizeArticleCategory } from '../../lib/articlesData';
 import { sortArticlesDescending } from '../../lib/articleSort';
 import { BLOG_ARTICLES_PER_PAGE, paginateBlogArticles } from '../../lib/articlePagination';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
@@ -44,13 +45,15 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
   const normalizedCategory =
     selectedCategory.toLowerCase() === 'resep' || selectedCategory.toLowerCase() === 'mpasi'
       ? 'Resep MPASI'
-      : selectedCategory;
+      : selectedCategory === 'Semua'
+        ? 'Semua'
+        : canonicalizeArticleCategory(selectedCategory);
 
   const filteredArticles = sortArticlesDescending(
     normalizedCategory === 'Semua'
       ? articles
       : articles.filter((a) => {
-          const cat = (a.category || '').toLowerCase();
+          const cat = canonicalizeArticleCategory(a.category).toLowerCase();
           const target = normalizedCategory.toLowerCase();
           if (target === 'resep mpasi') {
             return cat === 'resep mpasi' || cat === 'resep' || cat === 'mpasi';

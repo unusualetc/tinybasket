@@ -1,0 +1,12 @@
+# Drop authentic TikTok LIVE Center screenshots and session thumbnails here.
+# Expected optional filenames referenced in src/portfolio/liveSessions.ts:
+# - uts-thumb.webp
+# - uts-live-center.webp
+# - pre-uts-thumb.webp
+# - pre-uts-live-center.webp
+# - post-uts-01-thumb.webp
+# - post-uts-01-live-center.webp
+# - post-uts-02-thumb.webp
+# - post-uts-02-live-center.webp
+# - post-uts-03-thumb.webp
+# - post-uts-03-live-center.webp

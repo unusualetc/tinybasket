@@ -51,6 +51,7 @@ import {
 import { notionImageHandler } from './server/editorial/notionImageProxy.ts';
 import { notionWebhookHandler } from './server/editorial/notionWebhook.ts';
 import { renderSsrPageHtml } from './server/editorial/ssrRenderer.ts';
+import { createLiveChronicleRouter } from './server/live/router.ts';
 
 let aiClient: GoogleGenAI | null = null;
 let cachedKey = '';
@@ -102,6 +103,9 @@ async function startServer() {
     notionWebhookHandler
   );
   app.all('/api/notion/webhook', notionWebhookHandler);
+
+  // Mount LIVE Chronicle Studio API before global express.json() (uses scoped 16mb upload limit)
+  app.use('/api/live', createLiveChronicleRouter());
 
   app.use(express.json());
   app.use('/api', (_req, res, next) => {

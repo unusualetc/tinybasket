@@ -101,6 +101,7 @@ const KNOWN_STATIC_PATHS = new Set([
   '/kebijakan-privasi',
   '/syarat-ketentuan',
   '/portfolio',
+  '/admin/live-sessions',
 ]);
 
 export function isKnownNotFoundRoute(

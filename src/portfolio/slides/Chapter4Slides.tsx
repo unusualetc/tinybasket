@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock, MessageCircle, ShoppingBag, Video } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, MessageCircle, RefreshCw, ShoppingBag, Video } from 'lucide-react';
 import { TIKTOK_LIVE_RECAP, getVerifiedArticlePortfolio } from '../portfolioData';
+import { HISTORICAL_LIVE_BASELINE } from '../../lib/liveChronicleTypes';
+import {
+  formatDurationMinutes,
+  formatMetricShort,
+} from '../liveChronicleEngine';
+import { useLiveChronicle } from '../useLiveChronicle';
+import './liveChronicle.css';
 import {
   EvidenceStatusText,
   KeynoteModal,
@@ -379,19 +386,102 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
   liveArticles,
 }) => {
   const [ledgerOpen, setLedgerOpen] = useState(false);
-  const likesVal = useCountUp(TIKTOK_LIVE_RECAP.totalLikes, isActive, visitEpoch, 1250);
-  const sessionsVal = useCountUp(TIKTOK_LIVE_RECAP.sessions, isActive, visitEpoch, 900);
-  const audienceVal = useCountUp(TIKTOK_LIVE_RECAP.maleAudiencePercent, isActive, visitEpoch, 1100);
+  const { status, derived, isStale, errorMessage, refresh } = useLiveChronicle();
+
+  const likesTotal = derived.totals.likes.total;
+  const likesVal = useCountUp(likesTotal ?? 0, isActive && likesTotal !== null, visitEpoch, 1250);
+  const sessionsVal = useCountUp(derived.totals.sessionCount, isActive && derived.totals.sessionCount > 0, visitEpoch, 900);
+  const singleDemoMale = derived.singleSessionDemographics?.malePercent ?? null;
+  const audienceVal = useCountUp(singleDemoMale ?? 0, isActive && singleDemoMale !== null, visitEpoch, 1100);
+
   const publishedCount = useMemo(
     () => getVerifiedArticlePortfolio(liveArticles).length,
     [liveArticles]
   );
 
+  const phaseCards = derived.phases.map((p, idx) => {
+    const hasLikes = p.likes !== null;
+    return {
+      phaseId: p.phase,
+      idx,
+      tone: p.tone,
+      label: p.label,
+      valueText: hasLikes
+        ? `${formatMetricShort('likes', p.likes, p.likesApproximate ? 'approximate' : 'exact')} likes`
+        : p.sessionCount > 0
+        ? `${p.sessionCount} sesi`
+        : '—',
+      subText: hasLikes
+        ? `${p.eligibleLikesSessions}/${p.sessionCount} sesi tervalidasi`
+        : p.sessionCount > 0
+        ? 'Metrik likes belum lengkap'
+        : 'Belum ada sesi selesai',
+      isEmpty: p.sessionCount === 0,
+    };
+  });
+
+  const supportingMetrics = useMemo(() => {
+    const t = derived.totals;
+    const candidates: Array<{
+      label: string;
+      value: string;
+      coverage: string | null;
+      note?: string;
+    }> = [
+      {
+        label: 'Durasi Total',
+        value: t.totalDurationMinutes !== null ? formatDurationMinutes(t.totalDurationMinutes) : '—',
+        coverage: t.sessionCount > 0 ? `${t.durationSessions}/${t.sessionCount} sesi` : null,
+      },
+      {
+        label: 'Total Views',
+        value: formatMetricShort('views', t.views.total, t.views.approximateIncluded ? 'approximate' : 'exact'),
+        coverage: t.sessionCount > 0 ? `${t.views.includedSessions}/${t.sessionCount} sesi` : null,
+        note: 'Tayangan kumulatif (bukan penonton unik)',
+      },
+      {
+        label: 'Komentar',
+        value: formatMetricShort('comments', t.comments.total, t.comments.approximateIncluded ? 'approximate' : 'exact'),
+        coverage: t.sessionCount > 0 ? `${t.comments.includedSessions}/${t.sessionCount} sesi` : null,
+      },
+      {
+        label: 'Product Clicks',
+        value: formatMetricShort('productClicks', t.productClicks.total, t.productClicks.approximateIncluded ? 'approximate' : 'exact'),
+        coverage: t.sessionCount > 0 ? `${t.productClicks.includedSessions}/${t.sessionCount} sesi` : null,
+      },
+      {
+        label: 'New Followers',
+        value: formatMetricShort('newFollowers', t.newFollowers.total, t.newFollowers.approximateIncluded ? 'approximate' : 'exact'),
+        coverage: t.sessionCount > 0 ? `${t.newFollowers.includedSessions}/${t.sessionCount} sesi` : null,
+      },
+      {
+        label: 'Orders',
+        value: formatMetricShort('orders', t.orders.total, t.orders.approximateIncluded ? 'approximate' : 'exact'),
+        coverage: t.sessionCount > 0 ? `${t.orders.includedSessions}/${t.sessionCount} sesi` : null,
+      },
+      {
+        label: 'GMV (Bruto)',
+        value: formatMetricShort('gmvIdr', t.gmvIdr.total, t.gmvIdr.approximateIncluded ? 'approximate' : 'exact'),
+        coverage: t.sessionCount > 0 ? `${t.gmvIdr.includedSessions}/${t.sessionCount} sesi` : null,
+      },
+    ];
+    const present = candidates.filter((c) => c.value !== '—');
+    return (present.length >= 4 ? present : candidates).slice(0, 6);
+  }, [derived.totals]);
+
   const ledger = [
     {
-      layer: 'Web Storefront & Katalog',
-      ready: '12 Varian / 24 SKU + 6 Paket Bundling',
-      pending: 'Ekspor pesanan & trafik web menunggu laporan resmi',
+      layer: 'LIVE Chronicle (Otomatis dari Bukti)',
+      ready:
+        derived.totals.sessionCount > 0
+          ? `${derived.totals.sessionCount} sesi selesai · ${derived.totals.likes.total !== null ? `${formatMetricShort('likes', derived.totals.likes.total, derived.totals.likes.approximateIncluded ? 'approximate' : 'exact')} likes` : 'Likes belum tersedia'} · ${derived.totals.validatedSessionCount} tervalidasi`
+          : 'Belum ada sesi terproses dari penyimpanan bukti',
+      pending: 'Peak viewers, avg watch time & demografi tidak dijumlahkan/dirata-rata lintas sesi',
+    },
+    {
+      layer: 'Rekap Tim Historis (Terpisah)',
+      ready: `${HISTORICAL_LIVE_BASELINE.sessions} sesi · ${HISTORICAL_LIVE_BASELINE.totalLikes.toLocaleString('id-ID')} likes (${HISTORICAL_LIVE_BASELINE.period})`,
+      pending: 'Disimpan terpisah dari hitungan otomatis per sesi untuk mencegah penghitungan ganda',
     },
     {
       layer: 'Organic SEO & Blog Content',
@@ -403,12 +493,19 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
       ready: 'Rencana 3 sudut kreatif TikTok Ads (tanpa Google Ads)',
       pending: 'Spend, CTR, CPC & ROAS menunggu ekspor resmi TikTok Ads',
     },
-    {
-      layer: 'TikTok Shop & WhatsApp Checkout',
-      ready: `Rekap Engagement: ${TIKTOK_LIVE_RECAP.sessions} sesi · ${TIKTOK_LIVE_RECAP.totalLikes.toLocaleString('id-ID')} likes`,
-      pending: 'GMV Aktual (Rp), Orders, CVR (%) & ROAS menunggu Seller Center',
-    },
   ];
+
+  const heroApproxPrefix = derived.totals.likes.approximateIncluded ? '≈ ' : '';
+  const kickerStatus =
+    status === 'loading' && derived.totals.sessionCount === 0
+      ? 'Memuat agregasi sesi LIVE...'
+      : isStale
+      ? 'Snapshot terakhir tersimpan (gagal memperbarui)'
+      : status === 'error'
+      ? 'Koneksi server terganggu'
+      : derived.totals.sessionCount > 0
+      ? `Agregasi otomatis ${derived.totals.likes.includedSessions}/${derived.totals.sessionCount} sesi selesai`
+      : 'Menunggu sesi LIVE tervalidasi';
 
   return (
     <>
@@ -445,69 +542,130 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
       </div>
 
       <div className="data-kicker">
-        <div className="kicker">04 · TikTok LIVE Performance</div>
-        <span>{TIKTOK_LIVE_RECAP.period} · Rekap tim (bukan ekspor Seller Center)</span>
+        <div className="kicker">15 · The LIVE Chronicle · Cumulative Impact</div>
+        <span className="sb-s17-kicker-right">
+          <span>{kickerStatus}</span>
+          {(isStale || status === 'error') && (
+            <button
+              type="button"
+              onClick={refresh}
+              className="sb-live-sync-note"
+              title={errorMessage || 'Muat ulang data LIVE Chronicle'}
+            >
+              <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>Muat ulang</span>
+            </button>
+          )}
+        </span>
       </div>
 
       <div className="large-num">
-        <div className="num">{Math.round(likesVal).toLocaleString('id-ID')}</div>
-        <div className="main-label">Total Likes Selama 8 Sesi LIVE</div>
+        <div className={`num ${likesTotal === null ? 'is-empty' : ''}`}>
+          {likesTotal !== null ? `${heroApproxPrefix}${Math.round(likesVal).toLocaleString('id-ID')}` : '—'}
+        </div>
+        <div className="main-label">The Impact of Showing Up.</div>
+        <p className="sb-s17-hero-caption">
+          {likesTotal !== null
+            ? `Total Likes kumulatif${derived.totals.likes.approximateIncluded ? ' (memuat nilai perkiraan ≈)' : ''} · metrik interaksi, bukan penjualan.`
+            : status === 'error'
+            ? 'Data agregasi belum dapat dimuat dari server.'
+            : 'Menunggu bukti TikTok LIVE Center dengan metrik likes tervalidasi.'}
+        </p>
+
+        {/* Three converging phase contributions feeding into the cumulative total */}
+        <div className="sb-s17-phases" aria-label="Kontribusi tiga fase TikTok LIVE">
+          {phaseCards.map((p) => (
+            <div
+              key={p.phaseId}
+              className={`sb-s17-phase-card is-${p.tone} ${p.isEmpty ? 'is-upcoming' : ''}`}
+              style={{ '--p-idx': p.idx } as React.CSSProperties}
+            >
+              <span className="sb-s17-phase-kicker">{p.label}</span>
+              <strong className="sb-s17-phase-val portfolio-tabular">{p.valueText}</strong>
+              <span className="sb-s17-phase-sub">{p.subText}</span>
+            </div>
+          ))}
+        </div>
+        {derived.pendingUtsConfigCount > 0 && (
+          <p className="sb-s17-pending-phase-note">
+            {derived.pendingUtsConfigCount} sesi selesai belum diklasifikasikan ke fase karena sesi resmi UTS belum ditentukan.
+          </p>
+        )}
       </div>
 
       <div className="data-side">
         <div className="sessions">
           <strong>{Math.round(sessionsVal)}</strong>
-          <span>Sesi siaran langsung</span>
+          <span>Sesi selesai tercatat</span>
         </div>
-        <div className="audience">
-          <svg className="ring" viewBox="0 0 100 100" role="img" aria-label="69 persen akun audiens terdata laki-laki">
-            <circle className="base" cx="50" cy="50" r="40" />
-            <circle className="data" cx="50" cy="50" r="40" pathLength={100} />
-          </svg>
-          <div>
-            <b>{Math.round(audienceVal)}%</b>
-            <span>Akun terdata laki-laki</span>
+
+        {/* Supporting additive metrics grid (only compatible sums; no non-additive metrics summed) */}
+        <dl className="sb-s17-support-grid" aria-label="Metrik pendukung kumulatif sesi LIVE">
+          {supportingMetrics.map((m) => (
+            <div key={m.label} className={`sb-s17-support-item ${m.value === '—' ? 'is-empty' : ''}`} title={m.note}>
+              <dt>{m.label}</dt>
+              <dd className="portfolio-tabular">{m.value}</dd>
+              {m.coverage && <span className="sb-s17-support-cov">{m.coverage}</span>}
+            </div>
+          ))}
+        </dl>
+
+        {/* Only show demographic ring if exactly 1 verified session holds demographics */}
+        {derived.cumulativeDemographicsAllowed && singleDemoMale !== null ? (
+          <div className="audience">
+            <svg className="ring" viewBox="0 0 100 100" role="img" aria-label={`${Math.round(singleDemoMale)} persen akun audiens terdata laki-laki pada satu sesi`}>
+              <circle className="base" cx="50" cy="50" r="40" />
+              <circle
+                className="data"
+                cx="50"
+                cy="50"
+                r="40"
+                pathLength={100}
+                style={{ strokeDasharray: `${singleDemoMale} 100` }}
+              />
+            </svg>
+            <div>
+              <b>{Math.round(audienceVal)}%</b>
+              <span>Akun laki-laki (1 sesi)</span>
+            </div>
           </div>
-        </div>
-        <div className="sb-s17-insight" aria-label="Catatan verifikasi demografi audiens">
-          <svg viewBox="0 0 44 26" className="sb-s17-insight-arrow" aria-hidden="true">
-            <path
-              d="M4 20 C14 4, 28 4, 38 14"
-              fill="none"
-              stroke="#6B1F2B"
-              strokeWidth="2"
-              strokeDasharray="4 4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M32 15 L39 15 L37 8"
-              fill="none"
-              stroke="#6B1F2B"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <p>
-            <strong>Perlu Verifikasi:</strong> Angka 69% hanya menunjukkan gender akun terdaftar — perlu cek profil audiens sebelum menarik kesimpulan demografi.
-          </p>
-        </div>
+        ) : (
+          <div className="sb-s17-insight" aria-label="Catatan integritas agregasi">
+            <p>
+              <strong>Integritas Agregasi:</strong> Peak concurrent viewers, rata-rata watch time, dan persentase demografi tidak dijumlahkan maupun dirata-rata tanpa penyebut setara.
+            </p>
+          </div>
+        )}
       </div>
 
-      <div className="tickline" aria-label="Delapan sesi live" data-interactive="true">
+      <div className="tickline" aria-label="Indikator sesi LIVE selesai" data-interactive="true">
         <div className="tickline-dots">
-          <div className="sb-s17-session-track" title="Indikator sama rata: ekspor per sesi belum tersedia">
-            {Array.from({ length: TIKTOK_LIVE_RECAP.sessions }).map((_, idx) => (
-              <span
-                key={idx}
-                className="sb-s17-session-node"
-                style={{ '--i': idx } as React.CSSProperties}
-              >
-                S{idx + 1}
+          <div className="sb-s17-session-track">
+            {derived.completedSessions.length > 0 ? (
+              derived.completedSessions.slice(0, 14).map((cs, idx) => (
+                <span
+                  key={cs.session.id}
+                  className={`sb-s17-session-node ${cs.session.isOfficialUtsSession ? 'is-uts' : ''}`}
+                  style={{ '--i': idx } as React.CSSProperties}
+                  title={`${cs.displayLabel} · ${cs.session.liveTitle || 'TikTok LIVE'}`}
+                >
+                  {cs.session.isOfficialUtsSession ? 'UTS' : `S${idx + 1}`}
+                </span>
+              ))
+            ) : (
+              <span className="sb-s17-empty-track">Belum ada sesi selesai tercatat</span>
+            )}
+            {derived.completedSessions.length > 14 && (
+              <span className="sb-s17-session-more portfolio-tabular">
+                +{derived.completedSessions.length - 14}
               </span>
-            ))}
+            )}
           </div>
-          <span>Indikator 8 sesi (distribusi per sesi belum diekspor) — terpisah dari GMV, pesanan &amp; iklan.</span>
+          <span>
+            {derived.totals.sessionCount > 0
+              ? `Setiap sesi selesai dihitung tepat satu kali · Total Views adalah tayangan, bukan penonton unik.`
+              : `Rekap tim historis (${HISTORICAL_LIVE_BASELINE.sessions} sesi · ${HISTORICAL_LIVE_BASELINE.totalLikes.toLocaleString('id-ID')} likes) disimpan terpisah di Audit Sumber Data.`}
+          </span>
         </div>
         <button
           type="button"
@@ -522,19 +680,19 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
         open={ledgerOpen}
         onClose={() => setLedgerOpen(false)}
         kicker="Data Source Integrity"
-        title="Pemisahan Rekap Interaksi & Data Penjualan Aktual"
+        title="Pemisahan Bukti Per Sesi, Rekap Historis & Penjualan"
       >
         <div className="space-y-4">
           <p className="text-xs sm:text-sm text-[#2B1B1B]/85 leading-relaxed">
-            {TIKTOK_LIVE_RECAP.disclaimer} Demi integritas ilmiah STIE Surakarta, seluruh metrik konversi, GMV, dan ROAS aktual tetap menunggu ekspor Seller Center, Live Center, dan TikTok Ads resmi.
+            {TIKTOK_LIVE_RECAP.disclaimer} Slide utama hanya menampilkan akumulasi dari sesi selesai yang unik dan tervalidasi. Angka rekap tim historis ({HISTORICAL_LIVE_BASELINE.period}) disimpan terpisah dan tidak pernah dijumlahkan ulang ke dalam total per sesi.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-[#6B1F2B]/20 text-[11px] uppercase text-[#6B1F2B]">
                   <th className="py-2 px-2.5">Lapisan Kanal</th>
-                  <th className="py-2 px-2.5">Infrastruktur Terverifikasi</th>
-                  <th className="py-2 px-2.5">Data Menunggu Bukti Resmi</th>
+                  <th className="py-2 px-2.5">Data Tercatat</th>
+                  <th className="py-2 px-2.5">Batas &amp; Catatan Integritas</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#6B1F2B]/12">

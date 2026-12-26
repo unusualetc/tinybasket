@@ -1,4 +1,8 @@
-import { fallbackArticlesData, PRIVATE_EDITORIAL_STATUSES } from './articlesData.ts';
+import {
+  canonicalizeArticleCategory,
+  fallbackArticlesData,
+  PRIVATE_EDITORIAL_STATUSES,
+} from './articlesData.ts';
 import type {
   Article,
   ArticleCategory,
@@ -802,7 +806,9 @@ export class NotionContentProvider implements ContentProvider {
             richTextToPlain(props['Excerpt']?.rich_text) ||
             metaDesc ||
             'Catatan dan tips hangat dari dapur SobatBunda untuk menemani perjalanan MPASI si kecil.';
-          const category = (props['Category']?.select?.name || 'Tips Bunda') as ArticleCategory;
+          const category = canonicalizeArticleCategory(
+            props['Category']?.select?.name || 'Tips Bunda'
+          );
           const tags = Array.isArray(props['Tags']?.multi_select)
             ? props['Tags'].multi_select.map((t: { name: string }) => t.name)
             : [category];
@@ -1678,18 +1684,20 @@ export class NotionContentProvider implements ContentProvider {
   async getArticlesByCategory(category: string): Promise<Article[]> {
     const all = await this.getArticles();
     if (!category || category.toLowerCase() === 'semua') return sortArticlesDescending(all);
+    const target = canonicalizeArticleCategory(category).toLowerCase();
     return sortArticlesDescending(
-      all.filter((a) => a.category.toLowerCase() === category.toLowerCase())
+      all.filter((a) => canonicalizeArticleCategory(a.category).toLowerCase() === target)
     );
   }
 
   async getRelatedArticles(article: Article, limit = 3): Promise<Article[]> {
     const all = sortArticlesDescending(await this.getArticles());
+    const currentCat = canonicalizeArticleCategory(article.category);
     const sameCat = all.filter(
-      (a) => a.slug !== article.slug && a.category === article.category
+      (a) => a.slug !== article.slug && canonicalizeArticleCategory(a.category) === currentCat
     );
     const diffCat = all.filter(
-      (a) => a.slug !== article.slug && a.category !== article.category
+      (a) => a.slug !== article.slug && canonicalizeArticleCategory(a.category) !== currentCat
     );
     return sortArticlesDescending([...sameCat, ...diffCat].slice(0, limit));
   }

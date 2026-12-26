@@ -308,12 +308,82 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
     <div
       className={`sb-shelf-exhibition ${spotlightItem ? 'is-has-spotlight' : ''}`}
       data-interactive="true"
+      data-paused={isActive ? 'false' : 'true'}
       onClick={() => {
         if (activePkgSlug) closePackaging(activePkgSlug);
       }}
     >
-      {/* Subtle architectural gallery lighting */}
-      <div className="sb-shelf-ambient" aria-hidden="true" />
+      {/* The SobatBunda Pantry — miniature boutique paneled wall & architectural framing */}
+      <div className="sb-shelf-ambient" aria-hidden="true">
+        <div className="sb-pantry-paneling" />
+        <div className="sb-pantry-wainscot" />
+        <div className="sb-pantry-niche" />
+        <div className="sb-pantry-light-wash" />
+        <div className="sb-pantry-grain" />
+
+        {/* Subtle architectural crown molding, chair rail & baseboard */}
+        <span className="sb-pantry-crown" />
+        <span className="sb-pantry-chair-rail" />
+        <span className="sb-pantry-baseboard" />
+
+        {/* Ultra-minimal kitchen-inspired accents strictly in unused outer wall margins */}
+        <svg
+          className="sb-pantry-deco"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          fill="none"
+        >
+          {/* Far-left upper margin delicate hanging herb sprig */}
+          <g className="sb-pantry-accent" transform="translate(22, 138)" stroke="#052C65" strokeOpacity="0.18" strokeWidth="1.6" strokeLinecap="round">
+            <line x1="16" y1="0" x2="16" y2="18" />
+            <circle cx="16" cy="20" r="2.2" fill="#FFF7E8" fillOpacity="0.8" />
+            <path d="M16 22 C16 42, 14 58, 12 74" />
+            <path d="M15 32 C6 28, 3 34, 8 40 C12 41, 15 37, 15 32 Z" fill="#BCE4F4" fillOpacity="0.55" />
+            <path d="M16 38 C25 34, 29 40, 23 46 C19 47, 16 43, 16 38 Z" fill="#FCC4C4" fillOpacity="0.45" />
+            <path d="M14 50 C5 48, 3 54, 8 59 C12 60, 14 55, 14 50 Z" fill="#FFF7E8" fillOpacity="0.65" />
+            <path d="M15 56 C24 54, 27 60, 21 65 C18 65, 15 61, 15 56 Z" fill="#BCE4F4" fillOpacity="0.5" />
+          </g>
+
+          {/* Far-right upper margin delicate wooden spoon & tiny whisk silhouette */}
+          <g className="sb-pantry-accent" transform="translate(1386, 138)" stroke="#6B1F2B" strokeOpacity="0.16" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="10" y1="0" x2="28" y2="0" stroke="#052C65" strokeOpacity="0.2" strokeWidth="2" />
+            <circle cx="19" cy="0" r="2" fill="#FFF7E8" stroke="#052C65" strokeOpacity="0.22" />
+            {/* Tiny hanging spoon */}
+            <line x1="14" y1="0" x2="14" y2="18" strokeOpacity="0.22" />
+            <path d="M14 18 L14 48" strokeWidth="2" />
+            <ellipse cx="14" cy="56" rx="5.5" ry="9" fill="#FFF7E8" fillOpacity="0.45" />
+            {/* Tiny hanging whisk */}
+            <line x1="25" y1="0" x2="25" y2="14" strokeOpacity="0.22" />
+            <path d="M25 14 L25 34" strokeWidth="2" />
+            <path d="M25 34 C19 42, 19 52, 25 56 C31 52, 31 42, 25 34 Z" />
+            <path d="M25 34 C22 42, 22 51, 25 56 C28 51, 28 42, 25 34 Z" />
+          </g>
+
+          {/* Subtle recessed wall-corner flourish below crown molding (far right & far left) */}
+          <path
+            d="M40 88 Q58 88 58 72"
+            stroke="#FFFDF8"
+            strokeOpacity="0.55"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M1400 88 Q1382 88 1382 72"
+            stroke="#FFFDF8"
+            strokeOpacity="0.55"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+
+          {/* Tiny baseboard ceramic spice-jar silhouette tucked on far-right bottom edge */}
+          <g transform="translate(1386, 804)" stroke="#052C65" strokeOpacity="0.16" strokeWidth="1.4" strokeLinejoin="round">
+            <rect x="6" y="14" width="22" height="28" rx="5" fill="#FFF7E8" fillOpacity="0.45" />
+            <rect x="8" y="8" width="18" height="6" rx="2" fill="#FCC4C4" fillOpacity="0.45" />
+            <line x1="11" y1="24" x2="23" y2="24" stroke="#6B1F2B" strokeOpacity="0.2" />
+            <line x1="13" y1="30" x2="21" y2="30" stroke="#6B1F2B" strokeOpacity="0.16" />
+          </g>
+        </svg>
+      </div>
 
       <div className="sb-shelf-stage">
         {/* 1. Minimal Concept-Store Header */}
@@ -340,18 +410,27 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
           </div>
         </header>
 
-        {/* 2. Two Opposing Floating Shelves (6 + 6 = 12 Variants, 24 Prices Simultaneous) */}
+        {/* 2. Two Opposing Pantry Shelves (6 + 6 = 12 Variants, 24 Prices Simultaneous) */}
         <div className="sb-shelves-stack">
           {/* Shelf 1: Kremesan 01–06 */}
           <section
             className="sb-shelf-row sb-shelf-row-top"
             aria-label="Rak Atas: 6 Varian Kremesan Bayi 80g & 125g"
           >
+            <div className="sb-shelf-overhead-glow" aria-hidden="true">
+              <span className="sb-shelf-lamp-bar" />
+              <span className="sb-shelf-light-cone" />
+            </div>
             <div className="sb-shelf-plank" aria-hidden="true">
+              <span className="sb-shelf-wall-shadow" />
               <span className="sb-shelf-plank-top" />
               <span className="sb-shelf-plank-lip">
+                <span className="sb-shelf-pin is-left" />
                 <span className="sb-shelf-plank-code">KREMESAN BAYI · 8M+</span>
+                <span className="sb-shelf-pin is-right" />
               </span>
+              <span className="sb-shelf-bracket is-left" />
+              <span className="sb-shelf-bracket is-right" />
             </div>
             <div className="sb-shelf-items-grid">
               {topShelfRows.map((item, idx) => renderShelfItem(item, idx))}
@@ -363,13 +442,22 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
             className="sb-shelf-row sb-shelf-row-bottom"
             aria-label="Rak Bawah: 4 Varian Kremesan Bayi & 2 Varian Abon Bayi"
           >
+            <div className="sb-shelf-overhead-glow" aria-hidden="true">
+              <span className="sb-shelf-lamp-bar" />
+              <span className="sb-shelf-light-cone" />
+            </div>
             <div className="sb-shelf-plank" aria-hidden="true">
+              <span className="sb-shelf-wall-shadow" />
               <span className="sb-shelf-plank-top" />
               <span className="sb-shelf-plank-lip">
+                <span className="sb-shelf-pin is-left" />
                 <span className="sb-shelf-plank-code">
                   KREMESAN 8M+ &amp; ABON BAYI 6M+
                 </span>
+                <span className="sb-shelf-pin is-right" />
               </span>
+              <span className="sb-shelf-bracket is-left" />
+              <span className="sb-shelf-bracket is-right" />
             </div>
             <div className="sb-shelf-items-grid">
               {bottomShelfRows.map((item, idx) => renderShelfItem(item, idx + 6))}
