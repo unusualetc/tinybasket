@@ -3,11 +3,14 @@ import {
   getArticleStockFallback,
   resolveArticleCoverImage,
 } from '../../data/articleStockImages';
+import { canonicalizeArticleCategory } from '../../lib/articlesData';
+import { Doodle } from './Doodle';
 
 export interface ResilientImageState {
   activeSrc: string;
   retryCount: number;
   usingFallback: boolean;
+  exhausted?: boolean;
   sourceKey: string;
 }
 
@@ -24,6 +27,7 @@ export function createResilientImageState(
     usingFallback: Boolean(
       primarySrc === fallbackSrc && (!coverImage || primarySrc !== coverImage.trim())
     ),
+    exhausted: false,
     sourceKey: `${primarySrc}::${fallbackSrc}`,
   };
 }
@@ -33,7 +37,10 @@ export function resolveResilientImageTransition(
   event:
     | { type: 'props_changed'; coverImage?: string | null; category?: string; slug?: string }
     | { type: 'load_error'; maxRetries?: number; category?: string; slug?: string }
-): { nextState: ResilientImageState; action: 'none' | 'retry' | 'fallback' | 'reset' } {
+): {
+  nextState: ResilientImageState;
+  action: 'none' | 'retry' | 'fallback' | 'branded_fallback' | 'reset';
+} {
   if (event.type === 'props_changed') {
     const fresh = createResilientImageState(event.coverImage, event.category, event.slug);
     if (fresh.sourceKey === current.sourceKey) {
@@ -61,8 +68,19 @@ export function resolveResilientImageTransition(
         ...current,
         activeSrc: fallbackSrc,
         usingFallback: true,
+        exhausted: false,
       },
       action: 'fallback',
+    };
+  }
+
+  if (!current.exhausted) {
+    return {
+      nextState: {
+        ...current,
+        exhausted: true,
+      },
+      action: 'branded_fallback',
     };
   }
 
@@ -75,6 +93,8 @@ export interface ResilientArticleImageProps {
   slug?: string;
   alt: string;
   title?: string;
+  width?: number;
+  height?: number;
   className?: string;
   loading?: 'eager' | 'lazy';
   decoding?: 'async' | 'sync' | 'auto';
@@ -90,6 +110,8 @@ export const ResilientArticleImage: React.FC<ResilientArticleImageProps> = ({
   slug,
   alt,
   title,
+  width,
+  height,
   className,
   loading,
   decoding,
@@ -103,26 +125,28 @@ export const ResilientArticleImage: React.FC<ResilientArticleImageProps> = ({
   );
   const [retryNonce, setRetryNonce] = useState(0);
   const retryTimerRef = useRef<number | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const expectedSourceKey = createResilientImageState(coverImage, category, slug).sourceKey;
 
   useEffect(() => {
     if (retryTimerRef.current !== null && typeof window !== 'undefined') {
       window.clearTimeout(retryTimerRef.current);
       retryTimerRef.current = null;
     }
-    setState((prev) => {
-      const transition = resolveResilientImageTransition(prev, {
-        type: 'props_changed',
-        coverImage,
-        category,
-        slug,
-      });
-      if (transition.action === 'reset') {
-        setRetryNonce(0);
-        return transition.nextState;
-      }
-      return prev;
+    const transition = resolveResilientImageTransition(stateRef.current, {
+      type: 'props_changed',
+      coverImage,
+      category,
+      slug,
     });
-  }, [coverImage, category, slug]);
+    if (transition.action === 'reset') {
+      setState(transition.nextState);
+      setRetryNonce(0);
+    }
+  }, [expectedSourceKey, coverImage, category, slug]);
 
   useEffect(() => {
     return () => {
@@ -132,8 +156,8 @@ export const ResilientArticleImage: React.FC<ResilientArticleImageProps> = ({
     };
   }, []);
 
-  const handleError = () => {
-    const transition = resolveResilientImageTransition(state, {
+  const triggerErrorTransition = () => {
+    const transition = resolveResilientImageTransition(stateRef.current, {
       type: 'load_error',
       maxRetries,
       category,
@@ -156,22 +180,59 @@ export const ResilientArticleImage: React.FC<ResilientArticleImageProps> = ({
       return;
     }
 
-    if (transition.action === 'fallback') {
+    if (
+      transition.action === 'fallback' ||
+      transition.action === 'branded_fallback'
+    ) {
       setState(transition.nextState);
     }
   };
 
+  // Recover from cached-error or pre-hydration broken image races (common in Safari/Chrome).
+  useEffect(() => {
+    if (state.exhausted) return;
+    const img = imgRef.current;
+    if (!img) return;
+    if (img.complete && img.naturalWidth === 0) {
+      triggerErrorTransition();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.sourceKey, state.activeSrc, state.exhausted, retryNonce]);
+
+  if (state.exhausted) {
+    const displayCategory = category ? canonicalizeArticleCategory(category) : 'Jurnal Bunda';
+    return (
+      <div
+        role="img"
+        aria-label={alt}
+        title={title || alt}
+        className={`${className || ''} flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#FFF7E8] via-[#FDEBD8] to-[#FCC4C4]/45 text-center p-4 select-none`}
+      >
+        <Doodle name="baby-head" size={40} className="w-9 h-9 sm:w-11 sm:h-11 opacity-90" />
+        <span className="font-display text-sm sm:text-base font-bold text-[#6B1F2B] leading-tight">
+          SobatBunda
+        </span>
+        <span className="font-body text-[11px] font-semibold text-[#4A2525]/70 line-clamp-1">
+          {displayCategory}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <img
+      ref={imgRef}
       key={`${state.sourceKey}:${retryNonce}`}
       src={state.activeSrc}
       alt={alt}
       title={title}
+      width={width}
+      height={height}
       referrerPolicy={referrerPolicy}
       loading={loading}
       decoding={decoding}
       fetchPriority={fetchPriority}
-      onError={handleError}
+      onError={triggerErrorTransition}
       className={className}
     />
   );

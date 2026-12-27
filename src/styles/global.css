@@ -293,6 +293,26 @@ body.blog-native-access img {
    SobatBunda Editorial Article Reading Experience (/artikel/*)
    Warm, clean, spacious typography shared across existing & future Notion CMS articles.
    ========================================================================== */
+.article-reading-progress-track {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 39;
+  pointer-events: none;
+  background-color: rgba(107, 31, 43, 0.1);
+}
+
+.article-reading-progress-fill {
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-burgundy);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 90ms linear;
+  will-change: transform;
+}
+
 .article-editorial-body {
   font-family: var(--font-body);
   font-size: 16px;
@@ -363,6 +383,12 @@ body.blog-native-access img {
 .article-editorial-body h3:first-child,
 .article-editorial-body h4:first-child {
   margin-top: 0;
+}
+
+.article-editorial-body h2,
+.article-editorial-body h3,
+.article-editorial-body h4 {
+  scroll-margin-top: calc(var(--article-sticky-offset, 96px) + 16px);
 }
 
 .article-editorial-body strong {

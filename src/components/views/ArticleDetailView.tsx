@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft, ShoppingBag, ArrowRight } from 'lucide-react';
 import {
   detectArticleProductMentions,
@@ -20,10 +20,13 @@ import {
 } from '../../data/articleStockImages';
 import { formatDateID, formatPrice } from '../../lib/utils';
 import { resolveArticleImageTitle } from '../../lib/articleImageMeta';
+import { prepareArticleHtmlWithToc } from '../../lib/articleToc';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
 import { ResilientArticleImage } from '../ui/ResilientArticleImage';
+import { ArticleReadingProgress } from '../ui/ArticleReadingProgress';
+import { ArticleTableOfContents } from '../ui/ArticleTableOfContents';
 
 interface ArticleDetailViewProps {
   article?: Article;
@@ -46,6 +49,20 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
   const articleHtml = article?.contentHtml || '';
   const articleCategory = article?.category;
   const articleSlug = article?.slug;
+  const articleTitle = article?.title;
+
+  const { html: preparedArticleHtml, items: tocItems } = useMemo(() => {
+    if (!articleHtml) {
+      return { html: '', items: [] };
+    }
+    const imageSafeHtml = rewriteArticleHtmlImages(
+      articleHtml,
+      articleCategory,
+      articleSlug,
+      articleTitle
+    );
+    return prepareArticleHtmlWithToc(imageSafeHtml);
+  }, [articleHtml, articleCategory, articleSlug, articleTitle]);
 
   useEffect(() => {
     const container = articleBodyRef.current;
@@ -191,6 +208,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
   return (
     <div className="pt-3 pb-24 px-2.5 sm:py-10 sm:px-6 lg:px-8 bg-[#FFF7E8]">
+      <ArticleReadingProgress targetRef={articleBodyRef} resetKey={article.slug} />
       <div className="max-w-[1100px] mx-auto">
         <div className="flex items-center justify-between gap-2 sm:gap-4 flex-wrap mb-2.5 sm:mb-4">
           <Breadcrumbs
@@ -262,7 +280,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           </header>
 
           {/* Hero Image */}
-          <div className="article-detail-hero-media rounded-[16px] sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-6 sm:mb-12 bg-[#FFF7E8] shadow-xs">
+          <div className="article-detail-hero-media relative rounded-[16px] sm:rounded-3xl overflow-hidden aspect-[16/9] max-w-4xl mx-auto mb-6 sm:mb-8 bg-[#F7EBDA] shadow-xs">
             <ResilientArticleImage
               coverImage={article.coverImage}
               category={article.category}
@@ -273,10 +291,19 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                 articleTitle: article.title,
                 slug: article.slug,
               })}
+              width={1200}
+              height={675}
               fetchPriority="high"
-              className="w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover"
             />
           </div>
+
+          {/* Interactive Table of Contents — generated from H2/H3 headings */}
+          <ArticleTableOfContents
+            items={tocItems}
+            contentRef={articleBodyRef}
+            articleSlug={article.slug}
+          />
 
           {/* Highlighted Bunda Tip Callout */}
           {article.highlightedTip && (
@@ -294,12 +321,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
             onClick={handleArticleBodyClick}
             className="article-editorial-body"
             dangerouslySetInnerHTML={{
-              __html: rewriteArticleHtmlImages(
-                article.contentHtml,
-                article.category,
-                article.slug,
-                article.title
-              ),
+              __html: preparedArticleHtml,
             }}
           />
 

@@ -46,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
   const isCompactMobileArticle = currentPath.startsWith('/artikel/');
 
   return (
-    <div className="sticky top-0 z-40 w-full">
+    <div data-site-header="true" className="sticky top-0 z-40 w-full">
       {/* Top Announcement Bar (Magenta, Continuous Running Text Marquee) */}
       <div
         style={{ backgroundColor: 'var(--color-magenta)' }}
