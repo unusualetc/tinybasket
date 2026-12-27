@@ -1,5 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { getStickyHeaderHeight } from '../../lib/articleToc';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface ArticleReadingProgressProps {
   targetRef: React.RefObject<HTMLElement | null>;
@@ -12,6 +15,10 @@ export const ArticleReadingProgress: React.FC<ArticleReadingProgressProps> = ({
 }) => {
   const [progress, setProgress] = useState(0);
   const [headerOffset, setHeaderOffset] = useState<number>(96);
+
+  useIsomorphicLayoutEffect(() => {
+    setProgress(0);
+  }, [resetKey]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { siteConfig } from './data/siteConfig';
 import { getAllProducts, getProductBySlug, type ShopFilterCategory } from './lib/products';
 import { getTestimonials } from './lib/site';
@@ -55,6 +55,57 @@ export interface AppProps {
 const SSR_FRESH_SKIP_WINDOW_MS = 10_000;
 const NAV_REVALIDATE_MIN_INTERVAL_MS = 30_000;
 const ARTICLE_POLL_INTERVAL_MS = 45_000;
+const SCROLL_POS_STORAGE_KEY = 'sobatbunda_scroll_positions_v1';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+function normalizePathname(raw: string): string {
+  const pathOnly = (raw || '/').split('?')[0].split('#')[0];
+  return pathOnly.replace(/\/+$/, '') || '/';
+}
+
+function readStoredScrollPositions(): Record<string, number> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(SCROLL_POS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredScrollPositions(map: Map<string, number>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const entries = Array.from(map.entries()).slice(-40);
+    window.sessionStorage.setItem(
+      SCROLL_POS_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(entries))
+    );
+  } catch {
+    // ignore storage quota / private mode failures
+  }
+}
+
+function scrollImmediatelyTo(targetY: number): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const html = document.documentElement;
+  const prevBehavior = html.style.scrollBehavior;
+  html.style.scrollBehavior = 'auto';
+  window.scrollTo(0, Math.max(0, targetY));
+  html.scrollTop = Math.max(0, targetY);
+  document.body.scrollTop = Math.max(0, targetY);
+  html.style.scrollBehavior = prevBehavior;
+}
+
+type PendingScrollAction =
+  | { type: 'none' }
+  | { type: 'top' }
+  | { type: 'hash'; hash: string }
+  | { type: 'restore'; y: number };
 
 export default function App({
   initialRoute,
@@ -379,17 +430,167 @@ export default function App({
     };
   }, [fetchArticlesSnapshot]);
 
-  // Listen to browser back/forward navigation
+  const scrollPositionsRef = useRef<Map<string, number>>(new Map());
+  const currentHistoryKeyRef = useRef<string>('initial');
+  const pendingScrollActionRef = useRef<PendingScrollAction>({ type: 'none' });
+  const restoreCleanupRef = useRef<(() => void) | null>(null);
+
+  // Initialize manual scroll restoration and continuously persist current entry's scroll Y
+  // so browser Back/Forward always restores the exact prior reading position on mobile Safari & desktop.
   useEffect(() => {
-    const onPopState = () => {
+    if (typeof window === 'undefined') return;
+
+    const stored = readStoredScrollPositions();
+    for (const [k, v] of Object.entries(stored)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        scrollPositionsRef.current.set(k, v);
+      }
+    }
+
+    const prevRestoration = window.history.scrollRestoration;
+    try {
+      window.history.scrollRestoration = 'manual';
+    } catch {
+      // ignore older browser restrictions
+    }
+
+    const existingState =
+      window.history.state && typeof window.history.state === 'object'
+        ? window.history.state
+        : {};
+    const initialKey =
+      typeof existingState.__sbKey === 'string' && existingState.__sbKey
+        ? existingState.__sbKey
+        : `sb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    currentHistoryKeyRef.current = initialKey;
+    try {
+      window.history.replaceState(
+        { ...existingState, __sbKey: initialKey },
+        '',
+        window.location.href
+      );
+    } catch {
+      // ignore history errors
+    }
+
+    let saveRaf: number | null = null;
+    const persistCurrentScroll = () => {
+      saveRaf = null;
+      const key = currentHistoryKeyRef.current;
+      if (!key) return;
+      const y = Math.max(
+        0,
+        window.scrollY || document.documentElement.scrollTop || 0
+      );
+      scrollPositionsRef.current.set(key, y);
+      writeStoredScrollPositions(scrollPositionsRef.current);
+    };
+    const onScrollSave = () => {
+      if (saveRaf !== null) return;
+      saveRaf = window.requestAnimationFrame(persistCurrentScroll);
+    };
+
+    window.addEventListener('scroll', onScrollSave, { passive: true });
+    window.addEventListener('pagehide', persistCurrentScroll);
+
+    const onPopState = (event: PopStateEvent) => {
       if (isPortfolioPath(window.location.pathname)) stopAnalytics();
+      const stateKey =
+        event.state && typeof event.state.__sbKey === 'string'
+          ? event.state.__sbKey
+          : '';
+      if (stateKey) {
+        currentHistoryKeyRef.current = stateKey;
+      }
+      const savedY = stateKey
+        ? scrollPositionsRef.current.get(stateKey)
+        : undefined;
+      pendingScrollActionRef.current =
+        typeof savedY === 'number'
+          ? { type: 'restore', y: savedY }
+          : { type: 'none' };
       setCurrentRoute(
         window.location.pathname + window.location.search + window.location.hash
       );
     };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+
+    return () => {
+      if (saveRaf !== null) {
+        window.cancelAnimationFrame(saveRaf);
+      }
+      restoreCleanupRef.current?.();
+      window.removeEventListener('scroll', onScrollSave);
+      window.removeEventListener('pagehide', persistCurrentScroll);
+      window.removeEventListener('popstate', onPopState);
+      try {
+        window.history.scrollRestoration = prevRestoration;
+      } catch {
+        // ignore
+      }
+    };
   }, []);
+
+  // Execute scroll action right after React commits the new route DOM (before browser paint).
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === 'undefined') return;
+    restoreCleanupRef.current?.();
+    restoreCleanupRef.current = null;
+
+    const action = pendingScrollActionRef.current;
+    pendingScrollActionRef.current = { type: 'none' };
+
+    if (action.type === 'top') {
+      scrollImmediatelyTo(0);
+      // Confirm on next animation frame in case mobile Safari adjusts viewport height during swap.
+      const rafId = window.requestAnimationFrame(() => {
+        if ((window.scrollY || 0) > 2) {
+          scrollImmediatelyTo(0);
+        }
+      });
+      restoreCleanupRef.current = () => window.cancelAnimationFrame(rafId);
+      return;
+    }
+
+    if (action.type === 'hash') {
+      const targetId = action.hash;
+      const timerId = window.setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
+      restoreCleanupRef.current = () => window.clearTimeout(timerId);
+      return;
+    }
+
+    if (action.type === 'restore') {
+      const targetY = action.y;
+      let userScrolled = false;
+      const cancelRestore = () => {
+        userScrolled = true;
+      };
+      scrollImmediatelyTo(targetY);
+      window.addEventListener('wheel', cancelRestore, { once: true, passive: true });
+      window.addEventListener('touchstart', cancelRestore, { once: true, passive: true });
+      const rafId = window.requestAnimationFrame(() => {
+        if (!userScrolled) {
+          scrollImmediatelyTo(targetY);
+        }
+      });
+      const timerId = window.setTimeout(() => {
+        if (!userScrolled && Math.abs((window.scrollY || 0) - targetY) > 4) {
+          scrollImmediatelyTo(targetY);
+        }
+      }, 80);
+      restoreCleanupRef.current = () => {
+        window.cancelAnimationFrame(rafId);
+        window.clearTimeout(timerId);
+        window.removeEventListener('wheel', cancelRestore);
+        window.removeEventListener('touchstart', cancelRestore);
+      };
+    }
+  }, [currentRoute]);
 
   const navigate = (href: string) => {
     if (typeof window !== 'undefined') {
@@ -399,19 +600,48 @@ export default function App({
         window.location.assign(destination.href);
         return;
       }
-      window.history.pushState({}, '', href);
-      setCurrentRoute(href);
 
-      const hashIndex = href.indexOf('#');
-      if (hashIndex !== -1) {
-        const targetId = href.slice(hashIndex + 1);
-        setTimeout(() => {
-          const el = document.getElementById(targetId);
-          if (el) el.scrollIntoView({ behavior: 'smooth' });
-        }, 80);
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      const prevPath = normalizePathname(window.location.pathname);
+      const nextPath = normalizePathname(destination.pathname);
+      const nextHash = destination.hash ? destination.hash.slice(1) : '';
+      const isSamePage = prevPath === nextPath;
+
+      // Save outgoing scroll position under the outgoing history entry before pushing.
+      const prevKey = currentHistoryKeyRef.current;
+      if (prevKey) {
+        const y = Math.max(
+          0,
+          window.scrollY || document.documentElement.scrollTop || 0
+        );
+        scrollPositionsRef.current.set(prevKey, y);
+        writeStoredScrollPositions(scrollPositionsRef.current);
       }
+
+      if (isSamePage && nextHash) {
+        // Same-article anchor / Table of Contents link: never reset scroll to top.
+        const el = document.getElementById(nextHash);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+
+      if (isSamePage && destination.search === window.location.search && !nextHash) {
+        // Clicking link to the exact same article/page does not trigger a scroll reset.
+        return;
+      }
+
+      const nextKey = `sb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      currentHistoryKeyRef.current = nextKey;
+      window.history.pushState({ __sbKey: nextKey }, '', href);
+
+      if (nextHash) {
+        pendingScrollActionRef.current = { type: 'hash', hash: nextHash };
+      } else {
+        pendingScrollActionRef.current = { type: 'top' };
+      }
+
+      setCurrentRoute(href);
     }
   };
 
@@ -717,6 +947,7 @@ export default function App({
       const article = articles.find((a) => a.slug === slug);
       return (
         <ArticleDetailView
+          key={slug}
           article={article}
           isLoading={articlesStatus === 'loading'}
           allArticles={articles}

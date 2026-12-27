@@ -158,7 +158,7 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
                   if (typeof window !== 'undefined') {
                     const nextUrl =
                       cat === 'Semua' ? '/artikel' : `/artikel?kategori=${encodeURIComponent(cat)}`;
-                    window.history.replaceState({}, '', nextUrl);
+                    window.history.replaceState(window.history.state, '', nextUrl);
                   }
                 }}
                 className={`btn-playful px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer ${
