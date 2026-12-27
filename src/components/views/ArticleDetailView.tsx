@@ -256,13 +256,13 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
               {article.title}
             </h1>
 
-            <p className="text-xs sm:text-base lg:text-lg text-[#4A2525]/80 leading-relaxed">
+            <p className="text-base sm:text-lg text-[#4A2525]/82 leading-[1.7] max-w-[64ch] mx-auto">
               {article.excerpt}
             </p>
           </header>
 
           {/* Hero Image */}
-          <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-6 sm:mb-10 bg-[#FFF7E8] shadow-xs">
+          <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-8 sm:mb-12 bg-[#FFF7E8] shadow-xs">
             <ResilientArticleImage
               coverImage={article.coverImage}
               category={article.category}
@@ -280,9 +280,9 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
           {/* Highlighted Bunda Tip Callout */}
           {article.highlightedTip && (
-            <aside className="max-w-2xl mx-auto my-6 sm:my-8 p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#FFF6CC] border-2 border-[#FFD84D] flex items-start gap-3 sm:gap-4">
+            <aside className="max-w-[70ch] mx-auto mb-8 sm:mb-10 p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#FFF6CC] border-2 border-[#FFD84D] flex items-start gap-3.5 sm:gap-4 text-left">
               <Doodle name="star" size={32} className="shrink-0 mt-0.5" />
-              <p className="text-xs sm:text-base text-[#4A2525] font-medium leading-relaxed">
+              <p className="font-body text-[15px] sm:text-[17px] text-[#4A2525] font-medium leading-[1.7]">
                 {article.highlightedTip}
               </p>
             </aside>
@@ -292,7 +292,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           <div
             ref={articleBodyRef}
             onClick={handleArticleBodyClick}
-            className="max-w-2xl mx-auto space-y-4 sm:space-y-5 text-[13.5px] sm:text-[16.5px] text-[#4A2525]/90 leading-relaxed [&_h2]:font-display [&_h2]:text-lg sm:[&_h2]:text-2xl [&_h2]:text-[#6B1F2B] [&_h2]:pt-3 sm:[&_h2]:pt-4 [&_h3]:font-display [&_h3]:text-base sm:[&_h3]:text-xl [&_h3]:text-[#6B1F2B] [&_h3]:pt-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5 [&_a]:text-[#D9008B] [&_a]:underline [&_a]:font-medium hover:[&_a]:text-[#6B1F2B] [&_blockquote]:p-4 sm:[&_blockquote]:p-5 [&_blockquote]:rounded-2xl [&_blockquote]:bg-[#FCC4C4]/30 [&_blockquote]:font-display [&_blockquote]:text-sm sm:[&_blockquote]:text-lg [&_blockquote]:text-[#6B1F2B] [&_.notion-callout]:my-5 [&_.notion-callout]:p-4 sm:[&_.notion-callout]:p-5 [&_.notion-callout]:rounded-2xl [&_.notion-callout]:bg-[#FFF6CC] [&_.notion-callout]:border-2 [&_.notion-callout]:border-[#FFD84D] [&_.notion-callout]:text-[#4A2525] [&_.notion-callout]:font-medium [&_.article-references]:mt-8 [&_.article-references]:pt-5 [&_.article-references]:border-t [&_.article-references]:border-[#4A2525]/12 [&_.article-references]:text-xs sm:[&_.article-references]:text-sm"
+            className="article-editorial-body"
             dangerouslySetInnerHTML={{
               __html: rewriteArticleHtmlImages(
                 article.contentHtml,
@@ -305,7 +305,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
           {/* Tags as Clean Unboxed Text with Separators */}
           {article.tags.length > 0 && (
-            <div className="max-w-2xl mx-auto mt-10 pt-6 border-t border-[#4A2525]/10 text-xs text-[#4A2525]/70">
+            <div className="max-w-[70ch] mx-auto mt-12 pt-6 border-t border-[#4A2525]/12 text-xs sm:text-sm text-[#4A2525]/72">
               <span className="font-semibold text-[#6B1F2B] mr-2">Topik:</span>
               {article.tags.join(' · ')}
             </div>
@@ -313,8 +313,8 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
           {/* Compact Related / Mentioned Products Strip */}
           {hasAnyCompanionItems && (
-            <div className="max-w-2xl mx-auto mt-6 pt-5 border-t border-[#4A2525]/10">
-              <h2 className="font-display text-sm sm:text-base font-bold text-[#6B1F2B] mb-3">
+            <div className="max-w-[70ch] mx-auto mt-6 pt-6 border-t border-[#4A2525]/12">
+              <h2 className="font-display text-base sm:text-lg font-semibold text-[#6B1F2B] mb-3.5">
                 {hasDirectProductMatch
                   ? 'teman makan yang disebutkan di artikel ini'
                   : 'rekomendasi teman makan untuk topik ini'}

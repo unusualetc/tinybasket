@@ -643,6 +643,35 @@ export function convertNotionBlocksToHtml(
       case 'divider':
         htmlParts.push('<hr />');
         break;
+      case 'table': {
+        const rows = Array.isArray(block._children)
+          ? block._children.filter((r: any) => r?.type === 'table_row' && Array.isArray(r.table_row?.cells))
+          : [];
+        if (rows.length > 0) {
+          const hasColHeader = Boolean(data.has_column_header);
+          const hasRowHeader = Boolean(data.has_row_header);
+          const renderRow = (row: any, isHeaderRow: boolean) => {
+            const cells: any[][] = Array.isArray(row.table_row?.cells) ? row.table_row.cells : [];
+            const cellsHtml = cells
+              .map((cell, cellIdx) => {
+                const useTh = isHeaderRow || (hasRowHeader && cellIdx === 0);
+                const tag = useTh ? 'th' : 'td';
+                const scope = isHeaderRow ? ' scope="col"' : useTh ? ' scope="row"' : '';
+                return `<${tag}${scope}>${richTextToHtml(cell)}</${tag}>`;
+              })
+              .join('');
+            return `<tr>${cellsHtml}</tr>`;
+          };
+          const theadHtml = hasColHeader ? `<thead>${renderRow(rows[0], true)}</thead>` : '';
+          const bodyRows = hasColHeader ? rows.slice(1) : rows;
+          const tbodyHtml =
+            bodyRows.length > 0
+              ? `<tbody>${bodyRows.map((row: any) => renderRow(row, false)).join('')}</tbody>`
+              : '';
+          htmlParts.push(`<div class="article-table-wrap"><table>${theadHtml}${tbodyHtml}</table></div>`);
+        }
+        break;
+      }
       case 'image': {
         const rawExternalUrl = data.external?.url
           ? String(data.external.url).trim()
@@ -962,7 +991,8 @@ export class NotionContentProvider implements ContentProvider {
                   blk.id &&
                   (blk.type === 'column_list' ||
                     blk.type === 'column' ||
-                    blk.type === 'synced_block')
+                    blk.type === 'synced_block' ||
+                    blk.type === 'table')
                 ) {
                   try {
                     blk._children = await fetchChildBlocks(blk.id, depth + 1);

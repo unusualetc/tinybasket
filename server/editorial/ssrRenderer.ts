@@ -279,7 +279,7 @@ function buildFallbackSeoAndBody(
           },
         ],
       },
-      bodyHtml: `<main class="max-w-[1100px] mx-auto px-4 py-10"><nav aria-label="Breadcrumb"><a href="/">Beranda</a> / <a href="/artikel">Blog</a> / <span>${escapeHtmlText(article.title)}</span></nav><article><header><p>${escapeHtmlText(article.category)} · Oleh ${escapeHtmlText(article.author)} · ${dateMetaHtml}</p><h1>${escapeHtmlText(article.title)}</h1><p>${escapeHtmlText(article.excerpt)}</p></header><img src="${escapeHtmlAttr(coverUrl)}" alt="${escapeHtmlAttr(article.coverImageAlt || article.title)}" title="${escapeHtmlAttr(heroImageTitle)}" />${article.highlightedTip ? `<aside><p>${escapeHtmlText(article.highlightedTip)}</p></aside>` : ''}<div>${rewriteArticleHtmlImages(article.contentHtml, article.category, article.slug, article.title)}</div></article></main>`,
+      bodyHtml: `<main class="max-w-[1100px] mx-auto px-4 py-10"><nav aria-label="Breadcrumb"><a href="/">Beranda</a> / <a href="/artikel">Blog</a> / <span>${escapeHtmlText(article.title)}</span></nav><article><header><p>${escapeHtmlText(article.category)} · Oleh ${escapeHtmlText(article.author)} · ${dateMetaHtml}</p><h1>${escapeHtmlText(article.title)}</h1><p>${escapeHtmlText(article.excerpt)}</p></header><img src="${escapeHtmlAttr(coverUrl)}" alt="${escapeHtmlAttr(article.coverImageAlt || article.title)}" title="${escapeHtmlAttr(heroImageTitle)}" />${article.highlightedTip ? `<aside><p>${escapeHtmlText(article.highlightedTip)}</p></aside>` : ''}<div class="article-editorial-body">${rewriteArticleHtmlImages(article.contentHtml, article.category, article.slug, article.title)}</div></article></main>`,
     };
   }
 
