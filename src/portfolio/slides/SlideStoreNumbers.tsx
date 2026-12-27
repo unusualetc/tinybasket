@@ -24,6 +24,7 @@ import {
 } from '../../lib/sellerCenterTypes';
 import { useSellerCenter } from '../useSellerCenter';
 import type { SlideRenderProps } from './EditorialShared';
+import { OFFICIAL_SOBATBUNDA_LOGO_SRC } from './SlideWhySobatBunda';
 import './storeNumbers.css';
 
 /* Marquee bulb positions distributed evenly around the TOTAL GMV oval bezel */
@@ -105,10 +106,11 @@ function useCountUpValue(
   return value;
 }
 
-const ComparisonBadge: React.FC<{ delta: SellerCenterComparisonDelta; show: boolean }> = ({
-  delta,
-  show,
-}) => {
+const ComparisonBadge: React.FC<{
+  delta: SellerCenterComparisonDelta;
+  show: boolean;
+  lowerIsBetter?: boolean;
+}> = ({ delta, show, lowerIsBetter = false }) => {
   if (!show) return null;
   const arrow =
     delta.direction === 'up'
@@ -118,10 +120,39 @@ const ComparisonBadge: React.FC<{ delta: SellerCenterComparisonDelta; show: bool
       : delta.direction === 'flat'
       ? '='
       : '';
+  const resolvedPolarity =
+    delta.polarity ||
+    (delta.direction === 'up'
+      ? lowerIsBetter
+        ? 'unfavorable'
+        : 'favorable'
+      : delta.direction === 'down'
+      ? lowerIsBetter
+        ? 'favorable'
+        : 'unfavorable'
+      : 'neutral');
+  const semanticClass =
+    resolvedPolarity === 'favorable'
+      ? 'is-favorable'
+      : resolvedPolarity === 'unfavorable'
+      ? 'is-unfavorable'
+      : delta.direction === 'flat'
+      ? 'is-flat'
+      : 'is-na';
+  const polarityNote =
+    lowerIsBetter && delta.direction === 'down'
+      ? ' (lebih rendah = membaik)'
+      : lowerIsBetter && delta.direction === 'up'
+      ? ' (lebih tinggi = perlu perhatian)'
+      : '';
   return (
     <span
-      className={`sn-delta is-${delta.direction}`}
-      title={delta.direction === 'na' ? 'Perbandingan tidak tersedia (data kosong atau basis nol)' : `Perubahan vs Pra-UTS: ${delta.label}`}
+      className={`sn-delta is-${delta.direction} ${semanticClass}`}
+      title={
+        delta.direction === 'na'
+          ? 'Perbandingan tidak tersedia (data kosong atau basis nol)'
+          : `Perubahan vs Pra-UTS: ${delta.label}${polarityNote}`
+      }
     >
       {arrow ? <span aria-hidden="true">{arrow} </span> : null}
       {delta.label}
@@ -129,38 +160,16 @@ const ComparisonBadge: React.FC<{ delta: SellerCenterComparisonDelta; show: bool
   );
 };
 
-/* Cute original SobatBunda baby head crest matching /images/brand/logo.svg */
-const BrandBabyCrest: React.FC = () => (
-  <svg className="sn-baby-crest" viewBox="0 0 110 82" fill="none" aria-hidden="true">
-    {/* Warm celebratory glow rays */}
-    <path d="M18 30L6 20M22 44L8 40M92 30L104 20M88 44L102 40M28 18L20 6M82 18L90 6" stroke="#F6C86B" strokeWidth="4.2" strokeLinecap="round" />
-    {/* Ears */}
-    <circle cx="24" cy="48" r="9" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="2.8" />
-    <circle cx="86" cy="48" r="9" fill="#FCC4C4" stroke="#6B1F2B" strokeWidth="2.8" />
-    {/* Head */}
-    <path
-      d="M55 14C74 14 86 28 86 48C86 67 74 78 55 78C36 78 24 67 24 48C24 28 36 14 55 14Z"
-      fill="#FDE3D5"
-      stroke="#6B1F2B"
-      strokeWidth="3"
+/* Official SobatBunda mother-and-baby logo crest matching Slide 05 Brand DNA */
+const OfficialStoreCrest: React.FC = () => (
+  <div className="sn-official-crest">
+    <img
+      src={OFFICIAL_SOBATBUNDA_LOGO_SRC}
+      alt="Logo resmi SobatBunda"
+      className="sn-official-logo-img"
+      referrerPolicy="no-referrer"
     />
-    {/* Rosy cheeks */}
-    <ellipse cx="36" cy="54" rx="6.5" ry="4" fill="#F8AEBB" opacity="0.72" />
-    <ellipse cx="74" cy="54" rx="6.5" ry="4" fill="#F8AEBB" opacity="0.72" />
-    {/* Cute hair curl */}
-    <path
-      d="M50 18C52 9 63 9 62 18C61 23 55 24 54 19"
-      stroke="#6B1F2B"
-      strokeWidth="3"
-      strokeLinecap="round"
-      fill="none"
-    />
-    {/* Smiling eyes */}
-    <path d="M39 45C39 41.5 42 39.5 44.5 39.5C47 39.5 49.5 41.5 49.5 45" stroke="#6B1F2B" strokeWidth="3.2" strokeLinecap="round" />
-    <path d="M60.5 45C60.5 41.5 63 39.5 65.5 39.5C68 39.5 71 41.5 71 45" stroke="#6B1F2B" strokeWidth="3.2" strokeLinecap="round" />
-    {/* Smile */}
-    <path d="M44 57C47.5 63.5 62.5 63.5 66 57" stroke="#6B1F2B" strokeWidth="3.2" strokeLinecap="round" />
-  </svg>
+  </div>
 );
 
 const LaurelSprig: React.FC<{ side: 'left' | 'right'; tone?: 'gold' }> = ({ side }) => (
@@ -438,6 +447,12 @@ export const SlideStoreNumbers: React.FC<SlideRenderProps> = ({ isActive, visitE
     animatedGmv !== null && snapshot.totalGmvIdr !== null
       ? Math.round(animatedGmv).toLocaleString('id-ID')
       : '—';
+  const gmvSizeClass =
+    gmvDisplay.length >= 13
+      ? 'is-ultra'
+      : gmvDisplay.length >= 10
+      ? 'is-long'
+      : '';
 
   const statusText = snapshot.hasApprovedData
     ? snapshot.totalGmvLabel
@@ -472,13 +487,10 @@ export const SlideStoreNumbers: React.FC<SlideRenderProps> = ({ isActive, visitE
           <WallLantern side="left" />
           <WallLantern side="right" />
 
-          {/* Center Arch Pediment + Brand Crest */}
+          {/* Center Arch Pediment + Official SobatBunda Logo */}
           <div className="sn-center-arch" aria-hidden="true" />
           <div className="sn-crest-group">
-            <BrandBabyCrest />
-            <div className="sn-brand-ribbon">
-              <span>SobatBunda</span>
-            </div>
+            <OfficialStoreCrest />
           </div>
 
           {/* Left & Right Pink/Cream Striped Canopies */}
@@ -556,7 +568,7 @@ export const SlideStoreNumbers: React.FC<SlideRenderProps> = ({ isActive, visitE
                 </div>
                 <div className="sn-marquee-face">
                   <span className="sn-marquee-label">TOTAL GMV</span>
-                  <div className="sn-marquee-value">
+                  <div className={`sn-marquee-value ${gmvSizeClass}`}>
                     <span className="sn-marquee-rp">Rp</span>
                     <span className="sn-marquee-num">{gmvDisplay}</span>
                   </div>
@@ -625,13 +637,16 @@ export const SlideStoreNumbers: React.FC<SlideRenderProps> = ({ isActive, visitE
                           <div className="sn-pedestal-plate">
                             {item ? (
                               <>
-                                <strong>{item.variantLabel}</strong>
-                                <small>
-                                  {item.packageSize} · {formatSellerCenterCount(item.unitsSold)} terjual
-                                </small>
+                                <strong title={item.variantLabel}>{item.variantLabel}</strong>
+                                <span className="sn-plate-size">{item.packageSize}</span>
+                                <small>{formatSellerCenterCount(item.unitsSold)} terjual</small>
                               </>
                             ) : (
-                              <span className="sn-plate-empty">—</span>
+                              <>
+                                <strong className="sn-plate-empty">—</strong>
+                                <span className="sn-plate-size sn-plate-muted">Belum ada</span>
+                                <small className="sn-plate-muted">0 unit terverifikasi</small>
+                              </>
                             )}
                           </div>
                         </div>
@@ -674,8 +689,40 @@ export const SlideStoreNumbers: React.FC<SlideRenderProps> = ({ isActive, visitE
             </section>
           </div>
 
-          {/* Storefront Base Ledge + Potted Plants */}
-          <div className="sn-ledge" aria-hidden="true" />
+          {/* Integrated Storefront Base Plinth with Rating & Retur Plaques */}
+          <div className="sn-ledge">
+            <div className="sn-plinth-plaque is-rating" aria-label="Rating toko">
+              <Star className="sn-plaque-icon" aria-hidden="true" />
+              <span className="sn-plaque-label">Rating Toko</span>
+              <strong className="sn-plaque-val">
+                {snapshot.storeHealth?.rating !== null &&
+                snapshot.storeHealth?.rating !== undefined
+                  ? formatSellerCenterRating(
+                      snapshot.storeHealth.rating,
+                      snapshot.storeHealth.ratingScale
+                    )
+                  : '—'}
+              </strong>
+            </div>
+
+            <div className="sn-plinth-divider" aria-hidden="true" />
+
+            <div
+              className="sn-plinth-plaque is-return"
+              aria-label="Tingkat retur toko (lebih rendah lebih baik)"
+              title="Tingkat retur: angka lebih rendah menunjukkan outcome yang lebih baik"
+            >
+              <RotateCcw className="sn-plaque-icon" aria-hidden="true" />
+              <span className="sn-plaque-label">Retur</span>
+              <strong className="sn-plaque-val">
+                {snapshot.storeHealth?.returnRatePct !== null &&
+                snapshot.storeHealth?.returnRatePct !== undefined
+                  ? formatSellerCenterPercent(snapshot.storeHealth.returnRatePct, 1)
+                  : '—'}
+              </strong>
+              <span className="sn-plaque-hint">lebih rendah lebih baik</span>
+            </div>
+          </div>
           <div className="sn-ledge-shadow" aria-hidden="true" />
           <div className="sn-prop-plant is-left">
             <PottedPlantSvg />
@@ -686,33 +733,13 @@ export const SlideStoreNumbers: React.FC<SlideRenderProps> = ({ isActive, visitE
         </div>
       </div>
 
-      {/* Bottom Secondary Indicators + Evidence CTA */}
+      {/* Bottom Action Bar — Generous clearance above deck chrome */}
       <footer className="sn-bottom-bar">
-        <div className="sn-health-group">
-          <div className="sn-health-pill is-blue" aria-label="Rating toko">
-            <Star className="sn-pill-icon" aria-hidden="true" />
-            <span className="sn-pill-label">Rating</span>
-            <strong className="sn-pill-val">
-              {snapshot.storeHealth?.rating !== null &&
-              snapshot.storeHealth?.rating !== undefined
-                ? formatSellerCenterRating(
-                    snapshot.storeHealth.rating,
-                    snapshot.storeHealth.ratingScale
-                  )
-                : '—'}
-            </strong>
-          </div>
-          <div className="sn-health-pill is-pink" aria-label="Tingkat retur toko">
-            <RotateCcw className="sn-pill-icon" aria-hidden="true" />
-            <span className="sn-pill-label">Retur</span>
-            <strong className="sn-pill-val">
-              {snapshot.storeHealth?.returnRatePct !== null &&
-              snapshot.storeHealth?.returnRatePct !== undefined
-                ? formatSellerCenterPercent(snapshot.storeHealth.returnRatePct, 1)
-                : '—'}
-            </strong>
-          </div>
-        </div>
+        <p className="sn-footnote-line">
+          {snapshot.hasApprovedData
+            ? 'Angka ditarik dari laporan Seller Center yang disetujui · Perubahan positif hijau, negatif merah lembut.'
+            : 'Menunggu unggahan screenshot resmi Seller Center — tidak ada data simulasi yang dipublikasikan.'}
+        </p>
 
         <button
           type="button"

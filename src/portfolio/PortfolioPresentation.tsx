@@ -40,9 +40,9 @@ import { SlideStoreNumbers } from './slides/SlideStoreNumbers';
 import { Slide17MetricsIntegrity } from './slides/Chapter4Slides';
 import {
   Slide19EvidenceGallery,
-  Slide21BrandExtension,
   Slide24Closing,
 } from './slides/Chapter5Slides';
+import { SlideMomacyReimagined } from './slides/SlideMomacyReimagined';
 import { SlideProjectEvaluation } from './slides/SlideProjectEvaluation';
 import { SlideRecommendations } from './slides/SlideRecommendations';
 import { SlideProjectSynthesis } from './slides/SlideProjectSynthesis';
@@ -99,7 +99,7 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   SlideBundleStrategy,
   SlideStoreNumbers,
   Slide19EvidenceGallery,
-  Slide21BrandExtension,
+  SlideMomacyReimagined,
   SlideProjectEvaluation,
   SlideRecommendations,
   SlideProjectSynthesis,

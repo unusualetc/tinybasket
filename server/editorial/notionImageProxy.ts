@@ -1,11 +1,17 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { isNotionPagePubliclyEligible } from '../../src/lib/notion.ts';
+import {
+  buildInlineContentDisposition,
+  buildSeoImageFilename,
+  buildSeoImageFilenameStem,
+} from '../../src/lib/articleImageMeta.ts';
 
 const NOTION_API_VERSION = '2022-06-28';
 const NOTION_UUID_RE =
   /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
 const VERSION_TOKEN_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const FILENAME_PARAM_RE = /^[a-z0-9][a-z0-9-]{0,99}(?:\.(?:jpg|jpeg|png|webp|gif|avif))?$/i;
 const ALLOWED_KINDS = new Set(['page', 'block'] as const);
 const ALLOWED_FIELDS = new Set(['auto', 'cover', 'cover_image', 'cover_prop'] as const);
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
@@ -28,6 +34,7 @@ export type NotionImageField = 'auto' | 'cover' | 'cover_image' | 'cover_prop';
 
 interface CachedResolvedUrl {
   url: string;
+  seoStem: string;
   cachedAtMs: number;
 }
 
@@ -65,22 +72,22 @@ export function clearNotionImageProxyCache(): void {
   resolvedUrlCache.clear();
 }
 
-function getCachedUrl(key: string): string | null {
+function getCachedUrl(key: string): { url: string; seoStem: string } | null {
   const entry = resolvedUrlCache.get(key);
   if (!entry) return null;
   if (Date.now() - entry.cachedAtMs > URL_CACHE_TTL_MS) {
     resolvedUrlCache.delete(key);
     return null;
   }
-  return entry.url;
+  return { url: entry.url, seoStem: entry.seoStem };
 }
 
-function setCachedUrl(key: string, url: string): void {
+function setCachedUrl(key: string, url: string, seoStem: string): void {
   if (resolvedUrlCache.size >= URL_CACHE_MAX_ENTRIES) {
     const oldestKey = resolvedUrlCache.keys().next().value;
     if (oldestKey) resolvedUrlCache.delete(oldestKey);
   }
-  resolvedUrlCache.set(key, { url, cachedAtMs: Date.now() });
+  resolvedUrlCache.set(key, { url, seoStem, cachedAtMs: Date.now() });
 }
 
 function normalizeNotionUuid(raw: string): string {
@@ -103,6 +110,7 @@ export function parseNotionImageProxyParams(query: Record<string, unknown> | und
       id: string;
       field: NotionImageField;
       version: string;
+      filename: string;
     }
   | { ok: false; status: number; error: string } {
   if (!query || typeof query !== 'object') {
@@ -116,6 +124,7 @@ export function parseNotionImageProxyParams(query: Record<string, unknown> | und
   const rawId = readSingleQuery(query.id);
   const rawField = readSingleQuery(query.field).toLowerCase() || 'auto';
   const rawVersion = readSingleQuery(query.v);
+  const rawFilename = readSingleQuery(query.filename);
 
   if (!ALLOWED_KINDS.has(rawKind as NotionImageKind)) {
     return { ok: false, status: 400, error: 'Parameter kind tidak valid.' };
@@ -129,6 +138,10 @@ export function parseNotionImageProxyParams(query: Record<string, unknown> | und
   if (rawVersion && !VERSION_TOKEN_RE.test(rawVersion)) {
     return { ok: false, status: 400, error: 'Parameter versi tidak valid.' };
   }
+  const safeFilename =
+    rawFilename && FILENAME_PARAM_RE.test(rawFilename)
+      ? buildSeoImageFilenameStem({ imageMeta: rawFilename })
+      : '';
 
   return {
     ok: true,
@@ -136,6 +149,7 @@ export function parseNotionImageProxyParams(query: Record<string, unknown> | und
     id: normalizeNotionUuid(rawId),
     field: rawField as NotionImageField,
     version: rawVersion,
+    filename: safeFilename,
   };
 }
 
@@ -277,19 +291,44 @@ async function fetchNotionJson(pathSuffix: string, apiKey: string): Promise<any 
   return res.json();
 }
 
-async function verifyBlockParentPageEligible(
+function notionRichTextPlain(items: unknown): string {
+  if (!Array.isArray(items)) return '';
+  return items
+    .map((item) => (typeof item?.plain_text === 'string' ? item.plain_text : ''))
+    .join('')
+    .trim();
+}
+
+function extractPageSeoStem(page: Record<string, any> | null): string {
+  const props = page?.properties || {};
+  const imageMeta =
+    notionRichTextPlain(props['Cover Title']?.rich_text) ||
+    notionRichTextPlain(props['Image Title']?.rich_text) ||
+    notionRichTextPlain(props['Cover Caption']?.rich_text) ||
+    notionRichTextPlain(props['Image Caption']?.rich_text) ||
+    '';
+  const slug = notionRichTextPlain(props['Slug']?.rich_text) || '';
+  const title =
+    notionRichTextPlain(props['Title']?.title) ||
+    notionRichTextPlain(props['Name']?.title) ||
+    '';
+  return buildSeoImageFilenameStem({ imageMeta, slug, title, preferSlug: true });
+}
+
+async function resolveBlockParentPageEligible(
   block: Record<string, any>,
   apiKey: string
-): Promise<boolean> {
+): Promise<{ eligible: boolean; parentPage: Record<string, any> | null }> {
   let current: Record<string, any> | null = block;
   for (let depth = 0; depth < MAX_PARENT_TRAVERSAL_DEPTH && current; depth++) {
     const parent = current.parent;
-    if (!parent || typeof parent !== 'object') return false;
+    if (!parent || typeof parent !== 'object') return { eligible: false, parentPage: null };
 
     if (parent.type === 'page_id' && typeof parent.page_id === 'string') {
       const parentPage = await fetchNotionJson(`pages/${encodeURIComponent(parent.page_id)}`, apiKey);
-      if (!parentPage) return false;
-      return isNotionPagePubliclyEligible(parentPage);
+      if (!parentPage) return { eligible: false, parentPage: null };
+      const eligible = isNotionPagePubliclyEligible(parentPage);
+      return { eligible, parentPage: eligible ? parentPage : null };
     }
 
     if (parent.type === 'block_id' && typeof parent.block_id === 'string') {
@@ -297,14 +336,16 @@ async function verifyBlockParentPageEligible(
         `blocks/${encodeURIComponent(parent.block_id)}`,
         apiKey
       );
-      if (!parentBlock || parentBlock.archived || parentBlock.in_trash) return false;
+      if (!parentBlock || parentBlock.archived || parentBlock.in_trash) {
+        return { eligible: false, parentPage: null };
+      }
       current = parentBlock;
       continue;
     }
 
-    return false;
+    return { eligible: false, parentPage: null };
   }
-  return false;
+  return { eligible: false, parentPage: null };
 }
 
 async function resolveNotionImageUpstreamUrl(params: {
@@ -313,11 +354,14 @@ async function resolveNotionImageUpstreamUrl(params: {
   field: NotionImageField;
   version: string;
   apiKey: string;
-}): Promise<{ ok: true; url: string } | { ok: false; status: number; error: string }> {
+}): Promise<
+  | { ok: true; url: string; seoStem: string }
+  | { ok: false; status: number; error: string }
+> {
   const cacheKey = `${params.kind}:${params.id}:${params.field}:${params.version}`;
   const cached = getCachedUrl(cacheKey);
   if (cached) {
-    return { ok: true, url: cached };
+    return { ok: true, url: cached.url, seoStem: cached.seoStem };
   }
 
   if (params.kind === 'page') {
@@ -329,15 +373,16 @@ async function resolveNotionImageUpstreamUrl(params: {
     if (!url) {
       return { ok: false, status: 404, error: 'Gambar sampul belum tersedia.' };
     }
-    setCachedUrl(cacheKey, url);
-    return { ok: true, url };
+    const seoStem = extractPageSeoStem(page);
+    setCachedUrl(cacheKey, url, seoStem);
+    return { ok: true, url, seoStem };
   }
 
   const block = await fetchNotionJson(`blocks/${encodeURIComponent(params.id)}`, params.apiKey);
   if (!block || block.archived || block.in_trash || block.type !== 'image') {
     return { ok: false, status: 404, error: 'Gambar artikel tidak ditemukan.' };
   }
-  const eligible = await verifyBlockParentPageEligible(block, params.apiKey);
+  const { eligible, parentPage } = await resolveBlockParentPageEligible(block, params.apiKey);
   if (!eligible) {
     return { ok: false, status: 404, error: 'Gambar artikel tidak tersedia.' };
   }
@@ -345,8 +390,18 @@ async function resolveNotionImageUpstreamUrl(params: {
   if (!url) {
     return { ok: false, status: 404, error: 'Sumber gambar tidak ditemukan.' };
   }
-  setCachedUrl(cacheKey, url);
-  return { ok: true, url };
+  const blockCaption = notionRichTextPlain(block.image?.caption);
+  const parentSlug = notionRichTextPlain(parentPage?.properties?.['Slug']?.rich_text);
+  const parentTitle =
+    notionRichTextPlain(parentPage?.properties?.['Title']?.title) ||
+    notionRichTextPlain(parentPage?.properties?.['Name']?.title);
+  const seoStem = buildSeoImageFilenameStem({
+    imageMeta: blockCaption,
+    slug: parentSlug,
+    title: parentTitle,
+  });
+  setCachedUrl(cacheKey, url, seoStem);
+  return { ok: true, url, seoStem };
 }
 
 function normalizeImageMime(contentTypeHeader: string | null): string | null {
@@ -493,6 +548,7 @@ export async function notionImageHandler(req: any, res: any): Promise<void> {
       return;
     }
 
+    let seoStem = parsed.filename || resolved.seoStem;
     let imageResult = await fetchUpstreamImageSafely(resolved.url);
     // If cached signed URL just expired or upstream fetch failed (404/502), clear cache entry and retry once with fresh Notion fetch
     if (!imageResult.ok && (imageResult.status === 404 || imageResult.status === 502)) {
@@ -506,6 +562,7 @@ export async function notionImageHandler(req: any, res: any): Promise<void> {
         apiKey,
       });
       if (freshResolved.ok) {
+        seoStem = parsed.filename || freshResolved.seoStem;
         imageResult = await fetchUpstreamImageSafely(freshResolved.url);
       }
     }
@@ -515,12 +572,17 @@ export async function notionImageHandler(req: any, res: any): Promise<void> {
       return;
     }
 
+    const seoFilename = buildSeoImageFilename({
+      imageMeta: seoStem,
+      mimeType: imageResult.contentType,
+    });
     const cacheControl = parsed.version
       ? 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400'
       : 'public, max-age=60, s-maxage=300, stale-while-revalidate=300';
 
     res.setHeader('Content-Type', imageResult.contentType);
     res.setHeader('Content-Length', String(imageResult.buffer.byteLength));
+    res.setHeader('Content-Disposition', buildInlineContentDisposition(seoFilename));
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', cacheControl);
 

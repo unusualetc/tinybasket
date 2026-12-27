@@ -135,6 +135,8 @@ export interface SellerCenterComparisonDelta {
   absoluteDelta: number | null;
   percentDelta: number | null;
   label: string;
+  /** Semantic tone: 'favorable' (green), 'unfavorable' (muted red), or 'neutral'. */
+  polarity?: 'favorable' | 'unfavorable' | 'neutral';
 }
 
 export interface SellerCenterBestsellerItem {
@@ -355,7 +357,7 @@ export function createEmptySellerCenterSnapshot(): SellerCenterPresentationSnaps
 export function computeSellerCenterComparison(
   before: number | null | undefined,
   after: number | null | undefined,
-  options?: { isPercentagePoint?: boolean }
+  options?: { isPercentagePoint?: boolean; lowerIsBetter?: boolean }
 ): SellerCenterComparisonDelta {
   if (
     before === null ||
@@ -365,37 +367,56 @@ export function computeSellerCenterComparison(
     !Number.isFinite(before) ||
     !Number.isFinite(after)
   ) {
-    return { direction: 'na', absoluteDelta: null, percentDelta: null, label: 'N/A' };
+    return { direction: 'na', absoluteDelta: null, percentDelta: null, label: 'N/A', polarity: 'neutral' };
   }
 
   const abs = Math.round((after - before) * 100) / 100;
+  const lowerIsBetter = Boolean(options?.lowerIsBetter);
 
   if (options?.isPercentagePoint) {
     if (Math.abs(abs) < 0.01) {
-      return { direction: 'flat', absoluteDelta: 0, percentDelta: 0, label: '0,0 pp' };
+      return { direction: 'flat', absoluteDelta: 0, percentDelta: 0, label: '0,0 pp', polarity: 'neutral' };
     }
+    const direction: SellerCenterTrendDirection = abs > 0 ? 'up' : 'down';
+    const polarity = lowerIsBetter
+      ? abs < 0
+        ? 'favorable'
+        : 'unfavorable'
+      : abs > 0
+      ? 'favorable'
+      : 'unfavorable';
     const formatted = `${abs > 0 ? '+' : ''}${abs.toFixed(1).replace('.', ',')} pp`;
     return {
-      direction: abs > 0 ? 'up' : 'down',
+      direction,
       absoluteDelta: abs,
       percentDelta: null,
       label: formatted,
+      polarity,
     };
   }
 
   if (before <= 0) {
-    return { direction: 'na', absoluteDelta: abs, percentDelta: null, label: 'N/A' };
+    return { direction: 'na', absoluteDelta: abs, percentDelta: null, label: 'N/A', polarity: 'neutral' };
   }
 
   const pct = Math.round(((after - before) / before) * 1000) / 10;
   if (Math.abs(pct) < 0.05) {
-    return { direction: 'flat', absoluteDelta: abs, percentDelta: 0, label: '0%' };
+    return { direction: 'flat', absoluteDelta: abs, percentDelta: 0, label: '0%', polarity: 'neutral' };
   }
+  const direction: SellerCenterTrendDirection = pct > 0 ? 'up' : 'down';
+  const polarity = lowerIsBetter
+    ? pct < 0
+      ? 'favorable'
+      : 'unfavorable'
+    : pct > 0
+    ? 'favorable'
+    : 'unfavorable';
   return {
-    direction: pct > 0 ? 'up' : 'down',
+    direction,
     absoluteDelta: abs,
     percentDelta: pct,
     label: `${pct > 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')}%`,
+    polarity,
   };
 }
 

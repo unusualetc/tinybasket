@@ -17,6 +17,7 @@ import {
   resolveArticleCoverImage,
   rewriteArticleHtmlImages,
 } from '../../src/data/articleStockImages.ts';
+import { resolveArticleImageTitle } from '../../src/lib/articleImageMeta.ts';
 import type { PublishedArticlesSnapshot } from './persistenceStore.ts';
 
 interface SsrArticlesMeta {
@@ -243,6 +244,12 @@ function buildFallbackSeoAndBody(
       ? `Edisi ${escapeHtmlText(formatDateJakartaID(editionDate))} · Diterbitkan <time datetime="${escapeHtmlAttr(article.publishedDate)}">${escapeHtmlText(formatDateJakartaID(article.publishedDate))}</time>`
       : `<time datetime="${escapeHtmlAttr(article.publishedDate)}">${escapeHtmlText(formatDateJakartaID(article.publishedDate))}</time>`;
 
+    const heroImageTitle = resolveArticleImageTitle({
+      imageTitle: article.coverImageTitle,
+      articleTitle: article.title,
+      slug: article.slug,
+    });
+
     return {
       seo: {
         title: article.seoTitle || `${article.title} — SobatBunda`,
@@ -272,7 +279,7 @@ function buildFallbackSeoAndBody(
           },
         ],
       },
-      bodyHtml: `<main class="max-w-[1100px] mx-auto px-4 py-10"><nav aria-label="Breadcrumb"><a href="/">Beranda</a> / <a href="/artikel">Blog</a> / <span>${escapeHtmlText(article.title)}</span></nav><article><header><p>${escapeHtmlText(article.category)} · Oleh ${escapeHtmlText(article.author)} · ${dateMetaHtml}</p><h1>${escapeHtmlText(article.title)}</h1><p>${escapeHtmlText(article.excerpt)}</p></header><img src="${escapeHtmlAttr(coverUrl)}" alt="${escapeHtmlAttr(article.coverImageAlt || article.title)}" />${article.highlightedTip ? `<aside><p>${escapeHtmlText(article.highlightedTip)}</p></aside>` : ''}<div>${rewriteArticleHtmlImages(article.contentHtml, article.category, article.slug)}</div></article></main>`,
+      bodyHtml: `<main class="max-w-[1100px] mx-auto px-4 py-10"><nav aria-label="Breadcrumb"><a href="/">Beranda</a> / <a href="/artikel">Blog</a> / <span>${escapeHtmlText(article.title)}</span></nav><article><header><p>${escapeHtmlText(article.category)} · Oleh ${escapeHtmlText(article.author)} · ${dateMetaHtml}</p><h1>${escapeHtmlText(article.title)}</h1><p>${escapeHtmlText(article.excerpt)}</p></header><img src="${escapeHtmlAttr(coverUrl)}" alt="${escapeHtmlAttr(article.coverImageAlt || article.title)}" title="${escapeHtmlAttr(heroImageTitle)}" />${article.highlightedTip ? `<aside><p>${escapeHtmlText(article.highlightedTip)}</p></aside>` : ''}<div>${rewriteArticleHtmlImages(article.contentHtml, article.category, article.slug, article.title)}</div></article></main>`,
     };
   }
 
@@ -327,6 +334,28 @@ export async function renderSsrPageHtml(params: {
     snapshot.articles
   )};window.__SOBATBUNDA_SSR_META__=${escapeJsonForScript(hydrationMeta)};</script>`;
 
+  const [routePathAndQuery = '/'] = routeUrl.split('#');
+  const [rawRoutePath = '/'] = routePathAndQuery.split('?');
+  const cleanRoutePath = rawRoutePath.replace(/\/+$/, '') || '/';
+  const isBlogSsrRoute =
+    cleanRoutePath === '/artikel' || cleanRoutePath.startsWith('/artikel/');
+  const applyBlogBodyClass = (docHtml: string): string => {
+    if (!isBlogSsrRoute) return docHtml;
+    return docHtml.replace(/<body\b([^>]*)>/i, (_match, attrs: string) => {
+      if (/\bclass\s*=\s*["'][^"']*blog-native-access/i.test(attrs)) {
+        return `<body${attrs}>`;
+      }
+      if (/\bclass\s*=\s*(["'])([^"']*)\1/i.test(attrs)) {
+        const updatedAttrs = attrs.replace(
+          /\bclass\s*=\s*(["'])([^"']*)\1/i,
+          (_cm, q: string, existing: string) => `class=${q}${existing} blog-native-access${q}`
+        );
+        return `<body${updatedAttrs}>`;
+      }
+      return `<body${attrs} class="blog-native-access">`;
+    });
+  };
+
   const ssrMod = await loadSsrEntryModule();
   if (ssrMod) {
     const { html: appHtml, seo } = ssrMod.render(routeUrl, snapshot.articles, hydrationMeta);
@@ -339,6 +368,7 @@ export async function renderSsrPageHtml(params: {
     }
 
     let html = injectHeadMetadata(baseHtml, seo);
+    html = applyBlogBodyClass(html);
     html = html.replace('</head>', () => `    ${hydratedDataScript}\n  </head>`);
     html = html.replace('<div id="root"></div>', () => `<div id="root">${appHtml}</div>`);
     return { statusCode: 200, html, seo };
@@ -354,6 +384,7 @@ export async function renderSsrPageHtml(params: {
   }
 
   let html = injectHeadMetadata(baseHtml, fallback.seo);
+  html = applyBlogBodyClass(html);
   html = html.replace('</head>', () => `    ${hydratedDataScript}\n  </head>`);
   html = html.replace(
     '<div id="root"></div>',

@@ -38,6 +38,21 @@ svg {
   user-drag: none;
 }
 
+/* Native browser interactions enabled strictly on /artikel and /artikel/* blog pages */
+body.blog-native-access {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+body.blog-native-access img {
+  -webkit-user-drag: auto;
+  user-drag: auto;
+  -webkit-touch-callout: default;
+}
+
 @media print {
   html,
   body {

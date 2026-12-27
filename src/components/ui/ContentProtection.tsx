@@ -21,7 +21,13 @@ const isSearchEngineCrawler = (): boolean => {
   );
 };
 
-export const ContentProtection: React.FC = () => {
+export interface ContentProtectionProps {
+  disabled?: boolean;
+}
+
+export const ContentProtection: React.FC<ContentProtectionProps> = ({
+  disabled = false,
+}) => {
   const [shieldActive, setShieldActive] = useState(false);
   const [shieldReason, setShieldReason] = useState<string>(
     'Konten website SobatBunda dilindungi dari penyalinan dan tangkapan layar.'
@@ -41,6 +47,15 @@ export const ContentProtection: React.FC = () => {
   };
 
   useEffect(() => {
+    if (disabled) {
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      setShieldActive(false);
+      return;
+    }
+
     if (isSearchEngineCrawler()) {
       return;
     }
@@ -185,9 +200,9 @@ export const ContentProtection: React.FC = () => {
       window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('focus', handleWindowFocus);
     };
-  }, []);
+  }, [disabled]);
 
-  if (!shieldActive) return null;
+  if (disabled || !shieldActive) return null;
 
   return (
     <div

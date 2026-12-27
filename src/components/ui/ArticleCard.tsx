@@ -4,6 +4,7 @@ import type { Article } from '../../lib/notion';
 import { canonicalizeArticleCategory } from '../../lib/articlesData';
 import { getArticleEditionDate } from '../../lib/articleSort';
 import { formatDateID } from '../../lib/utils';
+import { resolveArticleImageTitle } from '../../lib/articleImageMeta';
 import { ResilientArticleImage } from './ResilientArticleImage';
 
 interface ArticleCardProps {
@@ -19,6 +20,11 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
 }) => {
   const articleHref = `/artikel/${article.slug}`;
   const editionDate = getArticleEditionDate(article);
+  const imageTitle = resolveArticleImageTitle({
+    imageTitle: article.coverImageTitle,
+    articleTitle: article.title,
+    slug: article.slug,
+  });
 
   const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
@@ -31,16 +37,24 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   if (featuredLayout) {
     return (
       <article className="relative organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8] min-w-0">
-        <div className="lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8] min-w-0">
-          <ResilientArticleImage
-            coverImage={article.coverImage}
-            category={article.category}
-            slug={article.slug}
-            alt={article.coverImageAlt || article.title}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
-          />
+        <div className="relative z-10 lg:col-span-7 rounded-2xl overflow-hidden aspect-16/9 bg-[#FFF7E8] min-w-0">
+          <a
+            href={articleHref}
+            onClick={handleAnchorClick}
+            tabIndex={-1}
+            className="block w-full h-full"
+          >
+            <ResilientArticleImage
+              coverImage={article.coverImage}
+              category={article.category}
+              slug={article.slug}
+              alt={article.coverImageAlt || article.title}
+              title={imageTitle}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
+            />
+          </a>
         </div>
         <div className="lg:col-span-5 space-y-2.5 sm:space-y-3 pr-1 sm:pr-2 min-w-0">
           {/* Clean Unboxed Metadata */}
@@ -86,16 +100,24 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   return (
     <article className="relative organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8] min-w-0">
       <div className="min-w-0">
-        <div className="rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
-          <ResilientArticleImage
-            coverImage={article.coverImage}
-            category={article.category}
-            slug={article.slug}
-            alt={article.coverImageAlt || article.title}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-          />
+        <div className="relative z-10 rounded-2xl overflow-hidden aspect-4/3 bg-[#FFF7E8] mb-4">
+          <a
+            href={articleHref}
+            onClick={handleAnchorClick}
+            tabIndex={-1}
+            className="block w-full h-full"
+          >
+            <ResilientArticleImage
+              coverImage={article.coverImage}
+              category={article.category}
+              slug={article.slug}
+              alt={article.coverImageAlt || article.title}
+              title={imageTitle}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+            />
+          </a>
         </div>
 
         {/* Clean Unboxed Metadata */}

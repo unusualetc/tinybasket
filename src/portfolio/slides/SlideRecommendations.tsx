@@ -1,201 +1,163 @@
-import React, { useEffect, useState } from 'react';
-import {
-  ArrowRight,
-  BarChart3,
-  FileText,
-  Megaphone,
-  MessageCircleHeart,
-  Radio,
-  Store,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import type { SlideRenderProps } from './EditorialShared';
+import './finalSlides.css';
 
-interface RoadmapItem {
-  area: string;
-  action: string;
-  icon: 'store' | 'analytics' | 'content' | 'live' | 'cx' | 'ads';
-}
-
-interface RoadmapStage {
-  id: 'first' | 'next' | 'then';
-  step: string;
+interface RecommendationStage {
+  id: 'product' | 'ecosystem' | 'operations';
+  num: string;
   phase: string;
   title: string;
-  tone: 'cream' | 'pink' | 'navy';
-  items: RoadmapItem[];
+  linkedBottleneck: string;
+  accent: 'cream' | 'pink' | 'navy';
+  items: string[];
+  outcomeFocus: string;
 }
 
-const ROADMAP_STAGES: RoadmapStage[] = [
+const RECOMMENDATION_STAGES: RecommendationStage[] = [
   {
-    id: 'first',
-    step: '01',
-    phase: 'First',
-    title: 'Perbaiki & validasi fondasi',
-    tone: 'cream',
+    id: 'product',
+    num: '01',
+    phase: 'Tahap 01',
+    title: 'Product & Packaging',
+    linkedBottleneck: 'Menjawab: 02 · Content & Trust',
+    accent: 'cream',
     items: [
-      {
-        area: 'Storefront & Product',
-        action: 'Selaraskan label usia kemasan (8M+ vs 9M+) di seluruh kartu SKU.',
-        icon: 'store',
-      },
-      {
-        area: 'Evaluasi Data Kanal',
-        action: 'Rutin mengekspor laporan Seller Center, Live Center, dan TikTok Ads saat kampanye berjalan.',
-        icon: 'analytics',
-      },
+      'Uji paket tester tiga varian.',
+      'Perjelas informasi usia, komposisi, alergi, dan panduan penyajian.',
+      'Tingkatkan konsistensi visual kemasan.',
     ],
+    outcomeFocus: 'Fokus: kejelasan informasi & kepercayaan pembelian pertama.',
   },
   {
-    id: 'next',
-    step: '02',
-    phase: 'Next',
-    title: 'Perkuat konten & operasional',
-    tone: 'pink',
+    id: 'ecosystem',
+    num: '02',
+    phase: 'Tahap 02',
+    title: 'Digital Ecosystem',
+    linkedBottleneck: 'Menjawab: 01 · Traffic & Discovery',
+    accent: 'pink',
     items: [
-      {
-        area: 'Content & SEO',
-        action: 'Pertahankan artikel edukasi berbasis pertanyaan nyata penonton LIVE.',
-        icon: 'content',
-      },
-      {
-        area: 'TikTok LIVE',
-        action: 'Siapkan kartu ringkas alergi & beda tekstur di meja host.',
-        icon: 'live',
-      },
-      {
-        area: 'Customer Experience',
-        action: 'Perjelas jalur bantuan alergi dan rekomendasi varian via WhatsApp.',
-        icon: 'cx',
-      },
+      'Perkuat website sebagai pusat edukasi dan katalog produk.',
+      'Hubungkan artikel edukasi dengan produk yang relevan.',
+      'Optimalkan SEO serta evaluasi performa melalui GSC dan GA4.',
     ],
+    outcomeFocus: 'Fokus: visibilitas organik & alur artikel menuju katalog.',
   },
   {
-    id: 'then',
-    step: '03',
-    phase: 'Then',
-    title: 'Ukur performa & optimalkan kampanye',
-    tone: 'navy',
+    id: 'operations',
+    num: '03',
+    phase: 'Tahap 03',
+    title: 'Sales & Operations',
+    linkedBottleneck: 'Menjawab: 03 · Conversion & Sales',
+    accent: 'navy',
     items: [
-      {
-        area: 'TikTok Ads',
-        action: 'Uji materi video organik terbaik sebelum menambah anggaran berbayar.',
-        icon: 'ads',
-      },
+      'Pertahankan jadwal TikTok LIVE dan evaluasi performanya.',
+      'Siapkan panduan produk dan FAQ untuk host.',
+      'Perjelas ketersediaan stok, fulfillment, serta margin paket bundling.',
+      'Gunakan hasil TikTok Ads dan Seller Center untuk menentukan prioritas optimasi.',
     ],
+    outcomeFocus: 'Fokus: kesiapan operasional & efisiensi konversi toko.',
   },
 ];
 
-const RecIcon: React.FC<{ icon: RoadmapItem['icon'] }> = ({ icon }) => {
-  switch (icon) {
-    case 'store':
-      return <Store className="w-4 h-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />;
-    case 'analytics':
-      return <BarChart3 className="w-4 h-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />;
-    case 'content':
-      return <FileText className="w-4 h-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />;
-    case 'live':
-      return <Radio className="w-4 h-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />;
-    case 'cx':
-      return <MessageCircleHeart className="w-4 h-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />;
-    case 'ads':
-    default:
-      return <Megaphone className="w-4 h-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />;
-  }
-};
-
-export const SlideRecommendations: React.FC<SlideRenderProps> = ({ isActive }) => {
-  const [focusedStage, setFocusedStage] = useState<RoadmapStage['id'] | null>(null);
-
-  useEffect(() => {
-    if (!isActive) setFocusedStage(null);
-  }, [isActive]);
+export const SlideRecommendations: React.FC<SlideRenderProps> = ({
+  onGoToSlide,
+}) => {
+  const [focusedId, setFocusedId] = useState<RecommendationStage['id'] | null>(null);
 
   return (
-    <div className="sb-rec-canvas sb-rec-roadmap" data-interactive="true">
-      <header className="sb-rec-head">
+    <div className="sb-wn-slide" data-interactive="true">
+      <header className="sb-fs-head">
         <div>
-          <div className="sb-rec-eyebrow">05 · Future Improvements</div>
-          <h2 className="sb-rec-title">
-            <span className="maskword">
-              <span>Practical Next Steps</span>
-            </span>
-          </h2>
+          <p className="sb-fs-kicker">Strategic Roadmap · Untuk Pemilik MOMACY</p>
+          <h2 className="sb-fs-title">What&apos;s Next for MOMACY?</h2>
+          <p className="sb-fs-sub">
+            Tiga rekomendasi tindak lanjut yang terhubung langsung dengan hasil audit Slide 24.
+          </p>
         </div>
-        <div className="sb-rec-sub">Usulan urutan kerja berdasarkan ketergantungan</div>
       </header>
 
-      <div className="sb-rec-path-strip" aria-hidden="true">
-        <div className="sb-rec-path-node is-first">
-          <span className="sb-rec-dot" />
-          <strong>First · Fondasi</strong>
-        </div>
-        <span className="sb-rec-path-line">
-          <span className="sb-rec-path-fill is-1" />
-        </span>
-        <div className="sb-rec-path-node is-next">
-          <span className="sb-rec-dot" />
-          <strong>Next · Operasional</strong>
-        </div>
-        <span className="sb-rec-path-line">
-          <span className="sb-rec-path-fill is-2" />
-        </span>
-        <div className="sb-rec-path-node is-then">
-          <span className="sb-rec-dot" />
-          <strong>Then · Optimasi</strong>
-        </div>
-      </div>
-
-      <div className="sb-rec-stages">
-        {ROADMAP_STAGES.map((stage, sIdx) => {
-          const isFocused = focusedStage === stage.id;
-          const isDimmed = focusedStage !== null && !isFocused;
+      {/* Visual three-node roadmap spine */}
+      <div className="sb-wn-track" aria-hidden="true">
+        {RECOMMENDATION_STAGES.map((stage) => {
+          const isActive = focusedId === stage.id;
           return (
-            <React.Fragment key={stage.id}>
-              <section
-                className={`sb-rec-stage is-${stage.tone} ${isFocused ? 'is-focused' : ''} ${
-                  isDimmed ? 'is-dimmed' : ''
-                }`}
-                style={{ '--rec-i': sIdx } as React.CSSProperties}
-                onMouseEnter={() => setFocusedStage(stage.id)}
-                onMouseLeave={() => setFocusedStage((prev) => (prev === stage.id ? null : prev))}
-                aria-label={`${stage.phase}: ${stage.title}`}
-              >
-                <div className="sb-rec-stage-head">
-                  <span className="sb-rec-stage-step portfolio-tabular">{stage.step}</span>
-                  <div>
-                    <span className="sb-rec-stage-phase">{stage.phase}</span>
-                    <h3>{stage.title}</h3>
-                  </div>
-                </div>
-
-                <ul className="sb-rec-stage-items">
-                  {stage.items.map((item) => (
-                    <li key={item.area} className="sb-rec-stage-item">
-                      <span className="sb-rec-item-icon">
-                        <RecIcon icon={item.icon} />
-                      </span>
-                      <div>
-                        <span className="sb-rec-area">{item.area}</span>
-                        <p className="sb-rec-action">{item.action}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              {sIdx < ROADMAP_STAGES.length - 1 && (
-                <div className="sb-rec-connector" aria-hidden="true">
-                  <ArrowRight className="w-5 h-5" strokeWidth={2.2} />
-                </div>
-              )}
-            </React.Fragment>
+            <button
+              key={stage.id}
+              type="button"
+              tabIndex={-1}
+              className={`sb-wn-node ${isActive ? 'is-active' : ''}`}
+              onClick={() => setFocusedId((prev) => (prev === stage.id ? null : stage.id))}
+            >
+              <span className="sb-wn-node-num">{stage.num}</span>
+              <span>{stage.title}</span>
+            </button>
           );
         })}
       </div>
 
-      <p className="sb-rec-disclaimer">
-        Catatan: ini merupakan <strong>usulan roadmap prioritas</strong> tanpa tenggat tetap atau penugasan pemilik fiktif — bukan rencana yang telah disetujui.
-      </p>
+      {/* Three balanced roadmap stages */}
+      <div className="sb-wn-columns">
+        {RECOMMENDATION_STAGES.map((stage) => {
+          const isFocused = focusedId === stage.id;
+          const isDimmed = focusedId !== null && !isFocused;
+          return (
+            <div
+              key={stage.id}
+              role="button"
+              tabIndex={0}
+              className={[
+                'sb-wn-stage',
+                stage.accent === 'pink' ? 'is-accent-pink' : '',
+                stage.accent === 'navy' ? 'is-accent-navy' : '',
+                isFocused ? 'is-focused' : '',
+                isDimmed ? 'is-dimmed' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              aria-pressed={isFocused}
+              onClick={() => setFocusedId((prev) => (prev === stage.id ? null : stage.id))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setFocusedId((prev) => (prev === stage.id ? null : stage.id));
+                }
+              }}
+            >
+              <div className="sb-wn-stage-top">
+                <span className="sb-wn-stage-link">{stage.linkedBottleneck}</span>
+                <h3>{stage.title}</h3>
+              </div>
+
+              <ul className="sb-wn-list">
+                {stage.items.map((item) => (
+                  <li key={item}>
+                    <span className="sb-wn-bullet" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="sb-wn-stage-foot">{stage.outcomeFocus}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <footer className="sb-wn-footer">
+        <span>
+          Indikator evaluasi terukur tercantum di speaker notes tanpa menjanjikan target angka tertentu.
+        </span>
+        <button
+          type="button"
+          className="sb-bn-next-link"
+          style={{ color: '#052c65' }}
+          onClick={() => onGoToSlide(23)}
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Kembali ke Audit Slide 24</span>
+        </button>
+      </footer>
     </div>
   );
 };

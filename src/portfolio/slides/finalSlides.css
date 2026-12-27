@@ -1,0 +1,1011 @@
+/* ============================================================================
+ * SobatBunda — Final Strategic Portfolio Slides (23, 24, 25)
+ *   Slide 23: MOMACY, Reimagined. (.sb-mr-slide)
+ *   Slide 24: Where Can We Improve? (.sb-bn-slide)
+ *   Slide 25: What's Next for MOMACY? (.sb-wn-slide)
+ * Shared visual grammar: Fredoka display, Plus Jakarta Sans body, open canvas,
+ * hairline dividers, zero pill clutter, strict 16:9 & 16:10 fullscreen fit.
+ * ============================================================================ */
+
+/* ---------- Common Slide Frame ---------- */
+.sb-mr-slide,
+.sb-bn-slide,
+.sb-wn-slide {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(10px, 1.8vh, 18px);
+  padding: clamp(50px, 6.2vh, 68px) clamp(28px, 4.4vw, 68px) clamp(62px, 8.6vh, 80px);
+  box-sizing: border-box;
+  overflow: hidden;
+  font-family: var(--body, 'Plus Jakarta Sans', sans-serif);
+}
+
+.sb-fs-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: clamp(8px, 1.3vh, 14px);
+  border-bottom: 1px solid rgba(107, 31, 43, 0.16);
+  flex-shrink: 0;
+}
+
+.sb-wn-slide .sb-fs-head {
+  border-bottom-color: rgba(5, 44, 101, 0.18);
+}
+
+.sb-fs-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(107, 31, 43, 0.72);
+  margin: 0 0 4px;
+}
+
+.sb-wn-slide .sb-fs-kicker {
+  color: rgba(5, 44, 101, 0.68);
+}
+
+.sb-fs-title {
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-size: clamp(1.95rem, 3.35vw, 2.95rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.sb-fs-sub {
+  margin: 4px 0 0;
+  font-size: clamp(0.84rem, 1.08vw, 1rem);
+  font-weight: 500;
+  opacity: 0.84;
+  line-height: 1.32;
+}
+
+/* Segmented interactive mode toggle */
+.sb-fs-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(107, 31, 43, 0.08);
+  flex-shrink: 0;
+}
+
+.sb-fs-seg button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 6px 13px;
+  min-height: 32px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #6b1f2b;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.sb-fs-seg button:hover {
+  color: #461019;
+}
+
+.sb-fs-seg button.is-on {
+  background: #6b1f2b;
+  color: #fffaf2;
+  box-shadow: 0 3px 8px rgba(107, 31, 43, 0.22);
+}
+
+.sb-fs-replay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(107, 31, 43, 0.24);
+  background: rgba(255, 253, 248, 0.75);
+  color: #6b1f2b;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.sb-fs-replay-btn:hover {
+  background: #fffdf8;
+  border-color: #6b1f2b;
+}
+
+/* ============================================================================
+ * SLIDE 23 — MOMACY, Reimagined. (Creative Agency Before / After Showcase)
+ * ============================================================================ */
+.sb-mr-slide {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(188, 228, 244, 0.34) 0%, transparent 42%),
+    radial-gradient(circle at 12% 84%, rgba(252, 196, 196, 0.3) 0%, transparent 42%),
+    #fff7e8;
+  color: #052c65;
+}
+
+.sb-mr-slide .sb-fs-title {
+  color: #6b1f2b;
+}
+
+.sb-mr-slide .sb-fs-sub {
+  color: #2b1b1b;
+}
+
+.sb-mr-head-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sb-mr-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.08fr);
+  gap: clamp(14px, 2.2vw, 30px);
+  align-items: stretch;
+  transition: grid-template-columns 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-mr-stage[data-mode='before'] {
+  grid-template-columns: minmax(0, 1.38fr) auto minmax(0, 0.62fr);
+}
+
+.sb-mr-stage[data-mode='after'] {
+  grid-template-columns: minmax(0, 0.62fr) auto minmax(0, 1.38fr);
+}
+
+.sb-mr-panel {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(10px, 1.6vh, 16px);
+  padding: clamp(14px, 2vh, 22px) clamp(16px, 2vw, 26px);
+  border-radius: 22px;
+  transition: opacity 380ms ease, transform 480ms cubic-bezier(0.22, 1, 0.36, 1), filter 380ms ease;
+}
+
+.sb-mr-panel.is-before {
+  background: rgba(255, 253, 248, 0.72);
+  border: 1px solid rgba(5, 44, 101, 0.14);
+}
+
+.sb-mr-panel.is-after {
+  background: linear-gradient(155deg, #ffffff 0%, #f1f9fc 62%, #fdf3f4 100%);
+  border: 1px solid rgba(42, 146, 164, 0.28);
+  box-shadow: 0 20px 40px -24px rgba(5, 44, 101, 0.22);
+}
+
+.sb-mr-panel.is-dimmed {
+  opacity: 0.42;
+  transform: scale(0.985);
+}
+
+.sb-mr-panel.is-reveal-hidden {
+  opacity: 0;
+  transform: translateX(28px) scale(0.97);
+}
+
+.sb-mr-panel.is-reveal-shown {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.sb-mr-divider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.sb-mr-divider-line {
+  flex: 1;
+  width: 1px;
+  background: rgba(107, 31, 43, 0.18);
+}
+
+.sb-mr-arrow-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(107, 31, 43, 0.22);
+  background: #fffdf8;
+  color: #6b1f2b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(107, 31, 43, 0.08);
+  transition: transform 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+.sb-mr-arrow-badge:hover {
+  transform: scale(1.08);
+  background: #6b1f2b;
+  color: #fffdf8;
+}
+
+.sb-mr-panel-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sb-mr-panel-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(5, 44, 101, 0.65);
+}
+
+.sb-mr-panel.is-after .sb-mr-panel-label {
+  color: #217b8a;
+}
+
+.sb-mr-panel-note {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(43, 27, 27, 0.62);
+}
+
+/* Visual showcase pair inside each panel */
+.sb-mr-logo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: clamp(54px, 7.6vh, 76px);
+  flex-shrink: 0;
+}
+
+.sb-mr-existing-logo-wrap {
+  height: clamp(52px, 7.2vh, 72px);
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: #dff3fc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-mr-existing-logo-wrap img {
+  height: 100%;
+  width: auto;
+  max-width: 190px;
+  object-fit: contain;
+  display: block;
+}
+
+.sb-mr-daily-logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+
+.sb-mr-tagline-inline {
+  margin: 0;
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-size: clamp(0.95rem, 1.35vw, 1.24rem);
+  font-weight: 600;
+  color: #6b1f2b;
+  text-align: right;
+  line-height: 1.15;
+}
+
+.sb-mr-photo-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: clamp(138px, 21vh, 218px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #f4efe6;
+}
+
+.sb-mr-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.sb-mr-photo-frame.is-mockup img {
+  object-position: center 46%;
+}
+
+.sb-mr-photo-caption {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(5, 44, 101, 0.72);
+  color: #fffdf8;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Brand Audit list (left) */
+.sb-mr-audit-block {
+  border-top: 1px solid rgba(5, 44, 101, 0.14);
+  padding-top: clamp(8px, 1.3vh, 12px);
+  flex-shrink: 0;
+}
+
+.sb-mr-audit-title {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b1f2b;
+  margin: 0 0 8px;
+}
+
+.sb-mr-audit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(5px, 0.85vh, 8px);
+}
+
+.sb-mr-audit-list li {
+  display: grid;
+  grid-template-columns: clamp(128px, 11vw, 152px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: clamp(0.75rem, 0.9vw, 0.84rem);
+  line-height: 1.32;
+}
+
+.sb-mr-audit-list strong {
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-weight: 600;
+  color: #052c65;
+}
+
+.sb-mr-audit-list span {
+  color: rgba(43, 27, 27, 0.84);
+}
+
+/* Proposed Identity brief (right) */
+.sb-mr-identity-grid {
+  border-top: 1px solid rgba(42, 146, 164, 0.24);
+  padding-top: clamp(8px, 1.3vh, 12px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(7px, 1.1vh, 11px) clamp(12px, 1.8vw, 22px);
+  flex-shrink: 0;
+}
+
+.sb-mr-id-item {
+  min-width: 0;
+}
+
+.sb-mr-id-item.is-wide {
+  grid-column: 1 / -1;
+}
+
+.sb-mr-id-item dt {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #217b8a;
+  margin-bottom: 2px;
+}
+
+.sb-mr-id-item dd {
+  margin: 0;
+  font-size: clamp(0.76rem, 0.92vw, 0.85rem);
+  font-weight: 500;
+  line-height: 1.34;
+  color: #052c65;
+}
+
+.sb-mr-id-item dd.is-tone {
+  font-weight: 700;
+  color: #6b1f2b;
+}
+
+.sb-mr-disclaimer {
+  margin: 0;
+  font-size: clamp(0.7rem, 0.82vw, 0.78rem);
+  font-weight: 500;
+  color: rgba(43, 27, 27, 0.72);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* ============================================================================
+ * SLIDE 24 — Where Can We Improve? (Interactive Funnel Bottleneck Audit)
+ * ============================================================================ */
+.sb-bn-slide {
+  background:
+    radial-gradient(circle at 14% 20%, rgba(188, 228, 244, 0.28) 0%, transparent 40%),
+    radial-gradient(circle at 86% 80%, rgba(252, 196, 196, 0.28) 0%, transparent 42%),
+    #fff7e8;
+  color: #052c65;
+}
+
+.sb-bn-slide .sb-fs-title {
+  color: #6b1f2b;
+}
+
+.sb-bn-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: clamp(20px, 3.2vw, 48px);
+  align-items: center;
+}
+
+/* Interactive Visual Funnel */
+.sb-bn-funnel-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.5vh, 14px);
+  min-height: 0;
+}
+
+.sb-bn-stage-btn {
+  appearance: none;
+  position: relative;
+  border: 0;
+  border-radius: 18px;
+  padding: clamp(14px, 2.2vh, 22px) clamp(18px, 2.2vw, 28px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, box-shadow 220ms ease;
+  box-shadow: 0 12px 24px -16px rgba(5, 44, 101, 0.28);
+}
+
+.sb-bn-stage-btn.is-tier-1 {
+  width: 100%;
+  background: linear-gradient(120deg, #cbe9f6 0%, #a9d9ee 100%);
+  color: #052c65;
+}
+
+.sb-bn-stage-btn.is-tier-2 {
+  width: 84%;
+  background: linear-gradient(120deg, #ffdcdc 0%, #f9bcbc 100%);
+  color: #6b1f2b;
+}
+
+.sb-bn-stage-btn.is-tier-3 {
+  width: 68%;
+  background: linear-gradient(120deg, #103978 0%, #052c65 100%);
+  color: #fffaf2;
+}
+
+.sb-bn-stage-btn:hover {
+  transform: translateY(-2px);
+}
+
+.sb-bn-stage-btn.is-active {
+  transform: scale(1.03);
+  box-shadow: 0 18px 34px -14px rgba(5, 44, 101, 0.34);
+  outline: 2.5px solid #6b1f2b;
+  outline-offset: 3px;
+}
+
+.sb-bn-stage-btn.is-tier-3.is-active {
+  outline-color: #f3a6b1;
+}
+
+.sb-bn-stage-btn.is-dimmed {
+  opacity: 0.68;
+}
+
+.sb-bn-stage-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sb-bn-stage-num {
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-size: clamp(1.35rem, 2.2vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.sb-bn-stage-name {
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-size: clamp(1.08rem, 1.55vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.sb-bn-stage-sub {
+  display: block;
+  font-size: clamp(0.72rem, 0.86vw, 0.82rem);
+  font-weight: 600;
+  opacity: 0.82;
+  margin-top: 3px;
+}
+
+.sb-bn-funnel-chevron {
+  width: 24px;
+  height: 14px;
+  color: rgba(107, 31, 43, 0.32);
+  flex-shrink: 0;
+}
+
+/* Right Detail Panel */
+.sb-bn-detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(12px, 2vh, 20px);
+  padding-left: clamp(16px, 2.6vw, 34px);
+  border-left: 1px solid rgba(107, 31, 43, 0.16);
+  min-height: 0;
+}
+
+.sb-bn-detail-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sb-bn-detail-num {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6b1f2b;
+}
+
+.sb-bn-status-text {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sb-bn-status-text.is-verified {
+  color: #1c6b41;
+}
+
+.sb-bn-status-text.is-hypothesis {
+  color: #8c4c00;
+}
+
+.sb-bn-detail-title {
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-size: clamp(1.65rem, 2.55vw, 2.25rem);
+  font-weight: 700;
+  color: #052c65;
+  margin: 4px 0 0;
+  line-height: 1.08;
+}
+
+.sb-bn-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.3vh, 12px);
+}
+
+.sb-bn-points li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  font-size: clamp(0.88rem, 1.08vw, 1.02rem);
+  line-height: 1.44;
+  color: #2b1b1b;
+  font-weight: 500;
+}
+
+.sb-bn-point-dash {
+  width: 8px;
+  height: 2px;
+  background: #6b1f2b;
+  align-self: center;
+  border-radius: 2px;
+}
+
+.sb-bn-evidence-strip {
+  border-top: 1px solid rgba(107, 31, 43, 0.14);
+  padding-top: clamp(10px, 1.6vh, 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-bn-evidence-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(5, 44, 101, 0.66);
+}
+
+.sb-bn-evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+
+.sb-bn-ev-metric {
+  min-width: 0;
+}
+
+.sb-bn-ev-metric dt {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: rgba(43, 27, 27, 0.68);
+}
+
+.sb-bn-ev-metric dd {
+  margin: 1px 0 0;
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-size: clamp(0.95rem, 1.2vw, 1.12rem);
+  font-weight: 700;
+  color: #052c65;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-bn-ev-note {
+  margin: 4px 0 0;
+  font-size: clamp(0.75rem, 0.88vw, 0.82rem);
+  line-height: 1.4;
+  color: rgba(43, 27, 27, 0.78);
+}
+
+.sb-bn-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: clamp(0.72rem, 0.85vw, 0.8rem);
+  color: rgba(43, 27, 27, 0.72);
+  border-top: 1px solid rgba(107, 31, 43, 0.12);
+  padding-top: 8px;
+  flex-shrink: 0;
+}
+
+.sb-bn-next-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  color: #6b1f2b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sb-bn-next-link:hover {
+  text-decoration: underline;
+}
+
+/* ============================================================================
+ * SLIDE 25 — What's Next for MOMACY? (Three-Stage Strategic Roadmap)
+ * ============================================================================ */
+.sb-wn-slide {
+  background:
+    radial-gradient(circle at 84% 18%, rgba(255, 247, 232, 0.72) 0%, transparent 44%),
+    radial-gradient(circle at 12% 88%, rgba(252, 196, 196, 0.34) 0%, transparent 44%),
+    #bce4f4;
+  color: #052c65;
+}
+
+.sb-wn-slide .sb-fs-title {
+  color: #052c65;
+}
+
+.sb-wn-slide .sb-fs-sub {
+  color: rgba(5, 44, 101, 0.82);
+}
+
+.sb-wn-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 34px);
+  align-items: center;
+  padding: 4px 0;
+  flex-shrink: 0;
+}
+
+.sb-wn-track::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(5, 44, 101, 0.28) 0%, #6b1f2b 52%, #052c65 100%);
+  transform: translateY(-50%);
+  z-index: 0;
+}
+
+.sb-wn-node {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  background: #bce4f4;
+  padding-right: 12px;
+  border: 0;
+  color: #052c65;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: opacity 200ms ease, color 200ms ease;
+}
+
+.sb-wn-node-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: #fffdf8;
+  color: #052c65;
+  border: 2px solid #052c65;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
+.sb-wn-node.is-active .sb-wn-node-num {
+  background: #6b1f2b;
+  color: #fffdf8;
+  border-color: #6b1f2b;
+}
+
+.sb-wn-columns {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 34px);
+  align-items: stretch;
+}
+
+.sb-wn-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(10px, 1.6vh, 16px);
+  padding: clamp(16px, 2.4vh, 26px) clamp(16px, 2vw, 24px);
+  border-radius: 22px;
+  border: 1px solid rgba(5, 44, 101, 0.14);
+  background: rgba(255, 253, 248, 0.88);
+  color: #052c65;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, opacity 220ms ease, border-color 220ms ease;
+}
+
+.sb-wn-stage.is-accent-pink {
+  background: linear-gradient(160deg, #fffdf8 0%, #ffeded 100%);
+}
+
+.sb-wn-stage.is-accent-navy {
+  background: linear-gradient(160deg, #0b3575 0%, #052c65 100%);
+  color: #fff7e8;
+  border-color: rgba(255, 247, 232, 0.16);
+}
+
+.sb-wn-stage:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -18px rgba(5, 44, 101, 0.28);
+}
+
+.sb-wn-stage.is-focused {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 38px -16px rgba(5, 44, 101, 0.34);
+  border-color: #6b1f2b;
+}
+
+.sb-wn-stage.is-accent-navy.is-focused {
+  border-color: #fcc4c4;
+}
+
+.sb-wn-stage.is-dimmed {
+  opacity: 0.72;
+}
+
+.sb-wn-stage-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-wn-stage-link {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b1f2b;
+}
+
+.sb-wn-stage.is-accent-navy .sb-wn-stage-link {
+  color: #fcc4c4;
+}
+
+.sb-wn-stage h3 {
+  font-family: var(--head, 'Fredoka', sans-serif);
+  font-size: clamp(1.32rem, 1.95vw, 1.72rem);
+  font-weight: 700;
+  line-height: 1.08;
+  margin: 0;
+}
+
+.sb-wn-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.3vh, 13px);
+  flex: 1;
+}
+
+.sb-wn-list li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  font-size: clamp(0.83rem, 1vw, 0.94rem);
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.sb-wn-bullet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6b1f2b;
+  align-self: center;
+  opacity: 0.78;
+}
+
+.sb-wn-stage.is-accent-navy .sb-wn-bullet {
+  background: #fcc4c4;
+}
+
+.sb-wn-stage-foot {
+  border-top: 1px solid rgba(5, 44, 101, 0.12);
+  padding-top: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.sb-wn-stage.is-accent-navy .sb-wn-stage-foot {
+  border-top-color: rgba(255, 247, 232, 0.18);
+}
+
+.sb-wn-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: clamp(0.72rem, 0.84vw, 0.8rem);
+  color: rgba(5, 44, 101, 0.78);
+  flex-shrink: 0;
+}
+
+/* ---------------- Responsive & short-laptop safety ---------------- */
+@media (max-width: 980px) {
+  .sb-mr-slide,
+  .sb-bn-slide,
+  .sb-wn-slide {
+    overflow-y: auto;
+  }
+
+  .sb-mr-stage,
+  .sb-mr-stage[data-mode='before'],
+  .sb-mr-stage[data-mode='after'] {
+    grid-template-columns: 1fr;
+  }
+
+  .sb-mr-divider {
+    display: none;
+  }
+
+  .sb-bn-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sb-bn-detail {
+    border-left: 0;
+    border-top: 1px solid rgba(107, 31, 43, 0.16);
+    padding-left: 0;
+    padding-top: 16px;
+  }
+
+  .sb-bn-stage-btn.is-tier-2,
+  .sb-bn-stage-btn.is-tier-3 {
+    width: 100%;
+  }
+
+  .sb-wn-track {
+    display: none;
+  }
+
+  .sb-wn-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 1024px) {
+  .sb-mr-slide,
+  .sb-bn-slide,
+  .sb-wn-slide {
+    padding-top: 48px;
+    padding-bottom: 58px;
+    gap: 10px;
+  }
+
+  .sb-mr-photo-frame {
+    min-height: 128px;
+  }
+
+  .sb-wn-stage {
+    padding: 14px 18px;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-mr-stage,
+  .sb-mr-panel,
+  .sb-bn-stage-btn,
+  .sb-wn-stage {
+    transition-duration: 0.01ms !important;
+  }
+}

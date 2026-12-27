@@ -74,6 +74,7 @@ export interface ResilientArticleImageProps {
   category?: string;
   slug?: string;
   alt: string;
+  title?: string;
   className?: string;
   loading?: 'eager' | 'lazy';
   decoding?: 'async' | 'sync' | 'auto';
@@ -88,6 +89,7 @@ export const ResilientArticleImage: React.FC<ResilientArticleImageProps> = ({
   category,
   slug,
   alt,
+  title,
   className,
   loading,
   decoding,
@@ -164,6 +166,7 @@ export const ResilientArticleImage: React.FC<ResilientArticleImageProps> = ({
       key={`${state.sourceKey}:${retryNonce}`}
       src={state.activeSrc}
       alt={alt}
+      title={title}
       referrerPolicy={referrerPolicy}
       loading={loading}
       decoding={decoding}

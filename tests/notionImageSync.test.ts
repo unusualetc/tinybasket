@@ -18,6 +18,11 @@ import {
 } from '../src/lib/articleFreshness.ts';
 import { convertNotionBlocksToHtml } from '../src/lib/notion.ts';
 import {
+  buildInlineContentDisposition,
+  buildSeoImageFilename,
+  resolveArticleImageTitle,
+} from '../src/lib/articleImageMeta.ts';
+import {
   createResilientImageState,
   resolveResilientImageTransition,
 } from '../src/components/ui/ResilientArticleImage.tsx';
@@ -779,3 +784,217 @@ test('Redis cache self-heals when stored snapshot lacks contentRevision or conta
     else process.env.NOTION_DATABASE_ID = prevNotionDb;
   }
 });
+
+test('blog image metadata: SEO filenames, inline Content-Disposition, hover titles, and blog-scoped SSR body class', async () => {
+  // 1. SEO-friendly filename generation matching actual MIME type
+  assert.equal(
+    buildSeoImageFilename({
+      slug: 'cara-mengatasi-bayi-susah-makan',
+      mimeType: 'image/webp',
+      preferSlug: true,
+    }),
+    'cara-mengatasi-bayi-susah-makan-sobatbunda.webp'
+  );
+  assert.equal(
+    buildSeoImageFilename({
+      imageMeta: 'Bubur Hangat Ikan Kembung!',
+      mimeType: 'image/png',
+    }),
+    'bubur-hangat-ikan-kembung-sobatbunda.png'
+  );
+  assert.equal(
+    buildSeoImageFilename({
+      imageMeta: 'Foto/Bayi..MPASI.webp',
+      mimeType: 'image/jpeg',
+    }),
+    'foto-bayi-mpasi-sobatbunda.jpg'
+  );
+  assert.equal(
+    buildInlineContentDisposition('evil"\r\nX-Injected: 1.exe'),
+    'inline; filename="artikel-sobatbunda.jpg"; filename*=UTF-8\'\'artikel-sobatbunda.jpg'
+  );
+
+  // 2. Separate native HTML title resolution (metadata -> caption -> article title)
+  assert.equal(
+    resolveArticleImageTitle({
+      imageTitle: 'Judul Khusus Gambar',
+      caption: 'Caption Gambar',
+      articleTitle: 'Judul Artikel',
+    }),
+    'Judul Khusus Gambar'
+  );
+  assert.equal(
+    resolveArticleImageTitle({
+      caption: 'Tekstur bubur halus 6 bulan',
+      articleTitle: 'Panduan MPASI',
+    }),
+    'Tekstur bubur halus 6 bulan'
+  );
+  assert.equal(
+    resolveArticleImageTitle({
+      caption: 'Ilustrasi Artikel SobatBunda',
+      articleTitle: 'Panduan MPASI 6 Bulan',
+    }),
+    'Panduan MPASI 6 Bulan'
+  );
+
+  // 3. Notion inline image emits title, alt, lazy loading, and SEO filename query param
+  const notionHtml = convertNotionBlocksToHtml(
+    [
+      {
+        id: VALID_BLOCK_ID,
+        type: 'image',
+        last_edited_time: '2026-12-27T04:00:00.000Z',
+        image: {
+          type: 'file',
+          file: { url: SIGNED_NOTION_URL },
+          caption: [{ plain_text: 'Cara Mengatasi Bayi Susah Makan' }],
+        },
+      },
+      {
+        id: '66666666-6666-4666-8666-666666666666',
+        type: 'image',
+        image: {
+          type: 'external',
+          external: { url: 'https://cdn.example.com/mpasi/mangkuk.webp' },
+          caption: [],
+        },
+      },
+    ],
+    {
+      articleSlug: 'cara-mengatasi-bayi-susah-makan',
+      articleTitle: 'Cara Mengatasi Bayi Susah Makan dengan Tenang',
+    }
+  );
+  assert.ok(notionHtml.includes('title="Cara Mengatasi Bayi Susah Makan"'));
+  assert.ok(notionHtml.includes('alt="Cara Mengatasi Bayi Susah Makan"'));
+  assert.ok(notionHtml.includes('title="Cara Mengatasi Bayi Susah Makan dengan Tenang"'));
+  assert.ok(notionHtml.includes('loading="lazy"'));
+  assert.ok(notionHtml.includes('decoding="async"'));
+  assert.ok(notionHtml.includes('filename=cara-mengatasi-bayi-susah-makan-sobatbunda'));
+
+  // 4. Legacy HTML rewrite injects title from figcaption or articleTitle while preserving alt
+  const rewritten = rewriteArticleHtmlImages(
+    '<figure><img src="https://cdn.example.com/a.webp" alt="Alt A" loading="lazy" /><figcaption>Caption A</figcaption></figure>' +
+      '<p><img src="/api/notion-image?kind=block&amp;id=55555555-5555-4555-8555-555555555555&amp;v=1" alt="Alt B" /></p>',
+    'Tips Bunda',
+    'cara-mengatasi-bayi-susah-makan',
+    'Judul Fallback Artikel'
+  );
+  assert.ok(rewritten.includes('alt="Alt A"'));
+  assert.ok(rewritten.includes('title="Caption A"'));
+  assert.ok(rewritten.includes('alt="Alt B"'));
+  assert.ok(rewritten.includes('title="Judul Fallback Artikel"'));
+  assert.ok(rewritten.includes('/api/notion-image?kind=block&amp;id=55555555-5555-4555-8555-555555555555'));
+
+  // 5. Proxy serves MIME-matched inline Content-Disposition and ignores unsafe filename params
+  const prevKey = process.env.NOTION_API_KEY;
+  process.env.NOTION_API_KEY = 'secret_test_token';
+  clearNotionImageProxyCache();
+  _notionImageProxyTestHooks.dnsLookupFn = async () => [{ address: '52.218.192.10', family: 4 }];
+  _notionImageProxyTestHooks.fetchFn = async (url) => {
+    if (url.includes(`api.notion.com/v1/pages/${VALID_PAGE_ID}`)) {
+      return new Response(
+        JSON.stringify({
+          id: VALID_PAGE_ID,
+          properties: {
+            Title: { title: [{ plain_text: 'Cara Mengatasi Bayi Susah Makan' }] },
+            Slug: { rich_text: [{ plain_text: 'cara-mengatasi-bayi-susah-makan' }] },
+            Status: { select: { name: 'Published' } },
+            'Cover Image': {
+              files: [{ type: 'file', file: { url: SIGNED_NOTION_URL } }],
+            },
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    if (url.includes('prod-files-secure.s3')) {
+      return new Response(Buffer.from([0x52, 0x49, 0x46, 0x46]), {
+        status: 200,
+        headers: { 'Content-Type': 'image/webp' },
+      });
+    }
+    return new Response('Not found', { status: 404 });
+  };
+
+  try {
+    const proxyRes = makeMockRes();
+    await notionImageHandler(
+      {
+        method: 'GET',
+        query: {
+          kind: 'page',
+          id: VALID_PAGE_ID,
+          field: 'cover_image',
+          v: 'seo1',
+        },
+      },
+      proxyRes
+    );
+    assert.equal(proxyRes.statusCode, 200);
+    assert.equal(proxyRes.headers['content-type'], 'image/webp');
+    assert.equal(
+      proxyRes.headers['content-disposition'],
+      'inline; filename="cara-mengatasi-bayi-susah-makan-sobatbunda.webp"; filename*=UTF-8\'\'cara-mengatasi-bayi-susah-makan-sobatbunda.webp'
+    );
+
+    // Unsafe filename param is ignored in favor of safe Notion-derived stem
+    const unsafeRes = makeMockRes();
+    await notionImageHandler(
+      {
+        method: 'GET',
+        query: {
+          kind: 'page',
+          id: VALID_PAGE_ID,
+          field: 'cover_image',
+          v: 'seo1',
+          filename: '../evil\r\nheader',
+        },
+      },
+      unsafeRes
+    );
+    assert.equal(unsafeRes.statusCode, 200);
+    assert.equal(
+      unsafeRes.headers['content-disposition'],
+      'inline; filename="cara-mengatasi-bayi-susah-makan-sobatbunda.webp"; filename*=UTF-8\'\'cara-mengatasi-bayi-susah-makan-sobatbunda.webp'
+    );
+  } finally {
+    _notionImageProxyTestHooks.fetchFn = null;
+    _notionImageProxyTestHooks.dnsLookupFn = null;
+    clearNotionImageProxyCache();
+    if (prevKey === undefined) delete process.env.NOTION_API_KEY;
+    else process.env.NOTION_API_KEY = prevKey;
+  }
+
+  // 6. SSR adds blog-native-access body class strictly on /artikel and /artikel/* routes
+  const sampleArticle = makeArticle({
+    slug: 'cara-mengatasi-bayi-susah-makan',
+    title: 'Cara Mengatasi Bayi Susah Makan',
+    coverImageAlt: 'Deskripsi alt gambar terpisah',
+    coverImageTitle: 'Judul hover khusus dari Notion',
+  });
+  const snapshot = {
+    articles: [sampleArticle],
+    etag: computeArticlesEtag([sampleArticle]),
+    generatedAtMs: Date.now(),
+    latestEditionDate: sampleArticle.publishedDate,
+    isFallbackOnly: false,
+    cacheSource: 'notion' as const,
+  };
+
+  const blogListSsr = await renderSsrPageHtml({ routeUrl: '/artikel', snapshot });
+  assert.ok(/<body[^>]*blog-native-access/.test(blogListSsr.html));
+
+  const blogDetailSsr = await renderSsrPageHtml({
+    routeUrl: '/artikel/cara-mengatasi-bayi-susah-makan',
+    snapshot,
+  });
+  assert.ok(/<body[^>]*blog-native-access/.test(blogDetailSsr.html));
+  assert.ok(blogDetailSsr.html.includes('title="Judul hover khusus dari Notion"'));
+  assert.ok(blogDetailSsr.html.includes('alt="Deskripsi alt gambar terpisah"'));
+
+  const homeSsr = await renderSsrPageHtml({ routeUrl: '/', snapshot });
+  assert.equal(/<body[^>]*blog-native-access/.test(homeSsr.html), false);
+});
+

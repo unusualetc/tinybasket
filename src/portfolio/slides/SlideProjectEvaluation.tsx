@@ -1,204 +1,299 @@
 import React, { useEffect, useState } from 'react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import {
-  AlertTriangle,
-  Compass,
-  Layers,
-  Lightbulb,
-  Radio,
-} from 'lucide-react';
+  formatSellerCenterCount,
+  formatSellerCenterIdrCompact,
+  formatSellerCenterPercent,
+} from '../../lib/sellerCenterTypes';
+import { useLiveChronicle } from '../useLiveChronicle';
+import { useSellerCenter } from '../useSellerCenter';
 import type { SlideRenderProps } from './EditorialShared';
+import './finalSlides.css';
 
-interface EvaluationStep {
-  id: 'built' | 'executed' | 'challenge' | 'learned' | 'improve';
-  stepNo: string;
-  tag: string;
-  prompt: string;
-  headline: string;
-  detail: string;
+type FunnelId = 'traffic' | 'content' | 'conversion';
+
+interface FunnelStageSpec {
+  id: FunnelId;
+  num: string;
+  tierClass: 'is-tier-1' | 'is-tier-2' | 'is-tier-3';
+  title: string;
+  subtitle: string;
+  statusLabel: string;
+  statusKind: 'verified' | 'hypothesis';
+  points: string[];
   evidenceNote: string;
-  kind: 'achievement' | 'reflection' | 'gap';
-  tone: 'blue' | 'pink' | 'cream';
-  icon: 'layers' | 'radio' | 'alert' | 'bulb' | 'compass';
 }
 
-const EVALUATION_STEPS: EvaluationStep[] = [
+const FUNNEL_STAGES: FunnelStageSpec[] = [
   {
-    id: 'built',
-    stepNo: '01',
-    tag: 'Built',
-    prompt: 'What we built',
-    headline: 'Storefront, 24 SKU & Blog CMS',
-    detail: 'Website e-commerce aktif, katalog Momacy terstruktur, dan alur editorial terkurasi.',
-    evidenceNote: 'Terverifikasi: 12 varian / 24 SKU (Kremesan Rp56rb/Rp72rb, Abon Rp62rb/Rp110rb di TikTok Shop), 6 paket web, dan /artikel.',
-    kind: 'achievement',
-    tone: 'blue',
-    icon: 'layers',
+    id: 'traffic',
+    num: '01',
+    tierClass: 'is-tier-1',
+    title: 'Traffic & Discovery',
+    subtitle: 'Impresi organik & performa konten berbayar',
+    statusLabel: 'Hipotesis · Perlu Validasi Ekspor Aktual',
+    statusKind: 'hypothesis',
+    points: [
+      'Evaluasi impresi dan klik organik melalui Google Search Console.',
+      'Evaluasi CTR, CPC, dan performa konten TikTok Ads berdasarkan data aktual.',
+    ],
+    evidenceNote:
+      'Instrumen GSC & GA4 telah terhubung, namun ekspor impresi pencarian serta laporan CTR/CPC TikTok Ads aktual masih perlu dilengkapi sebelum menyimpulkan bottleneck trafik.',
   },
   {
-    id: 'executed',
-    stepNo: '02',
-    tag: 'Executed',
-    prompt: 'What we executed',
-    headline: '8 Sesi TikTok LIVE',
-    detail: 'Siaran langsung 27 Sep–25 Nov 2026 dengan rekap tim 30.828 likes.',
-    evidenceNote: 'Engagement saja — distribusi per sesi & ekspor Live Center belum dilampirkan.',
-    kind: 'achievement',
-    tone: 'pink',
-    icon: 'radio',
+    id: 'content',
+    num: '02',
+    tierClass: 'is-tier-2',
+    title: 'Content & Trust',
+    subtitle: 'Keterbacaan produk & edukasi berbasis bukti',
+    statusLabel: 'Temuan Parsial · Perlu Validasi Perilaku',
+    statusKind: 'verified',
+    points: [
+      'Evaluasi keterbacaan informasi produk.',
+      'Pantau interaksi artikel dan klik menuju katalog.',
+      'Perkuat transparansi komposisi, usia, dan informasi produk.',
+    ],
+    evidenceNote:
+      'Temuan terverifikasi di katalog & lapangan: terdapat ketidakselarasan label usia (8M+ vs 9M+) dan kebutuhan jawaban cepat soal alergi/tekstur. Pengukuran klik artikel → katalog tetap perlu dipantau di GA4.',
   },
   {
-    id: 'challenge',
-    stepNo: '03',
-    tag: 'Challenge',
-    prompt: 'What challenged us',
-    headline: 'Alergi, Usia & Pagar MAP',
-    detail: 'Audiens butuh jawaban tekstur cepat di tengah batas harga dan beda label 8M+ vs 9M+.',
-    evidenceNote: 'Kendala lapangan: beda label usia, kepatuhan MAP, serta pembaruan harga supplier Abon yang masih tertunda.',
-    kind: 'reflection',
-    tone: 'cream',
-    icon: 'alert',
-  },
-  {
-    id: 'learned',
-    stepNo: '04',
-    tag: 'Learned',
-    prompt: 'What we learned',
-    headline: 'Edukasi Membangun Kepercayaan',
-    detail: 'Menjelaskan usia, komposisi, serta beda abon vs kremesan lebih efektif daripada hard-selling.',
-    evidenceNote: 'Catatan: angka 69% akun terdaftar laki-laki tetap perlu verifikasi profil audiens.',
-    kind: 'reflection',
-    tone: 'blue',
-    icon: 'bulb',
-  },
-  {
-    id: 'improve',
-    stepNo: '05',
-    tag: 'Improve',
-    prompt: 'What comes next',
-    headline: 'Bukti Data & Konversi',
-    detail: 'Ekspor resmi Live Center, Seller Center, dan laporan TikTok Ads masih perlu dilengkapi.',
-    evidenceNote: 'Kesenjangan bukti terbuka: tidak ada klaim GMV, ROAS, atau kampanye Google Ads berjalan.',
-    kind: 'gap',
-    tone: 'pink',
-    icon: 'compass',
+    id: 'conversion',
+    num: '03',
+    tierClass: 'is-tier-3',
+    title: 'Conversion & Sales',
+    subtitle: 'Performa TikTok Shop, LIVE & laporan transaksi',
+    statusLabel: 'Hipotesis · Menunggu Laporan Lengkap',
+    statusKind: 'hypothesis',
+    points: [
+      'Evaluasi konversi TikTok Shop.',
+      'Analisis klik produk dan pesanan dari sesi LIVE.',
+      'Identifikasi hambatan berdasarkan laporan Seller Center.',
+    ],
+    evidenceNote:
+      'Jumlah sesi dan likes LIVE tercatat pada LIVE Chronicle, namun kesimpulan bottleneck konversi baru dapat dipastikan setelah ekspor penuh Live Center dan Seller Center disetujui.',
   },
 ];
 
-const EvalIcon: React.FC<{ icon: EvaluationStep['icon'] }> = ({ icon }) => {
-  switch (icon) {
-    case 'layers':
-      return <Layers className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />;
-    case 'radio':
-      return <Radio className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />;
-    case 'alert':
-      return <AlertTriangle className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />;
-    case 'bulb':
-      return <Lightbulb className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />;
-    case 'compass':
-    default:
-      return <Compass className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />;
-  }
-};
+interface TikTokAdsPreview {
+  connected: boolean;
+  hasRows: boolean;
+  ctrPct: string | null;
+  cpcIdr: string | null;
+}
 
-export const SlideProjectEvaluation: React.FC<SlideRenderProps> = ({ isActive }) => {
-  const [activeId, setActiveId] = useState<EvaluationStep['id'] | null>(null);
+export const SlideProjectEvaluation: React.FC<SlideRenderProps> = ({
+  isActive,
+  liveArticles,
+  onGoToSlide,
+}) => {
+  const [selectedId, setSelectedId] = useState<FunnelId>('traffic');
+  const { derived: liveDerived } = useLiveChronicle();
+  const { snapshot: sellerSnapshot } = useSellerCenter(isActive);
+  const [adsState, setAdsState] = useState<TikTokAdsPreview>({
+    connected: false,
+    hasRows: false,
+    ctrPct: null,
+    cpcIdr: null,
+  });
 
   useEffect(() => {
-    if (!isActive) setActiveId(null);
+    if (!isActive) return;
+    const ctrl = new AbortController();
+    fetch('/api/analytics/tiktok-ads?range=all&campaign=all', { signal: ctrl.signal })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((json) => {
+        if (!json) return;
+        const dailySeries = Array.isArray(json.dailySeries) ? json.dailySeries : [];
+        const creatives = Array.isArray(json.creatives) ? json.creatives : [];
+        const summary = json.summary || null;
+        const ctr =
+          typeof summary?.ctrPercent === 'number'
+            ? `${summary.ctrPercent.toFixed(2).replace('.', ',')}%`
+            : null;
+        const cpc =
+          typeof summary?.cpcIdr === 'number'
+            ? formatSellerCenterIdrCompact(summary.cpcIdr)
+            : null;
+        const hasData =
+          dailySeries.length > 0 ||
+          creatives.length > 0 ||
+          typeof summary?.spendIdr === 'number' ||
+          typeof summary?.impressions === 'number';
+        setAdsState({
+          connected: Boolean(json.syncState && json.syncState !== 'unconfigured' && json.syncState !== 'error'),
+          hasRows: hasData,
+          ctrPct: ctr,
+          cpcIdr: cpc,
+        });
+      })
+      .catch(() => {
+        // Keep honest empty state when endpoint isn't configured
+      });
+    return () => ctrl.abort();
   }, [isActive]);
 
-  const focusedStep = activeId ? EVALUATION_STEPS.find((s) => s.id === activeId) : null;
+  const activeStage =
+    FUNNEL_STAGES.find((s) => s.id === selectedId) || FUNNEL_STAGES[0];
+
+  const liveSessionsCount = liveDerived.totals.sessionCount;
+  const liveLikes = liveDerived.totals.likes.total;
+  const articleCount = liveArticles?.length ?? 0;
+
+  const evidenceMetricsByStage: Record<FunnelId, Array<{ label: string; value: string }>> = {
+    traffic: [
+      {
+        label: 'Google Search Console',
+        value: 'Terhubung · tunggu ekspor',
+      },
+      {
+        label: 'TikTok Ads (CTR / CPC)',
+        value:
+          adsState.hasRows && (adsState.ctrPct || adsState.cpcIdr)
+            ? `${adsState.ctrPct ?? '—'} / ${adsState.cpcIdr ?? '—'}`
+            : 'Menunggu data aktual',
+      },
+    ],
+    content: [
+      {
+        label: 'Artikel Edukasi Terbit',
+        value: articleCount > 0 ? `${articleCount} artikel` : 'Tarik dari CMS',
+      },
+      {
+        label: 'Katalog Produk Aktif',
+        value: '12 varian / 24 SKU',
+      },
+    ],
+    conversion: [
+      {
+        label: 'Sesi TikTok LIVE (Chronicle)',
+        value:
+          liveSessionsCount > 0
+            ? `${liveSessionsCount} sesi${liveLikes !== null ? ` · ${formatSellerCenterCount(liveLikes)} likes` : ''}`
+            : '8 sesi historis · tunggu ekspor',
+      },
+      {
+        label: 'Seller Center (GMV / Konversi)',
+        value: sellerSnapshot.hasApprovedData
+          ? `${formatSellerCenterIdrCompact(sellerSnapshot.totalGmvIdr)} · ${formatSellerCenterPercent(
+              sellerSnapshot.pascaUts?.conversionRatePct ?? sellerSnapshot.praUts?.conversionRatePct
+            )}`
+          : 'Menunggu laporan resmi',
+      },
+    ],
+  };
+
+  const metrics = evidenceMetricsByStage[activeStage.id];
 
   return (
-    <div className="sb-eval-canvas sb-eval-journey" data-interactive="true">
-      <header className="sb-eval-head">
+    <div className="sb-bn-slide" data-interactive="true">
+      <header className="sb-fs-head">
         <div>
-          <div className="sb-eval-eyebrow">05 · Project Evaluation</div>
-          <h2 className="sb-eval-title">
-            <span className="maskword">
-              <span>What We Built. What We Learned.</span>
-            </span>
-          </h2>
+          <p className="sb-fs-kicker">Bottleneck Audit · Ecosystem Review</p>
+          <h2 className="sb-fs-title">Where Can We Improve?</h2>
+          <p className="sb-fs-sub">
+            Evaluasi hambatan dalam ekosistem digital SobatBunda.
+          </p>
         </div>
-        <div className="sb-eval-sub">Refleksi jujur Tim UNUSUAL · Capaian &amp; batas bukti</div>
       </header>
 
-      <div className="sb-eval-track-wrap" role="region" aria-label="Rangkaian refleksi proyek lima tahap">
-        <div className="sb-eval-rail" aria-hidden="true">
-          <svg viewBox="0 0 1000 44" preserveAspectRatio="none" className="sb-eval-rail-svg">
-            <path
-              d="M 40 22 C 180 6, 320 38, 500 22 C 680 6, 820 38, 960 22"
-              fill="none"
-              stroke="rgba(107, 31, 43, 0.22)"
-              strokeWidth="2.5"
-              strokeDasharray="6 7"
-            />
-            <path
-              d="M 40 22 C 180 6, 320 38, 500 22 C 680 6, 820 38, 960 22"
-              fill="none"
-              stroke="#6B1F2B"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              pathLength={100}
-              className="sb-eval-rail-progress"
-            />
-          </svg>
-        </div>
-
-        <ol className="sb-eval-sequence">
-          {EVALUATION_STEPS.map((item, idx) => {
-            const isSelected = activeId === item.id;
-            const isDimmed = activeId !== null && !isSelected;
+      <div className="sb-bn-layout">
+        {/* LEFT — Interactive Visual Tapered Funnel */}
+        <div
+          className="sb-bn-funnel-col"
+          role="tablist"
+          aria-label="Tiga tahap audit bottleneck"
+        >
+          {FUNNEL_STAGES.map((stage, idx) => {
+            const isSelected = stage.id === selectedId;
             return (
-              <li
-                key={item.id}
-                className={`sb-eval-node is-${item.tone} is-kind-${item.kind} ${
-                  isSelected ? 'is-focused' : ''
-                } ${isDimmed ? 'is-dimmed' : ''}`}
-                style={{ '--ev-i': idx } as React.CSSProperties}
-              >
+              <React.Fragment key={stage.id}>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveId((prev) => (prev === item.id ? null : item.id));
-                  }}
-                  onMouseEnter={() => setActiveId(item.id)}
-                  onMouseLeave={() => setActiveId((prev) => (prev === item.id ? null : prev))}
-                  onFocus={() => setActiveId(item.id)}
-                  onBlur={() => setActiveId((prev) => (prev === item.id ? null : prev))}
-                  aria-pressed={isSelected}
-                  className="sb-eval-node-btn"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={[
+                    'sb-bn-stage-btn',
+                    stage.tierClass,
+                    isSelected ? 'is-active' : 'is-dimmed',
+                  ].join(' ')}
+                  onClick={() => setSelectedId(stage.id)}
                 >
-                  <div className="sb-eval-node-top">
-                    <span className={`sb-eval-icon-ring is-kind-${item.kind}`}>
-                      <EvalIcon icon={item.icon} />
-                    </span>
-                    <span className="sb-eval-tag">{item.tag}</span>
-                    <span className="sb-eval-num portfolio-tabular">{item.stepNo}</span>
-                  </div>
-
-                  <div className="sb-eval-node-copy">
-                    <span className="sb-eval-prompt">{item.prompt}</span>
-                    <h3>{item.headline}</h3>
-                    <p>{item.detail}</p>
+                  <div className="sb-bn-stage-left">
+                    <span className="sb-bn-stage-num">{stage.num}</span>
+                    <div>
+                      <p className="sb-bn-stage-name">{stage.title}</p>
+                      <span className="sb-bn-stage-sub">{stage.subtitle}</span>
+                    </div>
                   </div>
                 </button>
-              </li>
+
+                {idx < FUNNEL_STAGES.length - 1 && (
+                  <ChevronDown className="sb-bn-funnel-chevron" aria-hidden="true" />
+                )}
+              </React.Fragment>
             );
           })}
-        </ol>
+        </div>
+
+        {/* RIGHT — Supporting Bottleneck Detail & Live Evidence Status */}
+        <section
+          className="sb-bn-detail"
+          aria-live="polite"
+          aria-label={`Detail evaluasi ${activeStage.title}`}
+        >
+          <div>
+            <div className="sb-bn-detail-top">
+              <span className="sb-bn-detail-num">Tahap {activeStage.num}</span>
+              <span
+                className={`sb-bn-status-text ${
+                  activeStage.statusKind === 'verified' ? 'is-verified' : 'is-hypothesis'
+                }`}
+              >
+                {activeStage.statusLabel}
+              </span>
+            </div>
+            <h3 className="sb-bn-detail-title">{activeStage.title}</h3>
+          </div>
+
+          <ul className="sb-bn-points">
+            {activeStage.points.map((pt) => (
+              <li key={pt}>
+                <span className="sb-bn-point-dash" aria-hidden="true" />
+                <span>{pt}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="sb-bn-evidence-strip">
+            <span className="sb-bn-evidence-label">Ketersediaan Bukti Saat Ini</span>
+            <dl className="sb-bn-evidence-grid">
+              {metrics.map((m) => (
+                <div key={m.label} className="sb-bn-ev-metric">
+                  <dt>{m.label}</dt>
+                  <dd>{m.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="sb-bn-ev-note">{activeStage.evidenceNote}</p>
+          </div>
+        </section>
       </div>
 
-      <footer className="sb-eval-note-bar" aria-live="polite">
-        <span className="sb-eval-note-label">
-          {focusedStep ? `${focusedStep.tag} · Catatan Bukti` : 'Integritas Bukti'}
+      <footer className="sb-bn-footer">
+        <span>
+          Klik tiap tahap corong untuk melihat bukti yang tersedia. Hambatan tanpa data pendukung tidak diklaim sebagai temuan terkonfirmasi.
         </span>
-        <p>
-          {focusedStep
-            ? focusedStep.evidenceNote
-            : 'Capaian dibangun dan dieksekusi nyata; kesenjangan ekspor Live Center, Seller Center, dan laporan TikTok Ads tetap ditandai terbuka.'}
-        </p>
+        <button
+          type="button"
+          className="sb-bn-next-link"
+          onClick={() => onGoToSlide(24)}
+        >
+          <span>Lihat Rekomendasi</span>
+          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
       </footer>
     </div>
   );

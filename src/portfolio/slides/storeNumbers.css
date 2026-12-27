@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(54px, 7vh, 72px) clamp(20px, 4vw, 56px) clamp(54px, 8vh, 74px);
+  padding: clamp(46px, 5.8vh, 62px) clamp(20px, 3.8vw, 56px) clamp(64px, 8.8vh, 82px);
   box-sizing: border-box;
   isolation: isolate;
 }
@@ -95,75 +95,68 @@
   align-items: flex-end;
   justify-content: center;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding-top: clamp(26px, 4.4vh, 52px);
-  padding-bottom: 6px;
+  padding-top: clamp(14px, 2.2vh, 26px);
+  padding-bottom: 4px;
 }
 
 .sn-storefront {
   position: relative;
-  width: min(100%, 1040px);
-  height: min(100%, 490px);
-  min-height: 330px;
+  width: min(100%, 1080px);
+  height: min(100%, 520px);
+  min-height: 360px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
 }
 
-/* Center Arch Pediment & SobatBunda Crest */
+/* Center Arch Pediment & Official SobatBunda Logo Crest */
 .sn-center-arch {
   position: absolute;
-  top: -18px;
+  top: -12px;
   left: 50%;
   transform: translateX(-50%);
-  width: 39%;
-  height: 112px;
-  background: linear-gradient(180deg, #fff6e8 0%, #f1e0ca 100%);
-  border-radius: 50% 50% 0 0 / 84% 84% 0 0;
+  width: 34%;
+  height: 110px;
+  background: linear-gradient(180deg, #fff8ee 0%, #f3e4cf 100%);
+  border-radius: 50% 50% 0 0 / 88% 88% 0 0;
   box-shadow:
-    inset 0 6px 0 rgba(255, 255, 255, 0.8),
+    inset 0 6px 0 rgba(255, 255, 255, 0.85),
     0 -8px 20px rgba(96, 60, 40, 0.08);
   z-index: 1;
 }
 
 .sn-crest-group {
   position: absolute;
-  top: clamp(-56px, -6.4vh, -42px);
+  top: clamp(-38px, -4.4vh, -24px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   z-index: 8;
   pointer-events: none;
 }
 
-.sn-baby-crest {
-  width: clamp(64px, 6.2vw, 84px);
-  height: auto;
-  filter: drop-shadow(0 6px 10px rgba(107, 31, 43, 0.16));
+.sn-official-crest {
+  width: clamp(148px, 14.2vw, 200px);
+  height: clamp(92px, 10.6vh, 128px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
 }
 
-.sn-brand-ribbon {
-  margin-top: -14px;
-  padding: 5px clamp(18px, 2.2vw, 28px) 7px;
-  background: linear-gradient(180deg, #8b2839 0%, #651c28 100%);
-  border: 2.5px solid #fdf3e4;
-  border-radius: 999px;
-  box-shadow:
-    0 6px 14px rgba(82, 24, 34, 0.28),
-    inset 0 1px 0 rgba(255, 224, 210, 0.35);
-}
-
-.sn-brand-ribbon span {
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-weight: 700;
-  font-size: clamp(16px, 1.9vw, 25px);
-  letter-spacing: 0.01em;
-  color: #fff6ea;
-  line-height: 1;
+.sn-official-logo-img {
   display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 6px 12px rgba(107, 31, 43, 0.14));
+  user-select: none;
 }
 
 /* Striped Canopies */
@@ -265,15 +258,16 @@
 .sn-facade {
   position: relative;
   z-index: 3;
-  height: calc(100% - 28px);
+  height: calc(100% - 44px);
   display: grid;
-  grid-template-columns: 1fr 1.24fr 1fr;
-  gap: clamp(10px, 1.5vw, 22px);
+  grid-template-columns: 0.92fr 1.38fr 0.92fr;
+  gap: clamp(10px, 1.4vw, 20px);
   align-items: stretch;
-  padding: clamp(22px, 3.2vh, 36px) clamp(14px, 2.2vw, 28px) clamp(8px, 1.2vh, 14px);
+  padding: clamp(24px, 3.4vh, 38px) clamp(14px, 2vw, 26px) clamp(8px, 1.2vh, 14px);
   background: linear-gradient(180deg, #f9efe1 0%, #f1e1cc 62%, #ebd7be 100%);
-  border-radius: 26px 26px 6px 6px;
+  border-radius: 26px 26px 0 0;
   border: 2px solid #e5d1b6;
+  border-bottom: none;
   box-shadow:
     inset 0 22px 26px -14px rgba(130, 86, 62, 0.16),
     inset 0 -8px 18px rgba(130, 86, 62, 0.08),
@@ -425,12 +419,14 @@
   opacity: 1;
 }
 
+.sn-delta.is-favorable,
 .sn-delta.is-up {
-  color: #1e6b42;
+  color: #1c6b41;
 }
 
+.sn-delta.is-unfavorable,
 .sn-delta.is-down {
-  color: #9e2a2b;
+  color: #9b4448;
 }
 
 .sn-delta.is-flat {
@@ -453,18 +449,18 @@
   padding-top: clamp(4px, 0.8vh, 10px);
 }
 
-/* Oval Illuminated Marquee */
+/* Oval Illuminated Marquee — Expanded primary visual focus */
 .sn-marquee {
   position: relative;
   width: 100%;
-  max-width: 340px;
-  aspect-ratio: 2.38 / 1;
+  max-width: 430px;
+  aspect-ratio: 2.55 / 1;
   border-radius: 999px;
-  padding: clamp(10px, 1.25vw, 15px);
+  padding: clamp(10px, 1.15vw, 14px);
   background: linear-gradient(180deg, #b87e3c 0%, #9a5f28 55%, #7c4a1e 100%);
   border: 2px solid #f5dca5;
   box-shadow:
-    0 12px 24px -10px rgba(84, 38, 22, 0.42),
+    0 14px 26px -10px rgba(84, 38, 22, 0.44),
     0 0 0 3px rgba(255, 240, 200, 0.42),
     inset 0 2px 6px rgba(255, 240, 198, 0.4);
   z-index: 5;
@@ -535,20 +531,39 @@
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
+  max-width: 100%;
   font-family: 'Fredoka', system-ui, sans-serif;
   font-weight: 700;
   color: #6b1f2b;
   font-variant-numeric: tabular-nums;
-  line-height: 1.02;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .sn-marquee-rp {
-  font-size: clamp(18px, 2.2vw, 31px);
+  font-size: clamp(20px, 2.3vw, 32px);
 }
 
 .sn-marquee-num {
-  font-size: clamp(22px, 2.75vw, 38px);
+  font-size: clamp(36px, 4.3vw, 60px);
+  letter-spacing: -0.02em;
+}
+
+.sn-marquee-value.is-long .sn-marquee-rp {
+  font-size: clamp(17px, 1.9vw, 25px);
+}
+
+.sn-marquee-value.is-long .sn-marquee-num {
+  font-size: clamp(28px, 3.2vw, 44px);
+}
+
+.sn-marquee-value.is-ultra .sn-marquee-rp {
+  font-size: clamp(15px, 1.6vw, 21px);
+}
+
+.sn-marquee-value.is-ultra .sn-marquee-num {
+  font-size: clamp(23px, 2.55vw, 35px);
 }
 
 /* 3 SKU Terlaris Banner */
@@ -718,25 +733,27 @@
 }
 
 .sn-product-img-wrap {
-  width: clamp(54px, 5.8vw, 82px);
-  height: clamp(64px, 7.6vh, 96px);
+  width: clamp(64px, 6.8vw, 94px);
+  height: clamp(72px, 8.6vh, 108px);
   border-radius: 12px;
   overflow: hidden;
   background: #fffdf8;
   border: 2px solid #f7e9d2;
+  padding: 3px;
+  box-sizing: border-box;
   box-shadow: 0 8px 18px -6px rgba(64, 34, 24, 0.36);
 }
 
 .sn-podium-col.is-rank-1 .sn-product-img-wrap {
-  width: clamp(62px, 6.6vw, 94px);
-  height: clamp(72px, 8.8vh, 108px);
+  width: clamp(74px, 7.6vw, 108px);
+  height: clamp(82px, 9.8vh, 122px);
   border-color: #f3d280;
 }
 
 .sn-product-img-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -846,22 +863,23 @@
 }
 
 .sn-pedestal-plate {
-  width: 90%;
-  min-height: 22px;
-  padding: 2px 5px;
+  width: 92%;
+  min-height: 44px;
+  padding: 4px 6px;
   background: linear-gradient(180deg, #fffaf0 0%, #f1e2c5 100%);
   border: 1.5px solid #c79a4e;
-  border-radius: 999px;
+  border-radius: 10px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.05;
+  gap: 1px;
+  line-height: 1.1;
 }
 
 .sn-pedestal-plate strong {
-  font-size: clamp(8.5px, 0.72vw, 10.5px);
+  font-size: clamp(9px, 0.78vw, 11.5px);
   font-weight: 800;
   color: #052c65;
   white-space: nowrap;
@@ -870,11 +888,19 @@
   max-width: 100%;
 }
 
+.sn-plate-size {
+  font-size: clamp(8px, 0.64vw, 9.5px);
+  font-weight: 700;
+  color: #4d392a;
+  white-space: nowrap;
+}
+
 .sn-pedestal-plate small {
-  font-size: clamp(7.5px, 0.62vw, 9px);
-  font-weight: 600;
+  font-size: clamp(7.8px, 0.64vw, 9.5px);
+  font-weight: 700;
   color: #6b1f2b;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .sn-plate-empty {
@@ -884,16 +910,77 @@
   line-height: 1;
 }
 
-/* Base Ledge & Potted Plants */
+.sn-plate-muted {
+  color: rgba(77, 57, 42, 0.62) !important;
+  font-weight: 600 !important;
+}
+
+/* Integrated Storefront Base Plinth holding Rating & Retur Plaques */
 .sn-ledge {
   position: relative;
   z-index: 4;
-  height: clamp(14px, 2vh, 22px);
+  min-height: clamp(36px, 4.8vh, 46px);
   margin: 0 -2%;
-  border-radius: 10px;
+  padding: 5px clamp(20px, 3vw, 44px);
+  border-radius: 10px 10px 12px 12px;
   background: linear-gradient(180deg, #f8ecdb 0%, #e5cfb2 100%);
-  border: 1.5px solid #d5ba98;
-  box-shadow: 0 12px 24px -10px rgba(74, 42, 34, 0.34);
+  border: 2px solid #d2b38c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 3vw, 42px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    0 12px 24px -10px rgba(74, 42, 34, 0.34);
+}
+
+.sn-plinth-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(12px, 1.02vw, 14.5px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sn-plinth-plaque.is-rating {
+  color: #052c65;
+}
+
+.sn-plinth-plaque.is-return {
+  color: #6b1f2b;
+}
+
+.sn-plaque-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.sn-plaque-label {
+  font-weight: 700;
+  opacity: 0.86;
+}
+
+.sn-plaque-val {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(13.5px, 1.22vw, 17px);
+  font-weight: 700;
+}
+
+.sn-plaque-hint {
+  font-size: clamp(10px, 0.78vw, 11.5px);
+  font-weight: 600;
+  color: #1c6b41;
+  opacity: 0.88;
+}
+
+.sn-plinth-divider {
+  width: 1.5px;
+  height: 20px;
+  background: rgba(107, 31, 43, 0.22);
+  flex-shrink: 0;
 }
 
 .sn-ledge-shadow {
@@ -909,18 +996,18 @@
 
 .sn-prop-plant {
   position: absolute;
-  bottom: 8px;
-  width: clamp(54px, 6.2vw, 84px);
+  bottom: 12px;
+  width: clamp(50px, 5.6vw, 78px);
   z-index: 6;
   pointer-events: none;
 }
 
 .sn-prop-plant.is-left {
-  left: -4.6%;
+  left: -4.2%;
 }
 
 .sn-prop-plant.is-right {
-  right: -4.6%;
+  right: -4.2%;
 }
 
 .sn-plant {
@@ -933,7 +1020,7 @@
   transform: scaleX(-1);
 }
 
-/* Bottom Bar (Rating, Retur, Bukti Seller Center CTA) */
+/* Bottom Bar (Integrity footnote + Bukti Seller Center CTA, clear of deck nav) */
 .sn-bottom-bar {
   position: relative;
   z-index: 5;
@@ -941,51 +1028,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  max-width: 1120px;
+  max-width: 1080px;
   width: 100%;
-  margin: clamp(10px, 1.5vh, 16px) auto 0;
+  margin: clamp(8px, 1.3vh, 14px) auto 0;
   flex-shrink: 0;
 }
 
-.sn-health-group {
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 1.6vw, 22px);
-}
-
-.sn-health-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: clamp(7px, 1vh, 10px) clamp(16px, 2vw, 26px);
-  border-radius: 999px;
-  font-size: clamp(12.5px, 1.15vw, 16px);
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 6px 14px -8px rgba(5, 44, 101, 0.24);
-}
-
-.sn-health-pill.is-blue {
-  background: linear-gradient(180deg, #cbe6f5 0%, #b4dbf0 100%);
-  color: #052c65;
-}
-
-.sn-health-pill.is-pink {
-  background: linear-gradient(180deg, #fbd2d8 0%, #f5b9c3 100%);
-  color: #6b1f2b;
-}
-
-.sn-pill-icon {
-  width: clamp(14px, 1.3vw, 18px);
-  height: clamp(14px, 1.3vw, 18px);
-  flex-shrink: 0;
-}
-
-.sn-pill-label {
-  font-weight: 600;
-}
-
-.sn-pill-val {
-  font-weight: 800;
+.sn-footnote-line {
+  margin: 0;
+  font-size: clamp(11px, 0.88vw, 12.5px);
+  font-weight: 500;
+  color: rgba(5, 44, 101, 0.72);
+  line-height: 1.35;
 }
 
 .sn-evidence-btn {

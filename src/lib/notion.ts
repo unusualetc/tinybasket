@@ -27,6 +27,10 @@ import {
   rewriteArticleHtmlImages,
   selectAuthoritativeCoverCandidate,
 } from '../data/articleStockImages.ts';
+import {
+  buildSeoImageFilenameStem,
+  resolveArticleImageTitle,
+} from './articleImageMeta.ts';
 export { fallbackArticlesData };
 export type {
   Article,
@@ -392,6 +396,7 @@ function buildNotionFileProxyCandidate(params: {
   field?: 'auto' | 'cover' | 'cover_image' | 'cover_prop';
   fileObj?: { file?: { url?: string | null }; type?: string | null } | null;
   lastEditedTime?: string | null;
+  filename?: string | null;
 }): string {
   const rawFileUrl = params.fileObj?.file?.url;
   if (!params.id || !rawFileUrl) return '';
@@ -404,6 +409,7 @@ function buildNotionFileProxyCandidate(params: {
     id: params.id,
     field: params.field,
     version,
+    ...(params.filename ? { filename: params.filename } : {}),
   });
 }
 
@@ -538,7 +544,11 @@ export function isNotionPagePubliclyEligible(page: Record<string, any>): boolean
  */
 export function convertNotionBlocksToHtml(
   blocks: Array<Record<string, any>>,
-  options?: { pageLastEditedTime?: string | null }
+  options?: {
+    pageLastEditedTime?: string | null;
+    articleTitle?: string | null;
+    articleSlug?: string | null;
+  }
 ): string {
   if (!Array.isArray(blocks) || blocks.length === 0) return '';
 
@@ -641,23 +651,37 @@ export function convertNotionBlocksToHtml(
           rawExternalUrl && !isExpiringNotionFileUrl(rawExternalUrl)
             ? normalizeAssetImageUrl(rawExternalUrl)
             : '';
+        const caption = richTextToPlain(data.caption);
+        const seoStem = buildSeoImageFilenameStem({
+          imageMeta: caption,
+          slug: options?.articleSlug,
+          title: options?.articleTitle,
+        });
         const notionFileProxyUrl = data.file?.url
           ? buildNotionFileProxyCandidate({
               kind: 'block',
               id: block.id,
               fileObj: data,
               lastEditedTime: block.last_edited_time || options?.pageLastEditedTime || '',
+              filename: seoStem,
             })
           : '';
         const imgUrl = externalImgUrl || notionFileProxyUrl;
-        const caption = richTextToPlain(data.caption);
+        const imgAlt = caption || options?.articleTitle || 'Ilustrasi Artikel SobatBunda';
+        const imgTitle = resolveArticleImageTitle({
+          caption,
+          articleTitle: options?.articleTitle,
+          slug: options?.articleSlug,
+        });
         if (
           imgUrl &&
           (isNotionImageProxyUrl(imgUrl) || Boolean(sanitizeSafeHref(imgUrl)))
         ) {
           htmlParts.push(
             `<figure><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(
-              caption || 'Ilustrasi Artikel SobatBunda'
+              imgAlt
+            )}" title="${escapeHtml(
+              imgTitle
             )}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />${
               caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''
             }</figure>`
@@ -817,12 +841,25 @@ export class NotionContentProvider implements ContentProvider {
             typeof page.last_edited_time === 'string' && page.last_edited_time.trim()
               ? page.last_edited_time.trim()
               : undefined;
+          const coverImageTitle =
+            richTextToPlain(props['Cover Title']?.rich_text) ||
+            richTextToPlain(props['Image Title']?.rich_text) ||
+            richTextToPlain(props['Cover Caption']?.rich_text) ||
+            richTextToPlain(props['Image Caption']?.rich_text) ||
+            undefined;
+          const coverSeoFilename = buildSeoImageFilenameStem({
+            imageMeta: coverImageTitle,
+            slug,
+            title,
+            preferSlug: true,
+          });
           const coverImageFileProxy = buildNotionFileProxyCandidate({
             kind: 'page',
             id: page.id,
             field: 'cover_image',
             fileObj: props['Cover Image']?.files?.[0],
             lastEditedTime,
+            filename: coverSeoFilename,
           });
           const coverPropFileProxy = buildNotionFileProxyCandidate({
             kind: 'page',
@@ -830,6 +867,7 @@ export class NotionContentProvider implements ContentProvider {
             field: 'cover_prop',
             fileObj: props['Cover']?.files?.[0],
             lastEditedTime,
+            filename: coverSeoFilename,
           });
           const pageBannerFileProxy = buildNotionFileProxyCandidate({
             kind: 'page',
@@ -837,6 +875,7 @@ export class NotionContentProvider implements ContentProvider {
             field: 'cover',
             fileObj: page.cover,
             lastEditedTime,
+            filename: coverSeoFilename,
           });
           const { selectedUrl: rawCoverImage } = selectAuthoritativeCoverCandidate([
             props['Cover Image']?.url,
@@ -950,15 +989,21 @@ export class NotionContentProvider implements ContentProvider {
                   highlightedTip = calloutText;
                   contentHtml = convertNotionBlocksToHtml(visibleBlocks.slice(1), {
                     pageLastEditedTime: lastEditedTime,
+                    articleTitle: title,
+                    articleSlug: slug,
                   });
                 } else {
                   contentHtml = convertNotionBlocksToHtml(visibleBlocks, {
                     pageLastEditedTime: lastEditedTime,
+                    articleTitle: title,
+                    articleSlug: slug,
                   });
                 }
               } else {
                 contentHtml = convertNotionBlocksToHtml(visibleBlocks, {
                   pageLastEditedTime: lastEditedTime,
+                  articleTitle: title,
+                  articleSlug: slug,
                 });
               }
             }
@@ -1002,7 +1047,12 @@ export class NotionContentProvider implements ContentProvider {
             (isExcerptOnlyStub ? fallbackMatch?.highlightedTip : undefined) ||
             fallbackMatch?.highlightedTip;
 
-          const cleanContentHtml = rewriteArticleHtmlImages(finalContentHtml, category, slug);
+          const cleanContentHtml = rewriteArticleHtmlImages(
+            finalContentHtml,
+            category,
+            slug,
+            title
+          );
 
           const detectedSlugs = detectMentionedProductSlugs(
             `${title} ${excerpt} ${cleanContentHtml} ${finalHighlightedTip || ''}`
@@ -1015,6 +1065,7 @@ export class NotionContentProvider implements ContentProvider {
             excerpt,
             coverImage,
             coverImageAlt,
+            ...(coverImageTitle ? { coverImageTitle } : {}),
             category,
             author,
             publishedDate,

@@ -89,6 +89,7 @@ export function computeArticleContentRevision(article: Partial<Article>): string
     article.excerpt || '',
     article.coverImage || '',
     article.coverImageAlt || '',
+    article.coverImageTitle || '',
     article.category || '',
     article.author || '',
     article.publishedDate || '',
@@ -148,6 +149,7 @@ export function areArticleListsEquivalent(
       itemA.excerpt !== itemB.excerpt ||
       itemA.coverImage !== itemB.coverImage ||
       itemA.coverImageAlt !== itemB.coverImageAlt ||
+      itemA.coverImageTitle !== itemB.coverImageTitle ||
       itemA.highlightedTip !== itemB.highlightedTip ||
       itemA.seoTitle !== itemB.seoTitle ||
       itemA.seoDescription !== itemB.seoDescription ||

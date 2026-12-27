@@ -59,6 +59,7 @@ export interface Article {
   excerpt: string;
   coverImage: string;
   coverImageAlt?: string;
+  coverImageTitle?: string;
   category: ArticleCategory;
   author: string;
   publishedDate: string;

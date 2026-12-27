@@ -11,6 +11,11 @@
  * katalog produk tidak akan pernah memengaruhi gambar artikel.
  */
 
+import {
+  resolveArticleImageTitle,
+  sanitizeImageFilenameStem,
+} from '../lib/articleImageMeta.ts';
+
 export const articleStockImages = {
   nutrisiZatBesi:
     'https://images.unsplash.com/photo-1766375888258-da3f1638009c?auto=format&fit=crop&w=1200&h=800&q=80',
@@ -165,6 +170,7 @@ export function buildNotionImageProxyUrl(params: {
   id: string;
   field?: 'auto' | 'cover' | 'cover_image' | 'cover_prop';
   version?: string;
+  filename?: string;
 }): string {
   const cleanId = String(params.id || '').trim().toLowerCase();
   if (!NOTION_UUID_PATTERN.test(cleanId)) return '';
@@ -180,6 +186,9 @@ export function buildNotionImageProxyUrl(params: {
     .slice(0, 64);
   if (cleanVersion) {
     search.set('v', cleanVersion);
+  }
+  if (params.filename && params.filename.trim()) {
+    search.set('filename', sanitizeImageFilenameStem(params.filename));
   }
   return `${NOTION_IMAGE_PROXY_PATH}?${search.toString()}`;
 }
@@ -351,26 +360,103 @@ export function resolveArticleCoverImage(
   return trimmed;
 }
 
+function escapeHtmlAttrValue(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function decodeBasicHtmlEntities(value: string): string {
+  return String(value)
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+function stripHtmlTags(value: string): string {
+  return String(value).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function ensureImgTitleAttr(imgTag: string, titleValue: string): string {
+  if (/\btitle\s*=\s*["'][^"']*["']/i.test(imgTag)) {
+    return imgTag;
+  }
+  const escaped = escapeHtmlAttrValue(titleValue);
+  if (/\/>$/.test(imgTag)) {
+    return imgTag.replace(/\s*\/>$/, ` title="${escaped}" />`);
+  }
+  return imgTag.replace(/>$/, ` title="${escaped}">`);
+}
+
 /**
  * Menulis ulang tag `<img src="...">` di dalam body HTML artikel jika masih memakai
  * domain lama (`sobatbunda.id`), path lokal `/src/assets/images/...`, foto katalog produk,
  * atau URL S3 Notion sementara mentah. Mempertahankan URL eksternal valid & `/api/notion-image?...`.
+ * Sekaligus memastikan setiap gambar memiliki atribut `title` deskriptif untuk tooltip native browser
+ * (prioritas: title yang sudah ada -> teks `<figcaption>` -> judul artikel).
  */
 export function rewriteArticleHtmlImages(
   html: string,
   category?: string,
-  slug?: string
+  slug?: string,
+  articleTitle?: string
 ): string {
   if (!html) return html;
-  return html.replace(
-    /(<img\b[^>]*?\bsrc=["'])([^"']+)(["'][^>]*>)/gi,
-    (_full, prefix: string, rawSrc: string, suffix: string) => {
-      const decoded = rawSrc.replace(/&amp;/g, '&');
-      if (isNotionImageProxyUrl(decoded)) {
-        return `${prefix}${rawSrc}${suffix}`;
+
+  const rewriteSingleImgTag = (imgTag: string, captionHint?: string): string => {
+    const withSafeSrc = imgTag.replace(
+      /(<img\b[^>]*?\bsrc=["'])([^"']+)(["'][^>]*>)/i,
+      (_full, prefix: string, rawSrc: string, suffix: string) => {
+        const decoded = rawSrc.replace(/&amp;/g, '&');
+        if (isNotionImageProxyUrl(decoded)) {
+          return `${prefix}${rawSrc}${suffix}`;
+        }
+        const resolved = resolveArticleCoverImage(decoded, category, slug);
+        return `${prefix}${resolved}${suffix}`;
       }
-      const resolved = resolveArticleCoverImage(decoded, category, slug);
-      return `${prefix}${resolved}${suffix}`;
+    );
+
+    const existingTitleMatch = withSafeSrc.match(/\btitle=["']([^"']*)["']/i);
+    const existingTitle = existingTitleMatch ? decodeBasicHtmlEntities(existingTitleMatch[1]) : '';
+    const resolvedTitle = resolveArticleImageTitle({
+      imageTitle: existingTitle,
+      caption: captionHint,
+      articleTitle,
+      slug,
+    });
+    return ensureImgTitleAttr(withSafeSrc, resolvedTitle);
+  };
+
+  // First process <figure> blocks so inline <img> can inherit its <figcaption> as native hover title
+  const figurePlaceholders: string[] = [];
+  const withFiguresHandled = html.replace(
+    /<figure\b[^>]*>[\s\S]*?<\/figure>/gi,
+    (figureBlock) => {
+      const captionMatch = figureBlock.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i);
+      const captionText = captionMatch
+        ? decodeBasicHtmlEntities(stripHtmlTags(captionMatch[1]))
+        : '';
+      const updatedFigure = figureBlock.replace(/<img\b[^>]*>/gi, (imgTag) =>
+        rewriteSingleImgTag(imgTag, captionText)
+      );
+      const token = `\u0000FIG_${figurePlaceholders.length}\u0000`;
+      figurePlaceholders.push(updatedFigure);
+      return token;
     }
+  );
+
+  // Then process any standalone <img> tags outside <figure>
+  const withAllImgsHandled = withFiguresHandled.replace(/<img\b[^>]*>/gi, (imgTag) =>
+    rewriteSingleImgTag(imgTag)
+  );
+
+  return withAllImgsHandled.replace(
+    /\u0000FIG_(\d+)\u0000/g,
+    (_m, idxStr: string) => figurePlaceholders[Number(idxStr)] ?? ''
   );
 }

@@ -472,7 +472,18 @@ export default function App({
   const [pathAndQuery] = currentRoute.split('#');
   const [pathname, rawSearch = ''] = pathAndQuery.split('?');
   const cleanPathname = pathname.replace(/\/+$/, '') || '/';
+  const isBlogRoute =
+    cleanPathname === '/artikel' || cleanPathname.startsWith('/artikel/');
   const searchParams = new URLSearchParams(rawSearch);
+
+  // Restore native browser interactions (right-click, text copy, Save Image As) strictly on blog pages
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.toggle('blog-native-access', isBlogRoute);
+    return () => {
+      document.body.classList.remove('blog-native-access');
+    };
+  }, [isBlogRoute]);
 
   // Bounded revalidation on client-side navigation to article-bearing routes
   useEffect(() => {
@@ -761,7 +772,7 @@ export default function App({
 
     return (
       <div className="min-h-screen flex flex-col bg-[#FFF7E8] text-[#4A2525] relative">
-        <ContentProtection />
+        <ContentProtection disabled={isBlogRoute} />
         {/* Top Scroll Sentinel */}
         <div
           ref={topSentinelRef}
