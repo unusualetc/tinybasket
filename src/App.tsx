@@ -843,6 +843,7 @@ export default function App({
           onOpenAiConsultation={() => setAiConsultationOpen(true)}
           showBackToTop={showBackToTop}
           onBackToTop={handleBackToTop}
+          isArticleDetail={cleanPathname.startsWith('/artikel/')}
           isOverlayOpen={
             searchOpen ||
             cartOpen ||

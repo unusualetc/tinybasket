@@ -7,6 +7,8 @@ html {
   font-family: var(--font-body);
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -294,7 +296,7 @@ body.blog-native-access img {
 .article-editorial-body {
   font-family: var(--font-body);
   font-size: 16px;
-  line-height: 1.75;
+  line-height: 1.68;
   color: rgba(74, 37, 37, 0.92);
   text-align: left;
   max-width: 70ch;
@@ -315,20 +317,20 @@ body.blog-native-access img {
 
 .article-editorial-body p {
   margin-top: 0;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   text-align: left;
-  line-height: 1.75;
+  line-height: 1.68;
 }
 
 .article-editorial-body h2 {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.01em;
   color: var(--color-burgundy);
-  margin-top: 40px;
-  margin-bottom: 16px;
+  margin-top: 30px;
+  margin-bottom: 12px;
   text-align: left;
   text-wrap: balance;
 }
@@ -340,8 +342,8 @@ body.blog-native-access img {
   line-height: 1.35;
   letter-spacing: -0.005em;
   color: var(--color-burgundy);
-  margin-top: 28px;
-  margin-bottom: 12px;
+  margin-top: 22px;
+  margin-bottom: 10px;
   text-align: left;
   text-wrap: balance;
 }
@@ -352,8 +354,8 @@ body.blog-native-access img {
   font-weight: 600;
   line-height: 1.4;
   color: var(--color-burgundy);
-  margin-top: 24px;
-  margin-bottom: 10px;
+  margin-top: 20px;
+  margin-bottom: 8px;
   text-align: left;
 }
 
@@ -384,8 +386,8 @@ body.blog-native-access img {
 /* Lists */
 .article-editorial-body ul,
 .article-editorial-body ol {
-  margin: 0 0 24px;
-  padding-left: 1.5rem;
+  margin: 0 0 16px;
+  padding-left: 1.2rem;
   text-align: left;
 }
 
@@ -398,9 +400,9 @@ body.blog-native-access img {
 }
 
 .article-editorial-body li {
-  margin-bottom: 10px;
-  padding-left: 0.25rem;
-  line-height: 1.75;
+  margin-bottom: 7px;
+  padding-left: 0.15rem;
+  line-height: 1.68;
   text-align: left;
 }
 
@@ -415,27 +417,27 @@ body.blog-native-access img {
 
 .article-editorial-body li > ul,
 .article-editorial-body li > ol {
-  margin-top: 10px;
-  margin-bottom: 6px;
+  margin-top: 6px;
+  margin-bottom: 4px;
 }
 
 /* Quotations */
 .article-editorial-body blockquote {
-  margin: 32px 0;
-  padding: 20px 24px;
+  margin: 22px 0;
+  padding: 16px 18px;
   border-left: 4px solid var(--color-burgundy);
-  border-radius: 0 18px 18px 0;
+  border-radius: 0 16px 16px 0;
   background-color: rgba(252, 196, 196, 0.24);
   font-family: var(--font-body);
   font-style: italic;
-  font-size: 1.05em;
-  line-height: 1.72;
+  font-size: 1.03em;
+  line-height: 1.68;
   color: var(--color-burgundy);
   text-align: left;
 }
 
 .article-editorial-body blockquote p {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .article-editorial-body blockquote p:last-child {
@@ -444,27 +446,27 @@ body.blog-native-access img {
 
 /* Callout & Divider */
 .article-editorial-body .notion-callout {
-  margin: 28px 0;
-  padding: 20px 24px;
-  border-radius: 18px;
+  margin: 20px 0;
+  padding: 16px 18px;
+  border-radius: 16px;
   background-color: #FFF6CC;
   border: 1.5px solid #FFD84D;
   color: var(--color-dark-brown);
   font-weight: 500;
   font-size: 0.96em;
-  line-height: 1.7;
+  line-height: 1.68;
   text-align: left;
 }
 
 .article-editorial-body hr {
   border: 0;
   border-top: 1px solid rgba(74, 37, 37, 0.14);
-  margin: 36px 0;
+  margin: 28px 0;
 }
 
 /* Images & Captions */
 .article-editorial-body figure {
-  margin: 32px 0;
+  margin: 22px 0;
   text-align: left;
 }
 
@@ -473,7 +475,7 @@ body.blog-native-access img {
   width: 100%;
   max-width: 100%;
   height: auto;
-  border-radius: 18px;
+  border-radius: 16px;
   background-color: var(--color-cream);
   box-shadow: 0 6px 20px -8px rgba(74, 37, 37, 0.12);
 }
@@ -484,17 +486,17 @@ body.blog-native-access img {
   width: 100%;
   max-width: 100%;
   height: auto;
-  margin: 28px 0;
-  border-radius: 18px;
+  margin: 20px 0;
+  border-radius: 16px;
   background-color: var(--color-cream);
   box-shadow: 0 6px 20px -8px rgba(74, 37, 37, 0.12);
 }
 
 .article-editorial-body figcaption {
-  margin-top: 10px;
+  margin-top: 8px;
   font-family: var(--font-body);
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: 12px;
+  line-height: 1.5;
   color: rgba(74, 37, 37, 0.72);
   font-style: italic;
   text-align: center;
@@ -505,8 +507,8 @@ body.blog-native-access img {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  margin: 28px 0;
-  border-radius: 14px;
+  margin: 20px 0;
+  border-radius: 12px;
   border: 1px solid rgba(74, 37, 37, 0.14);
   background-color: var(--color-off-white);
 }
@@ -519,9 +521,9 @@ body.blog-native-access img {
   line-height: 1.6;
   color: var(--color-dark-brown);
   text-align: left;
-  margin: 28px 0;
+  margin: 20px 0;
   border: 1px solid rgba(74, 37, 37, 0.14);
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   background-color: var(--color-off-white);
 }
@@ -624,15 +626,60 @@ body.blog-native-access img {
 
 /* References Footer Block */
 .article-editorial-body .article-references {
-  margin-top: 40px;
-  padding-top: 24px;
+  margin-top: 28px;
+  padding-top: 18px;
   border-top: 1px solid rgba(74, 37, 37, 0.14);
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 1.6;
   color: rgba(74, 37, 37, 0.78);
 }
 
+/* Scoped mobile article detail shell & heading hierarchy (< 640px)
+   Unlayered rules guarantee exact computed typography over .font-display / .heading-section / Tailwind utilities */
 @media (max-width: 639px) {
+  .article-detail-shell {
+    border-radius: 20px;
+  }
+
+  .article-detail-meta {
+    font-family: var(--font-body);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .article-detail-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.24;
+    letter-spacing: -0.015em;
+    text-align: left;
+  }
+
+  .article-detail-excerpt {
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.68;
+    text-align: left;
+  }
+
+  .article-detail-hero-media {
+    border-radius: 16px;
+  }
+
+  .article-detail-tip {
+    border-radius: 16px;
+  }
+
+  .article-detail-related-heading {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+    text-align: left;
+  }
+
   .article-editorial-body table {
     display: block;
     overflow-x: auto;
@@ -648,6 +695,11 @@ body.blog-native-access img {
 @media (min-width: 768px) {
   .article-editorial-body {
     font-size: 18px;
+    line-height: 1.75;
+  }
+
+  .article-editorial-body p {
+    margin-bottom: 24px;
     line-height: 1.75;
   }
 
@@ -671,16 +723,79 @@ body.blog-native-access img {
     margin-bottom: 12px;
   }
 
+  .article-editorial-body ul,
+  .article-editorial-body ol {
+    margin: 0 0 24px;
+    padding-left: 1.5rem;
+  }
+
+  .article-editorial-body li {
+    margin-bottom: 10px;
+    padding-left: 0.25rem;
+    line-height: 1.75;
+  }
+
+  .article-editorial-body li > ul,
+  .article-editorial-body li > ol {
+    margin-top: 10px;
+    margin-bottom: 6px;
+  }
+
   .article-editorial-body blockquote {
+    margin: 32px 0;
     padding: 24px 28px;
+    border-radius: 0 18px 18px 0;
+    font-size: 1.05em;
+    line-height: 1.72;
+  }
+
+  .article-editorial-body blockquote p {
+    margin-bottom: 12px;
+  }
+
+  .article-editorial-body .notion-callout {
+    margin: 28px 0;
+    padding: 20px 24px;
+    border-radius: 18px;
+    line-height: 1.7;
+  }
+
+  .article-editorial-body hr {
+    margin: 36px 0;
+  }
+
+  .article-editorial-body figure {
+    margin: 32px 0;
+  }
+
+  .article-editorial-body figure img,
+  .article-editorial-body > img,
+  .article-editorial-body p > img {
+    border-radius: 18px;
+  }
+
+  .article-editorial-body > img,
+  .article-editorial-body p > img {
+    margin: 28px 0;
   }
 
   .article-editorial-body figcaption {
+    margin-top: 10px;
     font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .article-editorial-body .article-table-wrap,
+  .article-editorial-body table {
+    margin: 28px 0;
+    border-radius: 14px;
   }
 
   .article-editorial-body .article-references {
+    margin-top: 40px;
+    padding-top: 24px;
     font-size: 15px;
+    line-height: 1.65;
   }
 }
 

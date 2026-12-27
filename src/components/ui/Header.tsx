@@ -43,12 +43,18 @@ export const Header: React.FC<HeaderProps> = ({
     onNavigate(href);
   };
 
+  const isCompactMobileArticle = currentPath.startsWith('/artikel/');
+
   return (
     <div className="sticky top-0 z-40 w-full">
       {/* Top Announcement Bar (Magenta, Continuous Running Text Marquee) */}
       <div
         style={{ backgroundColor: 'var(--color-magenta)' }}
-        className="w-full max-w-full text-white text-xs sm:text-sm py-2 font-medium tracking-tight marquee-container"
+        className={`w-full max-w-full text-white font-medium tracking-tight marquee-container ${
+          isCompactMobileArticle
+            ? 'h-6 flex items-center text-[11px] sm:h-auto sm:block sm:py-2 sm:text-sm'
+            : 'text-xs sm:text-sm py-2'
+        }`}
       >
         <div className="marquee-track">
           {[0, 1].map((dupIndex) => (
@@ -78,18 +84,30 @@ export const Header: React.FC<HeaderProps> = ({
         }`}
         onMouseLeave={() => setOpenDesktopMenu(null)}
       >
-        <div className="max-w-[1240px] mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-1.5 sm:gap-4 min-w-0">
+        <div
+          className={`max-w-[1240px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-4 min-w-0 ${
+            isCompactMobileArticle ? 'h-12 sm:h-20' : 'h-16 sm:h-20'
+          }`}
+        >
           {/* Zone 1: Brand Wordmark + Custom Baby Head Icon */}
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
             aria-label="SobatBunda Beranda"
-            className="font-display text-lg min-[360px]:text-xl sm:text-3xl font-bold tracking-tight text-[#6B1F2B] min-w-0 shrink flex items-center gap-1.5 sm:gap-2 group"
+            className={`font-display font-bold tracking-tight text-[#6B1F2B] min-w-0 shrink flex items-center gap-1.5 sm:gap-2 group ${
+              isCompactMobileArticle
+                ? 'text-base min-[360px]:text-lg sm:text-3xl'
+                : 'text-lg min-[360px]:text-xl sm:text-3xl'
+            }`}
           >
             <Doodle
               name="baby-head"
               size={38}
-              className="w-7 h-7 min-[360px]:w-8 min-[360px]:h-8 sm:w-[38px] sm:h-[38px] shrink-0 group-hover:scale-105 transition-transform duration-150"
+              className={`shrink-0 group-hover:scale-105 transition-transform duration-150 ${
+                isCompactMobileArticle
+                  ? 'w-6 h-6 sm:w-[38px] sm:h-[38px]'
+                  : 'w-7 h-7 min-[360px]:w-8 min-[360px]:h-8 sm:w-[38px] sm:h-[38px]'
+              }`}
             />
             <span className="truncate">SobatBunda</span>
           </a>
@@ -274,7 +292,9 @@ export const Header: React.FC<HeaderProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Menu Navigasi Mobile"
-          className="lg:hidden fixed inset-x-0 top-[96px] bottom-0 bg-[#FFF7E8] z-50 overflow-y-auto px-5 py-6 border-t border-[#4A2525]/10"
+          className={`lg:hidden fixed inset-x-0 bottom-0 bg-[#FFF7E8] z-50 overflow-y-auto px-5 py-6 border-t border-[#4A2525]/10 ${
+            isCompactMobileArticle ? 'top-[72px] sm:top-[116px]' : 'top-[96px]'
+          }`}
         >
           <div className="max-w-lg mx-auto space-y-3">
             {navigationConfig.map((item) => {

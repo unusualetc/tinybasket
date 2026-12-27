@@ -190,9 +190,9 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
   };
 
   return (
-    <div className="py-6 sm:py-10 px-4 sm:px-6 lg:px-8 bg-[#FFF7E8]">
+    <div className="pt-3 pb-24 px-2.5 sm:py-10 sm:px-6 lg:px-8 bg-[#FFF7E8]">
       <div className="max-w-[1100px] mx-auto">
-        <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+        <div className="flex items-center justify-between gap-2 sm:gap-4 flex-wrap mb-2.5 sm:mb-4">
           <Breadcrumbs
             items={[
               { name: 'Beranda', href: '/' },
@@ -215,8 +215,8 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
         </div>
 
         {/* Premium Editorial Magazine Header */}
-        <article className="bg-[#FFFDF8] organic-panel p-5 sm:p-10 lg:p-14 shadow-xs">
-          <header className="max-w-3xl mx-auto text-center space-y-3 sm:space-y-4 mb-6 sm:mb-8">
+        <article className="bg-[#FFFDF8] organic-panel article-detail-shell px-4 py-5 sm:p-10 lg:p-14 shadow-xs">
+          <header className="max-w-3xl mx-auto text-left sm:text-center space-y-2.5 sm:space-y-4 mb-5 sm:mb-8">
             {/* Clean Unboxed Metadata */}
             {(() => {
               const editionDate = getArticleEditionDate(article);
@@ -225,7 +225,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                   toDateOnlyWIB(article.scheduledDate) !== toDateOnlyWIB(article.publishedDate)
               );
               return (
-                <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm text-[#4A2525]/75">
+                <div className="article-detail-meta flex flex-wrap items-center justify-start sm:justify-center gap-x-2 gap-y-1 text-xs sm:text-sm text-[#4A2525]/75">
                   <span className="font-bold text-[#D9008B]">
                     {canonicalizeArticleCategory(article.category)}
                   </span>
@@ -252,17 +252,17 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
               );
             })()}
 
-            <h1 className="font-display text-xl sm:text-3xl lg:text-[40px] font-bold text-[#6B1F2B] leading-snug sm:leading-tight text-balance">
+            <h1 className="font-display article-detail-title text-[26px] sm:text-3xl lg:text-[40px] font-bold text-[#6B1F2B] leading-[1.24] sm:leading-tight text-left sm:text-center text-balance">
               {article.title}
             </h1>
 
-            <p className="text-base sm:text-lg text-[#4A2525]/82 leading-[1.7] max-w-[64ch] mx-auto">
+            <p className="article-detail-excerpt text-[16px] sm:text-lg text-[#4A2525]/82 leading-[1.68] sm:leading-[1.7] text-left sm:text-center max-w-[64ch] sm:mx-auto">
               {article.excerpt}
             </p>
           </header>
 
           {/* Hero Image */}
-          <div className="rounded-2xl sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-8 sm:mb-12 bg-[#FFF7E8] shadow-xs">
+          <div className="article-detail-hero-media rounded-[16px] sm:rounded-3xl overflow-hidden aspect-16/9 max-w-4xl mx-auto mb-6 sm:mb-12 bg-[#FFF7E8] shadow-xs">
             <ResilientArticleImage
               coverImage={article.coverImage}
               category={article.category}
@@ -280,9 +280,9 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
           {/* Highlighted Bunda Tip Callout */}
           {article.highlightedTip && (
-            <aside className="max-w-[70ch] mx-auto mb-8 sm:mb-10 p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#FFF6CC] border-2 border-[#FFD84D] flex items-start gap-3.5 sm:gap-4 text-left">
+            <aside className="article-detail-tip max-w-[70ch] mx-auto mb-6 sm:mb-10 p-4 sm:p-6 rounded-[16px] sm:rounded-3xl bg-[#FFF6CC] border-2 border-[#FFD84D] flex items-start gap-3 sm:gap-4 text-left">
               <Doodle name="star" size={32} className="shrink-0 mt-0.5" />
-              <p className="font-body text-[15px] sm:text-[17px] text-[#4A2525] font-medium leading-[1.7]">
+              <p className="font-body text-[15.5px] sm:text-[17px] text-[#4A2525] font-medium leading-[1.65] sm:leading-[1.7]">
                 {article.highlightedTip}
               </p>
             </aside>
@@ -456,8 +456,8 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
 
         {/* Related Articles */}
         {relatedArticles.length > 0 && (
-          <section className="mt-12 pb-12">
-            <h2 className="heading-section text-[#6B1F2B] mb-6">
+          <section className="mt-8 sm:mt-12 pb-6 sm:pb-12">
+            <h2 className="heading-section article-detail-related-heading text-[#6B1F2B] mb-4 sm:mb-6">
               baca juga cerita lainnya
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

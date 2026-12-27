@@ -8,6 +8,7 @@ interface FloatingWhatsAppConsultationProps {
   showBackToTop: boolean;
   onBackToTop: () => void;
   isOverlayOpen?: boolean;
+  isArticleDetail?: boolean;
 }
 
 const EXPAND_DELAY_MS = 2000;
@@ -21,10 +22,12 @@ export const FloatingWhatsAppConsultation: React.FC<
   showBackToTop,
   onBackToTop,
   isOverlayOpen = false,
+  isArticleDetail = false,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isCompact, setIsCompact] = useState(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const [isNarrowMobile, setIsNarrowMobile] = useState(false);
 
   const containerRef = useRef<HTMLElement | null>(null);
   const consultBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -136,6 +139,16 @@ export const FloatingWhatsAppConsultation: React.FC<
     }
   }, [isOverlayOpen, menuOpen]);
 
+  // Track mobile viewport (< 640px) so article detail keeps the trigger compact 46px icon-only
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsNarrowMobile(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
   // Adaptive scroll collapsing & 2,000 ms post-scroll expansion
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -245,23 +258,27 @@ export const FloatingWhatsAppConsultation: React.FC<
 
   const shouldHideFloatingLayer = isOverlayOpen || isKeyboardOpen;
   const isBackToTopVisible = showBackToTop && !menuOpen && !shouldHideFloatingLayer;
-  const isButtonExpanded = menuOpen || !isCompact;
+  const forceCompactOnMobileArticle = isArticleDetail && isNarrowMobile && !menuOpen;
+  const isButtonExpanded = menuOpen || (!isCompact && !forceCompactOnMobileArticle);
 
   return (
     <aside
       ref={containerRef}
       aria-label="Navigasi cepat dan konsultasi MPASI"
       style={{
-        bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+        bottom:
+          isArticleDetail && isNarrowMobile
+            ? 'calc(0.75rem + env(safe-area-inset-bottom, 0px))'
+            : 'calc(1rem + env(safe-area-inset-bottom, 0px))',
       }}
-      className={`fixed right-3.5 sm:right-6 z-40 max-w-[calc(100vw-1.75rem)] flex flex-col items-end transition-opacity duration-200 pointer-events-none ${
-        shouldHideFloatingLayer ? 'opacity-0' : 'opacity-100'
-      }`}
+      className={`fixed z-40 max-w-[calc(100vw-1.5rem)] flex flex-col items-end transition-opacity duration-200 pointer-events-none ${
+        isArticleDetail ? 'right-3 sm:right-6' : 'right-3.5 sm:right-6'
+      } ${shouldHideFloatingLayer ? 'opacity-0' : 'opacity-100'}`}
     >
-      {/* Back to Top Button — Fixed right-aligned 12px above consultation button when menu is closed */}
+      {/* Back to Top Button — Fixed right-aligned above consultation button when menu is closed */}
       <div
         aria-hidden={!isBackToTopVisible}
-        className={`mb-3 z-10 transition-all duration-200 ${
+        className={`${isArticleDetail ? 'mb-2.5 sm:mb-3' : 'mb-3'} z-10 transition-all duration-200 ${
           isBackToTopVisible
             ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
             : 'opacity-0 translate-y-2 scale-90 pointer-events-none'
