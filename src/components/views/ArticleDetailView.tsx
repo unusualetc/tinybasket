@@ -280,7 +280,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
           </header>
 
           {/* Hero Image */}
-          <div className="article-detail-hero-media relative rounded-[16px] sm:rounded-3xl overflow-hidden aspect-[16/9] max-w-4xl mx-auto mb-6 sm:mb-8 bg-[#F7EBDA] shadow-xs">
+          <div className="article-detail-hero-media w-full rounded-[16px] sm:rounded-3xl overflow-hidden max-w-4xl mx-auto mb-6 sm:mb-8 bg-[#F7EBDA] shadow-xs">
             <ResilientArticleImage
               coverImage={article.coverImage}
               category={article.category}
@@ -294,7 +294,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
               width={1200}
               height={675}
               fetchPriority="high"
-              className="absolute inset-0 w-full h-full object-cover"
+              className="block w-full aspect-[16/9] h-auto object-cover"
             />
           </div>
 
@@ -487,6 +487,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({
                 <ArticleCard
                   key={rel.id}
                   article={rel}
+                  loading="eager"
                   onNavigate={onNavigate}
                 />
               ))}

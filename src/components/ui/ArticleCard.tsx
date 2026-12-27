@@ -10,12 +10,14 @@ import { ResilientArticleImage } from './ResilientArticleImage';
 interface ArticleCardProps {
   article: Article;
   featuredLayout?: boolean;
+  loading?: 'lazy' | 'eager';
   onNavigate: (href: string) => void;
 }
 
 export const ArticleCard: React.FC<ArticleCardProps> = ({
   article,
   featuredLayout = false,
+  loading = 'lazy',
   onNavigate,
 }) => {
   const articleHref = `/artikel/${article.slug}`;
@@ -37,12 +39,12 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   if (featuredLayout) {
     return (
       <article className="relative organic-card bg-[#FFFDF8] p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8] min-w-0">
-        <div className="relative z-10 lg:col-span-7 rounded-2xl overflow-hidden aspect-[16/9] bg-[#F7EBDA] min-w-0">
+        <div className="relative z-10 lg:col-span-7 w-full rounded-2xl overflow-hidden bg-[#F7EBDA] min-w-0">
           <a
             href={articleHref}
             onClick={handleAnchorClick}
             tabIndex={-1}
-            className="relative block w-full h-full"
+            className="block w-full"
           >
             <ResilientArticleImage
               coverImage={article.coverImage}
@@ -52,9 +54,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
               title={imageTitle}
               width={1200}
               height={675}
-              loading="lazy"
+              loading={loading}
               decoding="async"
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
+              className="block w-full aspect-[16/9] h-auto object-cover group-hover:scale-103 transition-transform duration-200"
             />
           </a>
         </div>
@@ -102,12 +104,12 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   return (
     <article className="relative organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between cursor-pointer group shadow-xs hover:shadow-md focus-within:ring-2 focus-within:ring-[#6B1F2B]/50 focus-within:ring-offset-2 focus-within:ring-offset-[#FFF7E8] min-w-0">
       <div className="min-w-0">
-        <div className="relative z-10 rounded-2xl overflow-hidden aspect-[4/3] bg-[#F7EBDA] mb-4">
+        <div className="relative z-10 w-full rounded-2xl overflow-hidden bg-[#F7EBDA] mb-4">
           <a
             href={articleHref}
             onClick={handleAnchorClick}
             tabIndex={-1}
-            className="relative block w-full h-full"
+            className="block w-full"
           >
             <ResilientArticleImage
               coverImage={article.coverImage}
@@ -117,9 +119,9 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
               title={imageTitle}
               width={800}
               height={600}
-              loading="lazy"
+              loading={loading}
               decoding="async"
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+              className="block w-full aspect-[4/3] h-auto object-cover group-hover:scale-105 transition-transform duration-200"
             />
           </a>
         </div>

@@ -10,7 +10,7 @@ import {
 const NOTION_API_VERSION = '2022-06-28';
 const NOTION_UUID_RE =
   /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
-const VERSION_TOKEN_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const VERSION_TOKEN_RE = /^[a-zA-Z0-9._-]{1,64}$/;
 const FILENAME_PARAM_RE = /^[a-z0-9][a-z0-9-]{0,99}(?:\.(?:jpg|jpeg|png|webp|gif|avif))?$/i;
 const ALLOWED_KINDS = new Set(['page', 'block'] as const);
 const ALLOWED_FIELDS = new Set(['auto', 'cover', 'cover_image', 'cover_prop'] as const);

@@ -119,22 +119,19 @@ export const ArticleTableOfContents: React.FC<ArticleTableOfContentsProps> = ({
   return (
     <nav
       aria-label="Daftar Isi Artikel"
-      className="article-toc max-w-[70ch] mx-auto mb-6 sm:mb-8 rounded-[16px] sm:rounded-2xl bg-[#FFF7E8] border border-[#6B1F2B]/14 overflow-hidden"
+      className="article-toc max-w-[70ch] mx-auto mb-6 sm:mb-8 rounded-[14px] sm:rounded-2xl bg-[#FFF7E8] border border-[#6B1F2B]/14 overflow-hidden"
     >
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-controls="article-toc-list"
-        className="w-full px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#FCC4C4]/18 transition-colors"
+        className="w-full px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#FCC4C4]/15 transition-colors"
       >
         <span className="inline-flex items-center gap-2 min-w-0">
           <List className="w-4 h-4 text-[#6B1F2B] shrink-0" aria-hidden="true" />
-          <span className="font-display text-[15px] sm:text-base font-semibold text-[#6B1F2B] truncate">
+          <span className="article-toc-heading font-display text-[16px] sm:text-base font-semibold text-[#6B1F2B] truncate">
             Daftar Isi
-          </span>
-          <span className="font-body text-xs text-[#4A2525]/60 shrink-0 tabular-nums">
-            ({items.length})
           </span>
         </span>
         <ChevronDown
@@ -148,7 +145,7 @@ export const ArticleTableOfContents: React.FC<ArticleTableOfContentsProps> = ({
       {isOpen && (
         <ol
           id="article-toc-list"
-          className="px-4 pb-3.5 pt-1 sm:px-5 sm:pb-4 border-t border-[#6B1F2B]/10 space-y-0.5"
+          className="px-4 pb-3.5 pt-2.5 sm:px-5 sm:pb-4 sm:pt-1.5 border-t border-[#6B1F2B]/10 space-y-2 sm:space-y-0.5"
         >
           {items.map((item) => {
             const isActive = activeId === item.id;
@@ -159,12 +156,16 @@ export const ArticleTableOfContents: React.FC<ArticleTableOfContentsProps> = ({
                   href={`#${item.id}`}
                   onClick={(e) => handleItemClick(e, item.id)}
                   aria-current={isActive ? 'location' : undefined}
-                  className={`block py-1.5 px-2.5 rounded-lg border-l-2 text-left leading-snug transition-colors ${
-                    isH3 ? 'text-[13px] sm:text-[13.5px]' : 'text-[13.5px] sm:text-[14.5px]'
+                  className={`article-toc-link block py-1 px-2.5 sm:py-1.5 rounded-[6px] sm:rounded-lg border-l-2 text-left text-[14px] leading-[1.45] sm:leading-snug transition-colors ${
+                    isH3
+                      ? 'sm:text-[13.5px]'
+                      : 'sm:text-[14.5px]'
                   } ${
                     isActive
-                      ? 'border-[#6B1F2B] bg-[#FCC4C4]/28 text-[#6B1F2B] font-semibold'
-                      : 'border-transparent text-[#4A2525]/82 hover:text-[#6B1F2B] hover:bg-[#FCC4C4]/14'
+                      ? 'border-[#6B1F2B] bg-[#FCC4C4]/22 text-[#6B1F2B] font-semibold'
+                      : isH3
+                        ? 'border-transparent text-[#4A2525]/76 hover:text-[#6B1F2B] hover:bg-[#FCC4C4]/12'
+                        : 'border-transparent text-[#4A2525]/90 font-medium sm:font-normal hover:text-[#6B1F2B] hover:bg-[#FCC4C4]/12'
                   }`}
                 >
                   {item.text}

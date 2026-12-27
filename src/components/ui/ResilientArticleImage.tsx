@@ -189,11 +189,12 @@ export const ResilientArticleImage: React.FC<ResilientArticleImageProps> = ({
   };
 
   // Recover from cached-error or pre-hydration broken image races (common in Safari/Chrome).
+  // Require non-empty currentSrc so unstarted lazy-loaded images in WebKit are never treated as failed.
   useEffect(() => {
     if (state.exhausted) return;
     const img = imgRef.current;
     if (!img) return;
-    if (img.complete && img.naturalWidth === 0) {
+    if (img.complete && img.naturalWidth === 0 && Boolean(img.currentSrc)) {
       triggerErrorTransition();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,12 +202,15 @@ export const ResilientArticleImage: React.FC<ResilientArticleImageProps> = ({
 
   if (state.exhausted) {
     const displayCategory = category ? canonicalizeArticleCategory(category) : 'Jurnal Bunda';
+    const containerClass = (className || '')
+      .replace(/\b(?:block|inline-block|object-cover|object-contain)\b/g, '')
+      .trim();
     return (
       <div
         role="img"
         aria-label={alt}
         title={title || alt}
-        className={`${className || ''} flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#FFF7E8] via-[#FDEBD8] to-[#FCC4C4]/45 text-center p-4 select-none`}
+        className={`${containerClass} flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#FFF7E8] via-[#FDEBD8] to-[#FCC4C4]/45 text-center p-4 select-none`}
       >
         <Doodle name="baby-head" size={40} className="w-9 h-9 sm:w-11 sm:h-11 opacity-90" />
         <span className="font-display text-sm sm:text-base font-bold text-[#6B1F2B] leading-tight">
