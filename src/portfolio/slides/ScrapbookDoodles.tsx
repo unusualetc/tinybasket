@@ -375,14 +375,14 @@ export const HandwrittenArrowSvg: React.FC<{
 }> = ({ direction, className = '' }) => {
   const isSari = direction === 'sari';
   const stroke = isSari ? '#052C65' : '#6B1F2B';
-  // Tangent-aligned organic curve ending at y=52.5 inside viewBox 88x56
-  // so paired with the connector's bottom margin it leaves a clean 4–8px gap.
+  // Symmetrical organic curves aimed cleanly at the outer third of each note card
+  // (clear of the centered masking tape) with balanced gap above the rotated top edge.
   const shaftD = isSari
-    ? 'M14 4 C10 28, 44 26, 50 52.5'
-    : 'M74 4 C78 28, 44 26, 38 52.5';
+    ? 'M18 3 C16 26, 44 28, 48 51.5'
+    : 'M70 3 C72 26, 44 28, 40 51.5';
   const headD = isSari
-    ? 'M42 44.5 L50 52.5 L54 41.7'
-    : 'M46 44.5 L38 52.5 L34 41.7';
+    ? 'M41 44 L48 51.5 L53 42.5'
+    : 'M47 44 L40 51.5 L35 42.5';
 
   return (
     <svg

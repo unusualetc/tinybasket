@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type SlideRenderProps } from './EditorialShared';
 import {
   JourneyAmbientScenery,
@@ -11,21 +11,22 @@ interface JourneyStageSpec {
   num: string;
   label: string;
   funnelCategory: string;
-  customerThought: string;
-  strategyPhrases: [string, string, string];
-  kpiLabel: string;
+  speechText: string;
   placement: 'above' | 'below';
+  bubbleSide: 'above-head' | 'below-peg';
   anchor: { x: number; y: number };
   fallbackProgress: number;
 }
 
 const VIEWBOX_W = 1200;
-const VIEWBOX_H = 450;
+const VIEWBOX_H = 560;
 
+// Spacious winding road centered harmoniously inside the expanded 1200×560 landscape
 const JOURNEY_PATH_D =
-  'M 145 292 C 258 292, 290 164, 425 164 C 560 164, 608 298, 745 298 C 882 298, 934 164, 1055 164';
+  'M 136 354 C 256 354, 324 214, 444 214 C 564 214, 632 354, 752 354 C 872 354, 940 214, 1060 214';
 
-const REPEAT_LOOP_PATH_D = 'M 1055 144 C 955 24, 600 24, 452 138';
+// Repeat-order arc sweeps from Return's left shoulder cleanly above Shop toward Explore
+const REPEAT_LOOP_PATH_D = 'M 1016 178 C 918 22, 582 22, 484 152';
 
 const SARI_AVATAR_SRC = '/images/personas/sari.webp';
 
@@ -35,15 +36,10 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     num: '01',
     label: 'Discover',
     funnelCategory: 'TOFU · Awareness',
-    customerThought: '“Butuh ide menu MPASI harian yang aman dan tidak bikin anak bosan.”',
-    strategyPhrases: [
-      'Artikel edukasi GTM',
-      'Rencana TikTok Ads edukasi',
-      'Konten pengenalan & LIVE',
-    ],
-    kpiLabel: 'Target KPI: Views & New Users',
+    speechText: '“Pulang kerja udah capek. Besok masak MPASI apa lagi, ya?”',
     placement: 'above',
-    anchor: { x: 145, y: 292 },
+    bubbleSide: 'below-peg',
+    anchor: { x: 136, y: 354 },
     fallbackProgress: 0,
   },
   {
@@ -51,15 +47,10 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     num: '02',
     label: 'Explore',
     funnelCategory: 'MOFU · Interest',
-    customerThought: '“Apa komposisinya aman, proteinnya jelas, dan teksturnya pas?”',
-    strategyPhrases: [
-      'Panduan varian & izin pangan',
-      'Perbandingan nutrisi & tekstur',
-      'Rencana demo tekstur LIVE',
-    ],
-    kpiLabel: 'Target KPI: Watch Time & CTR',
+    speechText: '“Produknya praktis sih, tapi komposisinya aman nggak buat anakku?”',
     placement: 'below',
-    anchor: { x: 425, y: 164 },
+    bubbleSide: 'above-head',
+    anchor: { x: 444, y: 214 },
     fallbackProgress: 0.34,
   },
   {
@@ -67,15 +58,10 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     num: '03',
     label: 'Shop',
     funnelCategory: 'BOFU · Action',
-    customerThought: '“Ukuran atau paket bundling mana yang paling hemat untuk dicoba?”',
-    strategyPhrases: [
-      'CTA katalog & TikTok Shop',
-      'Paket bundling 12 varian',
-      'Rencana High-Intent Ads',
-    ],
-    kpiLabel: 'Target KPI: CVR, Orders & ROAS',
+    speechText: '“Kayaknya abon ini cocok buat stok di rumah. Coba beli satu dulu, deh.”',
     placement: 'above',
-    anchor: { x: 745, y: 298 },
+    bubbleSide: 'below-peg',
+    anchor: { x: 752, y: 354 },
     fallbackProgress: 0.67,
   },
   {
@@ -83,15 +69,10 @@ const JOURNEY_STAGES: JourneyStageSpec[] = [
     num: '04',
     label: 'Return',
     funnelCategory: 'Retention · Repeat',
-    customerThought: '“Si kecil lahap — stok menipis, saatnya restock dan coba rasa baru.”',
-    strategyPhrases: [
-      'Inspirasi 10 varian Kremesan',
-      'Alur restock kanal resmi',
-      'Rencana segmen returning',
-    ],
-    kpiLabel: 'Target KPI: Repeat Order & Rating',
+    speechText: '“Anakku ternyata suka! Besok coba varian lain, ah.”',
     placement: 'below',
-    anchor: { x: 1055, y: 164 },
+    bubbleSide: 'above-head',
+    anchor: { x: 1060, y: 214 },
     fallbackProgress: 1,
   },
 ];
@@ -100,16 +81,26 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
 export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, visitEpoch }) => {
   const [targetIdx, setTargetIdx] = useState<number>(0);
   const [arrivedIdx, setArrivedIdx] = useState<number>(0);
   const [isMoving, setIsMoving] = useState<boolean>(false);
+  const [bubbleVisible, setBubbleVisible] = useState<boolean>(true);
   const [arrivalPulseEpoch, setArrivalPulseEpoch] = useState<number>(0);
 
+  const trackFrameRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
   const traversedPathRef = useRef<SVGPathElement | null>(null);
-  const pinRef = useRef<HTMLDivElement | null>(null);
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+  const pinBodyRef = useRef<HTMLSpanElement | null>(null);
+  const pinFrameRef = useRef<HTMLSpanElement | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pegRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   const totalPathLenRef = useRef<number>(1180);
   const stopProgressRef = useRef<number[]>(JOURNEY_STAGES.map((s) => s.fallbackProgress));
@@ -117,33 +108,121 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
   const moveTokenRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
   const hasMountedRef = useRef<boolean>(false);
+  const hasUserMovedRef = useRef<boolean>(false);
   const lastVisitEpochRef = useRef<number>(visitEpoch);
 
   const activeStage = JOURNEY_STAGES[arrivedIdx];
   const isTraveling = isMoving && targetIdx !== arrivedIdx;
+  const showBubble = bubbleVisible && !isMoving && !isTraveling;
 
-  // Imperatively place the pin's exact bottom tip on the SVG centerline and sync the pink route fill.
-  const applyProgressToDom = (progress: number) => {
+  // Imperatively place the shared pin+bubble anchor at the exact SVG centerline point
+  // and synchronize the pink traversed route fill.
+  const applyProgressToDom = useCallback((progress: number) => {
     const clamped = Math.max(0, Math.min(1, progress));
     currentProgressRef.current = clamped;
 
     const pathEl = pathRef.current;
-    const pinEl = pinRef.current;
+    const anchorEl = anchorRef.current;
     const traversedEl = traversedPathRef.current;
     const len = totalPathLenRef.current;
 
     if (pathEl && len > 0) {
       const pt = pathEl.getPointAtLength(len * clamped);
-      if (pinEl) {
-        pinEl.style.left = `${(pt.x / VIEWBOX_W) * 100}%`;
-        pinEl.style.top = `${(pt.y / VIEWBOX_H) * 100}%`;
+      if (anchorEl) {
+        anchorEl.style.left = `${(pt.x / VIEWBOX_W) * 100}%`;
+        anchorEl.style.top = `${(pt.y / VIEWBOX_H) * 100}%`;
       }
       if (traversedEl) {
         traversedEl.setAttribute('stroke-dasharray', String(len));
         traversedEl.setAttribute('stroke-dashoffset', String(Math.max(0, len * (1 - clamped))));
       }
     }
-  };
+  }, []);
+
+  // Dynamically anchor the speech bubble directly to Sari's avatar coordinate origin,
+  // maintaining a proportional 12–20px gap, keeping the tail aimed directly at Sari's head,
+  // and clamping cleanly within the landscape boundaries across all viewports/fullscreen.
+  const positionBubbleToAvatar = useCallback(() => {
+    const frameEl = trackFrameRef.current;
+    const anchorEl = anchorRef.current;
+    const pinFrameEl = pinFrameRef.current;
+    const bubbleEl = bubbleRef.current;
+    if (!frameEl || !anchorEl || !pinFrameEl || !bubbleEl) return;
+
+    const frameRect = frameEl.getBoundingClientRect();
+    const anchorRect = anchorEl.getBoundingClientRect();
+    const pinFrameRect = pinFrameEl.getBoundingClientRect();
+    if (frameRect.width <= 0 || frameRect.height <= 0) return;
+
+    const stage = JOURNEY_STAGES[arrivedIdx];
+    const pegEl = pegRefs.current[arrivedIdx];
+    const pegRect = pegEl?.getBoundingClientRect();
+
+    const frameW = frameRect.width;
+    const frameH = frameRect.height;
+    const bw = bubbleEl.offsetWidth;
+    const bh = bubbleEl.offsetHeight;
+    if (bw <= 0 || bh <= 0) return;
+
+    // Proportional gap strictly in the 12–20px range relative to the active presentation frame
+    const gapPx = clamp(Math.round(frameW * 0.0135), 12, 20);
+    const safeMargin = frameW < 820 ? 10 : frameW < 1050 ? 12 : 14;
+    const safeRightMargin = frameW < 820 ? 8 : 10;
+
+    // Exact anchor origin in track-frame pixel space (pin tip sits right at (anchorX, anchorY))
+    const anchorX = anchorRect.left - frameRect.left;
+    const anchorY = anchorRect.top - frameRect.top;
+    // Use layout offsetHeight of pin-body so the arrival settle bounce never shifts bubble height
+    const pinBodyH = pinBodyRef.current?.offsetHeight ?? 0;
+    const avatarTopLocalY =
+      pinBodyH > 0
+        ? -pinBodyH
+        : pinFrameRect.height > 0
+          ? pinFrameRect.top - frameRect.top - anchorY
+          : -74;
+    const pegBottomLocalY =
+      pegRect && pegRect.height > 0 ? pegRect.bottom - frameRect.top - anchorY : 42;
+
+    const minFrameX = safeMargin - anchorX;
+    const maxFrameX = frameW - safeRightMargin - bw - anchorX;
+    const minFrameY = safeMargin - anchorY;
+    const maxFrameY = frameH - safeMargin - bh - anchorY;
+
+    let localLeft = -bw / 2;
+    let localTop = avatarTopLocalY - gapPx - bh;
+
+    if (stage.bubbleSide === 'above-head') {
+      // Positioned directly above Sari's circular head with exact 12–20px gap
+      localTop = clamp(avatarTopLocalY - gapPx - bh, minFrameY, maxFrameY);
+
+      if (stage.id === 'explore') {
+        // Nudge slightly left so bubble stays clear of the Repeat Order loop arc
+        const halfPin = pinFrameRect.width > 0 ? pinFrameRect.width / 2 : 34;
+        localLeft = clamp(halfPin + Math.round(gapPx * 0.65) - bw, minFrameX, maxFrameX);
+      } else {
+        // Return (04): center on Sari first, then automatically clamp inside the right boundary
+        // and clear the Repeat Order loop shoulder where viewport width is compact
+        const loopSafeMinX = frameW * 0.802 - anchorX;
+        const desiredLeft = Math.max(-bw / 2, Math.min(loopSafeMinX, maxFrameX));
+        localLeft = clamp(desiredLeft, minFrameX, maxFrameX);
+      }
+    } else {
+      // Discover (01) & Shop (03): positioned cleanly below the active checkpoint peg
+      // so the numbered badge, road dot, and neighboring illustrations remain 100% unobstructed
+      const desiredRatio = stage.id === 'discover' ? 0.34 : 0.46;
+      localLeft = clamp(-bw * desiredRatio, minFrameX, maxFrameX);
+      localTop = clamp(pegBottomLocalY + gapPx, minFrameY, maxFrameY);
+    }
+
+    // Tail x along bubble edge points directly toward Sari's head centerline (local x = 0)
+    const tailPad = bw < 190 ? 18 : 22;
+    const tailX = clamp(-localLeft, tailPad, Math.max(tailPad, bw - tailPad));
+
+    bubbleEl.style.left = `${Math.round(localLeft * 10) / 10}px`;
+    bubbleEl.style.top = `${Math.round(localTop * 10) / 10}px`;
+    bubbleEl.style.setProperty('--jrn-tail-x', `${Math.round(tailX * 10) / 10}px`);
+    bubbleEl.style.visibility = 'visible';
+  }, [arrivedIdx]);
 
   // Sample exact arc-length parameter t on the mounted SVG curve for every checkpoint anchor.
   useEffect(() => {
@@ -180,7 +259,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     stopProgressRef.current = mapped;
     applyProgressToDom(mapped[0] ?? 0);
     hasMountedRef.current = true;
-  }, []);
+  }, [applyProgressToDom]);
 
   // Reset cleanly to Discover when entering or leaving the slide.
   useEffect(() => {
@@ -194,18 +273,21 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
 
     if (!isActive) {
       setIsMoving(false);
+      setBubbleVisible(false);
       return;
     }
 
     const startT = stopProgressRef.current[0] ?? 0;
+    hasUserMovedRef.current = false;
     setTargetIdx(0);
     setArrivedIdx(0);
     setIsMoving(false);
+    setBubbleVisible(true);
     setArrivalPulseEpoch((n) => n + 1);
     applyProgressToDom(startT);
-  }, [isActive, visitEpoch]);
+  }, [isActive, visitEpoch, applyProgressToDom]);
 
-  // Smooth, interruptible, distance-based SVG path traversal (forward & backward).
+  // Smooth, interruptible, distance-based SVG path traversal (manual interaction only).
   useEffect(() => {
     if (!hasMountedRef.current) return;
     if (visitEpoch !== lastVisitEpochRef.current) return;
@@ -235,13 +317,15 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       applyProgressToDom(targetT);
       setArrivedIdx(targetIdx);
       setIsMoving(false);
+      setBubbleVisible(true);
       setArrivalPulseEpoch((n) => n + 1);
       return;
     }
 
     const distancePx = distanceRatio * len;
-    const duration = Math.min(1320, Math.max(460, distancePx * 1.12));
+    const duration = Math.min(1280, Math.max(480, distancePx * 1.08));
     let startTime: number | null = null;
+    setBubbleVisible(false);
     setIsMoving(true);
 
     const step = (now: number) => {
@@ -261,6 +345,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
         applyProgressToDom(targetT);
         setArrivedIdx(targetIdx);
         setIsMoving(false);
+        setBubbleVisible(true);
         setArrivalPulseEpoch((n) => n + 1);
       }
     };
@@ -273,15 +358,55 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
         rafRef.current = null;
       }
     };
-  }, [targetIdx, isActive]);
+  }, [targetIdx, isActive, visitEpoch, applyProgressToDom]);
 
-  const handleSelectStage = (e: React.SyntheticEvent, idx: number) => {
-    e.stopPropagation();
+  // Synchronously measure & anchor the speech bubble right after arrival and on every resize/fullscreen change.
+  useLayoutEffect(() => {
+    if (!showBubble || !isActive) return;
+    positionBubbleToAvatar();
+    const rafId = requestAnimationFrame(() => positionBubbleToAvatar());
+    return () => cancelAnimationFrame(rafId);
+  }, [showBubble, isActive, arrivedIdx, arrivalPulseEpoch, positionBubbleToAvatar]);
+
+  useEffect(() => {
+    const frameEl = trackFrameRef.current;
+    if (!frameEl || !isActive) return;
+
+    const handleResize = () => {
+      if (showBubble) positionBubbleToAvatar();
+    };
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(handleResize);
+      ro.observe(frameEl);
+    }
+    window.addEventListener('resize', handleResize);
+    document.addEventListener('fullscreenchange', handleResize);
+
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', handleResize);
+      document.removeEventListener('fullscreenchange', handleResize);
+    };
+  }, [isActive, showBubble, positionBubbleToAvatar]);
+
+  const navigateToStage = (idx: number) => {
     if (idx === targetIdx && !isMoving) {
+      setBubbleVisible(true);
       setArrivalPulseEpoch((n) => n + 1);
       return;
     }
+    hasUserMovedRef.current = true;
+    // Immediately dismiss previous speech bubble before Sari starts moving.
+    setBubbleVisible(false);
+    setIsMoving(true);
     setTargetIdx(idx);
+  };
+
+  const handleSelectStage = (e: React.SyntheticEvent, idx: number) => {
+    e.stopPropagation();
+    navigateToStage(idx);
   };
 
   const handleStopKeyDown = (e: React.KeyboardEvent, idx: number) => {
@@ -289,16 +414,18 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       e.preventDefault();
       e.stopPropagation();
       const nextIdx = Math.min(JOURNEY_STAGES.length - 1, idx + 1);
-      setTargetIdx(nextIdx);
+      navigateToStage(nextIdx);
       tabRefs.current[nextIdx]?.focus();
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
       const prevIdx = Math.max(0, idx - 1);
-      setTargetIdx(prevIdx);
+      navigateToStage(prevIdx);
       tabRefs.current[prevIdx]?.focus();
     }
   };
+
+  const bubbleTailEdge = activeStage.bubbleSide === 'above-head' ? 'bottom' : 'top';
 
   return (
     <div className="sb-jrn-canvas sb-s08-pin-edition" data-interactive="true">
@@ -317,7 +444,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
         </p>
       </header>
 
-      {/* ~85% Illustrated Storybook Landscape */}
+      {/* Full-Height Immersive Illustrated Storybook Landscape */}
       <div
         className="sb-jrn-board"
         role="region"
@@ -326,7 +453,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       >
         <JourneyAmbientScenery />
 
-        <div className="sb-jrn-track-frame">
+        <div ref={trackFrameRef} className="sb-jrn-track-frame">
           <svg
             className="sb-jrn-map-svg"
             viewBox={`0 0 ${VIEWBOX_W} ${VIEWBOX_H}`}
@@ -372,7 +499,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
               className="sb-jrn-road-bed"
               d={JOURNEY_PATH_D}
               stroke="#FFFDF8"
-              strokeWidth="28"
+              strokeWidth="30"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -383,8 +510,8 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
               className="sb-jrn-road-base"
               d={JOURNEY_PATH_D}
               stroke="#BCE4F4"
-              strokeOpacity="0.82"
-              strokeWidth="15"
+              strokeOpacity="0.86"
+              strokeWidth="16"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -395,7 +522,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
               className="sb-jrn-road-traversed"
               d={JOURNEY_PATH_D}
               stroke="#FCC4C4"
-              strokeWidth="15"
+              strokeWidth="16"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray={totalPathLenRef.current}
@@ -414,7 +541,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             />
           </svg>
 
-          {/* Repeat Loop Micro-Label (clickable shortcut back to Explore if user chooses) */}
+          {/* Repeat Loop Micro-Label (clickable shortcut back to Explore) */}
           <button
             type="button"
             className={`sb-jrn-loop-label ${activeStage.id === 'return' && !isTraveling ? 'is-highlighted' : ''}`}
@@ -442,7 +569,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
                   type="button"
                   role="tab"
                   aria-selected={idx === targetIdx}
-                  aria-controls="sb-jrn-story-bar"
+                  aria-controls={`sb-jrn-bubble-${stage.id}`}
                   id={`sb-jrn-tab-${stage.id}`}
                   onClick={(e) => handleSelectStage(e, idx)}
                   onKeyDown={(e) => handleStopKeyDown(e, idx)}
@@ -463,7 +590,13 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
                   </span>
 
                   {/* Numbered badge placed cleanly beneath the road node so the pin never hides it */}
-                  <span className="sb-jrn-stop-peg" aria-hidden="true">
+                  <span
+                    ref={(el) => {
+                      pegRefs.current[idx] = el;
+                    }}
+                    className="sb-jrn-stop-peg"
+                    aria-hidden="true"
+                  >
                     <span>{stage.num}</span>
                   </span>
 
@@ -483,72 +616,64 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             })}
           </div>
 
-          {/* Personalized Photographic Persona Location Pin (tip anchored precisely to SVG centerline) */}
+          {/* Shared Avatar & Speech Bubble Coordinate Anchor (locked strictly to the SVG road centerline) */}
           <div
-            ref={pinRef}
-            className={`sb-jrn-pin ${isTraveling ? 'is-moving' : 'is-arrived'}`}
+            ref={anchorRef}
+            className="sb-jrn-anchor"
             style={{
               left: `${(JOURNEY_STAGES[0].anchor.x / VIEWBOX_W) * 100}%`,
               top: `${(JOURNEY_STAGES[0].anchor.y / VIEWBOX_H) * 100}%`,
             }}
-            aria-hidden="true"
           >
-            <span className="sb-jrn-pin-shadow" />
-            <span
-              key={isTraveling ? 'moving' : `settled-${arrivedIdx}-${arrivalPulseEpoch}`}
-              className="sb-jrn-pin-body"
+            {/* Personalized Photographic Persona Location Pin (tip anchored precisely to anchor origin 0,0) */}
+            <div
+              className={`sb-jrn-pin ${isTraveling ? 'is-moving' : 'is-arrived'}`}
+              aria-hidden="true"
             >
-              <span className="sb-jrn-pin-frame">
-                <span className="sb-jrn-pin-ring">
-                  <span className="sb-jrn-pin-crop">
-                    <img
-                      src={SARI_AVATAR_SRC}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="sb-jrn-pin-avatar"
-                    />
+              <span className="sb-jrn-pin-shadow" />
+              <span
+                ref={pinBodyRef}
+                key={isTraveling ? 'moving' : `settled-${arrivedIdx}-${arrivalPulseEpoch}`}
+                className="sb-jrn-pin-body"
+              >
+                <span ref={pinFrameRef} className="sb-jrn-pin-frame">
+                  <span className="sb-jrn-pin-ring">
+                    <span className="sb-jrn-pin-crop">
+                      <img
+                        src={SARI_AVATAR_SRC}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="sb-jrn-pin-avatar"
+                      />
+                    </span>
                   </span>
                 </span>
+                <span className="sb-jrn-pin-tip" />
               </span>
-              <span className="sb-jrn-pin-tip" />
-            </span>
+            </div>
+
+            {/* Speech Bubble anchored directly inside the shared pin origin (pops in only on arrival) */}
+            {showBubble && (
+              <div
+                ref={bubbleRef}
+                key={`${activeStage.id}-${arrivalPulseEpoch}`}
+                id={`sb-jrn-bubble-${activeStage.id}`}
+                role="tabpanel"
+                aria-labelledby={`sb-jrn-tab-${activeStage.id}`}
+                aria-live="polite"
+                onClick={(e) => e.stopPropagation()}
+                style={{ visibility: 'hidden' }}
+                className={`sb-jrn-bubble is-stage-${activeStage.id} tail-edge-${bubbleTailEdge} ${
+                  hasUserMovedRef.current ? 'is-arrival-pop' : 'is-initial-pop'
+                }`}
+              >
+                <span className="sb-jrn-bubble-tail" aria-hidden="true" />
+                <p className="sb-jrn-bubble-quote">{activeStage.speechText}</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Minimal Active-Stage Editorial Ribbon (synchronized to pin arrival) */}
-      <footer
-        key={`${activeStage.id}-${arrivedIdx}`}
-        id="sb-jrn-story-bar"
-        role="tabpanel"
-        aria-labelledby={`sb-jrn-tab-${activeStage.id}`}
-        className={`sb-jrn-story-bar ${isTraveling ? 'is-traveling' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sb-jrn-story-stage">
-          <span className="sb-jrn-story-num">
-            {isTraveling
-              ? `Menuju ${JOURNEY_STAGES[targetIdx].num} — ${JOURNEY_STAGES[targetIdx].label}`
-              : `${activeStage.num} — ${activeStage.label}`}
-          </span>
-          <span className="sb-jrn-story-funnel">
-            {isTraveling ? 'Bergerak mengikuti rute...' : activeStage.funnelCategory}
-          </span>
-        </div>
-
-        <p className="sb-jrn-story-thought">{activeStage.customerThought}</p>
-
-        <div className="sb-jrn-story-phrases" aria-label="Poin strategi tahap ini">
-          {activeStage.strategyPhrases.map((phrase, i) => (
-            <React.Fragment key={phrase}>
-              {i > 0 && <span className="sb-jrn-story-sep" aria-hidden="true">·</span>}
-              <span>{phrase}</span>
-            </React.Fragment>
-          ))}
-        </div>
-
-        <div className="sb-jrn-story-kpi">{activeStage.kpiLabel}</div>
-      </footer>
     </div>
   );
 };

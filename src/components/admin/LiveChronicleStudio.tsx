@@ -41,6 +41,7 @@ import {
   getQualityStatusLabel,
 } from '../../lib/liveChroniclePresentation';
 import { invalidateLiveChronicleCache } from '../../portfolio/useLiveChronicle';
+import { SellerCenterManager } from './SellerCenterManager';
 
 interface AdminEvidenceItem {
   id: string;
@@ -255,6 +256,7 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
   const [loadingState, setLoadingState] = useState<boolean>(false);
   const [bannerError, setBannerError] = useState<string>('');
   const [bannerNotice, setBannerNotice] = useState<string>('');
+  const [activeStudioTab, setActiveStudioTab] = useState<'live' | 'seller-center'>('live');
 
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [treatAsBroadcastPhoto, setTreatAsBroadcastPhoto] = useState<boolean>(false);
@@ -1014,6 +1016,48 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
           </div>
         )}
 
+        {/* Studio Module Switcher (reuses the same authenticated session) */}
+        <div
+          className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white border border-[#092B58]/15 shadow-sm"
+          role="tablist"
+          aria-label="Modul Admin SobatBunda"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeStudioTab === 'live'}
+            onClick={() => setActiveStudioTab('live')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeStudioTab === 'live'
+                ? 'bg-[#092B58] text-[#FCF7E8]'
+                : 'text-[#092B58]/75 hover:text-[#092B58]'
+            }`}
+          >
+            LIVE Sessions
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeStudioTab === 'seller-center'}
+            onClick={() => setActiveStudioTab('seller-center')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeStudioTab === 'seller-center'
+                ? 'bg-[#791F30] text-[#FCF7E8]'
+                : 'text-[#092B58]/75 hover:text-[#092B58]'
+            }`}
+          >
+            Seller Center (Slide 21)
+          </button>
+        </div>
+
+        {activeStudioTab === 'seller-center' ? (
+          <SellerCenterManager
+            token={authToken}
+            geminiConfigured={geminiConfigured}
+            onNavigate={onNavigate}
+          />
+        ) : (
+        <>
         {/* Prominent Drag & Drop Upload Zone */}
         <section
           aria-label="Upload TikTok LIVE Center screenshots"
@@ -1360,6 +1404,8 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
             </div>
           )}
         </section>
+        </>
+        )}
       </main>
 
       {/* Session Detail & Exception-Handling Drawer */}

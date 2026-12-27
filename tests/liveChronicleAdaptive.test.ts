@@ -326,7 +326,7 @@ test('Aggregation excludes duplicates, draft sessions, non-additive metrics, and
   assert.equal(derived.singleSessionDemographics, null);
 });
 
-test('24-slide portfolio structure remains intact without Published Content Showcase', () => {
+test('27-slide portfolio structure remains intact with Why SobatBunda?, Our Brand DNA., and Our Store, In Numbers.', () => {
   const source = fs.readFileSync(
     path.resolve(process.cwd(), 'src/portfolio/portfolioData.ts'),
     'utf8'
@@ -334,12 +334,19 @@ test('24-slide portfolio structure remains intact without Published Content Show
   const blockMatch = source.match(/export const PORTFOLIO_SLIDES[\s\S]*?\n\];/);
   assert.ok(blockMatch, 'PORTFOLIO_SLIDES export must exist');
   const ids = [...blockMatch[0].matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
-  assert.equal(ids.length, 24);
-  assert.equal(ids[12], 'slide-12');
-  assert.equal(ids[13], 'slide-live-journey');
-  assert.equal(ids[14], 'slide-13');
-  assert.equal(ids[15], 'slide-14');
-  assert.equal(ids[16], 'slide-analytics-room');
+  assert.equal(ids.length, 27);
+  assert.equal(ids[2], 'slide-03-bts');
+  assert.equal(ids[3], 'slide-why-sobatbunda');
+  assert.equal(ids[4], 'slide-brand-dna');
+  assert.equal(ids[5], 'slide-03-obj');
+  assert.equal(ids[14], 'slide-12');
+  assert.equal(ids[15], 'slide-live-journey');
+  assert.equal(ids[16], 'slide-13');
+  assert.equal(ids[17], 'slide-14');
+  assert.equal(ids[18], 'slide-analytics-room');
+  assert.equal(ids[19], 'slide-15');
+  assert.equal(ids[20], 'slide-store-numbers');
+  assert.equal(ids[21], 'slide-16');
   assert.equal(ids.includes('slide-11'), false);
 });
 

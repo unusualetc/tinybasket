@@ -1,0 +1,1120 @@
+/* ============================================================================
+ * SobatBunda — Brand Story & Visual Identity Slides
+ * Slides: "Why SobatBunda?" (.sb-why-brand) & "Our Brand DNA." (.sb-brand-dna)
+ * Uses actual design tokens from src/styles/tokens.css & installed fonts:
+ *   --font-display: Fredoka
+ *   --font-body: Plus Jakarta Sans
+ * ============================================================================ */
+
+/* ---------- Shared warm cream editorial scrapbook background ---------- */
+.sb-why-brand,
+.sb-brand-dna {
+  background:
+    radial-gradient(circle at 12% 16%, rgba(188, 228, 244, 0.34) 0%, rgba(188, 228, 244, 0) 38%),
+    radial-gradient(circle at 88% 82%, rgba(252, 196, 196, 0.34) 0%, rgba(252, 196, 196, 0) 40%),
+    radial-gradient(rgba(107, 31, 43, 0.045) 1px, transparent 1px),
+    var(--cream, #fff7e8);
+  background-size: 100% 100%, 100% 100%, 26px 26px, 100% 100%;
+  color: var(--wine, #6b1f2b);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(60px, 7vh, 78px) clamp(28px, 4.6vw, 72px) clamp(58px, 6.8vh, 74px);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.sb-bs-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.sb-bs-cloud {
+  position: absolute;
+  opacity: 0.72;
+  filter: drop-shadow(0 8px 18px rgba(5, 44, 101, 0.045));
+}
+
+.sb-bs-heart {
+  position: absolute;
+  opacity: 0.48;
+}
+
+.sb-bs-doodle-trail {
+  position: absolute;
+  opacity: 0.32;
+}
+
+/* ---------- Common compact header ---------- */
+.sb-bs-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.sb-bs-kicker {
+  font-family: var(--body);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(107, 31, 43, 0.62);
+  margin: 0 0 6px;
+}
+
+.sb-bs-title {
+  font-family: var(--head);
+  font-size: clamp(2.05rem, 3.85vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: var(--wine, #6b1f2b);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.sb-bs-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(107, 31, 43, 0.22);
+  background: rgba(255, 253, 248, 0.92);
+  color: var(--wine, #6b1f2b);
+  font-family: var(--body);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(107, 31, 43, 0.07);
+  transition: transform 180ms var(--ease), background-color 180ms var(--ease), border-color 180ms var(--ease);
+}
+
+.sb-bs-action-btn:hover {
+  transform: translateY(-1px);
+  background: #fffdf8;
+  border-color: var(--wine, #6b1f2b);
+}
+
+.sb-bs-action-btn:active {
+  transform: translateY(0);
+}
+
+/* ============================================================================
+ * SLIDE 04 — Why SobatBunda?
+ * Clean unclipped logo reveal using object-fit: contain & rebalanced spacing
+ * ============================================================================ */
+.sb-why-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(8px, 1.4vh, 18px) 0 clamp(2px, 0.6vh, 8px);
+  gap: clamp(10px, 1.8vh, 20px);
+}
+
+.sb-why-arena {
+  position: relative;
+  width: 100%;
+  max-width: 1120px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.sb-why-pair {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 420ms ease;
+}
+
+.sb-why-word-card {
+  position: relative;
+  width: clamp(240px, 27vw, 348px);
+  padding: clamp(22px, 3vh, 34px) clamp(22px, 2.6vw, 34px);
+  border-radius: 28px 32px 26px 30px;
+  box-shadow: 0 18px 36px -14px rgba(74, 37, 37, 0.14);
+  text-align: center;
+  transition:
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 620ms ease;
+  will-change: transform, opacity;
+}
+
+.sb-why-word-card::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  width: 68px;
+  height: 20px;
+  border-radius: 4px;
+  background: rgba(255, 253, 248, 0.72);
+  box-shadow: 0 2px 6px rgba(74, 37, 37, 0.08);
+  left: 50%;
+}
+
+.sb-why-word-sobat {
+  background: linear-gradient(155deg, #d7effa 0%, #bce4f4 100%);
+  color: #052c65;
+  margin-right: clamp(18px, 2.8vw, 44px);
+}
+
+.sb-why-word-sobat::before {
+  transform: translateX(-50%) rotate(-5deg);
+}
+
+.sb-why-word-bunda {
+  background: linear-gradient(155deg, #ffe0e0 0%, #fcc4c4 100%);
+  color: #6b1f2b;
+  margin-left: clamp(18px, 2.8vw, 44px);
+}
+
+.sb-why-word-bunda::before {
+  transform: translateX(-50%) rotate(4deg);
+}
+
+.sb-why-word-term {
+  font-family: var(--head);
+  font-size: clamp(2.2rem, 4.2vw, 3.45rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+
+.sb-why-word-desc {
+  font-family: var(--body);
+  font-size: clamp(0.86rem, 1.1vw, 0.98rem);
+  font-weight: 600;
+  line-height: 1.42;
+  margin: 0;
+  opacity: 0.9;
+}
+
+.sb-why-plus {
+  position: relative;
+  font-family: var(--head);
+  font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+  font-weight: 700;
+  color: rgba(107, 31, 43, 0.44);
+  transition: opacity 420ms ease, transform 520ms var(--ease);
+  flex-shrink: 0;
+}
+
+/* Phase states for Sobat & Bunda pair */
+.sb-why-stage[data-phase='init'] .sb-why-word-sobat {
+  opacity: 0;
+  transform: translate3d(-110px, 12px, 0) rotate(-6deg);
+}
+.sb-why-stage[data-phase='init'] .sb-why-word-bunda {
+  opacity: 0;
+  transform: translate3d(110px, 12px, 0) rotate(6deg);
+}
+.sb-why-stage[data-phase='init'] .sb-why-plus {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.sb-why-stage[data-phase='enter'] .sb-why-word-sobat {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(-2deg);
+}
+.sb-why-stage[data-phase='enter'] .sb-why-word-bunda {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(2deg);
+}
+.sb-why-stage[data-phase='enter'] .sb-why-plus {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sb-why-stage[data-phase='merge'] .sb-why-word-sobat {
+  opacity: 0.28;
+  transform: translate3d(clamp(120px, 14vw, 185px), -8px, 0) scale(0.84) rotate(0deg);
+}
+.sb-why-stage[data-phase='merge'] .sb-why-word-bunda {
+  opacity: 0.28;
+  transform: translate3d(clamp(-120px, -14vw, -185px), -8px, 0) scale(0.84) rotate(0deg);
+}
+.sb-why-stage[data-phase='merge'] .sb-why-plus {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.sb-why-stage[data-phase='locked'] .sb-why-pair,
+.sb-why-stage[data-phase='logo'] .sb-why-pair,
+.sb-why-stage[data-phase='statement'] .sb-why-pair,
+.sb-why-stage[data-phase='pillars'] .sb-why-pair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.sb-why-stage[data-phase='locked'] .sb-why-word-card,
+.sb-why-stage[data-phase='logo'] .sb-why-word-card,
+.sb-why-stage[data-phase='statement'] .sb-why-word-card,
+.sb-why-stage[data-phase='pillars'] .sb-why-word-card {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+.sb-why-stage[data-phase='locked'] .sb-why-plus,
+.sb-why-stage[data-phase='logo'] .sb-why-plus,
+.sb-why-stage[data-phase='statement'] .sb-why-plus,
+.sb-why-stage[data-phase='pillars'] .sb-why-plus {
+  opacity: 0;
+}
+
+/* Merged showcase lockup — flex flow guarantees zero overlap between logo & tagline */
+.sb-why-merged {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(4px, 0.8vh, 10px);
+  opacity: 0;
+  transform: scale(0.95);
+  pointer-events: none;
+  overflow: visible;
+  transition: opacity 640ms ease, transform 720ms var(--ease);
+}
+
+.sb-why-stage[data-phase='locked'] .sb-why-merged,
+.sb-why-stage[data-phase='logo'] .sb-why-merged,
+.sb-why-stage[data-phase='statement'] .sb-why-merged,
+.sb-why-stage[data-phase='pillars'] .sb-why-merged {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.sb-why-echo-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  flex-shrink: 0;
+}
+
+.sb-why-echo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--body);
+  font-size: clamp(0.8rem, 0.98vw, 0.92rem);
+  color: rgba(5, 44, 101, 0.86);
+}
+
+.sb-why-echo strong {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.sb-why-echo-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* Flex-sized morph container ensures complete logo NEVER clips at 16:9 or 16:10 */
+.sb-why-morph-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: clamp(420px, 52vw, 720px);
+  flex: 1 1 auto;
+  min-height: clamp(200px, 34vh, 360px);
+  max-height: clamp(290px, 46vh, 450px);
+  overflow: visible;
+}
+
+.sb-why-wordmark-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 460ms ease, transform 520ms var(--ease);
+}
+
+.sb-why-stage[data-phase='locked'] .sb-why-wordmark-wrap {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sb-why-stage[data-phase='logo'] .sb-why-wordmark-wrap,
+.sb-why-stage[data-phase='statement'] .sb-why-wordmark-wrap,
+.sb-why-stage[data-phase='pillars'] .sb-why-wordmark-wrap {
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+.sb-why-wordmark {
+  font-family: var(--head);
+  font-size: clamp(3.1rem, 6.6vw, 5.6rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.sb-why-wordmark .w-sobat {
+  color: var(--navy, #052c65);
+}
+
+.sb-why-wordmark .w-bunda {
+  color: var(--wine, #6b1f2b);
+}
+
+.sb-why-brush {
+  width: clamp(220px, 30vw, 410px);
+  height: 14px;
+  margin-top: 4px;
+}
+
+/* Unclipped transparent container using pure object-fit: contain */
+.sb-why-logo-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  opacity: 0;
+  transform: translateY(10px) scale(0.92);
+  transition: opacity 640ms ease, transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-why-logo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 12px 26px rgba(107, 31, 43, 0.08));
+  user-select: none;
+}
+
+.sb-why-stage[data-phase='logo'] .sb-why-logo-frame,
+.sb-why-stage[data-phase='statement'] .sb-why-logo-frame,
+.sb-why-stage[data-phase='pillars'] .sb-why-logo-frame {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.sb-why-statement {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  font-family: var(--head);
+  font-size: clamp(1.22rem, 1.95vw, 1.68rem);
+  font-weight: 600;
+  color: var(--wine, #6b1f2b);
+  margin: 0;
+  max-width: 40ch;
+  line-height: 1.28;
+  text-wrap: balance;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 600ms ease, transform 640ms var(--ease);
+}
+
+.sb-why-stage[data-phase='statement'] .sb-why-statement,
+.sb-why-stage[data-phase='pillars'] .sb-why-statement {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Three naming considerations strip (clean open editorial hairline layout) */
+.sb-why-pillars {
+  width: 100%;
+  max-width: 1040px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.6vw, 38px);
+  padding-top: clamp(12px, 1.8vh, 20px);
+  border-top: 1px solid rgba(107, 31, 43, 0.14);
+  flex-shrink: 0;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 640ms ease, transform 680ms var(--ease);
+}
+
+.sb-why-stage[data-phase='pillars'] .sb-why-pillars {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sb-why-pillar {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.sb-why-pillar-num {
+  font-family: var(--head);
+  font-size: clamp(1.05rem, 1.5vw, 1.32rem);
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(107, 31, 43, 0.34);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.sb-why-pillar-text {
+  font-family: var(--head);
+  font-size: clamp(0.98rem, 1.28vw, 1.18rem);
+  font-weight: 600;
+  color: var(--navy, #052c65);
+  line-height: 1.3;
+  margin: 0;
+}
+
+/* ============================================================================
+ * SLIDE 05 — Our Brand DNA. (Open Editorial Brand Guideline Showcase)
+ * Zero dashboard card chrome, oversized logo floating directly on cream canvas
+ * ============================================================================ */
+.sb-dna-spread {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+  gap: clamp(24px, 3.8vw, 56px);
+  margin-top: clamp(8px, 1.6vh, 18px);
+  align-items: stretch;
+}
+
+.sb-dna-section-heading {
+  font-family: var(--head);
+  font-size: clamp(1rem, 1.3vw, 1.18rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--wine, #6b1f2b);
+  margin: 0;
+}
+
+/* ---- Left Open Artboard: Official Logo & Balanced Anatomy ---- */
+.sb-dna-logo-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(8px, 1.2vh, 14px);
+  min-height: 0;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 600ms ease, transform 640ms var(--ease);
+}
+
+.sb-brand-dna.is-ready .sb-dna-logo-zone {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sb-dna-zone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.sb-dna-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-dna-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(107, 31, 43, 0.22);
+  background: rgba(255, 253, 248, 0.88);
+  color: var(--wine, #6b1f2b);
+  font-family: var(--body);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.sb-dna-ctrl-btn:hover:not(:disabled) {
+  border-color: var(--wine, #6b1f2b);
+  background: #fffdf8;
+}
+
+.sb-dna-ctrl-btn.is-primary {
+  background: var(--wine, #6b1f2b);
+  color: #fffdf8;
+  border-color: var(--wine, #6b1f2b);
+}
+
+.sb-dna-ctrl-btn.is-primary:hover:not(:disabled) {
+  background: #4e151e;
+}
+
+/* Open balanced anatomy canvas — zero rectangular frame around logo */
+.sb-dna-anatomy-stage {
+  position: relative;
+  flex: 1;
+  min-height: clamp(250px, 42vh, 430px);
+  display: grid;
+  grid-template-columns: minmax(145px, 0.78fr) minmax(260px, 1.44fr) minmax(145px, 0.78fr);
+  align-items: center;
+  gap: clamp(4px, 0.8vw, 12px);
+}
+
+.sb-dna-pointer-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.sb-dna-pointer-path {
+  fill: none;
+  stroke: rgba(107, 31, 43, 0.34);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  transition: stroke 260ms ease, stroke-width 260ms ease, opacity 260ms ease, stroke-dashoffset 620ms var(--ease);
+}
+
+.sb-dna-pointer-path.is-active {
+  stroke: #6b1f2b;
+  stroke-width: 2.1;
+  opacity: 1;
+}
+
+.sb-dna-pointer-path.is-dimmed {
+  stroke: rgba(107, 31, 43, 0.24);
+  opacity: 0.72;
+}
+
+.sb-dna-anchor-dot {
+  transition: opacity 240ms ease, transform 240ms var(--ease), fill 240ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sb-dna-anchor-dot.is-active {
+  transform: scale(1.3);
+}
+
+.sb-dna-anchor-halo {
+  transition: opacity 260ms ease, transform 320ms var(--ease);
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.sb-dna-anchor-halo.is-active {
+  opacity: 0.28;
+  transform: scale(1.45);
+}
+
+/* Floating unboxed logo — ~35% larger, zero frame, zero crop */
+.sb-dna-logo-open {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: clamp(230px, 38vh, 390px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.sb-dna-logo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: clamp(270px, 44vh, 430px);
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 14px 28px rgba(107, 31, 43, 0.08));
+  user-select: none;
+}
+
+/* Clean unboxed editorial annotations — always readable! */
+.sb-dna-anno-col {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  height: 76%;
+  gap: 14px;
+}
+
+.sb-dna-anno-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  padding: 6px 2px 8px;
+  text-align: left;
+  color: var(--wine, #6b1f2b);
+  opacity: 0.94;
+  transition: opacity 220ms ease, border-color 220ms ease, transform 220ms var(--ease);
+}
+
+.sb-dna-anno-btn.is-inactive {
+  opacity: 0.68;
+}
+
+.sb-dna-anno-col.is-right .sb-dna-anno-btn {
+  text-align: right;
+}
+
+.sb-dna-anno-btn:hover {
+  opacity: 0.96;
+  border-bottom-color: rgba(107, 31, 43, 0.28);
+}
+
+.sb-dna-anno-btn.is-active {
+  opacity: 1;
+  border-bottom-color: var(--wine, #6b1f2b);
+  transform: translateY(-1px);
+}
+
+.sb-dna-anno-title {
+  display: block;
+  font-family: var(--head);
+  font-size: clamp(0.96rem, 1.18vw, 1.12rem);
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--wine, #6b1f2b);
+}
+
+.sb-dna-anno-desc {
+  display: block;
+  font-family: var(--body);
+  font-size: clamp(0.76rem, 0.88vw, 0.84rem);
+  line-height: 1.38;
+  color: rgba(5, 44, 101, 0.86);
+  margin-top: 3px;
+}
+
+/* Bottom row under logo: centered Wordmark annotation + quiet secondary icon */
+.sb-dna-logo-bottom {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(107, 31, 43, 0.12);
+  flex-shrink: 0;
+}
+
+.sb-dna-bottom-spacer {
+  min-width: 0;
+}
+
+.sb-dna-bottom-anno {
+  grid-column: 2;
+  text-align: center;
+}
+
+.sb-dna-bottom-anno .sb-dna-anno-btn {
+  text-align: center;
+}
+
+.sb-dna-secondary-stamp {
+  grid-column: 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sb-dna-secondary-stamp img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.sb-dna-secondary-stamp-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.22;
+}
+
+.sb-dna-secondary-stamp-text strong {
+  font-family: var(--head);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--navy, #052c65);
+}
+
+.sb-dna-secondary-stamp-text span {
+  font-family: var(--body);
+  font-size: 0.68rem;
+  color: rgba(5, 44, 101, 0.76);
+}
+
+/* ---- Right Editorial Column: Color Palette + Typography (zero card boxes!) ---- */
+.sb-dna-right-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(18px, 2.8vh, 30px);
+  padding-left: clamp(14px, 2vw, 28px);
+  border-left: 1px solid rgba(107, 31, 43, 0.12);
+  min-height: 0;
+}
+
+.sb-dna-section {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4vh, 14px);
+}
+
+.sb-dna-tier-label {
+  font-family: var(--body);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(5, 44, 101, 0.62);
+  margin: 0 0 6px;
+}
+
+/* Large open designer swatches with rounded corners — zero outer card wrappers */
+.sb-dna-primary-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 18px);
+}
+
+.sb-dna-supporting-swatches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 14px);
+}
+
+.sb-dna-swatch-open {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 560ms ease, transform 560ms var(--ease);
+}
+
+.sb-brand-dna.is-ready .sb-dna-swatch-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sb-dna-swatch-open:hover .sb-dna-swatch-fill {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -10px rgba(74, 37, 37, 0.24);
+}
+
+.sb-dna-swatch-fill {
+  width: 100%;
+  border-radius: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  box-shadow: 0 8px 18px -10px rgba(74, 37, 37, 0.16);
+  transition: transform 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+
+.sb-dna-primary-swatches .sb-dna-swatch-fill {
+  height: clamp(78px, 11vh, 108px);
+}
+
+.sb-dna-supporting-swatches .sb-dna-swatch-fill {
+  height: clamp(50px, 6.8vh, 66px);
+  border-radius: 14px;
+}
+
+.sb-dna-swatch-hex {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-dna-swatch-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sb-dna-swatch-name {
+  font-family: var(--head);
+  font-size: clamp(0.9rem, 1.08vw, 1rem);
+  font-weight: 700;
+  color: var(--wine, #6b1f2b);
+  line-height: 1.15;
+  margin: 0;
+}
+
+.sb-dna-swatch-role {
+  font-family: var(--body);
+  font-size: clamp(0.72rem, 0.84vw, 0.8rem);
+  line-height: 1.32;
+  color: rgba(5, 44, 101, 0.82);
+  margin: 0;
+}
+
+/* Typography — clean open specimen pairs, no nested card borders */
+.sb-dna-type-section {
+  padding-top: clamp(12px, 1.8vh, 18px);
+  border-top: 1px solid rgba(107, 31, 43, 0.12);
+}
+
+.sb-dna-type-rows {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2vh, 18px);
+}
+
+.sb-dna-type-row {
+  display: grid;
+  grid-template-columns: clamp(64px, 6.2vw, 88px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 1.5vw, 20px);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 600ms ease, transform 620ms var(--ease);
+}
+
+.sb-brand-dna.is-ready .sb-dna-type-row {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sb-dna-type-aa {
+  font-size: clamp(2.8rem, 4.4vw, 3.85rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+
+.sb-dna-type-aa.is-fredoka {
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  color: var(--wine, #6b1f2b);
+}
+
+.sb-dna-type-aa.is-jakarta {
+  font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif);
+  color: var(--navy, #052c65);
+}
+
+.sb-dna-type-details {
+  min-width: 0;
+}
+
+.sb-dna-type-phrase {
+  margin: 0 0 3px;
+  line-height: 1.2;
+}
+
+.sb-dna-type-phrase.is-fredoka {
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  font-size: clamp(1.12rem, 1.55vw, 1.38rem);
+  font-weight: 600;
+  color: var(--wine, #6b1f2b);
+}
+
+.sb-dna-type-phrase.is-jakarta {
+  font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: clamp(0.96rem, 1.25vw, 1.12rem);
+  font-weight: 600;
+  color: var(--navy, #052c65);
+}
+
+.sb-dna-type-meta {
+  font-family: var(--body);
+  font-size: clamp(0.74rem, 0.86vw, 0.82rem);
+  line-height: 1.38;
+  color: rgba(74, 37, 37, 0.82);
+  margin: 0;
+}
+
+.sb-dna-type-meta strong {
+  color: var(--wine, #6b1f2b);
+  font-weight: 700;
+}
+
+/* ---------------- Responsive laptop / tablet / mobile ---------------- */
+@media (max-width: 1120px) {
+  .sb-dna-spread {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .sb-dna-right-col {
+    border-left: 0;
+    border-top: 1px solid rgba(107, 31, 43, 0.12);
+    padding-left: 0;
+    padding-top: 20px;
+  }
+
+  .sb-brand-dna {
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 780px) {
+  .sb-why-word-card {
+    width: 44%;
+    padding: 16px 12px;
+    margin: 0 4px;
+  }
+
+  .sb-why-pillars {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .sb-dna-anatomy-stage {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .sb-dna-pointer-svg {
+    display: none;
+  }
+
+  .sb-dna-anno-col,
+  .sb-dna-anno-col.is-right .sb-dna-anno-btn {
+    text-align: left;
+    height: auto;
+  }
+
+  .sb-dna-logo-bottom {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .sb-dna-bottom-spacer {
+    display: none;
+  }
+
+  .sb-dna-bottom-anno,
+  .sb-dna-secondary-stamp {
+    grid-column: 1;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .sb-dna-bottom-anno .sb-dna-anno-btn {
+    text-align: left;
+  }
+
+  .sb-dna-supporting-swatches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Note: ensure generous vertical clearance on wide short 16:9 laptop screens (e.g. 1280x720) */
+@media (max-height: 760px) and (min-width: 1024px) {
+  .sb-why-brand,
+  .sb-brand-dna {
+    padding-top: 56px;
+    padding-bottom: 54px;
+  }
+
+  .sb-why-morph-box {
+    min-height: 190px;
+    max-height: 44vh;
+  }
+
+  .sb-dna-logo-img {
+    max-height: 40vh;
+  }
+
+  .sb-dna-primary-swatches .sb-dna-swatch-fill {
+    height: 70px;
+  }
+
+  .sb-dna-supporting-swatches .sb-dna-swatch-fill {
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-why-word-card,
+  .sb-why-plus,
+  .sb-why-merged,
+  .sb-why-logo-frame,
+  .sb-why-statement,
+  .sb-why-pillars,
+  .sb-dna-logo-zone,
+  .sb-dna-pointer-path,
+  .sb-dna-swatch-open,
+  .sb-dna-type-row {
+    transition-duration: 0.01ms !important;
+  }
+}

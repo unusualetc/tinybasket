@@ -278,11 +278,11 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
             <div className="kicker sb-sc-eyebrow">MEET OUR AUDIENCE</div>
             <h2 className="sb-sc-title">
               <span className="maskword">
-                <span style={{ '--i': 0 } as React.CSSProperties}>Two Mothers,</span>
+                <span style={{ '--i': 0 } as React.CSSProperties}>Our Buyer</span>
               </span>{' '}
               <span className="maskword">
                 <span style={{ '--i': 1 } as React.CSSProperties}>
-                  <span className="sb-sc-title-accent">Two Daily Rhythms</span>
+                  <span className="sb-sc-title-accent">Personas.</span>
                 </span>
               </span>
             </h2>
@@ -290,7 +290,7 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
 
           <div className="sb-sc-head-meta">
             <p className="sb-sc-hypothesis-note">
-              <strong>Hipotesis Strategis</strong> · Visualisasi AI persona fiktif, bukan data survei lapangan
+              <strong>Hipotesis Strategis</strong> · Persona &amp; foto AI fiktif, bukan data survei lapangan
             </p>
           </div>
         </header>

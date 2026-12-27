@@ -18218,21 +18218,21 @@
    ============================================================================ */
 
 .sb-s09-scrapbook.sb-s07-editorial {
-  /* Target visual head-to-shoe height (~182–194% of prior rendered cutout height) */
-  --sc-body-h: clamp(305px, 44.5vh, 420px);
+  /* Enlarged ~23–25% visual head-to-shoe height while preserving exact proportions & baseline */
+  --sc-body-h: clamp(370px, 56vh, 520px);
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-canvas {
-  top: 8.4vh;
-  bottom: 8.6vh;
-  left: 3.8vw;
-  right: 3.8vw;
-  max-width: 1460px;
-  gap: clamp(10px, 1.6vh, 18px);
+  top: 6.4vh;
+  bottom: 7.4vh;
+  left: 3.4vw;
+  right: 3.4vw;
+  max-width: 1520px;
+  gap: clamp(6px, 0.9vh, 12px);
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-head {
-  padding-bottom: clamp(6px, 0.9vh, 11px);
+  padding-bottom: clamp(5px, 0.75vh, 9px);
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-head-meta {
@@ -18271,15 +18271,15 @@
    Right spread = [Zahra story + arrow -> note]  [Zahra oversized cutout] */
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread {
   display: grid;
-  grid-template-columns: minmax(220px, 44%) minmax(0, 1fr);
-  align-items: stretch;
-  gap: clamp(10px, 1.3vw, 22px);
+  grid-template-columns: minmax(240px, 47%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 1.5vw, 24px);
   min-height: 0;
   overflow: visible;
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right {
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 44%);
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 47%);
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-collage-stage {
@@ -18290,10 +18290,12 @@
   order: 1;
 }
 
-/* Cutout stage: grounded baseline, full overflow visibility so heads/shoes never clip */
+/* Unified cutout stage pulled cleanly upward beneath the headline so all layers stay locked together */
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-collage-stage {
-  --sc-stage-pb: clamp(18px, 4.4vh, 52px);
+  --sc-stage-pb: 8px;
   position: relative;
+  height: calc(var(--sc-body-h) + 32px);
+  margin-top: clamp(8px, 2vh, 22px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -18302,15 +18304,14 @@
   min-height: 0;
 }
 
-/* Tall vertical torn pastel paper backing (~82% of visible character height)
-   so head rises cleanly above and feet step naturally past the lower edge */
+/* Tall vertical torn pastel paper backing (~84% of visible character height) */
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-torn-paper {
   position: absolute;
-  width: min(102%, calc(var(--sc-body-h) * 0.72));
-  height: calc(var(--sc-body-h) * 0.82);
+  width: min(100%, calc(var(--sc-body-h) * 0.72));
+  height: calc(var(--sc-body-h) * 0.84);
   bottom: calc(var(--sc-stage-pb) + var(--sc-body-h) * 0.08);
   left: 50%;
-  margin-left: calc(min(102%, calc(var(--sc-body-h) * 0.72)) * -0.5);
+  margin-left: calc(min(100%, calc(var(--sc-body-h) * 0.72)) * -0.5);
   z-index: 1;
   overflow: visible;
   pointer-events: none;
@@ -18357,14 +18358,14 @@
   transform: rotate(24deg);
 }
 
-/* Tall vertical lined notebook paper layer (~78% of visible character height) */
+/* Tall vertical lined notebook paper layer (~80% of visible character height) */
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-lined-scrap {
   position: absolute;
-  width: min(94%, calc(var(--sc-body-h) * 0.66));
-  height: calc(var(--sc-body-h) * 0.78);
+  width: min(92%, calc(var(--sc-body-h) * 0.66));
+  height: calc(var(--sc-body-h) * 0.8);
   bottom: calc(var(--sc-stage-pb) + var(--sc-body-h) * 0.065);
   left: 50%;
-  margin-left: calc(min(94%, calc(var(--sc-body-h) * 0.66)) * -0.5);
+  margin-left: calc(min(92%, calc(var(--sc-body-h) * 0.66)) * -0.5);
   padding: 0;
   z-index: 2;
   background: #fffdf8;
@@ -18391,7 +18392,7 @@
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-scrap-caption.sb-sc-scrap-tab {
   position: absolute;
   z-index: 9;
-  bottom: calc(var(--sc-stage-pb) + var(--sc-body-h) * 0.795);
+  bottom: calc(var(--sc-stage-pb) + var(--sc-body-h) * 0.815);
   display: inline-flex;
   align-items: center;
   padding: 4px 10px 4px 9px;
@@ -18410,7 +18411,7 @@
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-scrap-tab.is-blue {
-  right: calc(50% - min(47%, calc(var(--sc-body-h) * 0.33)) - 18px);
+  right: calc(50% - min(46%, calc(var(--sc-body-h) * 0.33)) - 18px);
   left: auto;
   color: var(--navy);
   border-left: 3px solid #63b5db;
@@ -18418,7 +18419,7 @@
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-scrap-tab.is-pink {
-  left: calc(50% - min(47%, calc(var(--sc-body-h) * 0.33)) - 18px);
+  left: calc(50% - min(46%, calc(var(--sc-body-h) * 0.33)) - 18px);
   right: auto;
   color: var(--wine);
   border-right: 3px solid #e68c8c;
@@ -18645,22 +18646,35 @@
   left: 49.2%;
 }
 
-/* Notes column: vertical editorial stack (Identity -> Anchored Arrow -> Sticky Note) */
+/* Notes column: symmetrically locked vertical stack matching the enlarged cutout height */
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-notes-zone {
   position: relative;
   z-index: 8;
+  height: calc(var(--sc-body-h) + 32px);
+  margin-top: clamp(8px, 2vh, 22px);
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: stretch;
-  gap: clamp(4px, 0.9vh, 10px);
-  padding: clamp(6px, 1.2vh, 16px) 0;
+  gap: clamp(4px, 0.85vh, 10px);
+  padding: clamp(6px, 1vh, 14px) 0;
   min-width: 0;
   overflow: visible;
 }
 
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-identity {
   text-align: right;
+  align-items: flex-end;
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-identity-top {
+  gap: 3px;
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-identity-top {
@@ -18668,13 +18682,20 @@
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-name {
-  font-size: clamp(23px, 2.3vw, 36px);
+  font-size: clamp(24px, 2.4vw, 38px);
+}
+
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-role {
+  font-size: clamp(11px, 0.84vw, 12.5px);
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-quote {
   margin-top: 8px;
-  font-size: clamp(12px, 0.98vw, 14px);
-  line-height: 1.46;
+  font-size: clamp(12.5px, 1.02vw, 15px);
+  line-height: 1.44;
+  min-height: calc(1.44em * 2 + 2px);
+  max-width: 34ch;
+  text-wrap: balance;
 }
 
 /* Dedicated relative anchor keeping arrow permanently aligned above each sticky note */
@@ -18690,21 +18711,21 @@
   display: flex;
   align-items: flex-end;
   width: 100%;
-  height: clamp(42px, 5.4vh, 54px);
-  /* Combined with arrow SVG internal 2.5-unit bottom clearance, produces a 5–7px deliberate gap */
-  margin-bottom: 5px;
+  height: clamp(40px, 5.2vh, 54px);
+  /* Balanced 6–8px deliberate gap clear of the tilted sticky note top border */
+  margin-bottom: 8px;
   pointer-events: none;
   z-index: 6;
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector.is-sari {
   justify-content: flex-start;
-  padding-left: clamp(12px, 6%, 28px);
+  padding-left: clamp(16px, 8%, 34px);
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector.is-zahra {
   justify-content: flex-end;
-  padding-right: clamp(12px, 6%, 28px);
+  padding-right: clamp(16px, 8%, 34px);
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-svg {
@@ -18714,10 +18735,11 @@
   overflow: visible;
 }
 
-/* Calm, stable daily sticky note (no continuous swaying that would detach from the arrow) */
+/* Calm, stable, symmetrically paired daily sticky notes (+18–20% larger typography) */
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky {
-  padding: clamp(12px, 1.45vh, 16px) clamp(14px, 1.3vw, 18px) clamp(11px, 1.25vh, 14px);
-  gap: 6px;
+  min-height: clamp(162px, 23vh, 212px);
+  padding: clamp(14px, 1.65vh, 19px) clamp(16px, 1.45vw, 22px) clamp(13px, 1.45vh, 17px);
+  gap: 8px;
   animation: none !important;
   transition: transform 0.22s var(--ease), box-shadow 0.22s ease;
 }
@@ -18740,15 +18762,24 @@
   transform: rotate(0.3deg) translateY(-2px);
 }
 
+.sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-head {
+  font-size: clamp(14.5px, 1.24vw, 18.5px);
+  line-height: 1.18;
+}
+
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-list {
-  font-size: clamp(11px, 0.88vw, 12.5px);
-  line-height: 1.42;
-  gap: 3px;
+  flex: 1;
+  padding-left: 16px;
+  font-size: clamp(13px, 1.05vw, 15px);
+  line-height: 1.44;
+  gap: 5px;
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-sku {
-  font-size: clamp(10.5px, 0.8vw, 11.5px);
-  padding-top: 6px;
+  margin-top: auto;
+  font-size: clamp(12px, 0.94vw, 13.5px);
+  padding-top: 8px;
+  gap: 2px;
 }
 
 /* Keyframes: subtle paper-cutout entrance & calm independent icon drift */
@@ -18822,16 +18853,23 @@
 /* Short-height landscape laptops (keep head/shoes clear of deck chrome) */
 @media (max-height: 640px) and (orientation: landscape) {
   .sb-s09-scrapbook.sb-s07-editorial {
-    --sc-body-h: clamp(220px, 44vh, 290px);
+    --sc-body-h: clamp(270px, 54vh, 360px);
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-canvas {
-    top: 7.4vh;
-    bottom: 8vh;
+    top: 6vh;
+    bottom: 7.2vh;
     gap: 6px;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-collage-stage {
-    --sc-stage-pb: clamp(10px, 2.8vh, 24px);
+    --sc-stage-pb: 6px;
+    height: calc(var(--sc-body-h) + 22px);
+    margin-top: clamp(4px, 1.2vh, 10px);
     padding-bottom: var(--sc-stage-pb);
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-notes-zone {
+    height: calc(var(--sc-body-h) + 22px);
+    margin-top: clamp(4px, 1.2vh, 10px);
+    padding: 4px 0;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-torn-paper {
     bottom: calc(var(--sc-stage-pb) + var(--sc-body-h) * 0.08);
@@ -18840,23 +18878,37 @@
     bottom: calc(var(--sc-stage-pb) + var(--sc-body-h) * 0.065);
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-scrap-caption.sb-sc-scrap-tab {
-    bottom: calc(var(--sc-stage-pb) + var(--sc-body-h) * 0.795);
+    bottom: calc(var(--sc-stage-pb) + var(--sc-body-h) * 0.815);
     font-size: 9px;
     padding: 3px 8px;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector {
     height: 30px;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky {
-    padding: 8px 11px;
+    min-height: 0;
+    padding: 10px 13px;
+    gap: 5px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-head {
+    font-size: clamp(13px, 1.15vw, 15px);
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-list {
+    font-size: clamp(11.5px, 0.98vw, 13px);
+    line-height: 1.36;
+    gap: 3px;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky-sku {
+    font-size: clamp(10.5px, 0.88vw, 12px);
+    padding-top: 5px;
   }
 }
 
 /* Narrow tablet / mobile portrait: graceful single-column spreads */
 @media (max-width: 790px) and (orientation: portrait) {
   .sb-s09-scrapbook.sb-s07-editorial {
-    --sc-body-h: 250px;
+    --sc-body-h: 306px;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spreads {
     grid-template-columns: 1fr;
@@ -18876,38 +18928,44 @@
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-identity {
     text-align: left;
+    align-items: flex-start;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-right .sb-sc-identity-top {
     align-items: flex-start;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-collage-stage {
-    --sc-stage-pb: 20px;
-    min-height: 292px;
+    --sc-stage-pb: 12px;
+    height: 344px;
+    margin-top: 8px;
     padding-bottom: var(--sc-stage-pb);
   }
-  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-torn-paper {
-    width: 184px;
-    height: 208px;
-    margin-left: -92px;
-    bottom: 40px;
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-notes-zone {
+    height: auto;
+    margin-top: 0;
   }
-  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-lined-scrap {
-    width: 168px;
-    height: 196px;
-    margin-left: -84px;
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-torn-paper {
+    width: 224px;
+    height: 256px;
+    margin-left: -112px;
     bottom: 36px;
   }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-lined-scrap {
+    width: 204px;
+    height: 242px;
+    margin-left: -102px;
+    bottom: 32px;
+  }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-scrap-caption.sb-sc-scrap-tab {
-    bottom: 218px;
+    bottom: 262px;
     font-size: 9px;
     padding: 3px 8px;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-scrap-tab.is-blue {
-    right: calc(50% - 96px);
+    right: calc(50% - 116px);
     left: auto;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-scrap-tab.is-pink {
-    left: calc(50% - 96px);
+    left: calc(50% - 116px);
     right: auto;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-spread.is-left .sb-sc-cutout-btn {
@@ -18918,17 +18976,20 @@
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector {
     height: 36px;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector.is-sari {
     justify-content: flex-start;
-    padding-left: 14px;
+    padding-left: 16px;
     padding-right: 0;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-arrow-connector.is-zahra {
     justify-content: flex-end;
-    padding-right: 14px;
+    padding-right: 16px;
     padding-left: 0;
+  }
+  .sb-s09-scrapbook.sb-s07-editorial .sb-sc-sticky {
+    min-height: 0;
   }
 }
 
@@ -19353,8 +19414,16 @@
   --jrn-below-offset: clamp(46px, 3.8vw, 56px);
 }
 
-/* Clickable Repeat Loop Micro-Label Button */
+/* Aspect-locked Track Frame matching the expanded 1200×560 immersive landscape */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-track-frame {
+  width: min(98cqw, calc(96cqh * 1200 / 560));
+  height: min(96cqh, calc(98cqw * 560 / 1200));
+}
+
+/* Clickable Repeat Loop Micro-Label Button centered cleanly above the arc peak */
 .sb-s08-journey .sb-s08-pin-edition .sb-jrn-loop-label {
+  left: 61.5%;
+  top: 2.5%;
   pointer-events: auto;
   cursor: pointer;
   font-family: inherit;
@@ -19481,18 +19550,40 @@
   transform: translateX(-50%) scale(1.05);
 }
 
-/* Playful Photographic Persona Location Pin (exact tip anchored to SVG centerline) */
-.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin {
+/* Shared Coordinate Origin locked strictly to the active SVG road centerline point */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-anchor {
   position: absolute;
-  transform: translate(-50%, -100%);
-  pointer-events: none;
+  width: 0;
+  height: 0;
   z-index: 16;
-  opacity: 0;
+  pointer-events: none;
   will-change: left, top;
 }
 
+/* Playful Photographic Persona Location Pin (exact tip anchored to shared origin 0,0) */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+}
+
 .sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-pin {
-  animation: sbSoftIn 0.52s var(--ease) 0.72s both;
+  animation: sbJrnPinEnter 0.52s var(--ease) 0.72s both;
+}
+
+@keyframes sbJrnPinEnter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 10px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%);
+  }
 }
 
 .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-shadow {
@@ -19592,6 +19683,97 @@
   border-right: 9px solid transparent;
   border-top: 13px solid #6b1f2b;
   filter: drop-shadow(0 3px 2px rgba(5, 44, 101, 0.16));
+}
+
+/* Contextual Storybook Speech Bubble anchored directly to Sari's pin origin */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  width: clamp(195px, 18.5vw, 280px);
+  padding: clamp(8px, 0.85vh, 11px) clamp(11px, 1vw, 14px);
+  border-radius: 16px;
+  background: #fffdf8;
+  border: 1.5px solid rgba(5, 44, 101, 0.16);
+  box-shadow:
+    0 12px 28px -12px rgba(5, 44, 101, 0.24),
+    0 3px 8px rgba(107, 31, 43, 0.08);
+  pointer-events: auto;
+  transform-origin: var(--jrn-tail-x, 50%) bottom;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.is-stage-return {
+  width: clamp(180px, 17vw, 256px);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.tail-edge-top {
+  transform-origin: var(--jrn-tail-x, 50%) top;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.tail-edge-bottom {
+  transform-origin: var(--jrn-tail-x, 50%) bottom;
+}
+
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-bubble.is-initial-pop {
+  animation: sbJrnBubblePop 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.78s both;
+}
+
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-bubble.is-arrival-pop {
+  animation: sbJrnBubblePop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble-quote {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: clamp(11.5px, 1vw, 15.2px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+  text-wrap: balance;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble-tail {
+  position: absolute;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  left: var(--jrn-tail-x, 50%);
+  margin-left: -6.5px;
+  background: #fffdf8;
+  border: 0 solid rgba(5, 44, 101, 0.16);
+  pointer-events: none;
+  transform: rotate(45deg);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.tail-edge-top .sb-jrn-bubble-tail {
+  top: -7px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  border-top-left-radius: 2px;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.tail-edge-bottom .sb-jrn-bubble-tail {
+  bottom: -7px;
+  border-right-width: 1.5px;
+  border-bottom-width: 1.5px;
+  border-bottom-right-radius: 2px;
+}
+
+@keyframes sbJrnBubblePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* Enhanced Scene Microanimations: Explore Check Pop & Return Rising Steam */
@@ -19730,6 +19912,18 @@
     border-right-width: 7px;
     border-top-width: 11px;
   }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble {
+    width: clamp(178px, 19.2vw, 222px);
+    padding: 7px 10px;
+    border-radius: 13px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.is-stage-return {
+    width: clamp(168px, 17.8vw, 200px);
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble-quote {
+    font-size: clamp(10px, 0.98vw, 12.2px);
+    line-height: 1.28;
+  }
 }
 
 /* Mobile Portrait Viewports (horizontal scroll storybook canvas) */
@@ -19742,12 +19936,12 @@
     --jrn-below-offset: 38px;
   }
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-board {
-    height: 360px;
-    min-height: 340px;
+    height: 392px;
+    min-height: 380px;
   }
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-track-frame {
     width: 780px;
-    height: 292px;
+    height: 364px;
   }
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-visual {
     width: 142px;
@@ -19766,6 +19960,29 @@
     border-left-width: 7px;
     border-right-width: 7px;
     border-top-width: 11px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble {
+    width: 184px;
+    padding: 7px 9px;
+    border-radius: 12px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.is-stage-return {
+    width: 162px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble-quote {
+    font-size: 10px;
+    line-height: 1.28;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble-tail {
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.tail-edge-top .sb-jrn-bubble-tail {
+    top: -5.5px;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-bubble.tail-edge-bottom .sb-jrn-bubble-tail {
+    bottom: -5.5px;
   }
 }
 
@@ -19797,6 +20014,12 @@
   }
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-stop-visual {
     transform: translateX(-50%) !important;
+  }
+  .sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-bubble.is-initial-pop,
+  .sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-bubble.is-arrival-pop {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 

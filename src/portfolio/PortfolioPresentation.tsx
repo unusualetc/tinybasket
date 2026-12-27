@@ -17,6 +17,8 @@ import {
   Slide03Objectives,
 } from './slides/Chapter1Slides';
 import { Slide03BehindScenes } from './slides/Slide03BehindScenes';
+import { SlideWhySobatBunda } from './slides/SlideWhySobatBunda';
+import { SlideBrandDna } from './slides/SlideBrandDna';
 import { Slide04DigitalEcosystem } from './slides/Slide04DigitalEcosystem';
 import { Slide08CustomerJourney } from './slides/Slide08CustomerJourney';
 import {
@@ -34,6 +36,7 @@ import { SlideLiveJourney } from './slides/SlideLiveJourney';
 import { SlideTikTokAdsPerformance } from './slides/SlideTikTokAdsPerformance';
 import { SlideAnalyticsControlRoom } from './slides/SlideAnalyticsControlRoom';
 import { SlideBundleStrategy } from './slides/SlideBundleStrategy';
+import { SlideStoreNumbers } from './slides/SlideStoreNumbers';
 import { Slide17MetricsIntegrity } from './slides/Chapter4Slides';
 import {
   Slide19EvidenceGallery,
@@ -77,6 +80,8 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   Slide01Cover,
   Slide02MeetTeam,
   Slide03BehindScenes,
+  SlideWhySobatBunda,
+  SlideBrandDna,
   Slide03Objectives,
   Slide04DigitalEcosystem,
   Slide05ProductCatalog,
@@ -92,6 +97,7 @@ const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
   SlideTikTokAdsPerformance,
   SlideAnalyticsControlRoom,
   SlideBundleStrategy,
+  SlideStoreNumbers,
   Slide19EvidenceGallery,
   Slide21BrandExtension,
   SlideProjectEvaluation,
@@ -421,6 +427,8 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           'slide-01': 'sb-s01',
           'slide-02': 'sb-s02-team',
           'slide-03-bts': 'sb-s03-bts',
+          'slide-why-sobatbunda': 'sb-why-brand-scene',
+          'slide-brand-dna': 'sb-brand-dna-scene',
           'slide-03-obj': 'sb-s03-obj',
           'slide-03': 'sb-s04-eco',
           'slide-04': 'sb-s05',
@@ -436,6 +444,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           'slide-14': 'sb-scene-ads',
           'slide-analytics-room': 'sb-acr',
           'slide-15': 'sb-scene-bundle',
+          'slide-store-numbers': 'sb-store-numbers',
           'slide-16': 'sb-s19-archive',
           'slide-17': 'sb-s21-brand',
           'slide-18-eval': 'sb-s18-eval',

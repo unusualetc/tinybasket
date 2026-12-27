@@ -36,6 +36,19 @@ import {
   readEvidenceImageBytes,
   readLiveStore,
 } from './storage.ts';
+import type {
+  SellerCenterApprovalStatus,
+  SellerCenterReportType,
+  SellerCenterVisibility,
+} from '../../src/lib/sellerCenterTypes.ts';
+import {
+  buildSellerCenterPresentationSnapshot,
+  deleteSellerCenterEvidence,
+  processSellerCenterUpload,
+  retrySellerCenterExtraction,
+  updateSellerCenterEvidence,
+} from './sellerCenterEngine.ts';
+import { readSellerCenterStore } from './sellerCenterStorage.ts';
 
 function getClientKey(req: Request): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -63,6 +76,21 @@ function stripSensitiveEvidenceFields(ev: any) {
     publicImageUrl:
       ev.visibility === 'public_safe' && (!ev.hasPrivateInfo || Boolean(redactedStorageKey))
         ? `/api/live/public-image/${ev.id}`
+        : null,
+  };
+}
+
+function stripSensitiveSellerCenterFields(ev: any) {
+  const { storageKey: _sk, redactedStorageKey, ...rest } = ev;
+  return {
+    ...rest,
+    hasRedactedCopy: Boolean(redactedStorageKey),
+    previewUrl: `/api/live/seller-center/evidence/${ev.id}/image`,
+    publicImageUrl:
+      ev.approvalStatus === 'approved' &&
+      ev.visibility === 'public_safe' &&
+      (!ev.hasPrivateInfo || Boolean(redactedStorageKey))
+        ? `/api/live/seller-center/public-image/${ev.id}`
         : null,
   };
 }
@@ -136,6 +164,55 @@ export function createLiveChronicleRouter() {
       res.status(200).send(bytes);
     } catch (err) {
       sendSafeError(res, err, 'Gagal memuat gambar publik.');
+    }
+  });
+
+  // ---------------- Public Read-Only Seller Center Presentation Data ----------------
+  router.get('/seller-center/presentation', async (_req, res) => {
+    try {
+      const snapshot = await buildSellerCenterPresentationSnapshot();
+      res.status(200).json(snapshot);
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memuat data Seller Center.');
+    }
+  });
+
+  // Public-safe Seller Center evidence image proxy (STRICTLY approved + public_safe + redacted if sensitive)
+  router.get('/seller-center/public-image/:id', async (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!/^sc-[a-f0-9]{12}$/.test(id)) {
+        res.status(400).json({ ok: false, error: 'ID bukti Seller Center tidak valid.' });
+        return;
+      }
+      const store = await readSellerCenterStore();
+      const ev = store.evidence.find((e) => e.id === id);
+      if (!ev || ev.approvalStatus !== 'approved' || ev.visibility !== 'public_safe') {
+        res.status(404).json({ ok: false, error: 'Gambar bukti Seller Center belum tersedia publik.' });
+        return;
+      }
+      if (ev.hasPrivateInfo && !ev.redactedStorageKey) {
+        res.status(403).json({
+          ok: false,
+          error: 'Bukti mengandung info pribadi dan belum memiliki salinan teredaksi.',
+        });
+        return;
+      }
+      const targetKey = ev.redactedStorageKey || ev.storageKey;
+      const targetMime = ev.redactedMimeType || ev.mimeType;
+      const bytes = await readEvidenceImageBytes({
+        storageKey: targetKey,
+        storageProvider: ev.storageProvider,
+      });
+      if (!bytes) {
+        res.status(404).json({ ok: false, error: 'File gambar tidak ditemukan.' });
+        return;
+      }
+      res.setHeader('Content-Type', targetMime);
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.status(200).send(bytes);
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memuat bukti publik Seller Center.');
     }
   });
 
@@ -559,6 +636,233 @@ export function createLiveChronicleRouter() {
       res.status(200).json({ ok: true, config: updated });
     } catch (err) {
       sendSafeError(res, err, 'Gagal menyimpan konfigurasi LIVE Chronicle.');
+    }
+  });
+
+  // ---------------- Admin Seller Center Performance Routes ----------------
+  router.get('/seller-center/state', async (_req, res) => {
+    try {
+      const store = await readSellerCenterStore();
+      const snapshot = await buildSellerCenterPresentationSnapshot();
+      res.status(200).json({
+        ok: true,
+        evidence: store.evidence.map(stripSensitiveSellerCenterFields),
+        snapshot,
+        storage: getLiveStorageHealth(),
+        geminiConfigured: isGeminiExtractorConfigured(),
+      });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memuat data admin Seller Center.');
+    }
+  });
+
+  router.get('/seller-center/evidence/:id/image', async (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!/^sc-[a-f0-9]{12}$/.test(id)) {
+        res.status(400).json({ ok: false, error: 'ID bukti Seller Center tidak valid.' });
+        return;
+      }
+      const store = await readSellerCenterStore();
+      const ev = store.evidence.find((e) => e.id === id);
+      if (!ev) {
+        res.status(404).json({ ok: false, error: 'Bukti Seller Center tidak ditemukan.' });
+        return;
+      }
+      const wantRedacted = req.query.variant === 'redacted' && Boolean(ev.redactedStorageKey);
+      const bytes = await readEvidenceImageBytes({
+        storageKey: wantRedacted ? ev.redactedStorageKey! : ev.storageKey,
+        storageProvider: ev.storageProvider,
+      });
+      if (!bytes) {
+        res.status(404).json({ ok: false, error: 'File gambar tidak ditemukan.' });
+        return;
+      }
+      res.setHeader('Content-Type', wantRedacted ? ev.redactedMimeType || ev.mimeType : ev.mimeType);
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.status(200).send(bytes);
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memuat pratinjau screenshot Seller Center.');
+    }
+  });
+
+  router.post('/seller-center/upload', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const validTypes: SellerCenterReportType[] = [
+        'pra_uts',
+        'pasca_uts',
+        'full_semester',
+        'product_performance',
+        'store_health',
+        'unknown',
+      ];
+      const filesInput: Array<{
+        filename?: string;
+        dataBase64?: string;
+        reportTypeHint?: SellerCenterReportType;
+      }> = Array.isArray(body.files)
+        ? body.files
+        : body.dataBase64
+        ? [
+            {
+              filename: body.filename,
+              dataBase64: body.dataBase64,
+              reportTypeHint: validTypes.includes(body.reportTypeHint)
+                ? body.reportTypeHint
+                : 'unknown',
+            },
+          ]
+        : [];
+
+      if (filesInput.length === 0) {
+        res.status(400).json({ ok: false, error: 'Tidak ada file screenshot yang dikirim.' });
+        return;
+      }
+      if (filesInput.length > LIVE_UPLOAD_LIMITS.maxFilesPerBatch) {
+        res.status(400).json({
+          ok: false,
+          error: `Maksimal ${LIVE_UPLOAD_LIMITS.maxFilesPerBatch} screenshot per unggahan.`,
+        });
+        return;
+      }
+
+      const rate = checkUploadRateLimit(`sc-upload:${getClientKey(req)}`, filesInput.length);
+      if (!rate.allowed) {
+        res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+        res.status(429).json({
+          ok: false,
+          error: `Batas unggahan tercapai. Coba lagi dalam ${rate.retryAfterSeconds} detik.`,
+        });
+        return;
+      }
+
+      const results = [];
+      for (const item of filesInput) {
+        const bytes = decodeBase64ImagePayload(String(item.dataBase64 || ''));
+        if (!bytes) {
+          results.push({
+            ok: false,
+            filename: sanitizeDisplayFilename(item.filename),
+            error: 'Payload gambar base64 tidak valid.',
+          });
+          continue;
+        }
+        try {
+          const hint = validTypes.includes(item.reportTypeHint as SellerCenterReportType)
+            ? (item.reportTypeHint as SellerCenterReportType)
+            : 'unknown';
+          const out = await processSellerCenterUpload({
+            buffer: bytes,
+            originalFilename: sanitizeDisplayFilename(item.filename),
+            reportTypeHint: hint,
+          });
+          results.push({
+            ok: true,
+            duplicate: out.duplicate,
+            evidence: stripSensitiveSellerCenterFields(out.evidence),
+          });
+        } catch (err: any) {
+          results.push({
+            ok: false,
+            code: err?.code,
+            filename: sanitizeDisplayFilename(item.filename),
+            error: err?.message || 'Gagal mengekstrak screenshot Seller Center.',
+          });
+        }
+      }
+
+      const anySuccess = results.some((r) => r.ok);
+      res.status(anySuccess ? 200 : 400).json({ ok: anySuccess, results });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memproses unggahan Seller Center.');
+    }
+  });
+
+  router.patch('/seller-center/evidence/:id', async (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!/^sc-[a-f0-9]{12}$/.test(id)) {
+        res.status(400).json({ ok: false, error: 'ID bukti Seller Center tidak valid.' });
+        return;
+      }
+      const body = req.body || {};
+      const validTypes: SellerCenterReportType[] = [
+        'pra_uts',
+        'pasca_uts',
+        'full_semester',
+        'product_performance',
+        'store_health',
+        'unknown',
+      ];
+      const validStatuses: SellerCenterApprovalStatus[] = [
+        'pending_review',
+        'approved',
+        'flagged',
+      ];
+      const validVis: SellerCenterVisibility[] = ['private', 'public_safe'];
+
+      let redactedBytes: Buffer | undefined;
+      if (typeof body.redactedDataBase64 === 'string' && body.redactedDataBase64.trim()) {
+        const decoded = decodeBase64ImagePayload(body.redactedDataBase64);
+        if (!decoded) {
+          res.status(400).json({ ok: false, error: 'Payload gambar redaksi tidak valid.' });
+          return;
+        }
+        redactedBytes = decoded;
+      }
+
+      const updated = await updateSellerCenterEvidence(id, {
+        reportType: validTypes.includes(body.reportType) ? body.reportType : undefined,
+        approvalStatus: validStatuses.includes(body.approvalStatus) ? body.approvalStatus : undefined,
+        visibility: validVis.includes(body.visibility) ? body.visibility : undefined,
+        period: body.period && typeof body.period === 'object' ? body.period : undefined,
+        products: Array.isArray(body.products) ? body.products : undefined,
+        storeHealth: body.storeHealth !== undefined ? body.storeHealth : undefined,
+        notes: typeof body.notes === 'string' || body.notes === null ? body.notes : undefined,
+        redactedImageBuffer: redactedBytes,
+      });
+
+      const snapshot = await buildSellerCenterPresentationSnapshot();
+      res.status(200).json({
+        ok: true,
+        evidence: stripSensitiveSellerCenterFields(updated),
+        snapshot,
+      });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memperbarui bukti Seller Center.');
+    }
+  });
+
+  router.post('/seller-center/evidence/:id/retry', async (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!/^sc-[a-f0-9]{12}$/.test(id)) {
+        res.status(400).json({ ok: false, error: 'ID bukti Seller Center tidak valid.' });
+        return;
+      }
+      const updated = await retrySellerCenterExtraction(id);
+      res.status(200).json({
+        ok: true,
+        evidence: stripSensitiveSellerCenterFields(updated),
+      });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal mengekstrak ulang bukti Seller Center.');
+    }
+  });
+
+  router.delete('/seller-center/evidence/:id', async (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!/^sc-[a-f0-9]{12}$/.test(id)) {
+        res.status(400).json({ ok: false, error: 'ID bukti Seller Center tidak valid.' });
+        return;
+      }
+      await deleteSellerCenterEvidence(id);
+      const snapshot = await buildSellerCenterPresentationSnapshot();
+      res.status(200).json({ ok: true, snapshot });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal menghapus bukti Seller Center.');
     }
   });
 
