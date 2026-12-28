@@ -735,10 +735,14 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
       return isSelected && /^\d{4}-\d{2}-\d{2}$/.test(effectiveDate);
     });
     void handleConfirmSessions(
-      ready.map((s) => ({
-        sessionId: s.id,
-        broadcastDateIso: reviewDateDrafts[s.id] ?? s.broadcastDateIso ?? null,
-      }))
+      ready.map((s) => {
+        const draft = reviewDateDrafts[s.id];
+        const changed = draft !== undefined && draft !== (s.broadcastDateIso ?? '');
+        return {
+          sessionId: s.id,
+          ...(changed ? { broadcastDateIso: draft || null } : {}),
+        };
+      })
     );
   };
 
@@ -1888,6 +1892,16 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
                                 {dupLabel}
                               </span>
                             </div>
+                            {!s.broadcastDateIso && s.dateRawEvidence && (
+                              <p className="text-[11px] font-semibold text-[#791F30]">
+                                Tertulis di gambar: &ldquo;{s.dateRawEvidence}&rdquo; — lengkapi tanggal &amp; tahun siaran.
+                              </p>
+                            )}
+                            {(s.dateSource === 'filename' || s.dateSource === 'exif_metadata') && (
+                              <p className="text-[10.5px] text-[#7A4300]">
+                                Tanggal ini diambil dari nama file/info foto (bukan dari isi laporan TikTok) — pastikan sesuai tanggal LIVE asli.
+                              </p>
+                            )}
                             {thumbEv?.originalFilename && (
                               <p className="text-[11px] text-[#092B58]/60 truncate">
                                 File: {thumbEv.originalFilename}
@@ -1921,11 +1935,15 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
                             <button
                               type="button"
                               disabled={!canConfirm || Boolean(busyAction)}
-                              onClick={() =>
+                              onClick={() => {
+                                const changed = draftDate !== (s.broadcastDateIso ?? '');
                                 void handleConfirmSessions([
-                                  { sessionId: s.id, broadcastDateIso: draftDate || null },
-                                ])
-                              }
+                                  {
+                                    sessionId: s.id,
+                                    ...(changed ? { broadcastDateIso: draftDate || null } : {}),
+                                  },
+                                ]);
+                              }}
                               className="rounded-lg bg-[#1F5A1A] hover:bg-[#174613] disabled:opacity-45 text-white text-xs font-bold px-3.5 py-1.5 inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               {busyAction === `confirm:${s.id}` ? (

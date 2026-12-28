@@ -598,6 +598,7 @@ export interface BroadcastDateResolution {
 export function resolveBroadcastDateFallback(input: {
   explicitDateIso: string | null | undefined;
   explicitRawText?: string | null;
+  partialDateRaw?: string | null;
   originalFilename?: string | null;
   exifDateIso?: string | null;
   exifRawText?: string | null;
@@ -622,6 +623,19 @@ export function resolveBroadcastDateFallback(input: {
       confidence: 'high',
       rawEvidence: input.explicitRawText || input.explicitDateIso!,
       needsConfirmation: false,
+    };
+  }
+
+  // If the screenshot visibly shows a partial broadcast date (e.g. "19 Nov" without year),
+  // NEVER substitute a screenshot/WhatsApp filename date like today's upload date.
+  const partialRaw = typeof input.partialDateRaw === 'string' ? input.partialDateRaw.trim() : '';
+  if (partialRaw && !looksLikeFutureScheduleText(partialRaw)) {
+    return {
+      dateIso: null,
+      source: 'missing',
+      confidence: 'missing',
+      rawEvidence: partialRaw,
+      needsConfirmation: true,
     };
   }
 

@@ -683,10 +683,14 @@ export function recomputeSessionFromEvidence(
   let dateRawEvidence: string | null = session.dateRawEvidence ?? null;
   let dateNeedsConfirmation = false;
 
+  const partialDateFromEvidence =
+    attached.map((e) => e.extraction?.partialDateRaw).find((p): p is string => Boolean(p && p.trim())) ||
+    null;
+
   if (!broadcastDateIso) {
     dateSource = 'missing';
     dateConfidence = 'missing';
-    dateRawEvidence = null;
+    dateRawEvidence = partialDateFromEvidence || null;
     dateNeedsConfirmation = true;
   } else if (session.manualOverrides?.broadcastDateIso) {
     dateSource = 'manual';
@@ -732,6 +736,13 @@ export function recomputeSessionFromEvidence(
       severity: 'warning',
       field: 'broadcastDateIso',
       message: `Tanggal siaran (${broadcastDateIso}) dideteksi dari ${label}. Mohon konfirmasi atau perbaiki tanggal sebelum masuk ke total performa.`,
+    });
+  } else if (!broadcastDateIso && partialDateFromEvidence) {
+    issues.push({
+      code: 'PROVISIONAL_DATE_CONFIRMATION',
+      severity: 'warning',
+      field: 'broadcastDateIso',
+      message: `Tanggal parsial "${partialDateFromEvidence}" terlihat di gambar tanpa tahun. Mohon lengkapi tanggal & tahun siaran sebelum dikonfirmasi.`,
     });
   }
 
@@ -1127,6 +1138,7 @@ export async function processUploadedEvidenceFile(params: {
           explicitRawText:
             extraction.identity.broadcastDateIso.rawText ||
             (partialResolvedIso ? `${extraction.partialDateRaw} → ${partialResolvedIso}` : null),
+          partialDateRaw: partialResolvedIso ? null : extraction.partialDateRaw,
           originalFilename: safeFilename,
           exifDateIso: exifCapture.dateIso,
           exifRawText: exifCapture.rawText,
@@ -1519,6 +1531,7 @@ export async function retryOrReprocessEvidence(evidenceId: string): Promise<{
   const dateResolution = resolveBroadcastDateFallback({
     explicitDateIso: extraction.identity.broadcastDateIso.value,
     explicitRawText: extraction.identity.broadcastDateIso.rawText,
+    partialDateRaw: extraction.partialDateRaw,
     originalFilename: target.originalFilename,
     exifDateIso: exifCapture.dateIso,
     exifRawText: exifCapture.rawText,
@@ -1754,10 +1767,13 @@ export async function confirmSessionsBatch(
           skipped.push({ sessionId: item.sessionId, reason: 'Format tanggal tidak valid (gunakan YYYY-MM-DD).' });
           continue;
         }
-        s.broadcastDateIso = item.broadcastDateIso;
-        s.manualOverrides = { ...s.manualOverrides, broadcastDateIso: true };
-        s.dateSource = 'manual';
-        s.dateRawEvidence = 'Confirmed manually by admin';
+        // Only mark dateSource as 'manual' if the admin actually changed the date value
+        if (item.broadcastDateIso !== s.broadcastDateIso) {
+          s.broadcastDateIso = item.broadcastDateIso;
+          s.manualOverrides = { ...s.manualOverrides, broadcastDateIso: true };
+          s.dateSource = 'manual';
+          s.dateRawEvidence = 'Confirmed manually by admin';
+        }
       }
 
       if (!s.broadcastDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(s.broadcastDateIso)) {
