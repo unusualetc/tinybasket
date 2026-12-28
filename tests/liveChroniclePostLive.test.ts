@@ -397,7 +397,7 @@ test('4-tier date priority: report_explicit > filename > exif_metadata > missing
   assert.equal(fromFilename.needsConfirmation, true);
   assert.equal(
     getDateSourceLabel(fromFilename.source, fromFilename.confidence),
-    'Filename — awaiting confirmation'
+    'Nama file — menunggu konfirmasi'
   );
 
   const fromExif = resolveBroadcastDateFallback({

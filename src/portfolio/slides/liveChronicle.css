@@ -1081,8 +1081,9 @@
   }
 }
 
-/* Current Record Holder: golden halo + border + floating stars + crown */
-.sb-lj .sb-lj-stop.is-record .sb-lj-polaroid {
+/* Current Record Holder / Most Viewed: golden halo */
+.sb-lj .sb-lj-stop.is-record .sb-lj-polaroid,
+.sb-lj .sb-lj-stop.is-most-viewed .sb-lj-polaroid {
   border: 2.5px solid #d89c2b;
   box-shadow:
     0 0 0 4px rgba(245, 199, 93, 0.65),
@@ -1091,13 +1092,42 @@
   animation: sbLjGoldPulse 2.8s ease-in-out infinite;
 }
 
-/* UTS + Record Holder combined cleanly */
-.sb-lj .sb-lj-stop.is-uts.is-record .sb-lj-polaroid {
+/* Most Comments: crisp blue halo */
+.sb-lj .sb-lj-stop.is-most-comments .sb-lj-polaroid {
+  border: 2.5px solid #2b6cb0;
+  box-shadow:
+    0 0 0 4px rgba(144, 205, 244, 0.72),
+    0 0 22px 3px rgba(49, 130, 206, 0.45),
+    0 14px 28px -12px rgba(9, 43, 88, 0.45);
+}
+
+/* Best Selling: emerald green halo */
+.sb-lj .sb-lj-stop.is-best-selling .sb-lj-polaroid {
+  border: 2.5px solid #2f855a;
+  box-shadow:
+    0 0 0 4px rgba(154, 230, 180, 0.72),
+    0 0 22px 3px rgba(56, 161, 105, 0.45),
+    0 14px 28px -12px rgba(22, 101, 52, 0.45);
+}
+
+/* UTS + highlight combined cleanly */
+.sb-lj .sb-lj-stop.is-uts.is-record .sb-lj-polaroid,
+.sb-lj .sb-lj-stop.is-uts.is-most-viewed .sb-lj-polaroid {
   border-color: var(--wine, #791f30);
   box-shadow:
     0 0 0 3px #f5c75d,
     0 0 28px 6px rgba(245, 199, 93, 0.65),
     0 16px 32px -12px rgba(121, 31, 48, 0.55);
+}
+
+.sb-lj .sb-lj-record-flag.is-blue {
+  background: #2b6cb0;
+  color: #fffdf8;
+}
+
+.sb-lj .sb-lj-record-flag.is-green {
+  background: #2f855a;
+  color: #fffdf8;
 }
 
 .sb-lj .sb-lj-stop.is-record.is-compact .sb-lj-pin {
@@ -1222,11 +1252,69 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  font-size: clamp(8px, 0.66cqw, 10.5px);
+  gap: 3px;
+  font-size: clamp(7.5px, 0.62cqw, 10px);
   font-weight: 800;
   color: var(--navy, #092b58);
   white-space: nowrap;
+  overflow: hidden;
+}
+
+.sb-lj .sb-lj-cap-date {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-lj .sb-lj-cap-val {
+  flex-shrink: 0;
+  color: var(--wine, #791f30);
+}
+
+.sb-lj .sb-lj-polaroid-sub {
+  margin-top: 1px;
+  font-size: clamp(6.5px, 0.54cqw, 8.5px);
+  font-weight: 700;
+  color: rgba(9, 43, 88, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.sb-lj .sb-lj-test-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: rgba(9, 43, 88, 0.05);
+  border: 1px dashed rgba(9, 43, 88, 0.22);
+  font-size: 11px;
+  color: var(--navy, #092b58);
+}
+
+.sb-lj .sb-lj-test-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.sb-lj .sb-lj-test-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(9, 43, 88, 0.18);
+  background: #fffdf8;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--navy, #092b58);
+  cursor: pointer;
 }
 
 .sb-lj .sb-lj-pin {

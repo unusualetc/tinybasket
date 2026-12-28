@@ -26,6 +26,8 @@ export type LiveAchievementId =
   | 'most_watched'
   | 'conversation_starter'
   | 'shopping_magnet'
+  | 'best_selling'
+  | 'highest_gmv'
   | 'longest_live'
   | 'follower_magnet';
 
@@ -70,6 +72,8 @@ export interface LiveEnrichedSession {
   totalMetricsCount: number;
   hasConflict: boolean;
   hasApproximate: boolean;
+  primaryMetric: { label: string; display: string } | null;
+  highlightBadge: 'most_viewed' | 'most_comments' | 'best_selling' | 'highest_gmv' | null;
 }
 
 export interface LivePhaseSummary {
@@ -99,6 +103,7 @@ export interface LiveSafeMetricTotal {
 
 export interface LiveChronicleDerived {
   completedSessions: LiveEnrichedSession[];
+  testSessions: LiveEnrichedSession[];
   excludedCount: number;
   utsSession: LiveEnrichedSession | null;
   rankingMetric: LiveMetricKey;
@@ -126,6 +131,8 @@ export interface LiveChronicleDerived {
     comments: LiveSafeMetricTotal;
     shares: LiveSafeMetricTotal;
     newFollowers: LiveSafeMetricTotal;
+    diamonds: LiveSafeMetricTotal;
+    liveImpressions: LiveSafeMetricTotal;
     productClicks: LiveSafeMetricTotal;
     orders: LiveSafeMetricTotal;
     unitsSold: LiveSafeMetricTotal;
@@ -140,6 +147,7 @@ export interface LiveChronicleDerived {
   cumulativeDemographicsAllowed: boolean;
   singleSessionDemographics: LivePresentationSession['demographics'];
   hasAnyVerifiedLikes: boolean;
+  periodLabel: string;
   monthBuckets: Array<{ bucket: string; label: string; count: number; startIndex: number; endIndex: number }>;
 }
 
@@ -304,8 +312,10 @@ const ACHIEVEMENT_SPECS: Array<{
   metricLabel: string;
 }> = [
   { id: 'most_loved', label: 'Most Loved', key: 'likes', metricLabel: 'Likes' },
-  { id: 'most_watched', label: 'Most Watched', key: 'views', metricLabel: 'Views' },
-  { id: 'conversation_starter', label: 'Conversation Starter', key: 'comments', metricLabel: 'Comments' },
+  { id: 'most_watched', label: 'Most Viewed', key: 'views', metricLabel: 'Views' },
+  { id: 'conversation_starter', label: 'Most Comments', key: 'comments', metricLabel: 'Komentar' },
+  { id: 'best_selling', label: 'Best Selling', key: 'unitsSold', metricLabel: 'Unit Terjual' },
+  { id: 'highest_gmv', label: 'Highest GMV', key: 'gmvIdr', metricLabel: 'GMV' },
   { id: 'shopping_magnet', label: 'Shopping Magnet', key: 'productClicks', metricLabel: 'Product Clicks' },
   { id: 'longest_live', label: 'Longest LIVE', key: 'durationMinutes', metricLabel: 'Duration' },
   { id: 'follower_magnet', label: 'Follower Magnet', key: 'newFollowers', metricLabel: 'New Followers' },
@@ -352,10 +362,11 @@ export function deriveLiveChronicle(
   // Always rank by validated total likes by default per Batch 02 Section 7.
   const rankingMetric: LiveMetricKey = options?.rankingMetric ?? 'likes';
 
-  // Deduplicate by session id and exclude planned/draft/canceled entries.
+  // Deduplicate by session id and exclude planned/draft/canceled entries & confirmed test broadcasts from official totals.
   const seen = new Set<string>();
   let excludedCount = 0;
   const rawCompleted: LivePresentationSession[] = [];
+  const rawTests: LivePresentationSession[] = [];
   for (const s of snapshot.sessions) {
     if (seen.has(s.id)) {
       excludedCount += 1;
@@ -366,8 +377,17 @@ export function deriveLiveChronicle(
       excludedCount += 1;
       continue;
     }
+    if (s.sessionCategory === 'test') {
+      rawTests.push(s);
+      continue;
+    }
+    if (s.possibleDuplicateOfSessionId) {
+      excludedCount += 1;
+      continue;
+    }
     rawCompleted.push(s);
   }
+  rawTests.sort(compareChronologically);
 
   // Sort strictly chronologically (multiple sessions on the same date stay distinct).
   rawCompleted.sort(compareChronologically);
@@ -540,6 +560,35 @@ export function deriveLiveChronicle(
       }
     }
 
+    const pickPrimaryMetric = (s: LivePresentationSession): { label: string; display: string } | null => {
+      const priority: Array<{ key: LiveMetricKey; label: string }> = [
+        { key: 'views', label: 'Views' },
+        { key: 'unitsSold', label: 'Terjual' },
+        { key: 'comments', label: 'Komentar' },
+        { key: 'likes', label: 'Likes' },
+        { key: 'gmvIdr', label: 'GMV' },
+      ];
+      for (const p of priority) {
+        const m = s.metrics[p.key];
+        if (m && m.value !== null && !m.conflict) {
+          return { label: p.label, display: formatMetricShort(p.key, m.value, m.precision) };
+        }
+      }
+      return null;
+    };
+
+    const earned = achievementsBySessionId[session.id] || [];
+    const highlightBadge: LiveEnrichedSession['highlightBadge'] =
+      earned.some((a) => a.id === 'most_watched' && !a.uncertainDueToApproximate)
+        ? 'most_viewed'
+        : earned.some((a) => a.id === 'best_selling' && !a.uncertainDueToApproximate)
+        ? 'best_selling'
+        : earned.some((a) => a.id === 'conversation_starter' && !a.uncertainDueToApproximate)
+        ? 'most_comments'
+        : earned.some((a) => a.id === 'highest_gmv' && !a.uncertainDueToApproximate)
+        ? 'highest_gmv'
+        : null;
+
     return {
       session,
       orderIndex: idx,
@@ -567,11 +616,66 @@ export function deriveLiveChronicle(
           ),
         reason,
       },
-      achievements: achievementsBySessionId[session.id] || [],
+      achievements: earned,
       availableMetricsCount,
       totalMetricsCount: LIVE_METRIC_KEYS.length,
       hasConflict,
       hasApproximate,
+      primaryMetric: pickPrimaryMetric(session),
+      highlightBadge,
+    };
+  });
+
+  const testSessions: LiveEnrichedSession[] = rawTests.map((session, idx) => {
+    const monthBucket = session.broadcastDateIso ? session.broadcastDateIso.slice(0, 7) : 'undated';
+    const monthLabel = formatMonthBucketLabel(monthBucket, false);
+    const dateLabel = formatDateId(session.broadcastDateIso, false);
+    const shortDateLabel = session.broadcastDateIso
+      ? formatDateId(session.broadcastDateIso, true)
+      : `Uji Coba ${idx + 1}`;
+    const priority: Array<{ key: LiveMetricKey; label: string }> = [
+      { key: 'views', label: 'Views' },
+      { key: 'comments', label: 'Komentar' },
+      { key: 'likes', label: 'Likes' },
+    ];
+    let primaryMetric: { label: string; display: string } | null = null;
+    for (const p of priority) {
+      const m = session.metrics[p.key];
+      if (m && m.value !== null && !m.conflict) {
+        primaryMetric = { label: p.label, display: formatMetricShort(p.key, m.value, m.precision) };
+        break;
+      }
+    }
+    return {
+      session,
+      orderIndex: completedSessions.length + idx,
+      monthBucket,
+      monthLabel,
+      dateLabel,
+      shortDateLabel,
+      sameDateIndex: 1,
+      sameDateCount: 1,
+      displayLabel: shortDateLabel,
+      classification: {
+        tier: 'regular',
+        rankingMetric,
+        comparable: false,
+        comparableCount: comparableLikesCount,
+        value: null,
+        precision: 'unknown',
+        isTiedRecord: false,
+        uncertainDueToApproximate: false,
+        reason: 'Sesi uji coba — dipisahkan dari total performa dan peringkat resmi.',
+      },
+      achievements: [],
+      availableMetricsCount: LIVE_METRIC_KEYS.filter(
+        (k) => session.metrics[k].value !== null && !session.metrics[k].conflict
+      ).length,
+      totalMetricsCount: LIVE_METRIC_KEYS.length,
+      hasConflict: false,
+      hasApproximate: false,
+      primaryMetric,
+      highlightBadge: null,
     };
   });
 
@@ -709,8 +813,20 @@ export function deriveLiveChronicle(
     }
   }
 
+  const datedBuckets = monthBuckets.filter((b) => b.bucket !== 'undated');
+  const periodLabel =
+    datedBuckets.length === 0
+      ? 'Satu Semester Praktikum'
+      : datedBuckets.length === 1
+      ? formatMonthBucketLabel(datedBuckets[0].bucket, true)
+      : `${formatMonthBucketLabel(datedBuckets[0].bucket, true)} — ${formatMonthBucketLabel(
+          datedBuckets[datedBuckets.length - 1].bucket,
+          true
+        )}`;
+
   return {
     completedSessions,
+    testSessions,
     excludedCount,
     utsSession: completedSessions.find((cs) => cs.session.isOfficialUtsSession) || null,
     rankingMetric,
@@ -730,6 +846,8 @@ export function deriveLiveChronicle(
       comments: metricsByKey.comments,
       shares: metricsByKey.shares,
       newFollowers: metricsByKey.newFollowers,
+      diamonds: metricsByKey.diamonds,
+      liveImpressions: metricsByKey.liveImpressions,
       productClicks: metricsByKey.productClicks,
       orders: metricsByKey.orders,
       unitsSold: metricsByKey.unitsSold,
@@ -744,6 +862,7 @@ export function deriveLiveChronicle(
     cumulativeDemographicsAllowed,
     singleSessionDemographics,
     hasAnyVerifiedLikes: metricsByKey.likes.total !== null && metricsByKey.likes.includedSessions > 0,
+    periodLabel,
     monthBuckets,
   };
 }
@@ -1008,17 +1127,28 @@ export function computeAdaptiveJourneyLayout(
   }
   const endFuture = futurePts[futurePts.length - 1];
 
-  // Position month markers cleanly along the horizon or near the first checkpoint of each month
+  // Position month markers dynamically from actual verified session months (never hardcoded Nov–Jan when Oct exists!)
   const seenMonths = new Set<string>();
   const monthMarkers: JourneyMonthMarker[] = [];
   if (rowCount === 1) {
-    const fixedMonths = [
-      { bucket: '2026-11', label: 'Nov 2026', leftPct: 16 },
-      { bucket: '2026-12', label: 'Des 2026', leftPct: 50 },
-      { bucket: '2027-01', label: 'Jan 2027', leftPct: 84 },
-    ];
-    for (const fm of fixedMonths) {
-      monthMarkers.push({ ...fm, topPct: 92 });
+    const distinctMonths = Array.from(
+      new Set(sessions.map((s) => s.monthBucket).filter((b) => b !== 'undated'))
+    ).sort();
+    if (distinctMonths.length > 0) {
+      distinctMonths.forEach((b, idx) => {
+        const leftPct =
+          distinctMonths.length === 1
+            ? 50
+            : 16 + (idx / (distinctMonths.length - 1)) * 68;
+        monthMarkers.push({
+          bucket: b,
+          label: formatMonthBucketLabel(b, false),
+          leftPct,
+          topPct: 92,
+        });
+      });
+    } else {
+      monthMarkers.push({ bucket: 'pending', label: 'Menunggu sesi terverifikasi', leftPct: 50, topPct: 92 });
     }
   } else {
     for (let i = 0; i < sessions.length; i++) {

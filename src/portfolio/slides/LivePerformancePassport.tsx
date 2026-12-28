@@ -81,6 +81,7 @@ const PASSPORT_METRIC_ORDER: LiveMetricKey[] = [
   'newFollowers',
   'liveImpressions',
   'liveGifts',
+  'diamonds',
   'productImpressions',
   'productClicks',
   'orders',
@@ -89,8 +90,13 @@ const PASSPORT_METRIC_ORDER: LiveMetricKey[] = [
 ];
 
 const EVIDENCE_TYPE_LABELS: Record<string, string> = {
-  live_center_screenshot: 'TikTok LIVE Center',
-  live_analytics_commerce: 'Analitik Produk & Pesanan',
+  live_streams_history: 'Riwayat LIVE Analytics',
+  live_analysis_overview: 'Ringkasan LIVE analysis',
+  key_metrics_viewership: 'Metrik Penonton',
+  key_metrics_engagement: 'Metrik Interaksi',
+  key_metrics_diamonds: 'Metrik Diamonds',
+  live_center_screenshot: 'Ringkasan Pasca-LIVE',
+  live_analytics_commerce: 'Analitik Produk & GMV',
   audience_demographics: 'Demografi Audiens',
   broadcast_photo: 'Dokumentasi Siaran',
   redacted_copy: 'Salinan Aman Publik',

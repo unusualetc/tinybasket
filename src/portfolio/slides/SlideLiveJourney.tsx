@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertCircle, Camera, Crown, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, Camera, Crown, FlaskConical, RefreshCw, Sparkles } from 'lucide-react';
 import {
   computeAdaptiveJourneyLayout,
-  formatMetricShort,
+  formatDurationMinutes,
   type LiveEnrichedSession,
 } from '../liveChronicleEngine';
 import { useLiveChronicle } from '../useLiveChronicle';
@@ -26,6 +26,7 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
   const { status, derived, isStale, errorMessage, refresh } = useLiveChronicle();
 
   const completedSessions = derived.completedSessions;
+  const testSessions = derived.testSessions;
   const useMonthNav = completedSessions.length > 21 && derived.monthBuckets.length > 1;
 
   // Determine displayed subset only when user explicitly selects a month tab in 22+ mode;
@@ -44,9 +45,11 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
   const selectedEnriched: LiveEnrichedSession | null = useMemo(
     () =>
       selectedSessionId
-        ? completedSessions.find((cs) => cs.session.id === selectedSessionId) || null
+        ? completedSessions.find((cs) => cs.session.id === selectedSessionId) ||
+          testSessions.find((cs) => cs.session.id === selectedSessionId) ||
+          null
         : null,
-    [completedSessions, selectedSessionId]
+    [completedSessions, testSessions, selectedSessionId]
   );
 
   const handleOpenCheckpoint = (id: string, e: React.MouseEvent<HTMLButtonElement>) => {
@@ -63,9 +66,9 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
     >
       <header className="sb-lj-head">
         <div>
-          <p className="sb-lj-eyebrow">14 · The LIVE Chronicle · November 2026 — January 2027</p>
+          <p className="sb-lj-eyebrow">The LIVE Chronicle · {derived.periodLabel}</p>
           <h2 className="sb-lj-title">Beyond the Exam.</h2>
-          <p className="sb-lj-sub">Every session. Every milestone. Every lesson.</p>
+          <p className="sb-lj-sub">Rekap TikTok LIVE selama satu semester.</p>
         </div>
 
         <div className="sb-lj-head-right">
@@ -104,12 +107,18 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
           <div className="sb-lj-summary" aria-label="Ringkasan status perjalanan LIVE">
             <span className="sb-lj-summary-item">
               <span className="sb-lj-swatch is-done" aria-hidden="true" />
-              <span className="portfolio-tabular">{completedSessions.length} sesi selesai</span>
+              <span className="portfolio-tabular">{completedSessions.length} sesi resmi</span>
             </span>
-            {derived.rankingActive && (
+            {testSessions.length > 0 && (
+              <span className="sb-lj-summary-item" title="Sesi uji coba ditampilkan terpisah dan tidak masuk total resmi">
+                <FlaskConical className="w-3.5 h-3.5 text-[#092B58]/70 shrink-0" aria-hidden="true" />
+                <span className="portfolio-tabular">{testSessions.length} uji coba</span>
+              </span>
+            )}
+            {derived.activeAchievementSummary.length > 0 && (
               <span className="sb-lj-summary-item">
                 <span className="sb-lj-swatch is-record" aria-hidden="true" />
-                <span>{derived.recordUncertain ? 'Peringkat belum pasti' : 'Rekor aktif'}</span>
+                <span>Sorotan aktif</span>
               </span>
             )}
             {(isStale || status === 'error') && (
@@ -278,15 +287,28 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
             {layout.checkpoints.map((pt, idx) => {
               const enriched = displayedSessions[idx];
               if (!enriched) return null;
-              const { session, classification } = enriched;
+              const { session, classification, highlightBadge, primaryMetric } = enriched;
               const isUts = session.isOfficialUtsSession;
               const isRecord = classification.tier === 'record_holder';
-              const isHigh = classification.tier === 'high_performer';
-              const likesMetric = session.metrics.likes;
-              const likesText =
-                likesMetric.value !== null && !likesMetric.conflict
-                  ? formatMetricShort('likes', likesMetric.value, likesMetric.precision)
-                  : '—';
+              const isMostViewed = highlightBadge === 'most_viewed';
+              const isMostComments = highlightBadge === 'most_comments';
+              const isBestSelling = highlightBadge === 'best_selling';
+              const hasTopHighlight = isMostViewed || isMostComments || isBestSelling;
+              const durationText =
+                typeof session.durationMinutes === 'number' && session.durationMinutes > 0
+                  ? formatDurationMinutes(session.durationMinutes)
+                  : null;
+              const primaryLabel = primaryMetric ? `${primaryMetric.display} ${primaryMetric.label}` : durationText || 'Terverifikasi';
+              const primaryShort = primaryMetric ? primaryMetric.display : durationText || '—';
+              const badgeFlagText = isMostViewed
+                ? 'Most Viewed'
+                : isBestSelling
+                ? 'Best Selling'
+                : isMostComments
+                ? 'Most Comments'
+                : isRecord
+                ? 'Tertinggi'
+                : null;
 
               const stopClasses = [
                 'sb-lj-stop',
@@ -294,8 +316,10 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                 pt.topPct < 36 ? 'preview-below' : '',
                 pt.leftPct < 15 ? 'preview-align-left' : pt.leftPct > 85 ? 'preview-align-right' : '',
                 isUts ? 'is-uts' : '',
-                isRecord ? 'is-record' : '',
-                isHigh ? 'is-high' : '',
+                isMostViewed ? 'is-most-viewed' : '',
+                isMostComments ? 'is-most-comments' : '',
+                isBestSelling ? 'is-best-selling' : '',
+                !hasTopHighlight && isRecord ? 'is-record' : '',
                 `label-${pt.labelPlacement}`,
               ]
                 .filter(Boolean)
@@ -311,6 +335,7 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                   data-interactive="true"
                   data-session-id={session.id}
                   data-tier={classification.tier}
+                  data-highlight={highlightBadge || 'none'}
                   data-uts={isUts ? 'true' : 'false'}
                   onClick={(e) => handleOpenCheckpoint(session.id, e)}
                   className={stopClasses}
@@ -321,7 +346,7 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                       '--stop-delay': `${Math.min(idx * 0.045, 0.9)}s`,
                     } as React.CSSProperties
                   }
-                  aria-label={`Buka Passport ${session.liveTitle || enriched.displayLabel}${isUts ? ' (UTS Milestone)' : ''}${isRecord ? ' (Current Record Holder)' : isHigh ? ' (High Performer)' : ''} — ${likesText} likes`}
+                  aria-label={`Buka detail ${session.liveTitle || enriched.displayLabel}${isUts ? ' (UTS Milestone)' : ''}${badgeFlagText ? ` (${badgeFlagText})` : ''} — ${primaryLabel}`}
                 >
                   {/* Floating sparkle stars for Current Record Holder (overlay only, zero layout shift) */}
                   {isRecord && (
@@ -369,9 +394,9 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                           />
                         </span>
                         <span className="sb-lj-hover-meta">
-                          <strong>{isUts ? 'UTS Milestone · ' : ''}{enriched.displayLabel}</strong>
+                          <strong>{isUts ? 'UTS · ' : ''}{enriched.displayLabel}</strong>
                           <span className="portfolio-tabular">
-                            {likesText} likes
+                            {durationText ? `${durationText} · ` : ''}{primaryLabel}
                           </span>
                         </span>
                       </span>
@@ -381,10 +406,14 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                       {isUts && (
                         <span className="sb-lj-uts-flag">UTS Milestone</span>
                       )}
-                      {isRecord && !isUts && (
-                        <span className="sb-lj-record-flag">
+                      {badgeFlagText && !isUts && (
+                        <span
+                          className={`sb-lj-record-flag ${
+                            isMostComments ? 'is-blue' : isBestSelling ? 'is-green' : ''
+                          }`}
+                        >
                           <Crown className="w-2.5 h-2.5" aria-hidden="true" />
-                          <span>Record</span>
+                          <span>{badgeFlagText}</span>
                         </span>
                       )}
 
@@ -393,7 +422,7 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                         style={{ '--tilt': `${pt.tiltDeg}deg` } as React.CSSProperties}
                       >
                         <span className="sb-lj-tape" aria-hidden="true" />
-                        {isRecord && (
+                        {(isRecord || isMostViewed) && (
                           <span className="sb-lj-crown-badge" aria-hidden="true">
                             <Crown className="w-3 h-3" />
                           </span>
@@ -413,15 +442,21 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                           />
                         </div>
                         <div className="sb-lj-polaroid-cap">
-                          <span>{enriched.displayLabel}</span>
-                          <span className="portfolio-tabular" style={{ opacity: 0.78 }}>
-                            {likesText}
+                          <span className="sb-lj-cap-date">{enriched.displayLabel}</span>
+                          <span className="sb-lj-cap-val portfolio-tabular">
+                            {primaryShort}
                           </span>
                         </div>
+                        {durationText && (
+                          <div className="sb-lj-polaroid-sub portfolio-tabular">
+                            {durationText}
+                            {primaryMetric ? ` · ${primaryMetric.label}` : ''}
+                          </div>
+                        )}
                       </div>
 
                       <span className="sb-lj-pin" aria-hidden="true">
-                        {isRecord ? (
+                        {isRecord || isMostViewed ? (
                           <Crown className="w-3 h-3" />
                         ) : isUts ? (
                           <Sparkles className="w-3.5 h-3.5" />
@@ -438,14 +473,34 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
         )}
       </div>
 
+      {testSessions.length > 0 && (
+        <div className="sb-lj-test-strip" aria-label="Sesi uji coba terpisah">
+          <span className="sb-lj-test-label">
+            <FlaskConical className="w-3 h-3" aria-hidden="true" />
+            Uji Coba (di luar total resmi):
+          </span>
+          {testSessions.map((ts) => (
+            <button
+              key={ts.session.id}
+              type="button"
+              onClick={(e) => handleOpenCheckpoint(ts.session.id, e)}
+              className="sb-lj-test-chip"
+            >
+              <span>{ts.displayLabel}</span>
+              {ts.session.durationMinutes ? (
+                <span className="portfolio-tabular">· {formatDurationMinutes(ts.session.durationMinutes)}</span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      )}
+
       <footer className="sb-lj-foot">
         <span>
-          Jalur padat = sesi selesai · Jalur putus-putus = perjalanan lanjutan menuju Januari 2027.
+          Periode aktif: {derived.periodLabel} · 1 checkpoint = 1 sesi terverifikasi.
         </span>
         <span>
-          {derived.rankingActive
-            ? 'Kilau emas = rekor likes tertinggi · Glow merah muda = 25% teratas (min. 3 sesi tervalidasi).'
-            : 'Pemeringkatan performa aktif otomatis setelah minimal 3 sesi memiliki data likes tervalidasi.'}
+          Emas = Most Viewed · Biru = Most Comments · Hijau = Best Selling · Burgundy = UTS Milestone.
         </span>
       </footer>
 

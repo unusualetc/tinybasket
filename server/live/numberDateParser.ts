@@ -324,6 +324,69 @@ export function parseLocalizedDateIso(raw: string | null | undefined): string | 
   return null;
 }
 
+export interface PartialMonthDay {
+  month: number; // 1..12
+  day: number; // 1..31
+  rawText: string;
+}
+
+/**
+ * Extracts a partial date lacking an explicit year (e.g., "Oct 29", "29 Okt", "29 Oktober").
+ * NEVER guesses or invents a year from today's date or screenshot capture date.
+ */
+export function parsePartialMonthDay(raw: string | null | undefined): PartialMonthDay | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const text = raw.trim();
+  if (!text) return null;
+  // If a full 4-digit year is already present, it's not a partial date.
+  if (/\b20\d{2}\b/.test(text)) return null;
+
+  const mdy = text.match(/\b([A-Za-z]+)\.?\s+(\d{1,2})\b/);
+  if (mdy) {
+    const month = MONTH_NAME_MAP[mdy[1].toLowerCase()];
+    const day = Number(mdy[2]);
+    if (month && day >= 1 && day <= 31) {
+      return { month, day, rawText: mdy[0].trim() };
+    }
+  }
+
+  const dmy = text.match(/\b(\d{1,2})\s+([A-Za-z]+)\.?\b/);
+  if (dmy) {
+    const month = MONTH_NAME_MAP[dmy[2].toLowerCase()];
+    const day = Number(dmy[1]);
+    if (month && day >= 1 && day <= 31) {
+      return { month, day, rawText: dmy[0].trim() };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Matches a partial month-day (e.g. "Oct 29") strictly against verified full dates
+ * from historical LIVE Analytics records. Returns an ISO date ONLY when unambiguous.
+ */
+export function resolvePartialDateAgainstHistory(
+  partial: PartialMonthDay | string | null | undefined,
+  verifiedDatesIso: Array<string | null | undefined>
+): { resolvedDateIso: string | null; ambiguousMatches: string[] } {
+  const parsed = typeof partial === 'string' ? parsePartialMonthDay(partial) : partial;
+  if (!parsed) return { resolvedDateIso: null, ambiguousMatches: [] };
+  const suffix = `-${String(parsed.month).padStart(2, '0')}-${String(parsed.day).padStart(2, '0')}`;
+  const matches = Array.from(
+    new Set(
+      verifiedDatesIso
+        .filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
+        .filter((d) => d.endsWith(suffix))
+    )
+  ).sort();
+
+  if (matches.length === 1) {
+    return { resolvedDateIso: matches[0], ambiguousMatches: [] };
+  }
+  return { resolvedDateIso: null, ambiguousMatches: matches };
+}
+
 /**
  * Parses a local time string like "19:30", "19.30 WIB", "7:30 PM" into 24-hour "HH:mm".
  */

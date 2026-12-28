@@ -3,6 +3,7 @@ import {
   type LiveDataQualityStatus,
   type LiveDateConfidence,
   type LiveDateSource,
+  type LiveEvidenceType,
   type LiveMetricKey,
   type LivePhaseClassification,
   type LivePresentationSnapshot,
@@ -38,28 +39,55 @@ export async function fetchLivePresentationSnapshot(options?: {
 export function getQualityStatusLabel(status: LiveDataQualityStatus): string {
   switch (status) {
     case 'automatically_processed':
-      return 'Automatically processed';
+      return 'Terproses otomatis';
     case 'incomplete_evidence':
-      return 'Incomplete evidence';
+      return 'Bukti belum lengkap';
     case 'conflicting_evidence':
-      return 'Conflicting evidence';
+      return 'Perlu cek perbedaan angka';
     case 'needs_attention':
-      return 'Needs attention';
+      return 'Menunggu tinjauan';
     case 'manually_confirmed':
-      return 'Manually confirmed';
+      return 'Terkonfirmasi admin';
+  }
+}
+
+export function getEvidenceTypeLabel(type: LiveEvidenceType): string {
+  switch (type) {
+    case 'live_streams_history':
+      return 'Riwayat LIVE Analytics';
+    case 'live_analysis_overview':
+      return 'Ringkasan LIVE analysis';
+    case 'key_metrics_viewership':
+      return 'Metrik Penonton';
+    case 'key_metrics_engagement':
+      return 'Metrik Interaksi';
+    case 'key_metrics_diamonds':
+      return 'Metrik Diamonds';
+    case 'live_center_screenshot':
+      return 'Ringkasan pasca-LIVE';
+    case 'live_analytics_commerce':
+      return 'Analitik Produk & GMV';
+    case 'audience_demographics':
+      return 'Demografi Audiens';
+    case 'broadcast_photo':
+      return 'Foto Dokumentasi Siaran';
+    case 'redacted_copy':
+      return 'Salinan Aman (Disamarkan)';
+    default:
+      return 'Screenshot Lainnya';
   }
 }
 
 export function getPhaseClassificationLabel(phase: LivePhaseClassification): string {
   switch (phase) {
     case 'before_uts':
-      return 'Before UTS';
+      return 'Sebelum UTS';
     case 'uts_milestone':
-      return 'UTS Milestone';
+      return 'Sesi UTS';
     case 'after_uts':
-      return 'After UTS';
+      return 'Sesudah UTS';
     case 'pending_uts_config':
-      return 'Pending UTS config';
+      return 'Menunggu penetapan UTS';
   }
 }
 
@@ -72,11 +100,11 @@ export function getDateSourceLabel(
     case 'report_explicit':
       return 'Laporan TikTok';
     case 'filename':
-      return awaiting ? 'Filename — awaiting confirmation' : 'Filename (confirmed)';
+      return awaiting ? 'Nama file — menunggu konfirmasi' : 'Nama file (dikonfirmasi)';
     case 'exif_metadata':
-      return awaiting ? 'EXIF metadata — awaiting confirmation' : 'EXIF metadata (confirmed)';
+      return awaiting ? 'Info foto — menunggu konfirmasi' : 'Info foto (dikonfirmasi)';
     case 'manual':
-      return 'Manual (confirmed)';
+      return 'Input manual (dikonfirmasi)';
     case 'missing':
       return 'Tanggal belum tersedia';
     default:
@@ -133,6 +161,7 @@ export function createEmptyPresentationSnapshot(
         newFollowers: { ...emptyTotal },
         liveImpressions: { ...emptyTotal },
         liveGifts: { ...emptyTotal },
+        diamonds: { ...emptyTotal },
         productImpressions: { ...emptyTotal },
         productClicks: { ...emptyTotal },
         orders: { ...emptyTotal },

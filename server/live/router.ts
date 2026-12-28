@@ -19,10 +19,15 @@ import {
   sanitizeDisplayFilename,
 } from './imageSecurity.ts';
 import {
+  applyReconciliationActions,
   buildPresentationSnapshot,
+  buildReconciliationPreview,
+  bulkApproveSafeEvidence,
+  bulkSetSessionCategory,
   confirmSessionsBatch,
   deleteEvidenceRecord,
   deleteSessionRecord,
+  getReconciliationPreview,
   mergeTwoSessions,
   processUploadedEvidenceFile,
   retryOrReprocessEvidence,
@@ -351,16 +356,98 @@ export function createLiveChronicleRouter() {
   router.get('/state', async (_req, res) => {
     try {
       const store = await readLiveStore();
+      const reconciliation = buildReconciliationPreview(store);
       res.status(200).json({
         ok: true,
         sessions: store.sessions,
         evidence: store.evidence.map(stripSensitiveEvidenceFields),
         config: store.config,
+        stats: {
+          duplicateSkippedCount: store.stats?.duplicateSkippedCount || 0,
+        },
+        reconciliation,
         storage: getLiveStorageHealth(),
         geminiConfigured: isGeminiExtractorConfigured(),
       });
     } catch (err) {
       sendSafeError(res, err, 'Gagal memuat data LIVE Chronicle Studio.');
+    }
+  });
+
+  // ---------------- Reconciliation Preview & Confirmed Apply ----------------
+  router.get('/reconciliation', async (_req, res) => {
+    try {
+      const preview = await getReconciliationPreview();
+      res.status(200).json({ ok: true, preview });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memuat pratinjau rekonsiliasi.');
+    }
+  });
+
+  router.post('/reconciliation/apply', async (req, res) => {
+    try {
+      const rawActions = Array.isArray(req.body?.actions) ? req.body.actions : [];
+      if (rawActions.length === 0) {
+        res.status(400).json({ ok: false, error: 'Tidak ada tindakan rekonsiliasi yang dipilih.' });
+        return;
+      }
+      if (rawActions.length > 50) {
+        res.status(400).json({ ok: false, error: 'Maksimal 50 tindakan per permintaan.' });
+        return;
+      }
+      const allowed = new Set(['merge', 'apply_date', 'confirm_new', 'dismiss']);
+      const actions = rawActions
+        .filter((a: any) => a && typeof a.proposalId === 'string' && allowed.has(a.action))
+        .map((a: any) => ({
+          proposalId: String(a.proposalId).trim(),
+          action: a.action as 'merge' | 'apply_date' | 'confirm_new' | 'dismiss',
+          sourceSessionId: typeof a.sourceSessionId === 'string' ? a.sourceSessionId.trim() : null,
+          targetSessionId: typeof a.targetSessionId === 'string' ? a.targetSessionId.trim() : null,
+          proposedDateIso: typeof a.proposedDateIso === 'string' ? a.proposedDateIso.trim() : null,
+        }));
+      if (actions.length === 0) {
+        res.status(400).json({ ok: false, error: 'Format tindakan rekonsiliasi tidak valid.' });
+        return;
+      }
+      const result = await applyReconciliationActions(actions);
+      res.status(200).json({ ok: true, ...result });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal menerapkan tindakan rekonsiliasi.');
+    }
+  });
+
+  // Bulk approve safe evidence for portfolio display (blocks unredacted sensitive files)
+  router.post('/evidence/bulk-approve', async (req, res) => {
+    try {
+      const evidenceIds = Array.isArray(req.body?.evidenceIds)
+        ? req.body.evidenceIds.filter((id: unknown): id is string => typeof id === 'string' && Boolean(id.trim())).slice(0, 100)
+        : [];
+      if (evidenceIds.length === 0) {
+        res.status(400).json({ ok: false, error: 'Pilih minimal satu bukti untuk disetujui.' });
+        return;
+      }
+      const result = await bulkApproveSafeEvidence(evidenceIds);
+      res.status(200).json({ ok: true, ...result });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal menyetujui bukti secara massal.');
+    }
+  });
+
+  // Bulk categorize sessions as official or test broadcasts
+  router.post('/sessions/bulk-category', async (req, res) => {
+    try {
+      const sessionIds = Array.isArray(req.body?.sessionIds)
+        ? req.body.sessionIds.filter((id: unknown): id is string => typeof id === 'string' && Boolean(id.trim())).slice(0, 100)
+        : [];
+      const category = req.body?.category === 'test' ? 'test' : req.body?.category === 'official' ? 'official' : null;
+      if (sessionIds.length === 0 || !category) {
+        res.status(400).json({ ok: false, error: 'sessionIds dan category (official/test) wajib diisi.' });
+        return;
+      }
+      const result = await bulkSetSessionCategory(sessionIds, category);
+      res.status(200).json({ ok: true, ...result });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memperbarui kategori sesi.');
     }
   });
 
@@ -641,6 +728,14 @@ export function createLiveChronicleRouter() {
         !/^\d{4}-\d{2}-\d{2}$/.test(String(patch.broadcastDateIso).trim())
       ) {
         res.status(400).json({ ok: false, error: 'Format tanggal siaran harus YYYY-MM-DD.' });
+        return;
+      }
+      if (
+        patch.sessionCategory !== undefined &&
+        patch.sessionCategory !== 'official' &&
+        patch.sessionCategory !== 'test'
+      ) {
+        res.status(400).json({ ok: false, error: 'Kategori sesi harus "official" atau "test".' });
         return;
       }
       const updated = await updateSessionManually(String(req.params.id || '').trim(), patch);

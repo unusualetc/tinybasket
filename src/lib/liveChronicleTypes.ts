@@ -48,12 +48,19 @@ export type LivePhaseClassification =
   | 'pending_uts_config';
 
 export type LiveEvidenceType =
+  | 'live_streams_history'
+  | 'live_analysis_overview'
+  | 'key_metrics_viewership'
+  | 'key_metrics_engagement'
+  | 'key_metrics_diamonds'
   | 'live_center_screenshot'
   | 'live_analytics_commerce'
   | 'audience_demographics'
   | 'broadcast_photo'
   | 'redacted_copy'
   | 'unknown';
+
+export type LiveSessionCategory = 'official' | 'test';
 
 export type LiveEvidenceVisibility = 'private' | 'public_safe';
 
@@ -68,6 +75,7 @@ export type LiveMetricKey =
   | 'newFollowers'
   | 'liveImpressions'
   | 'liveGifts'
+  | 'diamonds'
   | 'productImpressions'
   | 'productClicks'
   | 'orders'
@@ -184,11 +192,19 @@ export const LIVE_METRIC_DEFINITIONS: Record<LiveMetricKey, LiveMetricDefinition
   },
   liveGifts: {
     key: 'liveGifts',
-    label: 'LIVE Gifts / Diamonds',
+    label: 'LIVE Gifts',
     shortLabel: 'LIVE Gifts',
     unit: 'count',
     category: 'engagement',
-    definition: 'Jumlah hadiah atau diamond yang diterima dari Sistem Pemberian Hadiah LIVE.',
+    definition: 'Jumlah hadiah virtual yang diterima dari Sistem Pemberian Hadiah LIVE (terpisah dari Diamonds).',
+  },
+  diamonds: {
+    key: 'diamonds',
+    label: 'Diamonds',
+    shortLabel: 'Diamonds',
+    unit: 'count',
+    category: 'engagement',
+    definition: 'Jumlah Diamonds yang tercatat pada laporan TikTok LIVE Analytics / Key metrics — Diamonds (terpisah dari jumlah Gifts).',
   },
   productImpressions: {
     key: 'productImpressions',
@@ -268,6 +284,41 @@ export interface LiveSessionIdentitySignals {
 
 export type LiveSessionMetricsMap = Record<LiveMetricKey, ExtractedFieldValue<number>>;
 
+export interface LiveMetricProvenanceEntry {
+  evidenceId: string;
+  evidenceType: LiveEvidenceType;
+  value: number | null;
+  rawText: string | null;
+  precision: LiveMetricPrecision;
+  recordedAtIso: string;
+  sourceRank: number;
+  selected?: boolean;
+}
+
+export interface LiveHistorySessionRow {
+  rowIndex: number;
+  broadcastDateRaw: string | null;
+  broadcastDateIso: string | null;
+  partialDateMonthDay: string | null; // e.g. "Oct 29" when year is absent
+  startTimeLocal: string | null;
+  endTimeLocal: string | null;
+  durationRaw: string | null;
+  durationMinutes: number | null;
+  liveTitle: string | null;
+  platformSessionId: string | null;
+  views: ExtractedFieldValue<number>;
+  diamonds: ExtractedFieldValue<number>;
+  liveGifts: ExtractedFieldValue<number>;
+  likes: ExtractedFieldValue<number>;
+  comments: ExtractedFieldValue<number>;
+  newFollowers: ExtractedFieldValue<number>;
+  orders: ExtractedFieldValue<number>;
+  unitsSold: ExtractedFieldValue<number>;
+  gmvIdr: ExtractedFieldValue<number>;
+  isCompleteRow: boolean;
+  incompleteReason?: string | null;
+}
+
 export interface LiveExtractionResult {
   extractorVersion: string;
   modelUsed: string;
@@ -281,6 +332,8 @@ export interface LiveExtractionResult {
   identity: LiveSessionIdentitySignals;
   metrics: LiveSessionMetricsMap;
   demographics: LiveAudienceDemographics | null;
+  historyRows?: LiveHistorySessionRow[];
+  partialDateRaw?: string | null;
   unparsedNotes: string[];
   warnings: string[];
   rawPromptInjectionDetected: boolean;
@@ -315,6 +368,7 @@ export interface LiveEvidenceRecord {
   visibility: LiveEvidenceVisibility;
   hasPrivateInfo: boolean;
   sessionId: string | null;
+  sessionIds?: string[]; // Allows ONE history screenshot to link to multiple sessions without duplicating image bytes
   evidenceType: LiveEvidenceType;
   processingStatus: LiveProcessingStage;
   validationStatus: LiveDataQualityStatus;
@@ -343,9 +397,12 @@ export interface LiveSessionRecord {
   accountHandle: string | null;
   platformSessionId: string | null;
   sessionStatus: 'completed' | 'needs_review' | 'draft';
+  sessionCategory?: LiveSessionCategory; // 'official' (default) vs confirmed 'test' broadcast
+  possibleDuplicateOfSessionId?: string | null;
   phase: LivePhaseClassification;
   isOfficialUtsSession: boolean;
   metrics: LiveSessionMetricsMap;
+  metricProvenance?: Partial<Record<LiveMetricKey, LiveMetricProvenanceEntry[]>>;
   demographics: LiveAudienceDemographics | null;
   evidenceIds: string[];
   thumbnailEvidenceId: string | null;
@@ -390,12 +447,57 @@ export interface LiveHistoricalBaseline {
   disclaimer: string;
 }
 
+export type LiveReconciliationActionType =
+  | 'new_session'
+  | 'match_existing'
+  | 'correct_date'
+  | 'potential_duplicate'
+  | 'ambiguous_evidence';
+
+export interface LiveReconciliationProposal {
+  id: string;
+  type: LiveReconciliationActionType;
+  sourceSessionId?: string | null;
+  targetSessionId?: string | null;
+  evidenceId?: string | null;
+  proposedDateIso?: string | null;
+  proposedStartTimeLocal?: string | null;
+  proposedDurationMinutes?: number | null;
+  confidence: 'high' | 'medium' | 'low';
+  reason: string;
+  metricConflicts?: Array<{
+    metric: LiveMetricKey;
+    existingValue: number | null;
+    incomingValue: number | null;
+    existingSource: string;
+    incomingSource: string;
+  }>;
+  status: 'pending' | 'applied' | 'dismissed';
+  createdAtIso: string;
+}
+
+export interface LiveReconciliationPreview {
+  newSessionsDetected: LiveReconciliationProposal[];
+  matchedExisting: LiveReconciliationProposal[];
+  suggestedDateCorrections: LiveReconciliationProposal[];
+  potentialDuplicates: LiveReconciliationProposal[];
+  ambiguousEvidence: LiveReconciliationProposal[];
+  totalPending: number;
+  generatedAtIso: string;
+}
+
+export interface LiveChronicleStoreStats {
+  duplicateSkippedCount: number;
+}
+
 export interface LiveChronicleStoreData {
   version: 1;
   sessions: LiveSessionRecord[];
   evidence: LiveEvidenceRecord[];
   config: LiveChronicleConfiguration;
   authCredential: LiveAdminCredential | null;
+  reconciliationDismissedIds?: string[];
+  stats?: LiveChronicleStoreStats;
   updatedAtIso: string;
 }
 
@@ -427,6 +529,8 @@ export interface LivePresentationSession {
   liveTitle: string | null;
   accountHandle: string | null;
   sessionStatus?: 'completed' | 'needs_review' | 'draft';
+  sessionCategory?: LiveSessionCategory;
+  possibleDuplicateOfSessionId?: string | null;
   phase: LivePhaseClassification;
   isOfficialUtsSession: boolean;
   dataQualityStatus: LiveDataQualityStatus;
@@ -493,6 +597,7 @@ export function createEmptyMetricsMap(): LiveSessionMetricsMap {
     newFollowers: createEmptyMetricValue('count'),
     liveImpressions: createEmptyMetricValue('count'),
     liveGifts: createEmptyMetricValue('count'),
+    diamonds: createEmptyMetricValue('count'),
     productImpressions: createEmptyMetricValue('count'),
     productClicks: createEmptyMetricValue('count'),
     orders: createEmptyMetricValue('count'),

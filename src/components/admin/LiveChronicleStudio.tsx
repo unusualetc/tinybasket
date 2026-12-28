@@ -4,18 +4,22 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Clock,
   Eye,
   EyeOff,
   FileImage,
+  Filter,
   Flag,
+  FlaskConical,
   GitMerge,
   Loader2,
   Lock,
   LogOut,
   RefreshCw,
   Scissors,
+  Search,
   Settings2,
   ShieldAlert,
   ShieldCheck,
@@ -33,17 +37,21 @@ import {
   type LiveMetricKey,
   type LiveProcessingStage,
   type LiveRankingMetricKey,
+  type LiveReconciliationPreview,
+  type LiveSessionCategory,
   type LiveSessionRecord,
   type LiveValidationIssue,
 } from '../../lib/liveChronicleTypes';
 import {
   formatLiveMetricValue,
   getDateSourceLabel,
+  getEvidenceTypeLabel,
   getPhaseClassificationLabel,
   getQualityStatusLabel,
 } from '../../lib/liveChroniclePresentation';
 import { invalidateLiveChronicleCache } from '../../portfolio/useLiveChronicle';
 import { SellerCenterManager } from './SellerCenterManager';
+import { EvidenceRedactorModal } from './EvidenceRedactorModal';
 
 interface AdminEvidenceItem {
   id: string;
@@ -58,6 +66,7 @@ interface AdminEvidenceItem {
   hasPrivateInfo: boolean;
   hasRedactedCopy: boolean;
   sessionId: string | null;
+  sessionIds?: string[];
   evidenceType: LiveEvidenceType;
   processingStatus: LiveProcessingStage;
   validationStatus: string;
@@ -253,6 +262,8 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
   const [sessions, setSessions] = useState<LiveSessionRecord[]>([]);
   const [evidence, setEvidence] = useState<AdminEvidenceItem[]>([]);
   const [config, setConfig] = useState<LiveChronicleConfiguration | null>(null);
+  const [reconciliation, setReconciliation] = useState<LiveReconciliationPreview | null>(null);
+  const [duplicateSkippedCount, setDuplicateSkippedCount] = useState<number>(0);
   const [storageHealth, setStorageHealth] = useState<StorageHealthInfo | null>(null);
   const [geminiConfigured, setGeminiConfigured] = useState<boolean>(true);
   const [loadingState, setLoadingState] = useState<boolean>(false);
@@ -266,8 +277,14 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [activeEvidenceIndex, setActiveEvidenceIndex] = useState<number>(0);
+  const [redactTarget, setRedactTarget] = useState<AdminEvidenceItem | null>(null);
   const [configOpen, setConfigOpen] = useState<boolean>(false);
   const [mergeTargetId, setMergeTargetId] = useState<string>('');
+  const [confirmMergeOpen, setConfirmMergeOpen] = useState<boolean>(false);
+  const [confirmDeleteSessionId, setConfirmDeleteSessionId] = useState<string | null>(null);
+  const [confirmDeleteEvidenceId, setConfirmDeleteEvidenceId] = useState<string | null>(null);
+  const [confirmMergeProposalId, setConfirmMergeProposalId] = useState<string | null>(null);
   const [editMode, setEditMode] = useState<boolean>(false);
   const [editDraft, setEditDraft] = useState<{
     broadcastDateIso: string;
@@ -283,6 +300,11 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
   const [selectedReviewIds, setSelectedReviewIds] = useState<Record<string, boolean>>({});
   const [reviewDateDrafts, setReviewDateDrafts] = useState<Record<string, string>>({});
   const [editingReviewDateId, setEditingReviewDateId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [filterDateFrom, setFilterDateFrom] = useState<string>('');
+  const [filterDateTo, setFilterDateTo] = useState<string>('');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'needs_review' | 'confirmed' | 'test'>('all');
+  const [selectedTableIds, setSelectedTableIds] = useState<Record<string, boolean>>({});
   const redactInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const checkAuthStatus = useCallback(async (tokenToUse?: string) => {
@@ -328,6 +350,8 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
         setSessions(Array.isArray(data.sessions) ? data.sessions : []);
         setEvidence(Array.isArray(data.evidence) ? data.evidence : []);
         setConfig(data.config || null);
+        setReconciliation(data.reconciliation || null);
+        setDuplicateSkippedCount(Number(data.stats?.duplicateSkippedCount || 0));
         setStorageHealth(data.storage || null);
         setGeminiConfigured(Boolean(data.geminiConfigured));
       } catch (err: any) {
@@ -579,6 +603,65 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
       ),
     [sessions]
   );
+
+  const evidenceAwaitingPublicCount = useMemo(
+    () => evidence.filter((e) => e.visibility !== 'public_safe').length,
+    [evidence]
+  );
+
+  const testSessionCount = useMemo(
+    () => sessions.filter((s) => s.sessionCategory === 'test').length,
+    [sessions]
+  );
+
+  const filteredSessions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return sessions.filter((s) => {
+      if (filterStatus === 'needs_review') {
+        const needsReview =
+          Boolean(s.dateNeedsConfirmation) ||
+          s.dateConfidence === 'provisional' ||
+          s.dateConfidence === 'missing' ||
+          s.dataQualityStatus === 'needs_attention' ||
+          s.dataQualityStatus === 'conflicting_evidence' ||
+          s.sessionStatus === 'needs_review';
+        if (!needsReview) return false;
+      } else if (filterStatus === 'confirmed') {
+        if (s.dataQualityStatus !== 'manually_confirmed' && s.dataQualityStatus !== 'automatically_processed') {
+          return false;
+        }
+        if (s.sessionCategory === 'test') return false;
+      } else if (filterStatus === 'test') {
+        if (s.sessionCategory !== 'test') return false;
+      }
+
+      if (filterDateFrom && (!s.broadcastDateIso || s.broadcastDateIso < filterDateFrom)) {
+        return false;
+      }
+      if (filterDateTo && (!s.broadcastDateIso || s.broadcastDateIso > filterDateTo)) {
+        return false;
+      }
+
+      if (q) {
+        const hay = `${s.liveTitle || ''} ${s.broadcastDateIso || ''} ${s.accountHandle || ''} ${s.id}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [sessions, searchQuery, filterDateFrom, filterDateTo, filterStatus]);
+
+  const selectedTableSessionIds = useMemo(
+    () => Object.keys(selectedTableIds).filter((id) => selectedTableIds[id] && sessions.some((s) => s.id === id)),
+    [selectedTableIds, sessions]
+  );
+
+  useEffect(() => {
+    setActiveEvidenceIndex(0);
+    setConfirmMergeOpen(false);
+    setConfirmDeleteSessionId(null);
+    setConfirmDeleteEvidenceId(null);
+    setMergeTargetId('');
+  }, [selectedSessionId]);
 
   const REVIEW_METRIC_KEYS: LiveMetricKey[] = [
     'gmvIdr',
@@ -883,6 +966,154 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
     }
   };
 
+  const handleApplyReconciliation = async (
+    actions: Array<{
+      proposalId: string;
+      action: 'merge' | 'apply_date' | 'confirm_new' | 'dismiss';
+      sourceSessionId?: string | null;
+      targetSessionId?: string | null;
+      proposedDateIso?: string | null;
+    }>,
+    successMsg: string
+  ) => {
+    setBusyAction(`recon:${actions[0]?.proposalId || 'bulk'}`);
+    setBannerError('');
+    setBannerNotice('');
+    try {
+      const res = await fetch('/api/live/reconciliation/apply', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ actions }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menerapkan rekonsiliasi.');
+      setConfirmMergeProposalId(null);
+      invalidateLiveChronicleCache();
+      await loadStudioState(authToken);
+      setBannerNotice(successMsg);
+    } catch (err: any) {
+      setBannerError(err?.message || 'Gagal menerapkan rekonsiliasi.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleToggleSessionCategory = async (session: LiveSessionRecord) => {
+    const nextCategory: LiveSessionCategory = session.sessionCategory === 'test' ? 'official' : 'test';
+    setBusyAction(`category:${session.id}`);
+    setBannerError('');
+    try {
+      const res = await fetch(`/api/live/sessions/${session.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ sessionCategory: nextCategory }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal mengubah kategori sesi.');
+      invalidateLiveChronicleCache();
+      await loadStudioState(authToken);
+      setBannerNotice(
+        nextCategory === 'test'
+          ? 'Sesi ditandai sebagai siaran Uji Coba dan dikeluarkan dari total resmi.'
+          : 'Sesi ditandai sebagai siaran Resmi.'
+      );
+    } catch (err: any) {
+      setBannerError(err?.message || 'Gagal mengubah kategori sesi.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleBulkSetCategory = async (category: LiveSessionCategory) => {
+    if (selectedTableSessionIds.length === 0) return;
+    setBusyAction(`bulk-cat:${category}`);
+    setBannerError('');
+    try {
+      const res = await fetch('/api/live/sessions/bulk-category', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ sessionIds: selectedTableSessionIds, category }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal memperbarui kategori massal.');
+      setSelectedTableIds({});
+      invalidateLiveChronicleCache();
+      await loadStudioState(authToken);
+      setBannerNotice(
+        `${data.updatedCount || selectedTableSessionIds.length} sesi ditandai sebagai ${category === 'test' ? 'Uji Coba' : 'Resmi'}.`
+      );
+    } catch (err: any) {
+      setBannerError(err?.message || 'Gagal memperbarui kategori massal.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleBulkApproveSafeEvidence = async () => {
+    if (selectedTableSessionIds.length === 0) return;
+    const evIds = Array.from(
+      new Set(
+        sessions
+          .filter((s) => selectedTableSessionIds.includes(s.id))
+          .flatMap((s) => s.evidenceIds)
+      )
+    );
+    if (evIds.length === 0) {
+      setBannerNotice('Tidak ada bukti pada sesi yang dipilih.');
+      return;
+    }
+    setBusyAction('bulk-approve-ev');
+    setBannerError('');
+    try {
+      const res = await fetch('/api/live/evidence/bulk-approve', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ evidenceIds: evIds }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyetujui bukti aman.');
+      const approved = Array.isArray(data.approvedIds) ? data.approvedIds.length : 0;
+      const blocked = Array.isArray(data.blocked) ? data.blocked.length : 0;
+      setSelectedTableIds({});
+      invalidateLiveChronicleCache();
+      await loadStudioState(authToken);
+      setBannerNotice(
+        blocked > 0
+          ? `${approved} bukti disetujui untuk publik. ${blocked} bukti diblokir karena masih mengandung info pribadi (perlu sensor terlebih dahulu).`
+          : `${approved} bukti aman disetujui untuk tampil di portfolio.`
+      );
+    } catch (err: any) {
+      setBannerError(err?.message || 'Gagal menyetujui bukti aman.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleBulkConfirmTableSessions = () => {
+    const ready = sessions.filter(
+      (s) => selectedTableIds[s.id] && s.broadcastDateIso && /^\d{4}-\d{2}-\d{2}$/.test(s.broadcastDateIso)
+    );
+    if (ready.length === 0) {
+      setBannerError('Pilih sesi yang sudah memiliki tanggal valid untuk dikonfirmasi massal.');
+      return;
+    }
+    void handleConfirmSessions(
+      ready.map((s) => ({ sessionId: s.id, broadcastDateIso: s.broadcastDateIso }))
+    ).then(() => setSelectedTableIds({}));
+  };
+
   // ---------------- Auth Gate ----------------
   if (!authToken) {
     return (
@@ -1155,9 +1386,9 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
           />
         ) : (
         <>
-        {/* Prominent Drag & Drop Upload Zone */}
+        {/* Compact Indonesian Upload Bar (supports click & drag-and-drop) */}
         <section
-          aria-label="Upload TikTok LIVE Center screenshots"
+          aria-label="Unggah screenshot TikTok LIVE"
           onDragOver={(e) => {
             e.preventDefault();
             setIsDragging(true);
@@ -1173,10 +1404,10 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
               void handleFilesSelected(e.dataTransfer.files);
             }
           }}
-          className={`relative rounded-[28px] border-2 border-dashed p-8 sm:p-12 text-center transition-all ${
+          className={`rounded-2xl border-2 border-dashed px-5 py-4 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
             isDragging
-              ? 'border-[#791F30] bg-[#FCC4C4]/35 scale-[1.005]'
-              : 'border-[#092B58]/25 bg-gradient-to-b from-white via-[#FCF7E8] to-[#E7F6FA]/70 hover:border-[#791F30]/60'
+              ? 'border-[#791F30] bg-[#FCC4C4]/30'
+              : 'border-[#092B58]/22 bg-white/95 hover:border-[#791F30]/55'
           }`}
         >
           <input
@@ -1193,45 +1424,313 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
             }}
           />
 
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-[#092B58] text-[#FCF7E8] flex items-center justify-center shadow-lg shadow-[#092B58]/20 mb-4">
-            <Upload className="w-6 h-6" />
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#092B58] text-[#FCF7E8] flex items-center justify-center shrink-0">
+              <Upload className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h2
+                className="text-lg font-semibold text-[#092B58] leading-tight"
+                style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
+              >
+                Unggah Screenshot TikTok LIVE
+              </h2>
+              <p className="text-[11.5px] text-[#092B58]/68 truncate">
+                Mendukung riwayat siaran, ringkasan sesi, metrik utama, dan “LIVE luar biasa!” · PNG/JPG/WEBP (maks 12 file, 8 MB)
+              </p>
+            </div>
           </div>
 
-          <h2
-            className="text-2xl sm:text-4xl font-semibold text-[#092B58] tracking-tight"
-            style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
-          >
-            Drop your LIVE screenshots here.
-          </h2>
-          <p className="text-sm sm:text-base text-[#092B58]/78 mt-2 max-w-xl mx-auto">
-            Upload your TikTok LIVE Center screenshots. We&apos;ll organize the rest.
-          </p>
-
-          <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="rounded-xl bg-[#791F30] hover:bg-[#5E1624] text-[#FCF7E8] font-bold text-sm px-6 py-3 shadow-md shadow-[#791F30]/20 transition-colors inline-flex items-center gap-2 cursor-pointer"
-            >
-              <Upload className="w-4 h-4" />
-              Pilih Screenshot
-            </button>
-
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#092B58]/80 cursor-pointer select-none px-3 py-2 rounded-xl bg-white/80 border border-[#092B58]/15">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#092B58]/80 cursor-pointer select-none px-2.5 py-2 rounded-xl bg-[#FCF7E8] border border-[#092B58]/15">
               <input
                 type="checkbox"
                 checked={treatAsBroadcastPhoto}
                 onChange={(e) => setTreatAsBroadcastPhoto(e.target.checked)}
                 className="accent-[#791F30]"
               />
-              Foto dokumentasi siaran (opsional)
+              Foto dokumentasi
             </label>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-xl bg-[#791F30] hover:bg-[#5E1624] text-[#FCF7E8] font-bold text-xs px-4 py-2.5 shadow-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Pilih Screenshot
+            </button>
+          </div>
+        </section>
+
+        {/* 4 Summary Counters */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Ringkasan status data LIVE">
+          <div className="rounded-2xl bg-white border border-[#092B58]/12 px-4 py-3.5 shadow-xs">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#092B58]/60">
+              Total Sesi
+            </p>
+            <p
+              className="text-2xl font-semibold text-[#092B58] mt-1 tabular-nums"
+              style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
+            >
+              {sessions.length}
+            </p>
+            <p className="text-[10.5px] text-[#092B58]/60 mt-0.5">
+              {testSessionCount > 0 ? `${sessions.length - testSessionCount} resmi · ${testSessionCount} uji coba` : `${evidence.length} file bukti`}
+            </p>
           </div>
 
-          <p className="text-[11.5px] font-medium text-[#092B58]/58 mt-4">
-            PNG, JPG, JPEG, WEBP · Multi-file (hingga 12/batch, maks 8 MB/file) · Nama file bebas
-          </p>
+          <div className="rounded-2xl bg-white border border-[#092B58]/12 px-4 py-3.5 shadow-xs">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#092B58]/60">
+              Menunggu Tinjauan
+            </p>
+            <p
+              className={`text-2xl font-semibold mt-1 tabular-nums ${
+                pendingReviewSessions.length + unresolvedEvidence.length > 0 ? 'text-[#7A4300]' : 'text-[#092B58]'
+              }`}
+              style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
+            >
+              {pendingReviewSessions.length + unresolvedEvidence.length}
+            </p>
+            <p className="text-[10.5px] text-[#092B58]/60 mt-0.5">
+              {pendingReviewSessions.length} sesi · {unresolvedEvidence.length} bukti belum teridentifikasi
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white border border-[#092B58]/12 px-4 py-3.5 shadow-xs">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#092B58]/60">
+              Duplikat Dilewati
+            </p>
+            <p
+              className="text-2xl font-semibold text-[#092B58] mt-1 tabular-nums"
+              style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
+            >
+              {duplicateSkippedCount}
+            </p>
+            <p className="text-[10.5px] text-[#092B58]/60 mt-0.5">
+              File identik dicegah otomatis
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white border border-[#092B58]/12 px-4 py-3.5 shadow-xs">
+            <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#092B58]/60">
+              Bukti Menunggu Publikasi
+            </p>
+            <p
+              className={`text-2xl font-semibold mt-1 tabular-nums ${
+                evidenceAwaitingPublicCount > 0 ? 'text-[#791F30]' : 'text-[#1F5A1A]'
+              }`}
+              style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
+            >
+              {evidenceAwaitingPublicCount}
+            </p>
+            <p className="text-[10.5px] text-[#092B58]/60 mt-0.5">
+              Masih privat atau perlu sensor
+            </p>
+          </div>
         </section>
+
+        {/* Pratinjau Rekonsiliasi (non-destructive; requires explicit confirmation) */}
+        {reconciliation && reconciliation.totalPending > 0 && (
+          <section className="bg-white rounded-2xl border border-[#092B58]/18 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#E7F6FA]/70 border-b border-[#092B58]/12 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3
+                  className="text-base font-semibold text-[#092B58] flex items-center gap-2"
+                  style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
+                >
+                  <GitMerge className="w-4 h-4 text-[#791F30]" />
+                  Pratinjau Rekonsiliasi ({reconciliation.totalPending})
+                </h3>
+                <p className="text-[11px] text-[#092B58]/70">
+                  Tidak ada data yang dihapus atau digabung otomatis. Tinjau setiap usulan sebelum diterapkan.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-[10.5px] font-bold">
+                {reconciliation.newSessionsDetected.length > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-[#E7F6FA] border border-[#092B58]/15 text-[#092B58]">
+                    {reconciliation.newSessionsDetected.length} sesi baru
+                  </span>
+                )}
+                {reconciliation.suggestedDateCorrections.length > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-[#FFF0D6] border border-[#7A4300]/20 text-[#7A4300]">
+                    {reconciliation.suggestedDateCorrections.length} koreksi tanggal
+                  </span>
+                )}
+                {reconciliation.potentialDuplicates.length > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-[#FCC4C4]/55 border border-[#791F30]/25 text-[#791F30]">
+                    {reconciliation.potentialDuplicates.length} dugaan duplikat
+                  </span>
+                )}
+                {reconciliation.ambiguousEvidence.length > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-[#F3ECE0] border border-[#092B58]/20 text-[#092B58]">
+                    {reconciliation.ambiguousEvidence.length} bukti ambigu
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="divide-y divide-[#092B58]/10 text-xs">
+              {reconciliation.suggestedDateCorrections.map((p) => (
+                <div key={p.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="font-bold text-[#7A4300] flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5" />
+                      Usulan koreksi tanggal → {formatDisplayDate(p.proposedDateIso || null)}
+                    </div>
+                    <p className="text-[11px] text-[#092B58]/72">{p.reason}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={Boolean(busyAction)}
+                      onClick={() =>
+                        void handleApplyReconciliation(
+                          [
+                            {
+                              proposalId: p.id,
+                              action: 'apply_date',
+                              sourceSessionId: p.sourceSessionId || p.targetSessionId,
+                              targetSessionId: p.targetSessionId,
+                              proposedDateIso: p.proposedDateIso,
+                            },
+                          ],
+                          'Usulan tanggal berhasil diterapkan.'
+                        )
+                      }
+                      className="rounded-lg bg-[#1F5A1A] hover:bg-[#174613] text-white text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                    >
+                      Terapkan
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(busyAction)}
+                      onClick={() =>
+                        void handleApplyReconciliation(
+                          [{ proposalId: p.id, action: 'dismiss' }],
+                          'Usulan diabaikan.'
+                        )
+                      }
+                      className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                    >
+                      Abaikan
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {reconciliation.potentialDuplicates.map((p) => {
+                const isConfirming = confirmMergeProposalId === p.id;
+                return (
+                  <div key={p.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFF5F5]/50">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="font-bold text-[#791F30] flex items-center gap-1.5">
+                        <GitMerge className="w-3.5 h-3.5" />
+                        Dugaan sesi duplikat
+                      </div>
+                      <p className="text-[11px] text-[#092B58]/75">{p.reason}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {!isConfirming ? (
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() => setConfirmMergeProposalId(p.id)}
+                          className="rounded-lg bg-[#791F30] hover:bg-[#5E1624] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                        >
+                          Gabungkan
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            disabled={Boolean(busyAction)}
+                            onClick={() =>
+                              void handleApplyReconciliation(
+                                [
+                                  {
+                                    proposalId: p.id,
+                                    action: 'merge',
+                                    sourceSessionId: p.sourceSessionId,
+                                    targetSessionId: p.targetSessionId,
+                                  },
+                                ],
+                                'Kedua sesi berhasil digabungkan.'
+                              )
+                            }
+                            className="rounded-lg bg-[#791F30] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                          >
+                            Yakin Gabung?
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmMergeProposalId(null)}
+                            className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-2.5 py-1.5 cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        disabled={Boolean(busyAction)}
+                        onClick={() =>
+                          void handleApplyReconciliation(
+                            [{ proposalId: p.id, action: 'dismiss' }],
+                            'Dugaan duplikat diabaikan.'
+                          )
+                        }
+                        className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                      >
+                        Abaikan
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {reconciliation.ambiguousEvidence.map((p) => (
+                <div key={p.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="font-bold text-[#092B58] flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#7A4300]" />
+                      Bukti ambigu
+                    </div>
+                    <p className="text-[11px] text-[#092B58]/72">{p.reason}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() =>
+                      void handleApplyReconciliation(
+                        [{ proposalId: p.id, action: 'dismiss' }],
+                        'Catatan bukti ambigu ditandai sudah ditinjau.'
+                      )
+                    }
+                    className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-3 py-1.5 shrink-0 cursor-pointer"
+                  >
+                    Abaikan
+                  </button>
+                </div>
+              ))}
+
+              {reconciliation.newSessionsDetected.length > 0 && (
+                <div className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FCF7E8]/55">
+                  <p className="text-[11px] text-[#092B58]/78">
+                    <strong>{reconciliation.newSessionsDetected.length} sesi baru</strong> terdeteksi dan menunggu konfirmasi pada daftar di bawah sebelum masuk ke total portfolio resmi.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => setFilterStatus('needs_review')}
+                    className="rounded-lg bg-[#092B58] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 shrink-0 cursor-pointer"
+                  >
+                    Tampilkan yang perlu ditinjau
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* Live Genuine Processing Queue */}
         {uploadQueue.length > 0 && (
@@ -1580,54 +2079,186 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
           </section>
         )}
 
-        {/* Compact Session Management Interface */}
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+        {/* Compact Filtered Session Management Table */}
+        <section className="space-y-3.5">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
             <div>
               <h2
                 className="text-2xl font-semibold text-[#092B58] tracking-tight"
                 style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
               >
-                LIVE Sessions ({sessions.length})
+                Daftar Sesi LIVE ({filteredSessions.length}
+                {filteredSessions.length !== sessions.length ? ` / ${sessions.length}` : ''})
               </h2>
-              <p className="text-xs text-[#092B58]/70 mt-0.5">
-                Klik baris sesi untuk meninjau screenshot sumber, nilai asli, validasi, koreksi, penggabungan, atau redaksi publik.
+              <p className="text-xs text-[#092B58]/68 mt-0.5">
+                Klik baris untuk membuka detail sesi, bukti sumber, sensor privasi, atau koreksi data.
               </p>
             </div>
-            <div className="text-[11px] font-semibold text-[#092B58]/65">
-              {evidence.length} total bukti tersimpan
+
+            {/* Search, Date Range, and Status Filters */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#092B58]/45 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari judul atau tanggal…"
+                  className="pl-8 pr-3 py-1.5 rounded-xl bg-white border border-[#092B58]/20 text-xs text-[#092B58] w-44 sm:w-52 focus:outline-none focus:border-[#791F30]"
+                />
+              </div>
+              <input
+                type="date"
+                value={filterDateFrom}
+                onChange={(e) => setFilterDateFrom(e.target.value)}
+                aria-label="Dari tanggal"
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#092B58]/20 text-[11px] text-[#092B58]"
+              />
+              <input
+                type="date"
+                value={filterDateTo}
+                onChange={(e) => setFilterDateTo(e.target.value)}
+                aria-label="Sampai tanggal"
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#092B58]/20 text-[11px] text-[#092B58]"
+              />
+              <div className="inline-flex items-center gap-1 rounded-xl bg-white border border-[#092B58]/20 px-2.5 py-1.5">
+                <Filter className="w-3 h-3 text-[#092B58]/55" />
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value as any)}
+                  className="bg-transparent text-xs font-semibold text-[#092B58] focus:outline-none cursor-pointer"
+                >
+                  <option value="all">Semua Status</option>
+                  <option value="needs_review">Menunggu Tinjauan</option>
+                  <option value="confirmed">Terkonfirmasi (Resmi)</option>
+                  <option value="test">Uji Coba</option>
+                </select>
+              </div>
+              {(searchQuery || filterDateFrom || filterDateTo || filterStatus !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setFilterDateFrom('');
+                    setFilterDateTo('');
+                    setFilterStatus('all');
+                  }}
+                  className="text-[11px] font-bold text-[#791F30] hover:underline px-1 cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
             </div>
           </div>
+
+          {/* Bulk Action Bar */}
+          {selectedTableSessionIds.length > 0 && (
+            <div className="rounded-2xl bg-[#092B58] text-[#FCF7E8] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+              <span className="font-bold">
+                {selectedTableSessionIds.length} sesi dipilih
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(busyAction)}
+                  onClick={handleBulkConfirmTableSessions}
+                  className="rounded-lg bg-[#1F5A1A] hover:bg-[#174613] text-white font-bold px-3 py-1.5 cursor-pointer"
+                >
+                  Konfirmasi Sesi
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(busyAction)}
+                  onClick={() => void handleBulkApproveSafeEvidence()}
+                  className="rounded-lg bg-[#B5E1EF] hover:bg-white text-[#092B58] font-bold px-3 py-1.5 cursor-pointer"
+                >
+                  Setujui Bukti Aman
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(busyAction)}
+                  onClick={() => void handleBulkSetCategory('test')}
+                  className="rounded-lg bg-white/15 hover:bg-white/25 text-[#FCF7E8] font-bold px-3 py-1.5 cursor-pointer"
+                >
+                  Tandai Uji Coba
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(busyAction)}
+                  onClick={() => void handleBulkSetCategory('official')}
+                  className="rounded-lg bg-white/15 hover:bg-white/25 text-[#FCF7E8] font-bold px-3 py-1.5 cursor-pointer"
+                >
+                  Tandai Resmi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTableIds({})}
+                  className="text-[11px] font-semibold text-[#B5E1EF] hover:text-white px-2 cursor-pointer"
+                >
+                  Batal Pilih
+                </button>
+              </div>
+            </div>
+          )}
 
           {sessions.length === 0 ? (
             <div className="bg-white/85 rounded-2xl border border-[#092B58]/12 p-10 text-center space-y-2">
               <FileImage className="w-8 h-8 mx-auto text-[#092B58]/30" />
               <p className="text-sm font-bold text-[#092B58]">Belum ada sesi LIVE dari unggahan</p>
               <p className="text-xs text-[#092B58]/65 max-w-md mx-auto">
-                Seret screenshot TikTok LIVE Center ke area di atas. Sistem otomatis mengekstrak tanggal, durasi, metrik, serta mengelompokkan screenshot per sesi.
+                Seret atau pilih screenshot TikTok LIVE di atas untuk mengekstrak dan mengelompokkan data secara otomatis.
               </p>
+            </div>
+          ) : filteredSessions.length === 0 ? (
+            <div className="bg-white/85 rounded-2xl border border-[#092B58]/12 p-8 text-center text-xs text-[#092B58]/70">
+              Tidak ada sesi yang cocok dengan filter pencarian.
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-[#092B58]/14 shadow-sm overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-[#092B58]/12 bg-[#FCF7E8]/70 text-[10.5px] uppercase tracking-wider text-[#092B58]/65">
-                    <th className="py-3 px-4">Sesi &amp; Tanggal</th>
-                    <th className="py-3 px-3">Fase</th>
-                    <th className="py-3 px-3 text-right">Views</th>
-                    <th className="py-3 px-3 text-right">Likes</th>
-                    <th className="py-3 px-3 text-right">Orders</th>
-                    <th className="py-3 px-3 text-right">GMV</th>
-                    <th className="py-3 px-3 text-center">Bukti</th>
-                    <th className="py-3 px-4">Status Validasi</th>
-                    <th className="py-3 px-3" />
+                    <th className="py-3 pl-4 pr-2 w-9">
+                      <input
+                        type="checkbox"
+                        checked={
+                          filteredSessions.length > 0 &&
+                          filteredSessions.every((s) => Boolean(selectedTableIds[s.id]))
+                        }
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setSelectedTableIds((prev) => {
+                            const next = { ...prev };
+                            for (const s of filteredSessions) {
+                              if (checked) next[s.id] = true;
+                              else delete next[s.id];
+                            }
+                            return next;
+                          });
+                        }}
+                        aria-label="Pilih semua sesi yang tampil"
+                        className="accent-[#791F30] cursor-pointer"
+                      />
+                    </th>
+                    <th className="py-3 px-3">Tanggal</th>
+                    <th className="py-3 px-2">Mulai</th>
+                    <th className="py-3 px-2">Durasi</th>
+                    <th className="py-3 px-2.5 text-right">Tayangan</th>
+                    <th className="py-3 px-2.5 text-right">Komentar</th>
+                    <th className="py-3 px-2.5 text-right">Terjual</th>
+                    <th className="py-3 px-3">Status Validasi</th>
+                    <th className="py-3 px-3">Visibilitas Bukti</th>
+                    <th className="py-3 pr-4 pl-2 text-right">Detail</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#092B58]/8">
-                  {sessions.map((s) => {
-                    const thumbEv =
-                      evidence.find((e) => e.id === s.thumbnailEvidenceId) ||
-                      evidence.find((e) => s.evidenceIds.includes(e.id));
+                  {filteredSessions.map((s) => {
+                    const sessionEvs = evidence.filter((e) => s.evidenceIds.includes(e.id));
+                    const publicCount = sessionEvs.filter((e) => e.visibility === 'public_safe').length;
+                    const needsRedactionCount = sessionEvs.filter(
+                      (e) => e.hasPrivateInfo && !e.hasRedactedCopy
+                    ).length;
+                    const isChecked = Boolean(selectedTableIds[s.id]);
                     return (
                       <tr
                         key={s.id}
@@ -1635,66 +2266,60 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
                           setSelectedSessionId(s.id);
                           setEditMode(false);
                         }}
-                        className="hover:bg-[#E7F6FA]/40 transition-colors cursor-pointer"
+                        className={`hover:bg-[#E7F6FA]/40 transition-colors cursor-pointer ${
+                          s.sessionCategory === 'test' ? 'bg-[#F6F2E9]/60' : ''
+                        }`}
                       >
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-3">
-                            {thumbEv ? (
-                              <ProtectedEvidenceImage
-                                url={thumbEv.previewUrl}
-                                token={authToken}
-                                alt={s.liveTitle || s.id}
-                                className="w-11 h-11 rounded-lg object-cover border border-[#092B58]/15 shrink-0"
-                              />
-                            ) : (
-                              <div className="w-11 h-11 rounded-lg bg-[#E7F6FA] flex items-center justify-center shrink-0">
-                                <FileImage className="w-4 h-4 text-[#092B58]/40" />
-                              </div>
-                            )}
-                            <div className="min-w-0">
-                              <p className="font-bold text-[#092B58] truncate max-w-[220px]">
-                                {s.liveTitle || 'TikTok LIVE Session'}
-                              </p>
-                              <p className="text-[11px] text-[#092B58]/68 flex flex-wrap items-center gap-1.5 mt-0.5">
-                                <Clock className="w-3 h-3" />
-                                <span>{formatDisplayDate(s.broadcastDateIso)}</span>
-                                {s.startTimeLocal ? ` · ${s.startTimeLocal}` : ''}
-                                {s.durationMinutes ? ` (${s.durationMinutes} mnt)` : ''}
-                                {s.dateNeedsConfirmation && (
-                                  <span className="text-[10px] font-bold text-[#7A4300]">
-                                    · {getDateSourceLabel(s.dateSource, s.dateConfidence)}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                          </div>
+                        <td
+                          className="py-3 pl-4 pr-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) =>
+                              setSelectedTableIds((prev) => ({ ...prev, [s.id]: e.target.checked }))
+                            }
+                            aria-label={`Pilih sesi ${s.liveTitle || s.id}`}
+                            className="accent-[#791F30] cursor-pointer"
+                          />
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded border ${phaseToneClasses(
-                              s.phase
-                            )}`}
-                          >
-                            {s.isOfficialUtsSession && <Flag className="w-2.5 h-2.5" />}
-                            {getPhaseClassificationLabel(s.phase)}
-                          </span>
+                          <div className="font-bold text-[#092B58] flex items-center gap-1.5">
+                            <span>{formatDisplayDate(s.broadcastDateIso)}</span>
+                            {s.isOfficialUtsSession && (
+                              <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#791F30] text-[#FCF7E8]">
+                                <Flag className="w-2.5 h-2.5" /> UTS
+                              </span>
+                            )}
+                            {s.sessionCategory === 'test' && (
+                              <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#092B58]/10 text-[#092B58]">
+                                <FlaskConical className="w-2.5 h-2.5" /> Uji Coba
+                              </span>
+                            )}
+                          </div>
+                          {s.liveTitle && (
+                            <p className="text-[10.5px] text-[#092B58]/62 truncate max-w-[190px]">
+                              {s.liveTitle}
+                            </p>
+                          )}
                         </td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
+                        <td className="py-3 px-2 whitespace-nowrap tabular-nums text-[#092B58]/80">
+                          {s.startTimeLocal || '—'}
+                        </td>
+                        <td className="py-3 px-2 whitespace-nowrap tabular-nums text-[#092B58]/80">
+                          {s.durationMinutes !== null ? `${s.durationMinutes} mnt` : '—'}
+                        </td>
+                        <td className="py-3 px-2.5 text-right font-semibold tabular-nums">
                           {formatLiveMetricValue('views', s.metrics.views.value, s.metrics.views.precision)}
                         </td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
-                          {formatLiveMetricValue('likes', s.metrics.likes.value, s.metrics.likes.precision)}
+                        <td className="py-3 px-2.5 text-right font-semibold tabular-nums">
+                          {formatLiveMetricValue('comments', s.metrics.comments.value, s.metrics.comments.precision)}
                         </td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
-                          {formatLiveMetricValue('orders', s.metrics.orders.value, s.metrics.orders.precision)}
+                        <td className="py-3 px-2.5 text-right font-semibold tabular-nums">
+                          {formatLiveMetricValue('unitsSold', s.metrics.unitsSold.value, s.metrics.unitsSold.precision)}
                         </td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums whitespace-nowrap">
-                          {formatLiveMetricValue('gmvIdr', s.metrics.gmvIdr.value, s.metrics.gmvIdr.precision)}
-                        </td>
-                        <td className="py-3 px-3 text-center font-bold text-[#092B58]">
-                          {s.evidenceIds.length}
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
+                        <td className="py-3 px-3 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center text-[10.5px] font-bold px-2 py-0.5 rounded border ${qualityToneClasses(
                               s.dataQualityStatus
@@ -1703,8 +2328,27 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
                             {getQualityStatusLabel(s.dataQualityStatus)}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right">
-                          <ChevronRight className="w-4 h-4 text-[#092B58]/40 inline" />
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          {sessionEvs.length === 0 ? (
+                            <span className="text-[11px] text-[#092B58]/45">—</span>
+                          ) : needsRedactionCount > 0 ? (
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded border bg-[#FCC4C4]/45 text-[#791F30] border-[#791F30]/25">
+                              <ShieldAlert className="w-3 h-3" /> Perlu sensor ({needsRedactionCount})
+                            </span>
+                          ) : publicCount === sessionEvs.length ? (
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded border bg-[#E2F4DF] text-[#1F5A1A] border-[#1F5A1A]/20">
+                              <Eye className="w-3 h-3" /> Publik ({publicCount})
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded border bg-[#FCF7E8] text-[#092B58]/80 border-[#092B58]/18">
+                              <EyeOff className="w-3 h-3" /> {publicCount}/{sessionEvs.length} publik
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 pr-4 pl-2 text-right whitespace-nowrap">
+                          <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#791F30]">
+                            Buka <ChevronRight className="w-3.5 h-3.5" />
+                          </span>
                         </td>
                       </tr>
                     );
@@ -1718,95 +2362,542 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
         )}
       </main>
 
-      {/* Session Detail & Exception-Handling Drawer */}
-      {selectedSession && (
-        <div
-          className="fixed inset-0 z-50 bg-[#092B58]/55 backdrop-blur-xs flex justify-end"
-          onClick={() => setSelectedSessionId(null)}
-        >
+      {/* Compact Centered Session Detail Modal */}
+      {selectedSession && (() => {
+        const clampedIdx = Math.min(activeEvidenceIndex, Math.max(0, selectedSessionEvidence.length - 1));
+        const activeEv = selectedSessionEvidence[clampedIdx] || null;
+        const availableMetricKeys = LIVE_METRIC_KEYS.filter(
+          (k) => selectedSession.metrics[k]?.value !== null
+        );
+        const missingMetricKeys = LIVE_METRIC_KEYS.filter(
+          (k) => selectedSession.metrics[k]?.value === null
+        );
+        const provenanceEntries = Object.entries(selectedSession.metricProvenance || {}).filter(
+          ([, list]) => Array.isArray(list) && list.length > 1
+        ) as Array<[LiveMetricKey, NonNullable<LiveSessionRecord['metricProvenance']>[LiveMetricKey]]>;
+
+        return (
           <div
-            className="w-full max-w-2xl bg-[#FCF7E8] h-full overflow-y-auto shadow-2xl border-l border-[#092B58]/15 flex flex-col"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 bg-[#092B58]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+            onClick={() => setSelectedSessionId(null)}
           >
-            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur px-6 py-4 border-b border-[#092B58]/12 flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded border ${phaseToneClasses(
-                      selectedSession.phase
-                    )}`}
+            <div
+              className="w-full max-w-5xl max-h-[90vh] bg-[#FCF7E8] rounded-3xl shadow-2xl border border-[#092B58]/18 flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="bg-white px-5 py-3.5 border-b border-[#092B58]/12 flex items-start justify-between gap-4 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded border ${phaseToneClasses(
+                        selectedSession.phase
+                      )}`}
+                    >
+                      {getPhaseClassificationLabel(selectedSession.phase)}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded border ${qualityToneClasses(
+                        selectedSession.dataQualityStatus
+                      )}`}
+                    >
+                      {getQualityStatusLabel(selectedSession.dataQualityStatus)}
+                    </span>
+                    {selectedSession.sessionCategory === 'test' && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded border bg-[#092B58]/10 text-[#092B58] border-[#092B58]/20">
+                        Uji Coba (Di luar total resmi)
+                      </span>
+                    )}
+                  </div>
+                  <h3
+                    className="text-lg sm:text-xl font-semibold text-[#092B58] truncate"
+                    style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
                   >
-                    {getPhaseClassificationLabel(selectedSession.phase)}
-                  </span>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded border ${qualityToneClasses(
-                      selectedSession.dataQualityStatus
-                    )}`}
-                  >
-                    {getQualityStatusLabel(selectedSession.dataQualityStatus)}
-                  </span>
-                </div>
-                <h3
-                  className="text-xl font-semibold text-[#092B58] truncate"
-                  style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
-                >
-                  {selectedSession.liveTitle || 'TikTok LIVE Session'}
-                </h3>
-                <p className="text-xs text-[#092B58]/70 mt-0.5">
-                  {formatDisplayDate(selectedSession.broadcastDateIso)}
-                  {selectedSession.startTimeLocal ? ` · ${selectedSession.startTimeLocal}` : ''}
-                  {selectedSession.endTimeLocal ? `–${selectedSession.endTimeLocal}` : ''}
-                  {selectedSession.durationMinutes ? ` · ${selectedSession.durationMinutes} mnt` : ''}
-                  {selectedSession.accountHandle ? ` · ${selectedSession.accountHandle}` : ''}
-                  {selectedSession.dateSource
-                    ? ` · Sumber tanggal: ${getDateSourceLabel(selectedSession.dateSource, selectedSession.dateConfidence)}`
-                    : ''}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedSessionId(null)}
-                className="p-2 rounded-xl hover:bg-[#092B58]/8 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6 flex-1">
-              {/* Validation issues */}
-              {selectedSession.validationIssues.length > 0 && (
-                <div className="rounded-2xl border border-[#791F30]/30 bg-[#FCC4C4]/30 p-4 space-y-1.5">
-                  <p className="text-xs font-bold text-[#791F30] flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4" />
-                    Catatan Validasi
+                    {selectedSession.liveTitle || 'Sesi TikTok LIVE'}
+                  </h3>
+                  <p className="text-[11.5px] text-[#092B58]/70 mt-0.5 flex flex-wrap items-center gap-x-1.5">
+                    <span>{formatDisplayDate(selectedSession.broadcastDateIso)}</span>
+                    {selectedSession.startTimeLocal ? <span>· {selectedSession.startTimeLocal}</span> : null}
+                    {selectedSession.endTimeLocal ? <span>–{selectedSession.endTimeLocal}</span> : null}
+                    {selectedSession.durationMinutes !== null ? <span>· {selectedSession.durationMinutes} mnt</span> : null}
+                    {selectedSession.accountHandle ? <span>· {selectedSession.accountHandle}</span> : null}
+                    {selectedSession.dateSource ? (
+                      <span>· {getDateSourceLabel(selectedSession.dateSource, selectedSession.dateConfidence)}</span>
+                    ) : null}
                   </p>
-                  <ul className="list-disc pl-5 text-xs text-[#092B58]/85 space-y-1">
-                    {selectedSession.validationIssues.map((iss, i) => (
-                      <li key={i}>{iss.message}</li>
-                    ))}
-                  </ul>
                 </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedSessionId(null)}
+                  className="p-2 rounded-xl hover:bg-[#092B58]/8 cursor-pointer shrink-0"
+                  aria-label="Tutup detail sesi"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-              {/* Quick actions */}
-              <div className="flex flex-wrap items-center gap-2">
-                {!editMode ? (
-                  <button
-                    type="button"
-                    onClick={() => openEditForSession(selectedSession)}
-                    className="rounded-xl bg-[#092B58] text-[#FCF7E8] text-xs font-bold px-3.5 py-2 cursor-pointer"
-                  >
-                    Koreksi Data
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setEditMode(false)}
-                    className="rounded-xl bg-white border border-[#092B58]/20 text-[#092B58] text-xs font-bold px-3.5 py-2 cursor-pointer"
-                  >
-                    Batal Edit
-                  </button>
-                )}
+              {/* Modal Body: Desktop 2-column grid */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                {/* Left Column: Evidence Preview & Thumbnails & Privacy Actions */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#092B58]/70">
+                      Bukti Screenshot ({selectedSessionEvidence.length})
+                    </h4>
+                    {activeEv && (
+                      <span className="text-[10.5px] font-semibold text-[#092B58]/65">
+                        {getEvidenceTypeLabel(activeEv.evidenceType)}
+                      </span>
+                    )}
+                  </div>
+
+                  {!activeEv ? (
+                    <div className="h-56 rounded-2xl bg-white border border-dashed border-[#092B58]/20 flex flex-col items-center justify-center text-xs text-[#092B58]/50 gap-2">
+                      <FileImage className="w-6 h-6" />
+                      <span>Belum ada screenshot terlampir</span>
+                    </div>
+                  ) : (
+                    <div className="bg-white rounded-2xl border border-[#092B58]/14 p-3 space-y-3">
+                      <div className="rounded-xl bg-[#FCF7E8] border border-[#092B58]/10 flex items-center justify-center overflow-hidden max-h-[340px]">
+                        <ProtectedEvidenceImage
+                          url={activeEv.previewUrl}
+                          token={authToken}
+                          alt={activeEv.originalFilename}
+                          className="max-h-[340px] w-full object-contain"
+                        />
+                      </div>
+
+                      {selectedSessionEvidence.length > 1 && (
+                        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                          {selectedSessionEvidence.map((ev, idx) => (
+                            <button
+                              key={ev.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveEvidenceIndex(idx);
+                                setConfirmDeleteEvidenceId(null);
+                              }}
+                              className={`shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                                idx === clampedIdx
+                                  ? 'border-[#791F30] ring-2 ring-[#791F30]/20'
+                                  : 'border-[#092B58]/15 opacity-75 hover:opacity-100'
+                              }`}
+                              title={ev.originalFilename}
+                            >
+                              <ProtectedEvidenceImage
+                                url={ev.previewUrl}
+                                token={authToken}
+                                alt={ev.originalFilename}
+                                className="w-full h-full object-cover"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="text-[11px] text-[#092B58]/68 space-y-0.5">
+                        <p className="font-bold text-[#092B58] truncate">{activeEv.originalFilename}</p>
+                        <p>
+                          {activeEv.widthPx}×{activeEv.heightPx}px · {formatBytes(activeEv.sizeBytes)}
+                          {Array.isArray(activeEv.sessionIds) && activeEv.sessionIds.length > 1
+                            ? ` · Dipakai di ${activeEv.sessionIds.length} sesi`
+                            : ''}
+                        </p>
+                      </div>
+
+                      {activeEv.hasPrivateInfo && !activeEv.hasRedactedCopy && (
+                        <div className="text-[11px] font-semibold text-[#791F30] bg-[#FCC4C4]/45 border border-[#791F30]/25 rounded-lg px-2.5 py-2 flex items-start gap-1.5">
+                          <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span>
+                            Mengandung data pribadi. Buat salinan aman terlebih dahulu sebelum dipublikasikan ke portfolio.
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() => setRedactTarget(activeEv)}
+                          className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-[#092B58] hover:bg-[#0B356D] text-[#FCF7E8] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          {activeEv.hasRedactedCopy ? 'Edit Salinan Aman' : 'Sensor / Salinan Aman'}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() =>
+                            void runEvidenceAction(activeEv.id, 'toggle-visibility', {
+                              visibility: activeEv.visibility === 'public_safe' ? 'private' : 'public_safe',
+                            })
+                          }
+                          className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg border inline-flex items-center gap-1 cursor-pointer ${
+                            activeEv.visibility === 'public_safe'
+                              ? 'bg-[#E2F4DF] text-[#1F5A1A] border-[#1F5A1A]/25'
+                              : 'bg-[#FCF7E8] text-[#092B58] border-[#092B58]/20'
+                          }`}
+                        >
+                          {activeEv.visibility === 'public_safe' ? (
+                            <>
+                              <Eye className="w-3 h-3" /> Jadikan Privat
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3 h-3" /> Setujui Publik
+                            </>
+                          )}
+                        </button>
+
+                        <input
+                          ref={(el) => {
+                            redactInputRefs.current[activeEv.id] = el;
+                          }}
+                          type="file"
+                          accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              void handleAttachRedactedCopy(activeEv.id, f);
+                              e.target.value = '';
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() => redactInputRefs.current[activeEv.id]?.click()}
+                          className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#092B58]/20 bg-white text-[#092B58] cursor-pointer"
+                        >
+                          Unggah File Sensor
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() => void runEvidenceAction(activeEv.id, 'retry')}
+                          className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#092B58]/20 bg-white text-[#092B58] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <RefreshCw className="w-3 h-3" /> Ekstrak Ulang
+                        </button>
+
+                        {selectedSession.evidenceIds.length > 1 && (
+                          <button
+                            type="button"
+                            disabled={Boolean(busyAction)}
+                            onClick={() => void runEvidenceAction(activeEv.id, 'split-new')}
+                            className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#092B58]/20 bg-white text-[#092B58] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Scissors className="w-3 h-3" /> Pisahkan
+                          </button>
+                        )}
+
+                        {confirmDeleteEvidenceId === activeEv.id ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={Boolean(busyAction)}
+                              onClick={() => {
+                                setConfirmDeleteEvidenceId(null);
+                                void runEvidenceAction(activeEv.id, 'delete');
+                              }}
+                              className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-[#791F30] text-[#FCF7E8] cursor-pointer"
+                            >
+                              Yakin Hapus?
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteEvidenceId(null)}
+                              className="text-[11px] font-bold px-2 py-1.5 rounded-lg border border-[#092B58]/20 bg-white text-[#092B58] cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={Boolean(busyAction)}
+                            onClick={() => setConfirmDeleteEvidenceId(activeEv.id)}
+                            className="p-1.5 rounded-lg text-[#791F30] hover:bg-[#FCC4C4]/40 cursor-pointer ml-auto"
+                            title="Hapus bukti"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Column: Session Identity, Available Metrics, Provenance & Collapsed Missing Metrics */}
+                <div className="space-y-4">
+                  {selectedSession.validationIssues.length > 0 && (
+                    <div className="rounded-2xl border border-[#791F30]/30 bg-[#FCC4C4]/30 p-3.5 space-y-1">
+                      <p className="text-[11.5px] font-bold text-[#791F30] flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        Catatan Validasi
+                      </p>
+                      <ul className="list-disc pl-4 text-[11px] text-[#092B58]/85 space-y-0.5">
+                        {selectedSession.validationIssues.map((iss, i) => (
+                          <li key={i}>{iss.message}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {editMode && editDraft ? (
+                    <div className="bg-white rounded-2xl border border-[#092B58]/15 p-4 space-y-3.5">
+                      <div className="grid grid-cols-2 gap-2.5 text-xs">
+                        <label className="space-y-1 col-span-2">
+                          <span className="font-bold text-[#092B58]/75">Judul LIVE</span>
+                          <input
+                            value={editDraft.liveTitle}
+                            onChange={(e) => setEditDraft({ ...editDraft, liveTitle: e.target.value })}
+                            className="w-full rounded-lg border border-[#092B58]/20 px-2.5 py-1.5"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="font-bold text-[#092B58]/75">Tanggal</span>
+                          <input
+                            type="date"
+                            value={editDraft.broadcastDateIso}
+                            onChange={(e) => setEditDraft({ ...editDraft, broadcastDateIso: e.target.value })}
+                            className="w-full rounded-lg border border-[#092B58]/20 px-2.5 py-1.5"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="font-bold text-[#092B58]/75">Akun</span>
+                          <input
+                            value={editDraft.accountHandle}
+                            onChange={(e) => setEditDraft({ ...editDraft, accountHandle: e.target.value })}
+                            className="w-full rounded-lg border border-[#092B58]/20 px-2.5 py-1.5"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="font-bold text-[#092B58]/75">Mulai (HH:mm)</span>
+                          <input
+                            value={editDraft.startTimeLocal}
+                            onChange={(e) => setEditDraft({ ...editDraft, startTimeLocal: e.target.value })}
+                            className="w-full rounded-lg border border-[#092B58]/20 px-2.5 py-1.5"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="font-bold text-[#092B58]/75">Durasi (mnt)</span>
+                          <input
+                            type="number"
+                            value={editDraft.durationMinutes}
+                            onChange={(e) => setEditDraft({ ...editDraft, durationMinutes: e.target.value })}
+                            className="w-full rounded-lg border border-[#092B58]/20 px-2.5 py-1.5"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="border-t border-[#092B58]/10 pt-3">
+                        <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#092B58]/65 mb-2">
+                          Metrik (kosongkan jika tidak tersedia; 0 tetap valid)
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                          {LIVE_METRIC_KEYS.map((key) => (
+                            <label key={key} className="space-y-0.5">
+                              <span className="text-[11px] font-semibold text-[#092B58]/80">
+                                {LIVE_METRIC_DEFINITIONS[key].shortLabel}
+                              </span>
+                              <input
+                                type="number"
+                                step="any"
+                                value={editDraft.metrics[key]}
+                                onChange={(e) =>
+                                  setEditDraft({
+                                    ...editDraft,
+                                    metrics: { ...editDraft.metrics, [key]: e.target.value },
+                                  })
+                                }
+                                className="w-full rounded-lg border border-[#092B58]/20 px-2 py-1 tabular-nums"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() => void saveSessionCorrection(false)}
+                          className="rounded-xl bg-[#092B58] text-[#FCF7E8] text-xs font-bold px-3.5 py-2 cursor-pointer"
+                        >
+                          Simpan Koreksi
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() => void saveSessionCorrection(true)}
+                          className="rounded-xl bg-[#1F5A1A] text-white text-xs font-bold px-3.5 py-2 cursor-pointer"
+                        >
+                          Simpan &amp; Konfirmasi
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditMode(false)}
+                          className="rounded-xl bg-white border border-[#092B58]/20 text-[#092B58] text-xs font-bold px-3.5 py-2 cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#092B58]/70">
+                        Metrik Tersedia ({availableMetricKeys.length})
+                      </h4>
+                      {availableMetricKeys.length === 0 ? (
+                        <div className="rounded-xl bg-white border border-dashed border-[#092B58]/20 p-4 text-xs text-[#092B58]/60">
+                          Belum ada metrik angka yang berhasil dibaca dari bukti sesi ini.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {availableMetricKeys.map((key) => {
+                            const def = LIVE_METRIC_DEFINITIONS[key];
+                            const m = selectedSession.metrics[key];
+                            return (
+                              <div
+                                key={key}
+                                title={def.definition}
+                                className={`rounded-xl border px-3 py-2.5 ${
+                                  m.conflict
+                                    ? 'bg-[#FCC4C4]/40 border-[#791F30]/35'
+                                    : 'bg-white border-[#092B58]/14'
+                                }`}
+                              >
+                                <div className="text-[10px] font-bold uppercase tracking-wider text-[#092B58]/60">
+                                  {def.shortLabel}
+                                </div>
+                                <div className="text-base font-bold text-[#092B58] mt-0.5 tabular-nums">
+                                  {formatLiveMetricValue(key, m.value, m.precision)}
+                                </div>
+                                {m.rawText && (
+                                  <div className="text-[10px] text-[#092B58]/55 truncate">
+                                    Asli: &ldquo;{m.rawText}&rdquo;
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Metric Provenance Summary (only when multiple sources reported values) */}
+                      {provenanceEntries.length > 0 && (
+                        <div className="rounded-xl bg-[#E7F6FA]/55 border border-[#092B58]/12 p-3 space-y-1.5">
+                          <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#092B58]/70">
+                            Riwayat Sumber Metrik
+                          </p>
+                          <ul className="space-y-1 text-[11px] text-[#092B58]/80">
+                            {provenanceEntries.map(([key, list]) => (
+                              <li key={key}>
+                                <strong>{LIVE_METRIC_DEFINITIONS[key].shortLabel}:</strong>{' '}
+                                {(list || [])
+                                  .map(
+                                    (entry) =>
+                                      `${formatLiveMetricValue(key, entry.value, entry.precision)} (${getEvidenceTypeLabel(entry.evidenceType)}${entry.selected ? ' ✓' : ''})`
+                                  )
+                                  .join(' · ')}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Collapsed Missing Metrics */}
+                      {missingMetricKeys.length > 0 && (
+                        <details className="rounded-xl bg-white/75 border border-[#092B58]/12">
+                          <summary className="px-3 py-2 text-[11px] font-bold text-[#092B58]/70 cursor-pointer flex items-center justify-between list-none">
+                            <span>Metrik lainnya ({missingMetricKeys.length} belum tersedia)</span>
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </summary>
+                          <div className="px-3 pb-3 pt-1 flex flex-wrap gap-1.5">
+                            {missingMetricKeys.map((k) => (
+                              <span
+                                key={k}
+                                className="text-[10.5px] px-2 py-0.5 rounded bg-[#FCF7E8] border border-dashed border-[#092B58]/18 text-[#092B58]/55"
+                              >
+                                {LIVE_METRIC_DEFINITIONS[k].shortLabel}: —
+                              </span>
+                            ))}
+                          </div>
+                        </details>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Merge Session Control */}
+                  {sessions.length > 1 && (
+                    <div className="bg-white rounded-2xl border border-[#092B58]/12 p-3 flex flex-wrap items-center gap-2">
+                      <GitMerge className="w-3.5 h-3.5 text-[#092B58]/65 shrink-0" />
+                      <select
+                        value={mergeTargetId}
+                        onChange={(e) => {
+                          setMergeTargetId(e.target.value);
+                          setConfirmMergeOpen(false);
+                        }}
+                        className="flex-1 min-w-[160px] text-xs font-semibold rounded-lg border border-[#092B58]/20 px-2.5 py-1.5"
+                      >
+                        <option value="">Gabungkan Sesi ke…</option>
+                        {sessions
+                          .filter((s) => s.id !== selectedSession.id)
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {formatDisplayDate(s.broadcastDateIso)} · {s.liveTitle || s.id}
+                            </option>
+                          ))}
+                      </select>
+                      {!confirmMergeOpen ? (
+                        <button
+                          type="button"
+                          disabled={!mergeTargetId || Boolean(busyAction)}
+                          onClick={() => setConfirmMergeOpen(true)}
+                          className="rounded-lg bg-[#092B58] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 disabled:opacity-40 cursor-pointer"
+                        >
+                          Gabungkan Sesi
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            disabled={Boolean(busyAction)}
+                            onClick={() => {
+                              setConfirmMergeOpen(false);
+                              void handleMergeSession();
+                            }}
+                            className="rounded-lg bg-[#791F30] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                          >
+                            Yakin Gabung?
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmMergeOpen(false)}
+                            className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-2.5 py-1.5 cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Modal Footer Actions */}
+              <div className="bg-white px-5 py-3 border-t border-[#092B58]/12 flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => (editMode ? setEditMode(false) : openEditForSession(selectedSession))}
+                  className="rounded-xl bg-[#092B58] text-[#FCF7E8] text-xs font-bold px-3.5 py-2 cursor-pointer"
+                >
+                  {editMode ? 'Tutup Edit' : 'Koreksi Data'}
+                </button>
 
                 <button
                   type="button"
@@ -1825,299 +2916,81 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
                   }`}
                 >
                   <Flag className="w-3.5 h-3.5" />
-                  {selectedSession.isOfficialUtsSession ? 'UTS Milestone Aktif' : 'Tandai UTS Resmi'}
+                  {selectedSession.isOfficialUtsSession ? 'UTS Aktif' : 'Tandai UTS'}
                 </button>
 
                 <button
                   type="button"
                   disabled={Boolean(busyAction)}
-                  onClick={() => void handleDeleteSession(selectedSession.id)}
-                  className="rounded-xl bg-white border border-[#791F30]/30 text-[#791F30] hover:bg-[#FCC4C4]/35 text-xs font-bold px-3.5 py-2 inline-flex items-center gap-1.5 ml-auto cursor-pointer"
+                  onClick={() => void handleToggleSessionCategory(selectedSession)}
+                  className={`rounded-xl text-xs font-bold px-3.5 py-2 border inline-flex items-center gap-1.5 cursor-pointer ${
+                    selectedSession.sessionCategory === 'test'
+                      ? 'bg-[#092B58] text-[#FCF7E8] border-[#092B58]'
+                      : 'bg-white text-[#092B58] border-[#092B58]/25 hover:bg-[#E7F6FA]/50'
+                  }`}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Hapus Sesi
+                  <FlaskConical className="w-3.5 h-3.5" />
+                  {selectedSession.sessionCategory === 'test' ? 'Jadikan Resmi' : 'Tandai Uji Coba'}
                 </button>
-              </div>
 
-              {/* Edit Form vs Read-only Metrics Grid */}
-              {editMode && editDraft ? (
-                <div className="bg-white rounded-2xl border border-[#092B58]/15 p-4 space-y-4">
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <label className="space-y-1 col-span-2">
-                      <span className="font-bold text-[#092B58]/75">Judul LIVE</span>
-                      <input
-                        value={editDraft.liveTitle}
-                        onChange={(e) => setEditDraft({ ...editDraft, liveTitle: e.target.value })}
-                        className="w-full rounded-lg border border-[#092B58]/20 px-3 py-1.5"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-bold text-[#092B58]/75">Tanggal (YYYY-MM-DD)</span>
-                      <input
-                        type="date"
-                        value={editDraft.broadcastDateIso}
-                        onChange={(e) => setEditDraft({ ...editDraft, broadcastDateIso: e.target.value })}
-                        className="w-full rounded-lg border border-[#092B58]/20 px-3 py-1.5"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-bold text-[#092B58]/75">Akun</span>
-                      <input
-                        value={editDraft.accountHandle}
-                        onChange={(e) => setEditDraft({ ...editDraft, accountHandle: e.target.value })}
-                        className="w-full rounded-lg border border-[#092B58]/20 px-3 py-1.5"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-bold text-[#092B58]/75">Mulai (HH:mm)</span>
-                      <input
-                        value={editDraft.startTimeLocal}
-                        onChange={(e) => setEditDraft({ ...editDraft, startTimeLocal: e.target.value })}
-                        className="w-full rounded-lg border border-[#092B58]/20 px-3 py-1.5"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-bold text-[#092B58]/75">Durasi (menit)</span>
-                      <input
-                        type="number"
-                        value={editDraft.durationMinutes}
-                        onChange={(e) => setEditDraft({ ...editDraft, durationMinutes: e.target.value })}
-                        className="w-full rounded-lg border border-[#092B58]/20 px-3 py-1.5"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="border-t border-[#092B58]/10 pt-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#092B58]/65 mb-2">
-                      Metrik (kosongkan jika tidak tersedia)
-                    </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                      {LIVE_METRIC_KEYS.map((key) => (
-                        <label key={key} className="space-y-1">
-                          <span className="font-semibold text-[#092B58]/80">
-                            {LIVE_METRIC_DEFINITIONS[key].shortLabel}
-                          </span>
-                          <input
-                            type="number"
-                            step="any"
-                            value={editDraft.metrics[key]}
-                            onChange={(e) =>
-                              setEditDraft({
-                                ...editDraft,
-                                metrics: { ...editDraft.metrics, [key]: e.target.value },
-                              })
-                            }
-                            className="w-full rounded-lg border border-[#092B58]/20 px-2.5 py-1.5 tabular-nums"
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    <button
-                      type="button"
-                      disabled={Boolean(busyAction)}
-                      onClick={() => void saveSessionCorrection(false)}
-                      className="rounded-xl bg-[#092B58] text-[#FCF7E8] text-xs font-bold px-4 py-2 cursor-pointer"
-                    >
-                      Simpan Koreksi
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(busyAction)}
-                      onClick={() => void saveSessionCorrection(true)}
-                      className="rounded-xl bg-[#1F5A1A] text-white text-xs font-bold px-4 py-2 cursor-pointer"
-                    >
-                      Simpan &amp; Tandai Confirmed
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {LIVE_METRIC_KEYS.map((key) => {
-                    const def = LIVE_METRIC_DEFINITIONS[key];
-                    const m = selectedSession.metrics[key];
-                    return (
-                      <div
-                        key={key}
-                        title={def.definition}
-                        className={`rounded-xl border p-3 ${
-                          m.conflict
-                            ? 'bg-[#FCC4C4]/40 border-[#791F30]/35'
-                            : m.value !== null
-                            ? 'bg-white border-[#092B58]/14'
-                            : 'bg-white/60 border-dashed border-[#092B58]/18'
-                        }`}
-                      >
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#092B58]/60">
-                          {def.shortLabel}
-                        </div>
-                        <div className="text-base font-bold text-[#092B58] mt-1 tabular-nums">
-                          {formatLiveMetricValue(key, m.value, m.precision)}
-                        </div>
-                        <div className="text-[10px] text-[#092B58]/58 mt-0.5 truncate">
-                          {m.rawText
-                            ? `Asli: "${m.rawText}" (${m.precision})`
-                            : 'Tidak tersedia'}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Merge Session Control */}
-              {sessions.length > 1 && (
-                <div className="bg-white rounded-2xl border border-[#092B58]/12 p-4 flex flex-wrap items-center gap-2">
-                  <GitMerge className="w-4 h-4 text-[#092B58]/70 shrink-0" />
-                  <select
-                    value={mergeTargetId}
-                    onChange={(e) => setMergeTargetId(e.target.value)}
-                    className="flex-1 min-w-[180px] text-xs font-semibold rounded-lg border border-[#092B58]/20 px-2.5 py-1.5"
-                  >
-                    <option value="">Gabungkan sesi ini ke…</option>
-                    {sessions
-                      .filter((s) => s.id !== selectedSession.id)
-                      .map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {formatDisplayDate(s.broadcastDateIso)} · {s.liveTitle || s.id}
-                        </option>
-                      ))}
-                  </select>
+                {activeEv && activeEv.visibility !== 'public_safe' && (
                   <button
                     type="button"
-                    disabled={!mergeTargetId || Boolean(busyAction)}
-                    onClick={() => void handleMergeSession()}
-                    className="rounded-lg bg-[#092B58] text-[#FCF7E8] text-xs font-bold px-3 py-1.5 disabled:opacity-40 cursor-pointer"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => {
+                      if (activeEv.hasPrivateInfo && !activeEv.hasRedactedCopy) {
+                        setRedactTarget(activeEv);
+                      } else {
+                        void runEvidenceAction(activeEv.id, 'toggle-visibility', {
+                          visibility: 'public_safe',
+                        });
+                      }
+                    }}
+                    className="rounded-xl bg-[#1F5A1A] hover:bg-[#174613] text-white text-xs font-bold px-3.5 py-2 inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    Merge
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Setujui Bukti
                   </button>
-                </div>
-              )}
+                )}
 
-              {/* Attached Evidence Gallery */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#092B58]/70">
-                  Screenshot &amp; Bukti Terlampir ({selectedSessionEvidence.length})
-                </h4>
-                <div className="space-y-3">
-                  {selectedSessionEvidence.map((ev) => (
-                    <div
-                      key={ev.id}
-                      className="bg-white rounded-2xl border border-[#092B58]/14 p-3.5 flex flex-col sm:flex-row gap-4"
+                {confirmDeleteSessionId === selectedSession.id ? (
+                  <div className="inline-flex items-center gap-1.5 ml-auto">
+                    <span className="text-[11px] font-bold text-[#791F30]">Hapus sesi ini?</span>
+                    <button
+                      type="button"
+                      disabled={Boolean(busyAction)}
+                      onClick={() => {
+                        setConfirmDeleteSessionId(null);
+                        void handleDeleteSession(selectedSession.id);
+                      }}
+                      className="rounded-xl bg-[#791F30] text-[#FCF7E8] text-xs font-bold px-3 py-2 cursor-pointer"
                     >
-                      <ProtectedEvidenceImage
-                        url={ev.previewUrl}
-                        token={authToken}
-                        alt={ev.originalFilename}
-                        className="w-full sm:w-28 h-40 sm:h-28 rounded-xl object-contain bg-[#FCF7E8] border border-[#092B58]/10 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0 space-y-2">
-                        <div>
-                          <p className="text-xs font-bold text-[#092B58] truncate">{ev.originalFilename}</p>
-                          <p className="text-[11px] text-[#092B58]/65">
-                            {ev.evidenceType} · {ev.widthPx}×{ev.heightPx}px · {formatBytes(ev.sizeBytes)}
-                          </p>
-                          <p className="text-[10.5px] font-mono text-[#092B58]/50 truncate">
-                            SHA-256: {ev.contentHash.slice(0, 16)}…
-                          </p>
-                        </div>
-
-                        {ev.hasPrivateInfo && (
-                          <div className="text-[11px] font-semibold text-[#791F30] bg-[#FCC4C4]/40 border border-[#791F30]/25 rounded-lg px-2.5 py-1">
-                            Mengandung info akun pribadi — wajib unggah salinan ter-redaksi sebelum dipublikasikan.
-                          </div>
-                        )}
-
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={Boolean(busyAction)}
-                            onClick={() =>
-                              void runEvidenceAction(ev.id, 'toggle-visibility', {
-                                visibility: ev.visibility === 'public_safe' ? 'private' : 'public_safe',
-                              })
-                            }
-                            className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border inline-flex items-center gap-1 cursor-pointer ${
-                              ev.visibility === 'public_safe'
-                                ? 'bg-[#E2F4DF] text-[#1F5A1A] border-[#1F5A1A]/25'
-                                : 'bg-[#FCF7E8] text-[#092B58] border-[#092B58]/20'
-                            }`}
-                          >
-                            {ev.visibility === 'public_safe' ? (
-                              <>
-                                <Eye className="w-3 h-3" /> Public-safe
-                              </>
-                            ) : (
-                              <>
-                                <EyeOff className="w-3 h-3" /> Private
-                              </>
-                            )}
-                          </button>
-
-                          <input
-                            ref={(el) => {
-                              redactInputRefs.current[ev.id] = el;
-                            }}
-                            type="file"
-                            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-                            className="hidden"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) {
-                                void handleAttachRedactedCopy(ev.id, f);
-                                e.target.value = '';
-                              }
-                            }}
-                          />
-                          <button
-                            type="button"
-                            disabled={Boolean(busyAction)}
-                            onClick={() => redactInputRefs.current[ev.id]?.click()}
-                            className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#092B58]/20 bg-white text-[#092B58] cursor-pointer"
-                          >
-                            {ev.hasRedactedCopy ? 'Ganti Redaksi' : 'Unggah Redaksi'}
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={Boolean(busyAction)}
-                            onClick={() => void runEvidenceAction(ev.id, 'retry')}
-                            className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#092B58]/20 bg-white text-[#092B58] inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <RefreshCw className="w-3 h-3" /> Reprocess
-                          </button>
-
-                          {selectedSession.evidenceIds.length > 1 && (
-                            <button
-                              type="button"
-                              disabled={Boolean(busyAction)}
-                              onClick={() => void runEvidenceAction(ev.id, 'split-new')}
-                              className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#092B58]/20 bg-white text-[#092B58] inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <Scissors className="w-3 h-3" /> Split
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            disabled={Boolean(busyAction)}
-                            onClick={() => void runEvidenceAction(ev.id, 'delete')}
-                            className="text-[11px] font-bold px-2 py-1 rounded-lg text-[#791F30] hover:bg-[#FCC4C4]/40 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                      Ya, Hapus
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteSessionId(null)}
+                      className="rounded-xl bg-white border border-[#092B58]/20 text-[#092B58] text-xs font-bold px-3 py-2 cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => setConfirmDeleteSessionId(selectedSession.id)}
+                    className="rounded-xl bg-white border border-[#791F30]/30 text-[#791F30] hover:bg-[#FCC4C4]/35 text-xs font-bold px-3.5 py-2 inline-flex items-center gap-1.5 ml-auto cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Hapus Sesi
+                  </button>
+                )}
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* One-time UTS & Journey Configuration Modal */}
       {configOpen && config && (
@@ -2149,6 +3022,22 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
             />
           </div>
         </div>
+      )}
+      {/* Zero-dependency Canvas Crop & Redaction Modal */}
+      {redactTarget && (
+        <EvidenceRedactorModal
+          open={Boolean(redactTarget)}
+          evidenceId={redactTarget.id}
+          filename={redactTarget.originalFilename}
+          previewUrl={redactTarget.previewUrl}
+          token={authToken}
+          onClose={() => setRedactTarget(null)}
+          onSaved={() => {
+            invalidateLiveChronicleCache();
+            setBannerNotice('Salinan aman publik tersimpan dan disetujui untuk ditampilkan di portfolio.');
+            void loadStudioState(authToken);
+          }}
+        />
       )}
     </div>
   );

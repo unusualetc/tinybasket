@@ -105,6 +105,8 @@ function createEmptyStore(): LiveChronicleStoreData {
     evidence: [],
     config: createDefaultConfiguration(nowIso),
     authCredential: null,
+    reconciliationDismissedIds: [],
+    stats: { duplicateSkippedCount: 0 },
     updatedAtIso: nowIso,
   };
 }
@@ -113,6 +115,7 @@ function normalizeStoreData(raw: unknown): LiveChronicleStoreData {
   if (!raw || typeof raw !== 'object') return createEmptyStore();
   const parsed = raw as Partial<LiveChronicleStoreData>;
   const nowIso = new Date().toISOString();
+  const dupCount = Number(parsed.stats?.duplicateSkippedCount);
   return {
     version: 1,
     sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
@@ -121,6 +124,12 @@ function normalizeStoreData(raw: unknown): LiveChronicleStoreData {
       ? { ...createDefaultConfiguration(nowIso), ...parsed.config }
       : createDefaultConfiguration(nowIso),
     authCredential: parsed.authCredential || null,
+    reconciliationDismissedIds: Array.isArray(parsed.reconciliationDismissedIds)
+      ? parsed.reconciliationDismissedIds.filter((id): id is string => typeof id === 'string')
+      : [],
+    stats: {
+      duplicateSkippedCount: Number.isFinite(dupCount) && dupCount >= 0 ? Math.floor(dupCount) : 0,
+    },
     updatedAtIso: typeof parsed.updatedAtIso === 'string' ? parsed.updatedAtIso : nowIso,
   };
 }

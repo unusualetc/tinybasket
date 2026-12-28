@@ -11,14 +11,20 @@ import {
   type LiveChronicleStoreData,
   type LiveDataQualityStatus,
   type LiveEvidenceRecord,
+  type LiveEvidenceType,
   type LiveEvidenceVisibility,
   type LiveExtractionResult,
+  type LiveHistorySessionRow,
   type LiveMetricKey,
+  type LiveMetricProvenanceEntry,
   type LivePhaseClassification,
   type LivePresentationAggregate,
   type LivePresentationSession,
   type LivePresentationSnapshot,
   type LiveProcessingStage,
+  type LiveReconciliationPreview,
+  type LiveReconciliationProposal,
+  type LiveSessionCategory,
   type LiveSessionMetricsMap,
   type LiveSessionRecord,
   type LiveValidationIssue,
@@ -32,6 +38,7 @@ import {
 } from './imageSecurity.ts';
 import {
   resolveBroadcastDateFallback,
+  resolvePartialDateAgainstHistory,
   timeMinutesDiff,
 } from './numberDateParser.ts';
 import {
@@ -52,11 +59,183 @@ const inflightByHash = new Map<string, Promise<UploadEvidenceResult>>();
 export interface UploadEvidenceResult {
   evidence: LiveEvidenceRecord;
   session: LiveSessionRecord | null;
+  sessions?: LiveSessionRecord[];
+  historySummary?: {
+    totalRowsExtracted: number;
+    completeRowsProcessed: number;
+    incompleteRowsSkipped: number;
+    createdSessionsCount: number;
+    matchedExistingCount: number;
+    ambiguousRowsCount: number;
+  };
   status: 'created' | 'duplicate_skipped' | 'unresolved' | 'failed';
   duplicate: boolean;
   nearDuplicateOfEvidenceId?: string | null;
   stageHistory: LiveProcessingStage[];
   message: string;
+}
+
+function getEvidenceSourceRank(type: LiveEvidenceType): number {
+  switch (type) {
+    case 'live_analysis_overview':
+    case 'key_metrics_viewership':
+    case 'key_metrics_engagement':
+    case 'key_metrics_diamonds':
+    case 'live_analytics_commerce':
+      return 4; // Official individual LIVE Analytics reports
+    case 'live_streams_history':
+      return 3; // Official LIVE Analytics historical session list
+    case 'live_center_screenshot':
+      return 2; // Post-LIVE summary ("LIVE luar biasa!")
+    default:
+      return 1;
+  }
+}
+
+function ensureStoreStats(store: LiveChronicleStoreData): { duplicateSkippedCount: number } {
+  if (!store.stats) {
+    store.stats = { duplicateSkippedCount: 0 };
+  }
+  return store.stats;
+}
+
+/**
+ * Matches a single history row against existing sessions using strict identity signals.
+ * Never merges solely on date or title.
+ */
+function buildRowSyntheticExtraction(
+  row: LiveHistorySessionRow,
+  parentExtraction: LiveExtractionResult,
+  evidenceId: string
+): LiveExtractionResult {
+  const metrics = createEmptyMetricsMap();
+  metrics.views = row.views;
+  metrics.diamonds = row.diamonds;
+  metrics.liveGifts = row.liveGifts;
+  metrics.likes = row.likes;
+  metrics.comments = row.comments;
+  metrics.newFollowers = row.newFollowers;
+  metrics.orders = row.orders;
+  metrics.unitsSold = row.unitsSold;
+  metrics.gmvIdr = row.gmvIdr;
+
+  return {
+    ...parentExtraction,
+    historyRows: undefined,
+    identity: {
+      broadcastDateIso: row.broadcastDateIso
+        ? {
+            value: row.broadcastDateIso,
+            rawText: row.broadcastDateRaw || row.broadcastDateIso,
+            precision: 'exact',
+            sourceEvidenceId: evidenceId,
+            extractionQuality: 'high',
+          }
+        : createEmptyMetricValue<string>(),
+      startTimeLocal: row.startTimeLocal
+        ? {
+            value: row.startTimeLocal,
+            rawText: row.startTimeLocal,
+            precision: 'exact',
+            sourceEvidenceId: evidenceId,
+            extractionQuality: 'high',
+          }
+        : createEmptyMetricValue<string>(),
+      endTimeLocal: row.endTimeLocal
+        ? {
+            value: row.endTimeLocal,
+            rawText: row.endTimeLocal,
+            precision: 'exact',
+            sourceEvidenceId: evidenceId,
+            extractionQuality: 'high',
+          }
+        : createEmptyMetricValue<string>(),
+      durationMinutes:
+        row.durationMinutes !== null
+          ? {
+              value: row.durationMinutes,
+              rawText: row.durationRaw || String(row.durationMinutes),
+              precision: 'exact',
+              unit: 'minutes',
+              sourceEvidenceId: evidenceId,
+              extractionQuality: 'high',
+            }
+          : createEmptyMetricValue<number>('minutes'),
+      liveTitle: row.liveTitle
+        ? {
+            value: row.liveTitle,
+            rawText: row.liveTitle,
+            precision: 'exact',
+            sourceEvidenceId: evidenceId,
+            extractionQuality: 'high',
+          }
+        : createEmptyMetricValue<string>(),
+      accountHandle: parentExtraction.identity.accountHandle,
+      platformSessionId: row.platformSessionId
+        ? {
+            value: row.platformSessionId,
+            rawText: row.platformSessionId,
+            precision: 'exact',
+            sourceEvidenceId: evidenceId,
+            extractionQuality: 'high',
+          }
+        : createEmptyMetricValue<string>(),
+    },
+    metrics,
+    dateSource: row.broadcastDateIso ? 'report_explicit' : 'missing',
+    dateConfidence: row.broadcastDateIso ? 'high' : 'missing',
+    dateRawEvidence: row.broadcastDateRaw || row.broadcastDateIso || null,
+  };
+}
+
+/**
+ * Picks the history row matching a specific session (when one history screenshot links to many sessions).
+ */
+function findBestHistoryRowForSession(
+  ev: LiveEvidenceRecord,
+  session: LiveSessionRecord
+): LiveHistorySessionRow | null {
+  const rows = ev.extraction?.historyRows;
+  if (!rows || rows.length === 0) return null;
+  const completeRows = rows.filter((r) => r.isCompleteRow);
+  if (completeRows.length === 0) return null;
+
+  if (session.platformSessionId) {
+    const exactId = completeRows.find(
+      (r) => r.platformSessionId && r.platformSessionId.trim() === session.platformSessionId!.trim()
+    );
+    if (exactId) return exactId;
+  }
+
+  let best: { row: LiveHistorySessionRow; score: number } | null = null;
+  for (const r of completeRows) {
+    let score = 0;
+    if (session.broadcastDateIso && r.broadcastDateIso === session.broadcastDateIso) {
+      score += 5;
+    } else if (session.broadcastDateIso && r.broadcastDateIso && r.broadcastDateIso !== session.broadcastDateIso) {
+      continue;
+    }
+    if (session.startTimeLocal && r.startTimeLocal) {
+      const diff = Math.abs(
+        Number(session.startTimeLocal.slice(0, 2)) * 60 +
+          Number(session.startTimeLocal.slice(3, 5)) -
+          (Number(r.startTimeLocal.slice(0, 2)) * 60 + Number(r.startTimeLocal.slice(3, 5)))
+      );
+      if (diff <= 5) score += 5;
+      else if (diff >= 20) continue;
+    }
+    if (session.durationMinutes !== null && r.durationMinutes !== null) {
+      if (Math.abs(session.durationMinutes - r.durationMinutes) <= 2) score += 3;
+      else if (Math.abs(session.durationMinutes - r.durationMinutes) >= 15) continue;
+    }
+    const sim = titleSimilarity(session.liveTitle, r.liveTitle);
+    if (sim >= 0.7) score += 3;
+
+    if (score >= 5 && (!best || score > best.score)) {
+      best = { row: r, score };
+    }
+  }
+  return best?.row ?? null;
 }
 
 function normalizeHandle(raw: string | null | undefined): string | null {
@@ -322,44 +501,103 @@ export function recomputeSessionFromEvidence(
   const attached = allEvidence.filter((e) => session.evidenceIds.includes(e.id));
   const extractedList = attached
     .filter((e) => e.extraction !== null)
-    .map((e) => ({ ev: e, ex: e.extraction! }));
+    .map((e) => {
+      const ev = e;
+      const rawEx = e.extraction!;
+      if (ev.evidenceType === 'live_streams_history' && rawEx.historyRows && rawEx.historyRows.length > 0) {
+        const matchedRow = findBestHistoryRowForSession(ev, session);
+        if (matchedRow) {
+          return { ev, ex: buildRowSyntheticExtraction(matchedRow, rawEx, ev.id) };
+        }
+      }
+      return { ev, ex: rawEx };
+    });
 
   const issues: LiveValidationIssue[] = [];
   const nextMetrics: LiveSessionMetricsMap = createEmptyMetricsMap();
+  const metricProvenance: Partial<Record<LiveMetricKey, LiveMetricProvenanceEntry[]>> = {};
 
   for (const key of LIVE_METRIC_KEYS) {
-    // Preserve explicit admin override
-    if (session.manualOverrides?.[key] && session.metrics[key]?.manuallyEdited) {
-      nextMetrics[key] = session.metrics[key];
-      continue;
-    }
-
     const candidates = extractedList
       .map(({ ev, ex }) => ({
         evId: ev.id,
+        evType: ev.evidenceType,
+        sourceRank: getEvidenceSourceRank(ev.evidenceType),
+        recordedAtIso: ev.uploadedAtIso,
         field: { ...ex.metrics[key], sourceEvidenceId: ev.id },
       }))
       .filter((item) => item.field.value !== null);
+
+    // Preserve explicit admin override while keeping evidence provenance history
+    if (session.manualOverrides?.[key] && session.metrics[key]?.manuallyEdited) {
+      nextMetrics[key] = session.metrics[key];
+      if (candidates.length > 0) {
+        metricProvenance[key] = candidates.map((c) => ({
+          evidenceId: c.evId,
+          evidenceType: c.evType,
+          value: c.field.value,
+          rawText: c.field.rawText,
+          precision: c.field.precision,
+          recordedAtIso: c.recordedAtIso,
+          sourceRank: c.sourceRank,
+          selected: false,
+        }));
+      }
+      continue;
+    }
 
     if (candidates.length === 0) {
       nextMetrics[key] = createEmptyMetricValue<number>(LIVE_METRIC_DEFINITIONS[key].unit);
       continue;
     }
 
-    const preferred = choosePreferredField(candidates.map((c) => c.field));
-    let hasConflict = false;
+    // Rank candidates: prefer official report rank -> exact over approximate -> higher quality -> latest recorded
+    const sorted = [...candidates].sort((a, b) => {
+      if (b.sourceRank !== a.sourceRank) return b.sourceRank - a.sourceRank;
+      if (a.field.precision === 'exact' && b.field.precision !== 'exact') return -1;
+      if (b.field.precision === 'exact' && a.field.precision !== 'exact') return 1;
+      const qDiff = qualityRank(b.field.extractionQuality) - qualityRank(a.field.extractionQuality);
+      if (qDiff !== 0) return qDiff;
+      return b.recordedAtIso.localeCompare(a.recordedAtIso);
+    });
+
+    const winner = sorted[0];
+    const preferred = { ...winner.field };
+
+    // Record provenance for ALL source reports (never discard post-LIVE vs official differences)
+    metricProvenance[key] = sorted.map((c, idx) => ({
+      evidenceId: c.evId,
+      evidenceType: c.evType,
+      value: c.field.value,
+      rawText: c.field.rawText,
+      precision: c.field.precision,
+      recordedAtIso: c.recordedAtIso,
+      sourceRank: c.sourceRank,
+      selected: idx === 0,
+    }));
+
+    // Conflict check:
+    // - If two SAME-rank official sources disagree, raise a blocking METRIC_CONFLICT error.
+    // - If a lower-rank post-LIVE summary differs from a higher-rank official report, preserve both in
+    //   provenance and prefer the latest official value with an informational note instead of blocking!
+    let hasHardConflict = false;
+    let hasSupersededDifference = false;
     const conflictValues: NonNullable<ExtractedFieldValue<number>['conflictValues']> = [];
 
-    for (let i = 0; i < candidates.length; i += 1) {
-      for (let j = i + 1; j < candidates.length; j += 1) {
-        if (areMetricValuesConflicting(candidates[i].field, candidates[j].field)) {
-          hasConflict = true;
+    for (let i = 0; i < sorted.length; i += 1) {
+      for (let j = i + 1; j < sorted.length; j += 1) {
+        if (areMetricValuesConflicting(sorted[i].field, sorted[j].field)) {
+          if (sorted[i].sourceRank === sorted[j].sourceRank) {
+            hasHardConflict = true;
+          } else {
+            hasSupersededDifference = true;
+          }
         }
       }
     }
 
-    if (hasConflict) {
-      for (const c of candidates) {
+    if (hasHardConflict || hasSupersededDifference) {
+      for (const c of sorted) {
         conflictValues.push({
           evidenceId: c.evId,
           rawText: c.field.rawText,
@@ -367,21 +605,32 @@ export function recomputeSessionFromEvidence(
           precision: c.field.precision,
         });
       }
+    }
+
+    if (hasHardConflict) {
       issues.push({
         code: 'METRIC_CONFLICT',
         severity: 'error',
         field: key,
-        message: `Konflik nilai ${LIVE_METRIC_DEFINITIONS[key].label} antar screenshot: ${candidates
+        message: `Konflik nilai ${LIVE_METRIC_DEFINITIONS[key].label} antar laporan setara: ${sorted
           .map((c) => c.field.rawText || String(c.field.value))
           .join(' vs ')}.`,
-        evidenceIds: candidates.map((c) => c.evId),
+        evidenceIds: sorted.map((c) => c.evId),
+      });
+    } else if (hasSupersededDifference) {
+      issues.push({
+        code: 'METRIC_PROVENANCE_NOTE',
+        severity: 'info',
+        field: key,
+        message: `Nilai ${LIVE_METRIC_DEFINITIONS[key].label} memakai laporan resmi terbaru (${winner.field.rawText || winner.field.value}); angka sumber sebelumnya tetap disimpan.`,
+        evidenceIds: sorted.map((c) => c.evId),
       });
     }
 
     nextMetrics[key] = {
       ...preferred,
-      conflict: hasConflict,
-      conflictValues: hasConflict ? conflictValues : undefined,
+      conflict: hasHardConflict,
+      conflictValues: hasHardConflict || hasSupersededDifference ? conflictValues : undefined,
     };
   }
 
@@ -603,6 +852,7 @@ export function recomputeSessionFromEvidence(
     accountHandle,
     platformSessionId,
     metrics: nextMetrics,
+    metricProvenance,
     demographics,
     thumbnailEvidenceId: validThumb?.id || null,
     dataQualityStatus,
@@ -719,9 +969,12 @@ function createNewSessionFromEvidence(
     accountHandle: null,
     platformSessionId: null,
     sessionStatus: 'completed',
+    sessionCategory: 'official',
+    possibleDuplicateOfSessionId: null,
     phase: 'pending_uts_config',
     isOfficialUtsSession: false,
     metrics: createEmptyMetricsMap(),
+    metricProvenance: {},
     demographics: null,
     evidenceIds: [ev.id],
     thumbnailEvidenceId: ev.id,
@@ -785,6 +1038,9 @@ export async function processUploadedEvidenceFile(params: {
       (e) => e.contentHash === info.contentHash && e.extraction !== null
     );
     if (existingByHash) {
+      await mutateLiveStore((store) => {
+        ensureStoreStats(store).duplicateSkippedCount += 1;
+      });
       const linkedSession = existingByHash.sessionId
         ? snapshot.sessions.find((s) => s.id === existingByHash.sessionId) || null
         : null;
@@ -836,11 +1092,34 @@ export async function processUploadedEvidenceFile(params: {
       extractError = err?.message || 'Ekstraksi Gemini gagal.';
     }
 
-    // Apply 4-tier date priority fallback (1. report date, 2. filename, 3. EXIF, 4. missing)
+    // Apply 4-tier date priority + partial date matching against verified historical sessions
+    const verifiedHistoryDates = snapshot.sessions
+      .filter((s) => s.broadcastDateIso && !s.dateNeedsConfirmation && s.dateConfidence !== 'provisional')
+      .map((s) => s.broadcastDateIso);
+    let partialResolvedIso: string | null = null;
+    if (extraction && !extraction.identity.broadcastDateIso.value && extraction.partialDateRaw) {
+      const partialMatch = resolvePartialDateAgainstHistory(
+        extraction.partialDateRaw,
+        verifiedHistoryDates
+      );
+      if (partialMatch.resolvedDateIso) {
+        partialResolvedIso = partialMatch.resolvedDateIso;
+        extraction.warnings.push(
+          `Tanggal parsial "${extraction.partialDateRaw}" dicocokkan ke riwayat terverifikasi: ${partialResolvedIso}.`
+        );
+      } else if (partialMatch.ambiguousMatches.length > 1) {
+        extraction.warnings.push(
+          `Tanggal parsial "${extraction.partialDateRaw}" cocok ke lebih dari satu tahun (${partialMatch.ambiguousMatches.join(', ')}) — perlu konfirmasi manual.`
+        );
+      }
+    }
+
     const dateResolution = extraction
       ? resolveBroadcastDateFallback({
-          explicitDateIso: extraction.identity.broadcastDateIso.value,
-          explicitRawText: extraction.identity.broadcastDateIso.rawText,
+          explicitDateIso: extraction.identity.broadcastDateIso.value || partialResolvedIso,
+          explicitRawText:
+            extraction.identity.broadcastDateIso.rawText ||
+            (partialResolvedIso ? `${extraction.partialDateRaw} → ${partialResolvedIso}` : null),
           originalFilename: safeFilename,
           exifDateIso: exifCapture.dateIso,
           exifRawText: exifCapture.rawText,
@@ -851,9 +1130,17 @@ export async function processUploadedEvidenceFile(params: {
 
     if (extraction && dateResolution) {
       extraction.dateSource = dateResolution.source;
-      extraction.dateConfidence = dateResolution.confidence;
+      extraction.dateConfidence = partialResolvedIso ? 'provisional' : dateResolution.confidence;
       extraction.dateRawEvidence = dateResolution.rawEvidence;
-      if (dateResolution.source === 'report_explicit') {
+      if (partialResolvedIso) {
+        extraction.identity.broadcastDateIso = {
+          value: partialResolvedIso,
+          rawText: extraction.partialDateRaw || partialResolvedIso,
+          precision: 'exact',
+          sourceEvidenceId: evidenceId,
+          extractionQuality: 'medium',
+        };
+      } else if (dateResolution.source === 'report_explicit') {
         // Already populated with high-confidence report date
       } else if (dateResolution.dateIso) {
         extraction.identity.broadcastDateIso = {
@@ -947,6 +1234,8 @@ export async function processUploadedEvidenceFile(params: {
     const persisted = await mutateLiveStore<{
       evidence: LiveEvidenceRecord;
       session: LiveSessionRecord | null;
+      sessions?: LiveSessionRecord[];
+      historySummary?: UploadEvidenceResult['historySummary'];
       status: UploadEvidenceResult['status'];
       duplicate: boolean;
       message: string;
@@ -955,6 +1244,7 @@ export async function processUploadedEvidenceFile(params: {
         (e) => e.contentHash === info.contentHash && e.extraction !== null
       );
       if (raceDup) {
+        ensureStoreStats(store).duplicateSkippedCount += 1;
         return {
           evidence: raceDup,
           session: raceDup.sessionId
@@ -968,6 +1258,144 @@ export async function processUploadedEvidenceFile(params: {
 
       store.evidence.push(evidenceRecord);
 
+      // Multi-session LIVE streams history handler (store ONE image once, link via sessionIds[])
+      if (
+        extraction!.evidenceType === 'live_streams_history' &&
+        extraction!.historyRows &&
+        extraction!.historyRows.length > 0
+      ) {
+        const allRows = extraction!.historyRows;
+        const completeRows = allRows.filter((r) => r.isCompleteRow);
+        const incompleteRowsSkipped = allRows.length - completeRows.length;
+        const touchedSessions: LiveSessionRecord[] = [];
+        const linkedIds: string[] = [];
+        let createdSessionsCount = 0;
+        let matchedExistingCount = 0;
+        let ambiguousRowsCount = 0;
+
+        for (const row of completeRows) {
+          // Resolve partial date on row if needed against verified dates
+          if (!row.broadcastDateIso && row.partialDateMonthDay) {
+            const verifiedDates = store.sessions
+              .filter((s) => s.broadcastDateIso && !s.dateNeedsConfirmation)
+              .map((s) => s.broadcastDateIso);
+            const matched = resolvePartialDateAgainstHistory(row.partialDateMonthDay, verifiedDates);
+            if (matched.resolvedDateIso) {
+              row.broadcastDateIso = matched.resolvedDateIso;
+            }
+          }
+
+          const synthetic = buildRowSyntheticExtraction(row, extraction!, evidenceRecord.id);
+          const decision = matchEvidenceToSession(synthetic, store.sessions);
+
+          if (decision.kind === 'matched') {
+            const idx = store.sessions.findIndex((s) => s.id === decision.sessionId);
+            if (idx !== -1) {
+              if (!store.sessions[idx].evidenceIds.includes(evidenceRecord.id)) {
+                store.sessions[idx].evidenceIds.push(evidenceRecord.id);
+              }
+              // Allow row recompute to find this row cleanly
+              if (row.broadcastDateIso && !store.sessions[idx].broadcastDateIso) {
+                store.sessions[idx].broadcastDateIso = row.broadcastDateIso;
+              }
+              if (row.startTimeLocal && !store.sessions[idx].startTimeLocal) {
+                store.sessions[idx].startTimeLocal = row.startTimeLocal;
+              }
+              if (row.durationMinutes !== null && store.sessions[idx].durationMinutes === null) {
+                store.sessions[idx].durationMinutes = row.durationMinutes;
+              }
+              const updated = recomputeSessionFromEvidence(store.sessions[idx], store.evidence);
+              store.sessions[idx] = updated;
+              if (!linkedIds.includes(updated.id)) {
+                linkedIds.push(updated.id);
+                touchedSessions.push(updated);
+              }
+              matchedExistingCount += 1;
+            }
+          } else if (decision.kind === 'new' && row.broadcastDateIso) {
+            const nowRow = new Date().toISOString();
+            const newSeed: LiveSessionRecord = {
+              id: `live-${crypto.randomBytes(6).toString('hex')}`,
+              broadcastDateIso: row.broadcastDateIso,
+              startTimeLocal: row.startTimeLocal,
+              endTimeLocal: row.endTimeLocal,
+              durationMinutes: row.durationMinutes,
+              liveTitle: row.liveTitle,
+              accountHandle: extraction!.identity.accountHandle.value,
+              platformSessionId: row.platformSessionId,
+              sessionStatus: 'completed',
+              sessionCategory: 'official',
+              possibleDuplicateOfSessionId: null,
+              phase: 'pending_uts_config',
+              isOfficialUtsSession: false,
+              metrics: createEmptyMetricsMap(),
+              metricProvenance: {},
+              demographics: null,
+              evidenceIds: [evidenceRecord.id],
+              thumbnailEvidenceId: evidenceRecord.id,
+              dataQualityStatus: 'automatically_processed',
+              validationIssues: [],
+              eligibleForTotals: true,
+              summaryNote: null,
+              dateSource: 'report_explicit',
+              dateConfidence: 'high',
+              dateRawEvidence: row.broadcastDateRaw || row.broadcastDateIso,
+              dateNeedsConfirmation: false,
+              manualOverrides: {},
+              createdAtIso: nowRow,
+              updatedAtIso: nowRow,
+            };
+            const computed = recomputeSessionFromEvidence(newSeed, store.evidence);
+            store.sessions.push(computed);
+            linkedIds.push(computed.id);
+            touchedSessions.push(computed);
+            createdSessionsCount += 1;
+          } else {
+            ambiguousRowsCount += 1;
+            evidenceRecord.validationIssues.push({
+              code: 'AMBIGUOUS_HISTORY_ROW',
+              severity: 'warning',
+              message:
+                decision.kind === 'ambiguous'
+                  ? `Baris riwayat #${row.rowIndex + 1}: ${decision.reason}`
+                  : `Baris riwayat #${row.rowIndex + 1} belum memiliki tahun tanggal yang lengkap (${row.partialDateMonthDay || row.broadcastDateRaw || 'tanpa tanggal'}).`,
+            });
+          }
+        }
+
+        evidenceRecord.sessionIds = linkedIds;
+        evidenceRecord.sessionId = linkedIds[0] || null;
+        evidenceRecord.validationStatus =
+          ambiguousRowsCount > 0 ? 'needs_attention' : 'automatically_processed';
+        evidenceRecord.processingStatus =
+          ambiguousRowsCount > 0 || linkedIds.length === 0 ? 'needs_attention' : 'completed';
+        evidenceRecord.dateSource = linkedIds.length > 0 ? 'report_explicit' : evidenceRecord.dateSource;
+        evidenceRecord.dateConfidence = linkedIds.length > 0 ? 'high' : evidenceRecord.dateConfidence;
+        evidenceRecord.dateNeedsConfirmation = linkedIds.length === 0;
+        evidenceRecord.updatedAtIso = new Date().toISOString();
+
+        tryAutoResolveUnresolved(store);
+        classifyAllSessionsByUts(store);
+        sortSessionsChronologically(store.sessions);
+
+        return {
+          evidence: evidenceRecord,
+          session: touchedSessions[0] || null,
+          sessions: touchedSessions,
+          historySummary: {
+            totalRowsExtracted: allRows.length,
+            completeRowsProcessed: completeRows.length,
+            incompleteRowsSkipped,
+            createdSessionsCount,
+            matchedExistingCount,
+            ambiguousRowsCount,
+          },
+          status: linkedIds.length > 0 ? 'created' : 'unresolved',
+          duplicate: false,
+          message: `Riwayat LIVE Analytics diproses: ${createdSessionsCount} sesi baru, ${matchedExistingCount} cocok dengan sesi yang ada${incompleteRowsSkipped > 0 ? `, ${incompleteRowsSkipped} judul tanggal tidak lengkap dilewati` : ''}.`,
+        };
+      }
+
       const decision = matchEvidenceToSession(extraction!, store.sessions);
       let linkedSession: LiveSessionRecord | null = null;
       let outcome: UploadEvidenceResult['status'] = 'created';
@@ -977,6 +1405,7 @@ export async function processUploadedEvidenceFile(params: {
         const idx = store.sessions.findIndex((s) => s.id === decision.sessionId);
         if (idx !== -1) {
           evidenceRecord.sessionId = decision.sessionId;
+          evidenceRecord.sessionIds = [decision.sessionId];
           if (!store.sessions[idx].evidenceIds.includes(evidenceRecord.id)) {
             store.sessions[idx].evidenceIds.push(evidenceRecord.id);
           }
@@ -993,6 +1422,7 @@ export async function processUploadedEvidenceFile(params: {
       } else if (decision.kind === 'new') {
         linkedSession = createNewSessionFromEvidence(evidenceRecord, store.evidence);
         evidenceRecord.sessionId = linkedSession.id;
+        evidenceRecord.sessionIds = [linkedSession.id];
         evidenceRecord.validationStatus = linkedSession.dataQualityStatus;
         evidenceRecord.processingStatus =
           linkedSession.dataQualityStatus === 'conflicting_evidence' ||
@@ -1184,6 +1614,7 @@ export async function updateSessionManually(
     accountHandle?: string | null;
     summaryNote?: string | null;
     thumbnailEvidenceId?: string | null;
+    sessionCategory?: LiveSessionCategory;
     metrics?: Partial<Record<LiveMetricKey, number | null>>;
     confirmValidated?: boolean;
   }
@@ -1231,6 +1662,9 @@ export async function updateSessionManually(
     }
     if ('thumbnailEvidenceId' in patch) {
       s.thumbnailEvidenceId = patch.thumbnailEvidenceId || null;
+    }
+    if (patch.sessionCategory === 'official' || patch.sessionCategory === 'test') {
+      s.sessionCategory = patch.sessionCategory;
     }
     if (patch.metrics) {
       for (const key of LIVE_METRIC_KEYS) {
@@ -1490,14 +1924,18 @@ export async function deleteEvidenceRecord(evidenceId: string): Promise<void> {
       throw err;
     }
     const [ev] = store.evidence.splice(idx, 1);
-    if (ev.sessionId) {
-      const sIdx = store.sessions.findIndex((s) => s.id === ev.sessionId);
+    const affectedSessionIds = new Set<string>([
+      ...(ev.sessionId ? [ev.sessionId] : []),
+      ...(ev.sessionIds || []),
+    ]);
+    for (const sId of affectedSessionIds) {
+      const sIdx = store.sessions.findIndex((s) => s.id === sId);
       if (sIdx !== -1) {
         store.sessions[sIdx].evidenceIds = store.sessions[sIdx].evidenceIds.filter(
           (id) => id !== ev.id
         );
         if (store.sessions[sIdx].evidenceIds.length === 0) {
-          if (store.config.officialUtsSessionId === ev.sessionId) {
+          if (store.config.officialUtsSessionId === sId) {
             store.config.officialUtsSessionId = null;
           }
           store.sessions.splice(sIdx, 1);
@@ -1536,7 +1974,21 @@ export async function deleteSessionRecord(sessionId: string): Promise<void> {
     }
     const deleted: LiveEvidenceRecord[] = [];
     store.evidence = store.evidence.filter((e) => {
-      if (session.evidenceIds.includes(e.id) || e.sessionId === session.id) {
+      const stillReferencedElsewhere = store.sessions.some((other) =>
+        other.evidenceIds.includes(e.id)
+      );
+      const belongsToDeleted = session.evidenceIds.includes(e.id) || e.sessionId === session.id;
+      if (belongsToDeleted && stillReferencedElsewhere) {
+        // Shared history screenshot: detach deleted session ID instead of destroying image bytes!
+        if (e.sessionIds) {
+          e.sessionIds = e.sessionIds.filter((id) => id !== session.id);
+        }
+        if (e.sessionId === session.id) {
+          e.sessionId = e.sessionIds?.[0] || store.sessions.find((o) => o.evidenceIds.includes(e.id))?.id || null;
+        }
+        return true;
+      }
+      if (belongsToDeleted) {
         deleted.push(e);
         return false;
       }
@@ -1558,6 +2010,377 @@ export async function deleteSessionRecord(sessionId: string): Promise<void> {
       });
     }
   }
+}
+
+/**
+ * Non-destructive reconciliation preview comparing provisional sessions, verified official
+ * history sessions, overlapping candidates, and ambiguous screenshots.
+ * Never deletes, overwrites, or merges anything automatically.
+ */
+export function buildReconciliationPreview(store: LiveChronicleStoreData): LiveReconciliationPreview {
+  const dismissed = new Set(store.reconciliationDismissedIds || []);
+  const nowIso = new Date().toISOString();
+
+  const newSessionsDetected: LiveReconciliationProposal[] = [];
+  const matchedExisting: LiveReconciliationProposal[] = [];
+  const suggestedDateCorrections: LiveReconciliationProposal[] = [];
+  const potentialDuplicates: LiveReconciliationProposal[] = [];
+  const ambiguousEvidence: LiveReconciliationProposal[] = [];
+
+  const isProvisional = (s: LiveSessionRecord) =>
+    Boolean(s.dateNeedsConfirmation) ||
+    s.dateConfidence === 'provisional' ||
+    s.dateConfidence === 'missing';
+
+  const officialSessions = store.sessions.filter((s) => !isProvisional(s));
+  const provisionalSessions = store.sessions.filter((s) => isProvisional(s));
+
+  // 1) New / provisional sessions awaiting confirmation
+  for (const s of provisionalSessions) {
+    const id = `new:${s.id}`;
+    if (!dismissed.has(id)) {
+      newSessionsDetected.push({
+        id,
+        type: 'new_session',
+        sourceSessionId: s.id,
+        proposedDateIso: s.broadcastDateIso,
+        proposedStartTimeLocal: s.startTimeLocal,
+        proposedDurationMinutes: s.durationMinutes,
+        confidence: s.broadcastDateIso ? 'medium' : 'low',
+        reason: s.broadcastDateIso
+          ? `Sesi terdeteksi dengan tanggal sementara (${s.broadcastDateIso}) dari ${s.dateSource === 'filename' ? 'nama file' : s.dateSource === 'exif_metadata' ? 'info foto' : 'parsial'}.`
+          : 'Sesi baru belum memiliki tanggal siaran yang terverifikasi.',
+        status: 'pending',
+        createdAtIso: nowIso,
+      });
+    }
+  }
+
+  // 2) Matched sessions backed by multiple screenshots
+  for (const s of store.sessions) {
+    if (s.evidenceIds.length >= 2) {
+      const id = `matched:${s.id}:${s.evidenceIds.length}`;
+      if (!dismissed.has(id)) {
+        const metricConflicts = LIVE_METRIC_KEYS.filter(
+          (k) => s.metrics[k].conflictValues && s.metrics[k].conflictValues!.length >= 2
+        ).map((k) => {
+          const vals = s.metrics[k].conflictValues!;
+          return {
+            metric: k,
+            existingValue: vals[0]?.value ?? null,
+            incomingValue: vals[1]?.value ?? null,
+            existingSource: vals[0]?.evidenceId || 'sumber-1',
+            incomingSource: vals[1]?.evidenceId || 'sumber-2',
+          };
+        });
+        matchedExisting.push({
+          id,
+          type: 'match_existing',
+          targetSessionId: s.id,
+          proposedDateIso: s.broadcastDateIso,
+          confidence: 'high',
+          reason: `Sesi ${s.broadcastDateIso || s.id} memiliki ${s.evidenceIds.length} bukti tergabung.`,
+          metricConflicts: metricConflicts.length > 0 ? metricConflicts : undefined,
+          status: 'pending',
+          createdAtIso: nowIso,
+        });
+      }
+    }
+  }
+
+  // 3) Suggested date corrections: compare provisional session metrics/title/duration vs official history
+  for (const prov of provisionalSessions) {
+    for (const off of officialSessions) {
+      let score = 0;
+      const reasons: string[] = [];
+      if (prov.durationMinutes !== null && off.durationMinutes !== null && Math.abs(prov.durationMinutes - off.durationMinutes) <= 2) {
+        score += 3;
+        reasons.push('durasi sama');
+      }
+      if (prov.metrics.views.value !== null && off.metrics.views.value !== null) {
+        const maxV = Math.max(prov.metrics.views.value, off.metrics.views.value, 1);
+        if (Math.abs(prov.metrics.views.value - off.metrics.views.value) / maxV <= 0.08) {
+          score += 4;
+          reasons.push('tayangan hampir sama');
+        }
+      }
+      if (prov.metrics.comments.value !== null && off.metrics.comments.value !== null && prov.metrics.comments.value === off.metrics.comments.value) {
+        score += 3;
+        reasons.push('komentar sama');
+      }
+      if (titleSimilarity(prov.liveTitle, off.liveTitle) >= 0.65) {
+        score += 3;
+        reasons.push('judul mirip');
+      }
+      if (prov.broadcastDateIso && off.broadcastDateIso && prov.broadcastDateIso !== off.broadcastDateIso && score >= 4) {
+        const id = `correct_date:${prov.id}:${off.id}`;
+        if (!dismissed.has(id)) {
+          suggestedDateCorrections.push({
+            id,
+            type: 'correct_date',
+            sourceSessionId: prov.id,
+            targetSessionId: off.id,
+            proposedDateIso: off.broadcastDateIso,
+            proposedStartTimeLocal: off.startTimeLocal,
+            proposedDurationMinutes: off.durationMinutes,
+            confidence: score >= 7 ? 'high' : 'medium',
+            reason: `Sesi sementara (${prov.broadcastDateIso}) diduga sama dengan sesi resmi (${off.broadcastDateIso}): ${reasons.join(', ')}.`,
+            status: 'pending',
+            createdAtIso: nowIso,
+          });
+        }
+      }
+    }
+  }
+
+  // 4) Potential duplicates between distinct sessions (never auto-merged!)
+  for (let i = 0; i < store.sessions.length; i += 1) {
+    for (let j = i + 1; j < store.sessions.length; j += 1) {
+      const a = store.sessions[i];
+      const b = store.sessions[j];
+      if (!a.broadcastDateIso || !b.broadcastDateIso || a.broadcastDateIso !== b.broadcastDateIso) continue;
+      let dupScore = 0;
+      const dupReasons: string[] = [];
+      if (a.startTimeLocal && b.startTimeLocal) {
+        const diff = Math.abs(
+          Number(a.startTimeLocal.slice(0, 2)) * 60 +
+            Number(a.startTimeLocal.slice(3, 5)) -
+            (Number(b.startTimeLocal.slice(0, 2)) * 60 + Number(b.startTimeLocal.slice(3, 5)))
+        );
+        if (diff <= 5) {
+          dupScore += 4;
+          dupReasons.push('waktu mulai sama');
+        } else if (diff >= 20) {
+          continue; // Definitely two separate broadcasts same day!
+        }
+      }
+      if (a.durationMinutes !== null && b.durationMinutes !== null && Math.abs(a.durationMinutes - b.durationMinutes) <= 2) {
+        dupScore += 3;
+        dupReasons.push('durasi sama');
+      }
+      if (a.metrics.views.value !== null && b.metrics.views.value !== null && a.metrics.views.value === b.metrics.views.value) {
+        dupScore += 3;
+        dupReasons.push('tayangan sama persis');
+      }
+      if (titleSimilarity(a.liveTitle, b.liveTitle) >= 0.8) {
+        dupScore += 2;
+        dupReasons.push('judul sama');
+      }
+      if (dupScore >= 4) {
+        const id = `dup:${a.id}:${b.id}`;
+        if (!dismissed.has(id)) {
+          potentialDuplicates.push({
+            id,
+            type: 'potential_duplicate',
+            sourceSessionId: b.id,
+            targetSessionId: a.id,
+            proposedDateIso: a.broadcastDateIso,
+            confidence: dupScore >= 7 ? 'high' : 'medium',
+            reason: `Dua catatan pada ${a.broadcastDateIso} sangat mirip (${dupReasons.join(', ')}). Tinjau sebelum digabung.`,
+            status: 'pending',
+            createdAtIso: nowIso,
+          });
+        }
+      }
+    }
+  }
+
+  // 5) Ambiguous / unresolved evidence
+  for (const ev of store.evidence) {
+    if (
+      ev.sessionId === null &&
+      (!ev.sessionIds || ev.sessionIds.length === 0) &&
+      ev.processingStatus !== 'duplicate_skipped'
+    ) {
+      const id = `amb:${ev.id}`;
+      if (!dismissed.has(id)) {
+        ambiguousEvidence.push({
+          id,
+          type: 'ambiguous_evidence',
+          evidenceId: ev.id,
+          confidence: 'low',
+          reason:
+            ev.validationIssues.find((i) => i.code === 'AMBIGUOUS_IDENTITY' || i.code === 'AMBIGUOUS_HISTORY_ROW')
+              ?.message || `Screenshot "${ev.originalFilename}" belum dapat dipasangkan ke sesi tertentu.`,
+          status: 'pending',
+          createdAtIso: nowIso,
+        });
+      }
+    }
+  }
+
+  const totalPending =
+    newSessionsDetected.length +
+    suggestedDateCorrections.length +
+    potentialDuplicates.length +
+    ambiguousEvidence.length;
+
+  return {
+    newSessionsDetected,
+    matchedExisting,
+    suggestedDateCorrections,
+    potentialDuplicates,
+    ambiguousEvidence,
+    totalPending,
+    generatedAtIso: nowIso,
+  };
+}
+
+export async function getReconciliationPreview(): Promise<LiveReconciliationPreview> {
+  const store = await readLiveStore();
+  return buildReconciliationPreview(store);
+}
+
+/**
+ * Applies explicit admin-confirmed reconciliation decisions.
+ * Never runs destructive deletes/merges without an explicit action decision.
+ */
+export async function applyReconciliationActions(
+  actions: Array<{
+    proposalId: string;
+    action: 'merge' | 'apply_date' | 'confirm_new' | 'dismiss';
+    sourceSessionId?: string | null;
+    targetSessionId?: string | null;
+    proposedDateIso?: string | null;
+  }>
+): Promise<{ appliedCount: number; dismissedCount: number; preview: LiveReconciliationPreview }> {
+  return mutateLiveStore((store) => {
+    if (!store.reconciliationDismissedIds) store.reconciliationDismissedIds = [];
+    let appliedCount = 0;
+    let dismissedCount = 0;
+
+    for (const act of actions) {
+      if (act.action === 'dismiss') {
+        if (!store.reconciliationDismissedIds.includes(act.proposalId)) {
+          store.reconciliationDismissedIds.push(act.proposalId);
+        }
+        dismissedCount += 1;
+        continue;
+      }
+
+      if (act.action === 'apply_date' && act.sourceSessionId && act.proposedDateIso) {
+        const s = store.sessions.find((item) => item.id === act.sourceSessionId);
+        if (s && /^\d{4}-\d{2}-\d{2}$/.test(act.proposedDateIso)) {
+          s.broadcastDateIso = act.proposedDateIso;
+          s.dateSource = 'manual';
+          s.dateConfidence = 'confirmed';
+          s.dateNeedsConfirmation = false;
+          s.manualOverrides = { ...s.manualOverrides, broadcastDateIso: true };
+          const idx = store.sessions.findIndex((item) => item.id === s.id);
+          store.sessions[idx] = recomputeSessionFromEvidence(s, store.evidence);
+          appliedCount += 1;
+        }
+        continue;
+      }
+
+      if (act.action === 'confirm_new' && act.sourceSessionId) {
+        const s = store.sessions.find((item) => item.id === act.sourceSessionId);
+        if (s && s.broadcastDateIso && /^\d{4}-\d{2}-\d{2}$/.test(s.broadcastDateIso)) {
+          s.dateConfidence = 'confirmed';
+          s.dateNeedsConfirmation = false;
+          const idx = store.sessions.findIndex((item) => item.id === s.id);
+          const rec = recomputeSessionFromEvidence(s, store.evidence);
+          rec.dataQualityStatus = 'manually_confirmed';
+          rec.eligibleForTotals = true;
+          rec.sessionStatus = 'completed';
+          store.sessions[idx] = rec;
+          appliedCount += 1;
+        }
+        continue;
+      }
+
+      if (
+        act.action === 'merge' &&
+        act.sourceSessionId &&
+        act.targetSessionId &&
+        act.sourceSessionId !== act.targetSessionId
+      ) {
+        const srcIdx = store.sessions.findIndex((s) => s.id === act.sourceSessionId);
+        const dstIdx = store.sessions.findIndex((s) => s.id === act.targetSessionId);
+        if (srcIdx !== -1 && dstIdx !== -1) {
+          const src = store.sessions[srcIdx];
+          const dst = store.sessions[dstIdx];
+          for (const evId of src.evidenceIds) {
+            if (!dst.evidenceIds.includes(evId)) dst.evidenceIds.push(evId);
+            const ev = store.evidence.find((e) => e.id === evId);
+            if (ev) {
+              if (ev.sessionIds) {
+                const mapped = ev.sessionIds.map((id) => (id === src.id ? dst.id : id));
+                ev.sessionIds = Array.from(new Set(mapped));
+              }
+              if (ev.sessionId === src.id) ev.sessionId = dst.id;
+            }
+          }
+          if (store.config.officialUtsSessionId === src.id) {
+            store.config.officialUtsSessionId = dst.id;
+          }
+          store.sessions[dstIdx] = recomputeSessionFromEvidence(dst, store.evidence);
+          store.sessions.splice(srcIdx, 1);
+          appliedCount += 1;
+        }
+      }
+    }
+
+    classifyAllSessionsByUts(store);
+    sortSessionsChronologically(store.sessions);
+    return {
+      appliedCount,
+      dismissedCount,
+      preview: buildReconciliationPreview(store),
+    };
+  });
+}
+
+/**
+ * Bulk session confirmation, category update, or safe evidence publication approval.
+ * Strictly blocks unredacted sensitive screenshots from being approved for public display.
+ */
+export async function bulkApproveSafeEvidence(evidenceIds: string[]): Promise<{
+  approvedIds: string[];
+  blocked: Array<{ evidenceId: string; reason: string }>;
+}> {
+  return mutateLiveStore((store) => {
+    const approvedIds: string[] = [];
+    const blocked: Array<{ evidenceId: string; reason: string }> = [];
+
+    for (const id of evidenceIds) {
+      const ev = store.evidence.find((e) => e.id === id);
+      if (!ev) {
+        blocked.push({ evidenceId: id, reason: 'Bukti tidak ditemukan.' });
+        continue;
+      }
+      if (ev.hasPrivateInfo && !ev.redactedStorageKey) {
+        blocked.push({
+          evidenceId: id,
+          reason: 'Mengandung info pribadi; buat salinan aman (crop/sensor) terlebih dahulu.',
+        });
+        continue;
+      }
+      ev.visibility = 'public_safe';
+      ev.updatedAtIso = new Date().toISOString();
+      approvedIds.push(ev.id);
+    }
+
+    return { approvedIds, blocked };
+  });
+}
+
+export async function bulkSetSessionCategory(
+  sessionIds: string[],
+  category: LiveSessionCategory
+): Promise<{ updatedCount: number }> {
+  return mutateLiveStore((store) => {
+    let updatedCount = 0;
+    for (const id of sessionIds) {
+      const s = store.sessions.find((item) => item.id === id);
+      if (s) {
+        s.sessionCategory = category;
+        s.updatedAtIso = new Date().toISOString();
+        updatedCount += 1;
+      }
+    }
+    return { updatedCount };
+  });
 }
 
 export async function updateEvidenceVisibilityOrRedaction(
@@ -1690,8 +2513,17 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
       (s.sessionStatus !== 'draft' && !isUnconfirmedProvisional(s)) ||
       store.config.showPendingSessionsOnPublic
   );
+  // Official totals strictly exclude drafts, unconfirmed provisional dates, unresolved duplicates, and confirmed test broadcasts.
+  const preview = buildReconciliationPreview(store);
+  const potentialDupSourceIds = new Set(
+    preview.potentialDuplicates.map((p) => p.sourceSessionId).filter((id): id is string => Boolean(id))
+  );
   const completedSessions = store.sessions.filter(
-    (s) => s.sessionStatus !== 'draft' && !isUnconfirmedProvisional(s)
+    (s) =>
+      s.sessionStatus !== 'draft' &&
+      !isUnconfirmedProvisional(s) &&
+      s.sessionCategory !== 'test' &&
+      !potentialDupSourceIds.has(s.id)
   );
 
   const publicSessions: LivePresentationSession[] = visibleSessions.map((s) => {
@@ -1725,7 +2557,12 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
         value: showValue ? m.value : null,
         rawText: showValue ? m.rawText : null,
         precision: m.precision,
-        eligibleForTotals: s.eligibleForTotals && !m.conflict && m.value !== null,
+        eligibleForTotals:
+          s.eligibleForTotals &&
+          s.sessionCategory !== 'test' &&
+          !potentialDupSourceIds.has(s.id) &&
+          !m.conflict &&
+          m.value !== null,
         conflict: Boolean(m.conflict),
       };
     }
@@ -1739,10 +2576,15 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
       liveTitle: s.liveTitle,
       accountHandle: s.accountHandle,
       sessionStatus: s.sessionStatus,
+      sessionCategory: s.sessionCategory || 'official',
+      possibleDuplicateOfSessionId: potentialDupSourceIds.has(s.id)
+        ? preview.potentialDuplicates.find((p) => p.sourceSessionId === s.id)?.targetSessionId || null
+        : null,
       phase: s.phase,
       isOfficialUtsSession: s.isOfficialUtsSession,
       dataQualityStatus: s.dataQualityStatus,
-      eligibleForTotals: s.eligibleForTotals,
+      eligibleForTotals:
+        s.eligibleForTotals && s.sessionCategory !== 'test' && !potentialDupSourceIds.has(s.id),
       metrics: metricsSummary,
       demographics: s.demographics,
       publicThumbnailUrl: thumbMatch?.publicImageUrl || null,
@@ -1755,8 +2597,12 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
   });
 
   // Aggregate strictly completed, eligible, non-conflicting additive values.
-  // Never sum peakConcurrentViewers or unweighted-average avgWatchSeconds.
-  const NON_ADDITIVE_KEYS = new Set<LiveMetricKey>(['peakConcurrentViewers', 'avgWatchSeconds']);
+  // Never sum peakConcurrentViewers, uniqueViewers, or unweighted-average avgWatchSeconds.
+  const NON_ADDITIVE_KEYS = new Set<LiveMetricKey>([
+    'uniqueViewers',
+    'peakConcurrentViewers',
+    'avgWatchSeconds',
+  ]);
   const metricTotals = {} as LivePresentationAggregate['metrics'];
   for (const key of LIVE_METRIC_KEYS) {
     const eligibleValues = completedSessions
@@ -1800,7 +2646,8 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
     phases[phase].orders = sumEligible('orders');
   }
 
-  const utsSession = publicSessions.find((s) => s.isOfficialUtsSession) || null;
+  const utsSession =
+    publicSessions.find((s) => s.isOfficialUtsSession && s.sessionCategory !== 'test') || null;
 
   return {
     source: !health.ready ? 'unconfigured' : publicSessions.length > 0 ? 'backend_live' : 'empty',
@@ -1814,8 +2661,8 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
     sessions: publicSessions,
     utsSession,
     totals: {
-      sessionCount: publicSessions.length,
-      validatedSessionCount: publicSessions.filter((s) => s.eligibleForTotals).length,
+      sessionCount: completedSessions.length,
+      validatedSessionCount: completedSessions.filter((s) => s.eligibleForTotals).length,
       metrics: metricTotals,
       phases,
     },

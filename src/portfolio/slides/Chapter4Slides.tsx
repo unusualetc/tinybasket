@@ -459,9 +459,19 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
         coverage: t.sessionCount > 0 ? `${t.newFollowers.includedSessions}/${t.sessionCount} sesi` : null,
       },
       {
+        label: 'Unit Terjual',
+        value: formatMetricShort('unitsSold', t.unitsSold.total, t.unitsSold.approximateIncluded ? 'approximate' : 'exact'),
+        coverage: t.sessionCount > 0 ? `${t.unitsSold.includedSessions}/${t.sessionCount} sesi` : null,
+      },
+      {
         label: 'Orders',
         value: formatMetricShort('orders', t.orders.total, t.orders.approximateIncluded ? 'approximate' : 'exact'),
         coverage: t.sessionCount > 0 ? `${t.orders.includedSessions}/${t.sessionCount} sesi` : null,
+      },
+      {
+        label: 'Diamonds',
+        value: formatMetricShort('diamonds', t.diamonds.total, t.diamonds.approximateIncluded ? 'approximate' : 'exact'),
+        coverage: t.sessionCount > 0 ? `${t.diamonds.includedSessions}/${t.sessionCount} sesi` : null,
       },
       {
         label: 'GMV (Bruto)',
@@ -546,7 +556,7 @@ export const Slide17MetricsIntegrity: React.FC<SlideRenderProps> = ({
       </div>
 
       <div className="data-kicker">
-        <div className="kicker">15 · The LIVE Chronicle · Cumulative Impact</div>
+        <div className="kicker">The LIVE Chronicle · Cumulative Impact · {derived.periodLabel}</div>
         <span className="sb-s17-kicker-right">
           <span>{kickerStatus}</span>
           {(isStale || status === 'error') && (
