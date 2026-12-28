@@ -1,0 +1,1326 @@
+/* ==========================================================================
+   SobatBunda Animated Miniature-World Chapter Covers (Slides 02, 08, 14, 18, 25)
+   GPU-composited (transform, opacity) · Pauses when inactive or tab hidden
+   ========================================================================== */
+
+.sb-cc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: clamp(54px, 7.2vh, 78px) clamp(20px, 4.2vw, 60px) clamp(62px, 8.6vh, 86px);
+  box-sizing: border-box;
+  isolation: isolate;
+}
+
+.sb-cc.theme-cream {
+  background: #fff7e8;
+  color: #6b1f2b;
+}
+
+.sb-cc.theme-blue {
+  background: #d7eef8;
+  color: #052c65;
+}
+
+.sb-cc.theme-navy {
+  background: #052c65;
+  color: #fff7e8;
+}
+
+/* Pause ambient animations when slide is inactive or browser tab hidden */
+.sb-cc[data-active='false'] *,
+.sb-cc[data-active='false'] *::before,
+.sb-cc[data-active='false'] *::after,
+.sb-cc[data-tab-hidden='true'] *,
+.sb-cc[data-tab-hidden='true'] *::before,
+.sb-cc[data-tab-hidden='true'] *::after {
+  animation-play-state: paused !important;
+}
+
+/* ---------------- Full-bleed Diorama Layer ---------------- */
+.sb-cc-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sb-cc-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+  transform: scale(1.06);
+  transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s ease;
+  will-change: transform;
+}
+
+.sb-cc[data-stage='5'] .sb-cc-bg-img {
+  transform: scale(1);
+}
+
+.sb-cc-ch4 .sb-cc-bg-img {
+  object-position: center 58%;
+}
+
+.sb-cc-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sb-cc.theme-cream .sb-cc-scrim {
+  background:
+    linear-gradient(180deg, rgba(255, 247, 232, 0.92) 0%, rgba(255, 247, 232, 0.56) 24%, rgba(255, 247, 232, 0.08) 56%, rgba(255, 247, 232, 0.62) 100%),
+    radial-gradient(circle at 18% 18%, rgba(255, 247, 232, 0.78) 0%, transparent 46%);
+}
+
+.sb-cc.theme-blue .sb-cc-scrim {
+  background:
+    linear-gradient(180deg, rgba(215, 238, 248, 0.92) 0%, rgba(215, 238, 248, 0.45) 26%, rgba(188, 228, 244, 0.06) 56%, rgba(255, 247, 232, 0.52) 100%),
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.66) 0%, transparent 48%);
+}
+
+.sb-cc.theme-navy .sb-cc-scrim {
+  background:
+    linear-gradient(180deg, rgba(5, 44, 101, 0.94) 0%, rgba(5, 44, 101, 0.46) 28%, rgba(5, 44, 101, 0.08) 62%, rgba(5, 44, 101, 0.82) 100%);
+}
+
+/* Warm ambient lighting glow */
+.sb-cc-lamp-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  will-change: opacity, transform;
+}
+
+.sb-cc[data-stage='1'] .sb-cc-lamp-glow,
+.sb-cc[data-stage='2'] .sb-cc-lamp-glow,
+.sb-cc[data-stage='3'] .sb-cc-lamp-glow,
+.sb-cc[data-stage='4'] .sb-cc-lamp-glow,
+.sb-cc[data-stage='5'] .sb-cc-lamp-glow {
+  opacity: 1;
+  animation: sbCcLampBreath 5.2s ease-in-out infinite;
+}
+
+@keyframes sbCcLampBreath {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+/* ---------------- Header Lockup (Clean Real HTML Text) ---------------- */
+.sb-cc-head {
+  position: relative;
+  z-index: 6;
+  max-width: min(760px, 84vw);
+  pointer-events: none;
+  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc-head.is-center {
+  justify-self: center;
+  text-align: center;
+  max-width: min(820px, 90vw);
+}
+
+.sb-cc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(11px, 0.95vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+  opacity: 0.82;
+}
+
+.sb-cc-title {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(28px, 4.1vw, 56px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.sb-cc.theme-cream .sb-cc-title {
+  color: #6b1f2b;
+  text-shadow: 0 2px 18px rgba(255, 247, 232, 0.95);
+}
+
+.sb-cc.theme-blue .sb-cc-title {
+  color: #052c65;
+  text-shadow: 0 2px 18px rgba(255, 255, 255, 0.9);
+}
+
+.sb-cc.theme-navy .sb-cc-title {
+  color: #fff7e8;
+  text-shadow: 0 4px 24px rgba(2, 16, 40, 0.65);
+}
+
+.sb-cc-head.reveal-late {
+  opacity: 0.32;
+  transform: translateY(-6px);
+}
+
+.sb-cc[data-stage='5'] .sb-cc-head.reveal-late,
+.sb-cc[data-stage='4'] .sb-cc-head.reveal-late {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------------- Interactive Stage Frame ---------------- */
+.sb-cc-stage {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: 1380px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+/* Shared entrance helper */
+.sb-cc-prop {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.96);
+  transition: opacity 0.68s cubic-bezier(0.16, 1, 0.3, 1), transform 0.76s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.sb-cc-prop.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.sb-cc-card-surface {
+  background: rgba(255, 253, 248, 0.94);
+  border: 1px solid rgba(107, 31, 43, 0.14);
+  border-radius: 16px;
+  box-shadow: 0 14px 34px rgba(5, 44, 101, 0.14), 0 2px 8px rgba(107, 31, 43, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+/* ==========================================================================
+   CHAPTER I — UNUSUAL Creative Studio
+   ========================================================================== */
+.sb-cc-ch1 .sb-cc-lamp-glow {
+  width: 34vw;
+  height: 34vw;
+  left: 33%;
+  top: 22%;
+  background: radial-gradient(circle, rgba(255, 225, 148, 0.38) 0%, transparent 66%);
+}
+
+/* Five hanging team portrait frames */
+.sb-cc1-portraits {
+  position: absolute;
+  left: 0;
+  top: clamp(14px, 4vh, 42px);
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(8px, 1vw, 14px);
+}
+
+.sb-cc1-portrait {
+  width: clamp(66px, 7vw, 104px);
+  padding: 5px 5px 8px;
+  border-radius: 14px;
+  background: #fffdf8;
+  border: 1px solid rgba(107, 31, 43, 0.15);
+  box-shadow: 0 12px 26px rgba(5, 44, 101, 0.14);
+  transform-origin: top center;
+}
+
+.sb-cc1-portrait:nth-child(odd) {
+  margin-bottom: 10px;
+}
+
+.sb-cc1-portrait-frame {
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+.sb-cc1-portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.sb-cc1-portrait span {
+  display: block;
+  margin-top: 5px;
+  text-align: center;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(9.5px, 0.72vw, 11px);
+  font-weight: 700;
+  color: #6b1f2b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-cc1-portrait.is-shown {
+  animation: sbCcPortraitSway 6.4s ease-in-out infinite;
+  animation-delay: var(--sway-delay, 0s);
+}
+
+@keyframes sbCcPortraitSway {
+  0%, 100% { transform: rotate(var(--tilt, 0deg)) translateY(0); }
+  50% { transform: rotate(calc(var(--tilt, 0deg) + 1.2deg)) translateY(-3px); }
+}
+
+/* Official Logo Easel (never distorted!) + Swatches + Typography Samples */
+.sb-cc1-brand-kit {
+  position: absolute;
+  left: 0;
+  bottom: clamp(4px, 1.5vh, 18px);
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(10px, 1.4vw, 18px);
+  flex-wrap: nowrap;
+}
+
+.sb-cc1-logo-easel {
+  padding: 12px 16px;
+  width: clamp(150px, 15.5vw, 224px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-cc1-logo-easel img {
+  width: 100%;
+  height: auto;
+  max-height: clamp(64px, 8.2vh, 96px);
+  object-fit: contain;
+  display: block;
+}
+
+.sb-cc1-swatches {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sb-cc1-swatch-row {
+  display: flex;
+  gap: 6px;
+}
+
+.sb-cc1-swatch {
+  width: clamp(24px, 2.3vw, 34px);
+  height: clamp(24px, 2.3vw, 34px);
+  border-radius: 8px;
+  border: 1px solid rgba(5, 44, 101, 0.14);
+  box-shadow: 0 3px 8px rgba(5, 44, 101, 0.1);
+}
+
+.sb-cc1-type-card {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sb-cc1-type-card strong {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(14px, 1.3vw, 19px);
+  font-weight: 600;
+  color: #6b1f2b;
+  line-height: 1.1;
+}
+
+.sb-cc1-type-card span {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(10.5px, 0.85vw, 12px);
+  font-weight: 600;
+  color: #052c65;
+  opacity: 0.82;
+}
+
+/* Laptop displaying actual SobatBunda homepage + ecosystem badges */
+.sb-cc1-laptop-zone {
+  position: absolute;
+  right: 0;
+  bottom: clamp(6px, 2vh, 22px);
+  width: clamp(230px, 26vw, 370px);
+  perspective: 900px;
+}
+
+.sb-cc1-laptop-lid {
+  background: #1d2a3d;
+  border-radius: 14px 14px 6px 6px;
+  padding: 8px 8px 10px;
+  box-shadow: 0 22px 46px rgba(5, 44, 101, 0.28);
+  transform-origin: bottom center;
+  transform: rotateX(-68deg);
+  opacity: 0;
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
+}
+
+.sb-cc1-laptop-zone.is-shown .sb-cc1-laptop-lid {
+  transform: rotateX(0deg);
+  opacity: 1;
+}
+
+.sb-cc1-laptop-screen {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #fff7e8;
+}
+
+.sb-cc1-laptop-screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sb-cc1-laptop-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.24) 48%, transparent 72%);
+  transform: translateX(-110%);
+  animation: sbCcScreenSheen 7s ease-in-out infinite;
+}
+
+@keyframes sbCcScreenSheen {
+  0%, 72%, 100% { transform: translateX(-110%); }
+  45% { transform: translateX(110%); }
+}
+
+.sb-cc1-laptop-base {
+  height: 10px;
+  width: 108%;
+  margin-left: -4%;
+  border-radius: 2px 2px 10px 10px;
+  background: linear-gradient(180deg, #cfd8e3 0%, #98a8bc 100%);
+  box-shadow: 0 6px 14px rgba(5, 44, 101, 0.2);
+}
+
+.sb-cc1-channels {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sb-cc1-channel {
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(255, 253, 248, 0.94);
+  border: 1px solid rgba(5, 44, 101, 0.14);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(10.5px, 0.8vw, 12px);
+  font-weight: 700;
+  color: #052c65;
+  box-shadow: 0 6px 16px rgba(5, 44, 101, 0.1);
+}
+
+.sb-cc1-bunting {
+  position: absolute;
+  top: clamp(2px, 0.8vh, 10px);
+  right: 4%;
+  display: flex;
+  gap: 8px;
+  opacity: 0.72;
+  transform-origin: top center;
+  animation: sbCcBuntingSway 6.5s ease-in-out infinite;
+}
+
+@keyframes sbCcBuntingSway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+.sb-cc1-float-dot {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: sbCcFloatSoft 7s ease-in-out infinite;
+}
+
+@keyframes sbCcFloatSoft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+/* ==========================================================================
+   CHAPTER II — SobatBunda Miniature Shopping Town
+   ========================================================================== */
+.sb-cc-ch2 .sb-cc-lamp-glow {
+  width: 28vw;
+  height: 28vw;
+  right: 22%;
+  top: 26%;
+  background: radial-gradient(circle, rgba(255, 232, 166, 0.34) 0%, transparent 65%);
+}
+
+/* Ambient drifting cloud accent */
+.sb-cc2-cloud {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.64);
+  filter: blur(0.4px);
+  pointer-events: none;
+  animation: sbCcCloudDrift 18s ease-in-out infinite;
+}
+
+@keyframes sbCcCloudDrift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(26px); }
+}
+
+/* Storefront MOMACY product shelf strip */
+.sb-cc2-shelf {
+  position: absolute;
+  right: clamp(0px, 1vw, 18px);
+  top: clamp(10px, 3vh, 34px);
+  padding: 12px 14px 10px;
+  width: clamp(230px, 24vw, 330px);
+}
+
+.sb-cc2-shelf-label {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #052c65;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sb-cc2-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  align-items: end;
+}
+
+.sb-cc2-jar {
+  background: #fff7e8;
+  border-radius: 10px;
+  padding: 4px;
+  border: 1px solid rgba(107, 31, 43, 0.12);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc2-jar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 7px;
+  display: block;
+}
+
+/* Winding SVG customer journey path + moving shopping basket */
+.sb-cc2-path-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.sb-cc2-journey-dash {
+  stroke-dasharray: 8 10;
+  animation: sbCcDashFlow 2.6s linear infinite;
+}
+
+@keyframes sbCcDashFlow {
+  to { stroke-dashoffset: -36; }
+}
+
+.sb-cc2-basket {
+  position: absolute;
+  left: 34%;
+  bottom: clamp(24px, 7vh, 66px);
+  width: clamp(50px, 4.4vw, 66px);
+  height: clamp(50px, 4.4vw, 66px);
+  border-radius: 16px;
+  background: #fffdf8;
+  border: 1px solid rgba(107, 31, 43, 0.18);
+  box-shadow: 0 14px 28px rgba(5, 44, 101, 0.2);
+  display: grid;
+  place-items: center;
+  color: #6b1f2b;
+  opacity: 0;
+  transform: translate3d(-150px, 16px, 0) scale(0.92);
+  transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+}
+
+.sb-cc2-basket.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.sb-cc2-basket.is-ambient {
+  animation: sbCcBasketBob 4.2s ease-in-out infinite;
+}
+
+@keyframes sbCcBasketBob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(12px, -6px, 0); }
+}
+
+/* Sari & Zahra walking into the storefront (upright, grounded, never backward) */
+.sb-cc2-personas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(8px, 1.2vw, 18px);
+}
+
+.sb-cc2-persona {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-48px);
+  opacity: 0;
+  transition: transform 1.05s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.7s ease;
+}
+
+.sb-cc2-persona.is-shown {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.sb-cc2-persona img {
+  height: clamp(132px, 28vh, 240px);
+  width: auto;
+  max-width: clamp(92px, 11vw, 150px);
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 12px 16px rgba(5, 44, 101, 0.22));
+  display: block;
+}
+
+.sb-cc2-persona-tag {
+  margin-top: -6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.94);
+  color: #052c65;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(5, 44, 101, 0.14);
+}
+
+/* 3-Product Bundling Package */
+.sb-cc2-bundle {
+  position: absolute;
+  right: 0;
+  bottom: clamp(4px, 1.8vh, 20px);
+  padding: 12px 14px;
+  width: clamp(210px, 21vw, 290px);
+  border-color: rgba(5, 44, 101, 0.18);
+}
+
+.sb-cc2-bundle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b1f2b;
+  margin-bottom: 8px;
+}
+
+.sb-cc2-bundle-items {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.sb-cc2-bundle-item {
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  background: #fff7e8;
+  border: 1px solid rgba(107, 31, 43, 0.14);
+  opacity: 0;
+  transform: translateY(-28px) scale(0.86);
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+}
+
+.sb-cc2-bundle.is-shown .sb-cc2-bundle-item {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.sb-cc2-bundle-item:nth-child(2) { transition-delay: 0.12s; }
+.sb-cc2-bundle-item:nth-child(3) { transition-delay: 0.24s; }
+
+.sb-cc2-bundle-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ==========================================================================
+   CHAPTER III — SobatBunda Editorial Factory
+   ========================================================================== */
+.sb-cc-ch3 .sb-cc-lamp-glow {
+  width: 26vw;
+  height: 26vw;
+  left: 42%;
+  top: 28%;
+  background: radial-gradient(circle, rgba(252, 196, 196, 0.34) 0%, transparent 66%);
+}
+
+.sb-cc3-pipeline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(10px, 2.8vh, 28px);
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) auto minmax(220px, 1.35fr) auto minmax(210px, 1.15fr);
+  align-items: end;
+  gap: clamp(8px, 1.2vw, 18px);
+}
+
+.sb-cc3-station {
+  padding: 12px 14px;
+}
+
+.sb-cc3-station-tag {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #052c65;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-cc3-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #f2f8fc;
+  border: 1px solid rgba(5, 44, 101, 0.16);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(10.5px, 0.85vw, 12px);
+  font-weight: 600;
+  color: #052c65;
+}
+
+.sb-cc3-queries {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 7px;
+  font-size: 10.5px;
+  color: #4a2525;
+}
+
+.sb-cc3-conveyor-track {
+  position: relative;
+  height: 6px;
+  width: clamp(28px, 4.5vw, 66px);
+  align-self: center;
+  background: repeating-linear-gradient(
+    90deg,
+    #052c65 0px,
+    #052c65 8px,
+    #bce4f4 8px,
+    #bce4f4 16px
+  );
+  border-radius: 999px;
+  background-size: 32px 100%;
+  animation: sbCcBelt 1.4s linear infinite;
+}
+
+@keyframes sbCcBelt {
+  from { background-position: 0 0; }
+  to { background-position: 32px 0; }
+}
+
+.sb-cc3-draft {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  background: #fff7e8;
+  border: 1px solid rgba(107, 31, 43, 0.14);
+  border-radius: 12px;
+  padding: 8px;
+}
+
+.sb-cc3-draft img {
+  width: 52px;
+  height: 40px;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+}
+
+.sb-cc3-draft strong {
+  display: block;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(10.5px, 0.85vw, 12px);
+  font-weight: 700;
+  color: #6b1f2b;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sb-cc3-qc-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #052c65;
+  color: #fff7e8;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc3-qc-mark.is-ready {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sb-cc3-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  background: #eef4fa;
+  border-radius: 8px 8px 0 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: #052c65;
+}
+
+.sb-cc3-browser-body {
+  padding: 8px;
+  background: #fffdf8;
+  border-radius: 0 0 10px 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.sb-cc3-mini-post {
+  background: #fff7e8;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(107, 31, 43, 0.12);
+}
+
+.sb-cc3-mini-post img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+}
+
+.sb-cc3-mini-post span {
+  display: block;
+  padding: 4px 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #6b1f2b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-cc3-sheet-glide {
+  position: absolute;
+  top: clamp(12px, 5vh, 42px);
+  right: 12%;
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #052c65;
+  animation: sbCcSheetHover 5.5s ease-in-out infinite;
+}
+
+@keyframes sbCcSheetHover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* ==========================================================================
+   CHAPTER IV — Digital Marketing Broadcasting Studio (4 Connected Rooms)
+   ========================================================================== */
+.sb-cc-ch4 .sb-cc-head {
+  z-index: 7;
+}
+
+.sb-cc4-cable-svg {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  bottom: clamp(46px, 11vh, 92px);
+  width: 94%;
+  height: 22px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sb-cc4-pulse {
+  stroke-dasharray: 28 110;
+  animation: sbCcCableFlow 2.6s linear infinite;
+}
+
+@keyframes sbCcCableFlow {
+  from { stroke-dashoffset: 138; }
+  to { stroke-dashoffset: 0; }
+}
+
+.sb-cc4-rooms {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(4px, 1.4vh, 18px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.1vw, 16px);
+  z-index: 6;
+}
+
+.sb-cc4-room {
+  position: relative;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: rgba(5, 44, 101, 0.86);
+  border: 1px solid rgba(188, 228, 244, 0.24);
+  color: #fff7e8;
+  backdrop-filter: blur(8px);
+  opacity: 0.48;
+  transform: translateY(10px);
+  transition: opacity 0.6s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.6s ease, box-shadow 0.6s ease;
+}
+
+.sb-cc4-room.is-lit {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sb-cc4-room.is-pink.is-lit {
+  border-color: rgba(252, 196, 196, 0.72);
+  box-shadow: 0 12px 30px rgba(252, 196, 196, 0.22);
+}
+
+.sb-cc4-room.is-blue.is-lit {
+  border-color: rgba(188, 228, 244, 0.75);
+  box-shadow: 0 12px 30px rgba(188, 228, 244, 0.2);
+}
+
+.sb-cc4-room.is-cream.is-lit {
+  border-color: rgba(255, 247, 232, 0.68);
+  box-shadow: 0 12px 30px rgba(255, 247, 232, 0.16);
+}
+
+.sb-cc4-room-num {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #bce4f4;
+  margin-bottom: 3px;
+}
+
+.sb-cc4-room-title {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(14px, 1.25vw, 18px);
+  font-weight: 600;
+  color: #fff7e8;
+  margin: 0 0 6px;
+}
+
+.sb-cc4-room-meta {
+  font-size: 11px;
+  line-height: 1.38;
+  color: rgba(255, 247, 232, 0.82);
+  margin: 0;
+}
+
+.sb-cc4-hearts {
+  position: absolute;
+  left: 11%;
+  top: clamp(22px, 14vh, 110px);
+  pointer-events: none;
+}
+
+.sb-cc4-heart {
+  position: absolute;
+  color: #fcc4c4;
+  opacity: 0;
+  animation: sbCcHeartRise 3.6s ease-in-out infinite;
+}
+
+.sb-cc4-heart:nth-child(2) {
+  left: 18px;
+  animation-delay: 1.2s;
+}
+
+.sb-cc4-heart:nth-child(3) {
+  left: -12px;
+  animation-delay: 2.3s;
+}
+
+@keyframes sbCcHeartRise {
+  0% { opacity: 0; transform: translateY(18px) scale(0.7); }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-44px) scale(1.08); }
+}
+
+.sb-cc4-mini-wave {
+  width: 100%;
+  height: 28px;
+  margin-top: 6px;
+}
+
+.sb-cc4-mini-parcel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffe39d;
+  animation: sbCcParcelNudge 3.8s ease-in-out infinite;
+}
+
+@keyframes sbCcParcelNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(6px); }
+}
+
+.sb-cc4-disclaimer {
+  position: absolute;
+  right: 0;
+  top: clamp(6px, 2vh, 20px);
+  font-size: 11px;
+  color: rgba(188, 228, 244, 0.85);
+  max-width: 280px;
+  text-align: right;
+  line-height: 1.35;
+}
+
+/* ==========================================================================
+   CHAPTER V — Strategy Workshop
+   ========================================================================== */
+.sb-cc-ch5 .sb-cc-lamp-glow {
+  width: 30vw;
+  height: 30vw;
+  right: 26%;
+  top: 26%;
+  background: radial-gradient(circle, rgba(255, 224, 145, 0.36) 0%, transparent 66%);
+}
+
+/* Pinboard Brand Comparison (Existing MOMACY vs MOMACY DAILY Conceptual) */
+.sb-cc5-brand-compare {
+  position: absolute;
+  right: 0;
+  top: clamp(6px, 2vh, 24px);
+  padding: 12px 14px;
+  width: clamp(270px, 27vw, 370px);
+}
+
+.sb-cc5-brand-compare-head {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b1f2b;
+  margin-bottom: 8px;
+}
+
+.sb-cc5-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.sb-cc5-brand-box {
+  background: #fff7e8;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: center;
+  border: 1px solid rgba(107, 31, 43, 0.14);
+}
+
+.sb-cc5-brand-box img {
+  height: 32px;
+  width: 100%;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 4px;
+}
+
+.sb-cc5-brand-box small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #4a2525;
+}
+
+.sb-cc5-concept-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #052c65;
+}
+
+/* Evaluation Board + Animated Magnifying Glass */
+.sb-cc5-eval-board {
+  position: absolute;
+  left: 0;
+  bottom: clamp(4px, 1.8vh, 20px);
+  padding: 12px 14px;
+  width: clamp(250px, 26vw, 360px);
+}
+
+.sb-cc5-eval-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.sb-cc5-eval-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #4a2525;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #fff7e8;
+}
+
+.sb-cc5-eval-status {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6b1f2b;
+  white-space: nowrap;
+}
+
+.sb-cc5-lens {
+  position: absolute;
+  right: -14px;
+  top: 22px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #9f7932;
+  background: rgba(188, 228, 244, 0.28);
+  box-shadow: 0 8px 18px rgba(5, 44, 101, 0.16);
+  display: grid;
+  place-items: center;
+  color: #6b1f2b;
+  pointer-events: none;
+  animation: sbCcLensSweep 6.4s ease-in-out infinite;
+}
+
+@keyframes sbCcLensSweep {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-18px, 34px); }
+}
+
+/* Recommendation Roadmap Strip */
+.sb-cc5-roadmap {
+  position: absolute;
+  right: 0;
+  bottom: clamp(4px, 1.8vh, 20px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(110px, 155px));
+  gap: 8px;
+}
+
+.sb-cc5-rec-card {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.95);
+  border: 1px solid rgba(5, 44, 101, 0.15);
+  box-shadow: 0 10px 24px rgba(5, 44, 101, 0.12);
+}
+
+.sb-cc5-rec-card span {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #052c65;
+  margin-bottom: 3px;
+}
+
+.sb-cc5-rec-card strong {
+  display: block;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(12.5px, 1vw, 15px);
+  font-weight: 600;
+  color: #6b1f2b;
+  line-height: 1.18;
+}
+
+/* ---------------- Responsive Refinements ---------------- */
+@media (max-width: 1120px) {
+  .sb-cc3-pipeline {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sb-cc3-conveyor-track,
+  .sb-cc3-sheet-glide {
+    display: none;
+  }
+  .sb-cc5-roadmap {
+    grid-template-columns: repeat(3, minmax(96px, 136px));
+  }
+  .sb-cc2-shelf {
+    width: 240px;
+  }
+}
+
+@media (max-width: 820px) {
+  .sb-cc {
+    padding: 58px 16px 76px;
+    overflow-y: auto;
+  }
+  .sb-cc-title {
+    font-size: clamp(24px, 6.2vw, 36px);
+  }
+  .sb-cc-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .sb-cc1-portraits,
+  .sb-cc1-brand-kit,
+  .sb-cc1-laptop-zone,
+  .sb-cc2-shelf,
+  .sb-cc2-personas,
+  .sb-cc2-bundle,
+  .sb-cc3-pipeline,
+  .sb-cc4-rooms,
+  .sb-cc5-brand-compare,
+  .sb-cc5-eval-board,
+  .sb-cc5-roadmap {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+  }
+  .sb-cc1-portraits {
+    justify-content: space-between;
+  }
+  .sb-cc1-portrait {
+    width: 18%;
+  }
+  .sb-cc1-brand-kit {
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .sb-cc1-logo-easel {
+    width: 132px;
+  }
+  .sb-cc1-channels,
+  .sb-cc1-bunting,
+  .sb-cc2-path-svg,
+  .sb-cc2-basket,
+  .sb-cc4-cable-svg,
+  .sb-cc4-hearts,
+  .sb-cc4-disclaimer,
+  .sb-cc5-lens {
+    display: none;
+  }
+  .sb-cc2-personas {
+    justify-content: center;
+  }
+  .sb-cc2-persona img {
+    height: 112px;
+  }
+  .sb-cc4-rooms {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sb-cc5-roadmap {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .sb-cc3-pipeline {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Reduced Motion Compliance */
+@media (prefers-reduced-motion: reduce) {
+  .sb-cc *,
+  .sb-cc *::before,
+  .sb-cc *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .sb-cc-bg-img {
+    transform: scale(1) !important;
+  }
+  .sb-cc-prop {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .sb-cc1-laptop-lid {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .sb-cc2-persona,
+  .sb-cc2-basket,
+  .sb-cc2-bundle-item,
+  .sb-cc3-qc-mark,
+  .sb-cc4-room {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

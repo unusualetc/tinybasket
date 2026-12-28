@@ -25,11 +25,15 @@ import {
 } from '../../src/lib/liveChronicleTypes.ts';
 import { extractLiveEvidenceWithGemini } from './extractor.ts';
 import {
+  extractExifCaptureDate,
   hammingDistanceFingerprint,
   sanitizeDisplayFilename,
   validateUploadedImageBuffer,
 } from './imageSecurity.ts';
-import { timeMinutesDiff } from './numberDateParser.ts';
+import {
+  resolveBroadcastDateFallback,
+  timeMinutesDiff,
+} from './numberDateParser.ts';
 import {
   deleteEvidenceImageBytes,
   getLiveStorageHealth,
@@ -247,6 +251,14 @@ export function matchEvidenceToSession(
 
   // Date-only match with no start/end/duration/title corroboration -> DO NOT blindly merge!
   if (!exStart && !exEnd && !exTitle && !exPlatformId) {
+    // Provisional dates (filename/EXIF) must never merge solely by date or filename;
+    // keep distinct same-date provisional uploads as separate pending cards for confirmation.
+    if (
+      extraction.dateSource === 'filename' ||
+      extraction.dateSource === 'exif_metadata'
+    ) {
+      return { kind: 'new' };
+    }
     return {
       kind: 'ambiguous',
       candidateIds: sameDate.map((s) => s.id),
@@ -393,6 +405,80 @@ export function recomputeSessionFromEvidence(
   const accountHandle = pickStr('accountHandle');
   const platformSessionId = pickStr('platformSessionId');
 
+  // Determine date provenance & confirmation requirement
+  const evidenceDateSources = attached
+    .map((e) => ({
+      source: e.dateSource || e.extraction?.dateSource,
+      confidence: e.dateConfidence || e.extraction?.dateConfidence,
+      rawEvidence: e.dateRawEvidence ?? e.extraction?.dateRawEvidence ?? null,
+    }))
+    .filter((d) => d.source && d.source !== 'missing');
+
+  const sourcePriority = ['report_explicit', 'filename', 'exif_metadata'];
+  evidenceDateSources.sort(
+    (a, b) => sourcePriority.indexOf(a.source!) - sourcePriority.indexOf(b.source!)
+  );
+  const bestEvDate = evidenceDateSources[0];
+  const wasDateConfirmed =
+    session.dateConfidence === 'confirmed' || Boolean(session.manualOverrides?.broadcastDateIso);
+
+  let dateSource = session.dateSource;
+  let dateConfidence = session.dateConfidence;
+  let dateRawEvidence: string | null = session.dateRawEvidence ?? null;
+  let dateNeedsConfirmation = false;
+
+  if (!broadcastDateIso) {
+    dateSource = 'missing';
+    dateConfidence = 'missing';
+    dateRawEvidence = null;
+    dateNeedsConfirmation = true;
+  } else if (session.manualOverrides?.broadcastDateIso) {
+    dateSource = 'manual';
+    dateConfidence = 'confirmed';
+    dateRawEvidence = session.dateRawEvidence ?? broadcastDateIso;
+    dateNeedsConfirmation = false;
+  } else if (wasDateConfirmed) {
+    dateSource = session.dateSource || bestEvDate?.source || 'manual';
+    dateConfidence = 'confirmed';
+    dateRawEvidence = session.dateRawEvidence ?? bestEvDate?.rawEvidence ?? broadcastDateIso;
+    dateNeedsConfirmation = false;
+  } else if (bestEvDate?.source === 'report_explicit') {
+    dateSource = 'report_explicit';
+    dateConfidence = 'high';
+    dateRawEvidence = bestEvDate.rawEvidence;
+    dateNeedsConfirmation = false;
+  } else if (bestEvDate?.source === 'filename' || bestEvDate?.source === 'exif_metadata') {
+    dateSource = bestEvDate.source;
+    dateConfidence = 'provisional';
+    dateRawEvidence = bestEvDate.rawEvidence;
+    dateNeedsConfirmation = true;
+  } else {
+    dateSource = session.dateSource || 'report_explicit';
+    dateConfidence = session.dateConfidence || 'high';
+    dateRawEvidence = session.dateRawEvidence ?? broadcastDateIso;
+    dateNeedsConfirmation = false;
+  }
+
+  const ignoredFutureScheduleText =
+    attached
+      .map((e) => e.ignoredFutureScheduleText || e.extraction?.ignoredFutureScheduleText)
+      .find((t): t is string => Boolean(t)) ||
+    session.ignoredFutureScheduleText ||
+    null;
+
+  if (dateNeedsConfirmation && (dateSource === 'filename' || dateSource === 'exif_metadata')) {
+    const label =
+      dateSource === 'filename'
+        ? 'nama file (awaiting confirmation)'
+        : 'metadata EXIF gambar (awaiting confirmation)';
+    issues.push({
+      code: 'PROVISIONAL_DATE_CONFIRMATION',
+      severity: 'warning',
+      field: 'broadcastDateIso',
+      message: `Tanggal siaran (${broadcastDateIso}) dideteksi dari ${label}. Mohon konfirmasi atau perbaiki tanggal sebelum masuk ke total performa.`,
+    });
+  }
+
   let durationMinutes: number | null = session.manualOverrides?.durationMinutes
     ? session.durationMinutes
     : choosePreferredField(extractedList.map(({ ex }) => ex.identity.durationMinutes)).value;
@@ -473,7 +559,10 @@ export function recomputeSessionFromEvidence(
   const hasErrorIssue = issues.some((i) => i.severity === 'error');
   const hasConflict = issues.some((i) => i.code === 'METRIC_CONFLICT');
   const wasManuallyConfirmed =
-    session.dataQualityStatus === 'manually_confirmed' && !hasConflict && !hasErrorIssue;
+    session.dataQualityStatus === 'manually_confirmed' &&
+    !hasConflict &&
+    !hasErrorIssue &&
+    !dateNeedsConfirmation;
 
   let dataQualityStatus: LiveDataQualityStatus;
   if (wasManuallyConfirmed) {
@@ -484,6 +573,8 @@ export function recomputeSessionFromEvidence(
     dataQualityStatus = 'needs_attention';
   } else if (!broadcastDateIso || presentMetricCount === 0) {
     dataQualityStatus = 'incomplete_evidence';
+  } else if (dateNeedsConfirmation) {
+    dataQualityStatus = 'needs_attention';
   } else {
     dataQualityStatus = 'automatically_processed';
   }
@@ -498,8 +589,9 @@ export function recomputeSessionFromEvidence(
     null;
 
   const eligibleForTotals =
-    dataQualityStatus === 'automatically_processed' ||
-    dataQualityStatus === 'manually_confirmed';
+    !dateNeedsConfirmation &&
+    (dataQualityStatus === 'automatically_processed' ||
+      dataQualityStatus === 'manually_confirmed');
 
   return {
     ...session,
@@ -516,8 +608,15 @@ export function recomputeSessionFromEvidence(
     dataQualityStatus,
     validationIssues: issues,
     eligibleForTotals,
+    dateSource,
+    dateConfidence,
+    dateRawEvidence,
+    dateNeedsConfirmation,
+    ignoredFutureScheduleText,
     sessionStatus:
-      dataQualityStatus === 'conflicting_evidence' || dataQualityStatus === 'needs_attention'
+      dateNeedsConfirmation ||
+      dataQualityStatus === 'conflicting_evidence' ||
+      dataQualityStatus === 'needs_attention'
         ? 'needs_review'
         : 'completed',
     updatedAtIso: new Date().toISOString(),
@@ -723,6 +822,7 @@ export async function processUploadedEvidenceFile(params: {
 
     // 4) Run Gemini multimodal extraction
     emit('extracting');
+    const exifCapture = extractExifCaptureDate(params.buffer, info.mimeType);
     let extraction: LiveExtractionResult | null = null;
     let extractError: string | null = null;
     try {
@@ -734,6 +834,38 @@ export async function processUploadedEvidenceFile(params: {
       });
     } catch (err: any) {
       extractError = err?.message || 'Ekstraksi Gemini gagal.';
+    }
+
+    // Apply 4-tier date priority fallback (1. report date, 2. filename, 3. EXIF, 4. missing)
+    const dateResolution = extraction
+      ? resolveBroadcastDateFallback({
+          explicitDateIso: extraction.identity.broadcastDateIso.value,
+          explicitRawText: extraction.identity.broadcastDateIso.rawText,
+          originalFilename: safeFilename,
+          exifDateIso: exifCapture.dateIso,
+          exifRawText: exifCapture.rawText,
+          exifSourceTag: exifCapture.sourceTag,
+          ignoredFutureScheduleText: extraction.ignoredFutureScheduleText,
+        })
+      : null;
+
+    if (extraction && dateResolution) {
+      extraction.dateSource = dateResolution.source;
+      extraction.dateConfidence = dateResolution.confidence;
+      extraction.dateRawEvidence = dateResolution.rawEvidence;
+      if (dateResolution.source === 'report_explicit') {
+        // Already populated with high-confidence report date
+      } else if (dateResolution.dateIso) {
+        extraction.identity.broadcastDateIso = {
+          value: dateResolution.dateIso,
+          rawText: dateResolution.rawEvidence,
+          precision: 'exact',
+          sourceEvidenceId: evidenceId,
+          extractionQuality: 'low',
+        };
+      } else {
+        extraction.identity.broadcastDateIso = createEmptyMetricValue<string>();
+      }
     }
 
     // 5) Build evidence record
@@ -778,6 +910,11 @@ export async function processUploadedEvidenceFile(params: {
       nearDuplicateOfEvidenceId: nearDuplicateId,
       lastError: extractError,
       attemptCount: 1,
+      dateSource: dateResolution?.source ?? 'missing',
+      dateConfidence: dateResolution?.confidence ?? 'missing',
+      dateRawEvidence: dateResolution?.rawEvidence ?? null,
+      dateNeedsConfirmation: dateResolution?.needsConfirmation ?? true,
+      ignoredFutureScheduleText: extraction?.ignoredFutureScheduleText ?? null,
       uploadedAtIso: nowIso,
       updatedAtIso: nowIso,
     };
@@ -934,12 +1071,39 @@ export async function retryOrReprocessEvidence(evidenceId: string): Promise<{
     throw err;
   }
 
+  const exifCapture = extractExifCaptureDate(bytes, target.mimeType);
   const extraction = await extractLiveEvidenceWithGemini({
     evidenceId: target.id,
     imageBytes: bytes,
     mimeType: target.mimeType,
     hintBroadcastPhoto: target.evidenceType === 'broadcast_photo',
   });
+
+  const dateResolution = resolveBroadcastDateFallback({
+    explicitDateIso: extraction.identity.broadcastDateIso.value,
+    explicitRawText: extraction.identity.broadcastDateIso.rawText,
+    originalFilename: target.originalFilename,
+    exifDateIso: exifCapture.dateIso,
+    exifRawText: exifCapture.rawText,
+    exifSourceTag: exifCapture.sourceTag,
+    ignoredFutureScheduleText: extraction.ignoredFutureScheduleText,
+  });
+  extraction.dateSource = dateResolution.source;
+  extraction.dateConfidence = dateResolution.confidence;
+  extraction.dateRawEvidence = dateResolution.rawEvidence;
+  if (dateResolution.source !== 'report_explicit') {
+    if (dateResolution.dateIso) {
+      extraction.identity.broadcastDateIso = {
+        value: dateResolution.dateIso,
+        rawText: dateResolution.rawEvidence,
+        precision: 'exact',
+        sourceEvidenceId: target.id,
+        extractionQuality: 'low',
+      };
+    } else {
+      extraction.identity.broadcastDateIso = createEmptyMetricValue<string>();
+    }
+  }
 
   return mutateLiveStore((store) => {
     const ev = store.evidence.find((e) => e.id === evidenceId);
@@ -950,6 +1114,11 @@ export async function retryOrReprocessEvidence(evidenceId: string): Promise<{
     if (extraction.containsPrivateAccountInfo) {
       ev.visibility = 'private';
     }
+    ev.dateSource = dateResolution.source;
+    ev.dateConfidence = dateResolution.confidence;
+    ev.dateRawEvidence = dateResolution.rawEvidence;
+    ev.dateNeedsConfirmation = dateResolution.needsConfirmation;
+    ev.ignoredFutureScheduleText = extraction.ignoredFutureScheduleText ?? null;
     ev.lastError = null;
     ev.attemptCount += 1;
     ev.validationIssues = ev.validationIssues.filter((i) => i.code !== 'AMBIGUOUS_IDENTITY');
@@ -1031,7 +1200,11 @@ export async function updateSessionManually(
 
     if ('broadcastDateIso' in patch) {
       s.broadcastDateIso = patch.broadcastDateIso || null;
-      overrides.broadcastDateIso = true;
+      overrides.broadcastDateIso = Boolean(patch.broadcastDateIso);
+      s.dateSource = patch.broadcastDateIso ? 'manual' : 'missing';
+      s.dateConfidence = patch.broadcastDateIso ? 'confirmed' : 'missing';
+      s.dateRawEvidence = patch.broadcastDateIso ? 'Confirmed manually by admin' : null;
+      s.dateNeedsConfirmation = !patch.broadcastDateIso;
     }
     if ('startTimeLocal' in patch) {
       s.startTimeLocal = patch.startTimeLocal || null;
@@ -1079,16 +1252,124 @@ export async function updateSessionManually(
     }
 
     s.manualOverrides = overrides;
+    if (patch.confirmValidated) {
+      if (!s.broadcastDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(s.broadcastDateIso)) {
+        const err = new Error(
+          'Tetapkan tanggal siaran yang valid (YYYY-MM-DD) sebelum mengonfirmasi sesi.'
+        ) as Error & { statusCode?: number };
+        err.statusCode = 400;
+        throw err;
+      }
+      s.dateConfidence = 'confirmed';
+      s.dateNeedsConfirmation = false;
+      if (!s.dateSource || s.dateSource === 'missing') s.dateSource = 'manual';
+      for (const evId of s.evidenceIds) {
+        const ev = store.evidence.find((e) => e.id === evId);
+        if (ev) {
+          ev.dateConfidence = 'confirmed';
+          ev.dateNeedsConfirmation = false;
+          ev.updatedAtIso = new Date().toISOString();
+        }
+      }
+    }
     const recomputed = recomputeSessionFromEvidence(s, store.evidence);
     if (patch.confirmValidated) {
       recomputed.dataQualityStatus = 'manually_confirmed';
       recomputed.eligibleForTotals = true;
       recomputed.sessionStatus = 'completed';
+      recomputed.dateConfidence = 'confirmed';
+      recomputed.dateNeedsConfirmation = false;
     }
     store.sessions[idx] = recomputed;
     classifyAllSessionsByUts(store);
     sortSessionsChronologically(store.sessions);
-    return store.sessions[idx];
+    return store.sessions.find((item) => item.id === sessionId)!;
+  });
+}
+
+/**
+ * Confirms one or more extracted/provisional sessions atomically so they enter
+ * the chronological LIVE Journey and cumulative totals immediately without manual metric entry.
+ */
+export async function confirmSessionsBatch(
+  items: Array<{ sessionId: string; broadcastDateIso?: string | null }>
+): Promise<{
+  confirmed: LiveSessionRecord[];
+  skipped: Array<{ sessionId: string; reason: string }>;
+}> {
+  return mutateLiveStore((store) => {
+    const confirmedIds: string[] = [];
+    const skipped: Array<{ sessionId: string; reason: string }> = [];
+
+    for (const item of items) {
+      const idx = store.sessions.findIndex((s) => s.id === item.sessionId);
+      if (idx === -1) {
+        skipped.push({ sessionId: item.sessionId, reason: 'Sesi tidak ditemukan.' });
+        continue;
+      }
+      const s = store.sessions[idx];
+      if (item.broadcastDateIso !== undefined && item.broadcastDateIso !== null && item.broadcastDateIso !== '') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(item.broadcastDateIso)) {
+          skipped.push({ sessionId: item.sessionId, reason: 'Format tanggal tidak valid (gunakan YYYY-MM-DD).' });
+          continue;
+        }
+        s.broadcastDateIso = item.broadcastDateIso;
+        s.manualOverrides = { ...s.manualOverrides, broadcastDateIso: true };
+        s.dateSource = 'manual';
+        s.dateRawEvidence = 'Confirmed manually by admin';
+      }
+
+      if (!s.broadcastDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(s.broadcastDateIso)) {
+        skipped.push({
+          sessionId: item.sessionId,
+          reason: 'Tanggal siaran belum tersedia. Edit tanggal terlebih dahulu.',
+        });
+        continue;
+      }
+
+      s.dateConfidence = 'confirmed';
+      s.dateNeedsConfirmation = false;
+      if (!s.dateSource || s.dateSource === 'missing') s.dateSource = 'manual';
+
+      for (const evId of s.evidenceIds) {
+        const ev = store.evidence.find((e) => e.id === evId);
+        if (ev) {
+          ev.dateConfidence = 'confirmed';
+          ev.dateNeedsConfirmation = false;
+          ev.updatedAtIso = new Date().toISOString();
+        }
+      }
+
+      const recomputed = recomputeSessionFromEvidence(s, store.evidence);
+      const hasConflict = recomputed.validationIssues.some((i) => i.code === 'METRIC_CONFLICT');
+      const hasError = recomputed.validationIssues.some((i) => i.severity === 'error');
+      if (hasConflict || hasError) {
+        skipped.push({
+          sessionId: item.sessionId,
+          reason: 'Sesi memiliki konflik atau error validasi yang perlu ditinjau.',
+        });
+        store.sessions[idx] = recomputed;
+        continue;
+      }
+
+      recomputed.dataQualityStatus = 'manually_confirmed';
+      recomputed.eligibleForTotals = true;
+      recomputed.sessionStatus = 'completed';
+      recomputed.dateConfidence = 'confirmed';
+      recomputed.dateNeedsConfirmation = false;
+      store.sessions[idx] = recomputed;
+      confirmedIds.push(recomputed.id);
+    }
+
+    classifyAllSessionsByUts(store);
+    sortSessionsChronologically(store.sessions);
+
+    return {
+      confirmed: confirmedIds
+        .map((id) => store.sessions.find((s) => s.id === id))
+        .filter((s): s is LiveSessionRecord => Boolean(s)),
+      skipped,
+    };
   });
 }
 
@@ -1398,10 +1679,20 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
   const health = getLiveStorageHealth();
   const store = await readLiveStore();
 
+  const isUnconfirmedProvisional = (s: LiveSessionRecord) =>
+    Boolean(s.dateNeedsConfirmation) ||
+    s.dateConfidence === 'provisional' ||
+    s.dateConfidence === 'missing';
+
+  // Unconfirmed provisional-date sessions and drafts MUST NOT inflate public session counts or totals.
   const visibleSessions = store.sessions.filter(
-    (s) => s.sessionStatus !== 'draft' || store.config.showPendingSessionsOnPublic
+    (s) =>
+      (s.sessionStatus !== 'draft' && !isUnconfirmedProvisional(s)) ||
+      store.config.showPendingSessionsOnPublic
   );
-  const completedSessions = store.sessions.filter((s) => s.sessionStatus !== 'draft');
+  const completedSessions = store.sessions.filter(
+    (s) => s.sessionStatus !== 'draft' && !isUnconfirmedProvisional(s)
+  );
 
   const publicSessions: LivePresentationSession[] = visibleSessions.map((s) => {
     const publicEv = store.evidence
@@ -1457,6 +1748,8 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
       publicThumbnailUrl: thumbMatch?.publicImageUrl || null,
       publicEvidence: publicEv,
       evidenceCount: s.evidenceIds.length,
+      dateSource: s.dateSource,
+      dateConfidence: s.dateConfidence,
       updatedAtIso: s.updatedAtIso,
     };
   });

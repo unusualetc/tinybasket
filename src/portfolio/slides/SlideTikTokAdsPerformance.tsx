@@ -188,8 +188,8 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
           live: 'Live Synced',
           cached: 'Cached',
           'stale-backup': 'Snapshot Terakhir',
-          'pre-launch': 'Pra-Tayang · TikTok Ads Satu-Satunya Kanal Iklan',
-          unconfigured: 'Pra-Tayang · TikTok Ads Satu-Satunya Kanal Iklan',
+          'pre-launch': 'Kampanye Aktif · Menunggu Sinkronisasi Data',
+          unconfigured: 'Kampanye Aktif · Menunggu Sinkronisasi Data',
           error: 'Live Sync Stand-by',
         } as const
       )[data.syncState];
@@ -203,7 +203,7 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
           <div>
             <div className="ads-eyebrow">04 · Paid Media · TikTok Ads Only</div>
             <h2>
-              Creative Plan <em>Before Launch</em>
+              TikTok Ads <em>Performance</em>
             </h2>
           </div>
           <div className="ads-controls">
@@ -238,7 +238,7 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
                 </div>
 
                 <div className="ads-plan-adtag">
-                  Konsep · {activeBeat.time}
+                  Kreatif · {activeBeat.time}
                 </div>
                 <div key={activeBeat.role} className="ads-plan-overlay ads-plan-overlay-anim">
                   <div className="ads-plan-account">@sobatbunda.ofc · {activeBeat.role}</div>
@@ -250,7 +250,7 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
               </div>
             </div>
             <figcaption className="ads-plan-caption">
-              Storyboard konsep pra-tayang · belum ada iklan berbayar
+              Materi kreatif kampanye TikTok Ads · menunggu sinkronisasi data performa
             </figcaption>
           </figure>
 
@@ -335,15 +335,15 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
               <span aria-hidden="true">·</span>
               <span className="is-done">Tracking: Siap</span>
               <span aria-hidden="true">·</span>
-              <span>Execution: Menunggu tayang</span>
+              <span className="is-done">Execution: Kampanye telah berjalan</span>
               <span aria-hidden="true">·</span>
-              <span>Hasil: Belum tersedia</span>
+              <span>Hasil: Menunggu ekspor metrik</span>
             </div>
           </section>
         </div>
 
         <footer className="ads-footer">
-          <span>Sinkronisasi otomatis Google Sheets saat kampanye berjalan</span>
+          <span>Sinkronisasi otomatis Google Sheets saat rekaman harian tersedia</span>
           <span>Tanpa angka spend, klik, atau ROAS fiktif</span>
         </footer>
       </div>
@@ -372,7 +372,7 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
         <div>
           <div className="ads-eyebrow">04 · Paid Media · TikTok Ads</div>
           <h2>
-            Live Ads <em>Performance Sync</em>
+            TikTok Ads <em>Performance</em>
           </h2>
           <p>TikTok Ads — Performa Kampanye Aktual</p>
         </div>

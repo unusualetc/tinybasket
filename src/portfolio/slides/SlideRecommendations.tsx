@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { PORTFOLIO_SLIDES } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
 import './finalSlides.css';
 
@@ -72,7 +73,7 @@ export const SlideRecommendations: React.FC<SlideRenderProps> = ({
           <p className="sb-fs-kicker">Strategic Roadmap · Untuk Pemilik MOMACY</p>
           <h2 className="sb-fs-title">What&apos;s Next for MOMACY?</h2>
           <p className="sb-fs-sub">
-            Tiga rekomendasi tindak lanjut yang terhubung langsung dengan hasil audit Slide 24.
+            Tiga rekomendasi tindak lanjut yang terhubung langsung dengan hasil audit Slide 27.
           </p>
         </div>
       </header>
@@ -152,10 +153,13 @@ export const SlideRecommendations: React.FC<SlideRenderProps> = ({
           type="button"
           className="sb-bn-next-link"
           style={{ color: '#052c65' }}
-          onClick={() => onGoToSlide(23)}
+          onClick={() => {
+            const evalIdx = PORTFOLIO_SLIDES.findIndex((s) => s.id === 'slide-18-eval');
+            if (evalIdx >= 0) onGoToSlide(evalIdx);
+          }}
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Kembali ke Audit Slide 24</span>
+          <span>Kembali ke Audit Slide 27</span>
         </button>
       </footer>
     </div>

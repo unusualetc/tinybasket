@@ -66,11 +66,26 @@ export type LiveMetricKey =
   | 'peakConcurrentViewers'
   | 'avgWatchSeconds'
   | 'newFollowers'
+  | 'liveImpressions'
+  | 'liveGifts'
   | 'productImpressions'
   | 'productClicks'
   | 'orders'
   | 'unitsSold'
   | 'gmvIdr';
+
+export type LiveDateSource =
+  | 'report_explicit'
+  | 'filename'
+  | 'exif_metadata'
+  | 'manual'
+  | 'missing';
+
+export type LiveDateConfidence =
+  | 'high'
+  | 'provisional'
+  | 'confirmed'
+  | 'missing';
 
 export type LiveRankingMetricKey =
   | 'views'
@@ -158,6 +173,22 @@ export const LIVE_METRIC_DEFINITIONS: Record<LiveMetricKey, LiveMetricDefinition
     unit: 'count',
     category: 'audience',
     definition: 'Pengikut baru akun yang diperoleh dari sesi siaran LIVE ini.',
+  },
+  liveImpressions: {
+    key: 'liveImpressions',
+    label: 'LIVE Impressions',
+    shortLabel: 'Impresi LIVE',
+    unit: 'count',
+    category: 'audience',
+    definition: 'Jumlah tayangan pratinjau siaran LIVE (Impresi LIVE) — berbeda dari Views (Tayangan) dan Product Impressions.',
+  },
+  liveGifts: {
+    key: 'liveGifts',
+    label: 'LIVE Gifts / Diamonds',
+    shortLabel: 'LIVE Gifts',
+    unit: 'count',
+    category: 'engagement',
+    definition: 'Jumlah hadiah atau diamond yang diterima dari Sistem Pemberian Hadiah LIVE.',
   },
   productImpressions: {
     key: 'productImpressions',
@@ -254,6 +285,10 @@ export interface LiveExtractionResult {
   warnings: string[];
   rawPromptInjectionDetected: boolean;
   overallQualityScore: number; // 0..100 heuristic quality indicator (not a fake certainty claim)
+  dateSource?: LiveDateSource;
+  dateConfidence?: LiveDateConfidence;
+  dateRawEvidence?: string | null;
+  ignoredFutureScheduleText?: string | null;
 }
 
 export interface LiveValidationIssue {
@@ -289,6 +324,11 @@ export interface LiveEvidenceRecord {
   nearDuplicateOfEvidenceId?: string | null;
   lastError?: string | null;
   attemptCount: number;
+  dateSource?: LiveDateSource;
+  dateConfidence?: LiveDateConfidence;
+  dateRawEvidence?: string | null;
+  dateNeedsConfirmation?: boolean;
+  ignoredFutureScheduleText?: string | null;
   uploadedAtIso: string;
   updatedAtIso: string;
 }
@@ -313,6 +353,11 @@ export interface LiveSessionRecord {
   validationIssues: LiveValidationIssue[];
   eligibleForTotals: boolean;
   summaryNote: string | null;
+  dateSource?: LiveDateSource;
+  dateConfidence?: LiveDateConfidence;
+  dateRawEvidence?: string | null;
+  dateNeedsConfirmation?: boolean;
+  ignoredFutureScheduleText?: string | null;
   manualOverrides: Partial<Record<LiveMetricKey | 'broadcastDateIso' | 'startTimeLocal' | 'endTimeLocal' | 'durationMinutes' | 'liveTitle' | 'accountHandle', boolean>>;
   createdAtIso: string;
   updatedAtIso: string;
@@ -391,6 +436,8 @@ export interface LivePresentationSession {
   publicThumbnailUrl: string | null;
   publicEvidence: LivePresentationEvidenceRef[];
   evidenceCount: number;
+  dateSource?: LiveDateSource;
+  dateConfidence?: LiveDateConfidence;
   updatedAtIso: string;
 }
 
@@ -444,6 +491,8 @@ export function createEmptyMetricsMap(): LiveSessionMetricsMap {
     peakConcurrentViewers: createEmptyMetricValue('count'),
     avgWatchSeconds: createEmptyMetricValue('seconds'),
     newFollowers: createEmptyMetricValue('count'),
+    liveImpressions: createEmptyMetricValue('count'),
+    liveGifts: createEmptyMetricValue('count'),
     productImpressions: createEmptyMetricValue('count'),
     productClicks: createEmptyMetricValue('count'),
     orders: createEmptyMetricValue('count'),

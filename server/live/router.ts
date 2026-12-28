@@ -20,6 +20,7 @@ import {
 } from './imageSecurity.ts';
 import {
   buildPresentationSnapshot,
+  confirmSessionsBatch,
   deleteEvidenceRecord,
   deleteSessionRecord,
   mergeTwoSessions,
@@ -593,9 +594,56 @@ export function createLiveChronicleRouter() {
     }
   });
 
+  router.post('/sessions/confirm-batch', async (req, res) => {
+    try {
+      const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+      if (rawItems.length === 0) {
+        res.status(400).json({ ok: false, error: 'Tidak ada sesi yang dipilih untuk dikonfirmasi.' });
+        return;
+      }
+      if (rawItems.length > 50) {
+        res.status(400).json({ ok: false, error: 'Maksimal 50 sesi per batch konfirmasi.' });
+        return;
+      }
+      const items = rawItems
+        .map((item: any) => ({
+          sessionId: typeof item?.sessionId === 'string' ? item.sessionId.trim() : '',
+          broadcastDateIso:
+            typeof item?.broadcastDateIso === 'string' && item.broadcastDateIso.trim()
+              ? item.broadcastDateIso.trim()
+              : null,
+        }))
+        .filter((item: { sessionId: string }) => Boolean(item.sessionId));
+
+      if (items.length === 0) {
+        res.status(400).json({ ok: false, error: 'ID sesi tidak valid.' });
+        return;
+      }
+
+      const result = await confirmSessionsBatch(items);
+      res.status(200).json({
+        ok: true,
+        confirmed: result.confirmed,
+        skipped: result.skipped,
+      });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal mengonfirmasi sesi secara batch.');
+    }
+  });
+
   router.patch('/sessions/:id', async (req, res) => {
     try {
-      const updated = await updateSessionManually(String(req.params.id || '').trim(), req.body || {});
+      const patch = req.body || {};
+      if (
+        patch.broadcastDateIso !== undefined &&
+        patch.broadcastDateIso !== null &&
+        patch.broadcastDateIso !== '' &&
+        !/^\d{4}-\d{2}-\d{2}$/.test(String(patch.broadcastDateIso).trim())
+      ) {
+        res.status(400).json({ ok: false, error: 'Format tanggal siaran harus YYYY-MM-DD.' });
+        return;
+      }
+      const updated = await updateSessionManually(String(req.params.id || '').trim(), patch);
       res.status(200).json({ ok: true, session: updated });
     } catch (err) {
       sendSafeError(res, err, 'Gagal memperbarui sesi LIVE.');

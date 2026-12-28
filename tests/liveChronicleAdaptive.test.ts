@@ -326,28 +326,66 @@ test('Aggregation excludes duplicates, draft sessions, non-additive metrics, and
   assert.equal(derived.singleSessionDemographics, null);
 });
 
-test('27-slide portfolio structure remains intact with Why SobatBunda?, Our Brand DNA., and Our Store, In Numbers.', () => {
+test('32-slide, 5-chapter portfolio structure matches narrative order with zero duplicates or gaps', () => {
   const source = fs.readFileSync(
     path.resolve(process.cwd(), 'src/portfolio/portfolioData.ts'),
     'utf8'
   );
   const blockMatch = source.match(/export const PORTFOLIO_SLIDES[\s\S]*?\n\];/);
   assert.ok(blockMatch, 'PORTFOLIO_SLIDES export must exist');
-  const ids = [...blockMatch[0].matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
-  assert.equal(ids.length, 27);
-  assert.equal(ids[2], 'slide-03-bts');
-  assert.equal(ids[3], 'slide-why-sobatbunda');
-  assert.equal(ids[4], 'slide-brand-dna');
-  assert.equal(ids[5], 'slide-03-obj');
-  assert.equal(ids[14], 'slide-12');
-  assert.equal(ids[15], 'slide-live-journey');
-  assert.equal(ids[16], 'slide-13');
-  assert.equal(ids[17], 'slide-14');
-  assert.equal(ids[18], 'slide-analytics-room');
-  assert.equal(ids[19], 'slide-15');
-  assert.equal(ids[20], 'slide-store-numbers');
-  assert.equal(ids[21], 'slide-16');
+  const ids = [...blockMatch[0].matchAll(/^\s*id:\s*'([^']+)'/gm)].map((m) => m[1]);
+  const numbers = [...blockMatch[0].matchAll(/^\s*number:\s*(\d+),/gm)].map((m) => Number(m[1]));
+
+  const expectedIds = [
+    // Chapter I (01–07)
+    'slide-01',
+    'chapter-01-cover',
+    'slide-02',
+    'slide-03-obj',
+    'slide-why-sobatbunda',
+    'slide-brand-dna',
+    'slide-03',
+    // Chapter II (08–13)
+    'chapter-02-cover',
+    'slide-04',
+    'slide-05',
+    'slide-06',
+    'slide-07',
+    'slide-15',
+    // Chapter III (14–17)
+    'chapter-03-cover',
+    'slide-08',
+    'slide-09',
+    'slide-10',
+    // Chapter IV (18–24)
+    'chapter-04-cover',
+    'slide-12',
+    'slide-live-journey',
+    'slide-13',
+    'slide-14',
+    'slide-analytics-room',
+    'slide-store-numbers',
+    // Chapter V (25–32)
+    'chapter-05-cover',
+    'slide-16',
+    'slide-18-eval',
+    'slide-17',
+    'slide-19-rec',
+    'slide-20-synth',
+    'slide-03-bts',
+    'slide-18',
+  ];
+
+  assert.equal(ids.length, 32);
+  assert.equal(new Set(ids).size, 32, 'All slide IDs must be unique');
+  assert.deepEqual(ids, expectedIds);
+  assert.deepEqual(
+    numbers,
+    Array.from({ length: 32 }, (_, i) => i + 1),
+    'Slide numbers must be contiguous 1..32 with zero gaps'
+  );
   assert.equal(ids.includes('slide-11'), false);
+  assert.ok(blockMatch[0].includes("headline: 'TikTok Ads Performance'"));
 });
 
 test('Zero static liveSessions imports remain inside active LIVE Chronicle slides', () => {

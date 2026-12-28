@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeft,
+  Calendar,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -37,6 +38,7 @@ import {
 } from '../../lib/liveChronicleTypes';
 import {
   formatLiveMetricValue,
+  getDateSourceLabel,
   getPhaseClassificationLabel,
   getQualityStatusLabel,
 } from '../../lib/liveChroniclePresentation';
@@ -278,6 +280,9 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
     metrics: Record<string, string>;
   } | null>(null);
   const [busyAction, setBusyAction] = useState<string>('');
+  const [selectedReviewIds, setSelectedReviewIds] = useState<Record<string, boolean>>({});
+  const [reviewDateDrafts, setReviewDateDrafts] = useState<Record<string, string>>({});
+  const [editingReviewDateId, setEditingReviewDateId] = useState<string | null>(null);
   const redactInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const checkAuthStatus = useCallback(async (tokenToUse?: string) => {
@@ -564,6 +569,96 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
     [evidence]
   );
 
+  const pendingReviewSessions = useMemo(
+    () =>
+      sessions.filter(
+        (s) =>
+          Boolean(s.dateNeedsConfirmation) ||
+          s.dateConfidence === 'provisional' ||
+          s.dateConfidence === 'missing'
+      ),
+    [sessions]
+  );
+
+  const REVIEW_METRIC_KEYS: LiveMetricKey[] = [
+    'gmvIdr',
+    'unitsSold',
+    'liveImpressions',
+    'views',
+    'comments',
+    'newFollowers',
+    'liveGifts',
+    'likes',
+    'orders',
+  ];
+
+  const handleConfirmSessions = async (
+    items: Array<{ sessionId: string; broadcastDateIso?: string | null }>
+  ) => {
+    if (items.length === 0) return;
+    setBusyAction(items.length === 1 ? `confirm:${items[0].sessionId}` : 'confirm-batch');
+    setBannerError('');
+    setBannerNotice('');
+    try {
+      const res = await fetch('/api/live/sessions/confirm-batch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ items }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Gagal mengonfirmasi sesi.');
+      }
+      const confirmedCount = Array.isArray(data.confirmed) ? data.confirmed.length : 0;
+      const skippedCount = Array.isArray(data.skipped) ? data.skipped.length : 0;
+      setEditingReviewDateId(null);
+      setSelectedReviewIds((prev) => {
+        const next = { ...prev };
+        for (const c of data.confirmed || []) {
+          delete next[c.id];
+        }
+        return next;
+      });
+      invalidateLiveChronicleCache();
+      await loadStudioState(authToken);
+      if (skippedCount > 0) {
+        const reasons = (data.skipped as Array<{ reason: string }>)
+          .map((s) => s.reason)
+          .slice(0, 2)
+          .join(' ');
+        setBannerNotice(
+          `${confirmedCount} sesi dikonfirmasi & disinkronkan ke portfolio. ${skippedCount} dilewati: ${reasons}`
+        );
+      } else {
+        setBannerNotice(
+          `${confirmedCount} sesi berhasil dikonfirmasi dan langsung disinkronkan ke LIVE Journey & Performance Passport.`
+        );
+      }
+    } catch (err: any) {
+      setBannerError(err?.message || 'Gagal mengonfirmasi sesi.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleBatchConfirmSelected = () => {
+    const ready = pendingReviewSessions.filter((s) => {
+      const explicitSel = selectedReviewIds[s.id];
+      const isSelected = explicitSel !== undefined ? explicitSel : Boolean(s.broadcastDateIso);
+      const effectiveDate = reviewDateDrafts[s.id] ?? s.broadcastDateIso ?? '';
+      return isSelected && /^\d{4}-\d{2}-\d{2}$/.test(effectiveDate);
+    });
+    void handleConfirmSessions(
+      ready.map((s) => ({
+        sessionId: s.id,
+        broadcastDateIso: reviewDateDrafts[s.id] ?? s.broadcastDateIso ?? null,
+      }))
+    );
+  };
+
   const openEditForSession = (s: LiveSessionRecord) => {
     const metricsDraft: Record<string, string> = {};
     for (const key of LIVE_METRIC_KEYS) {
@@ -616,6 +711,7 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyimpan koreksi.');
       setEditMode(false);
+      invalidateLiveChronicleCache();
       setBannerNotice(confirmValidated ? 'Sesi dikonfirmasi dan diperbarui.' : 'Koreksi sesi tersimpan.');
       await loadStudioState(authToken);
     } catch (err: any) {
@@ -776,6 +872,7 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyimpan konfigurasi.');
       setConfig(data.config);
+      invalidateLiveChronicleCache();
       await loadStudioState(authToken);
       setConfigOpen(false);
       setBannerNotice('Konfigurasi UTS & rentang perjalanan tersimpan. Klasifikasi sesi diperbarui otomatis.');
@@ -1190,6 +1287,214 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
           </section>
         )}
 
+        {/* Compact Confirmation Review Cards for provisional-date / awaiting-confirmation uploads */}
+        {pendingReviewSessions.length > 0 && (() => {
+          const readyCount = pendingReviewSessions.filter((s) => {
+            const explicitSel = selectedReviewIds[s.id];
+            const isSelected = explicitSel !== undefined ? explicitSel : Boolean(s.broadcastDateIso);
+            const effectiveDate = reviewDateDrafts[s.id] ?? s.broadcastDateIso ?? '';
+            return isSelected && /^\d{4}-\d{2}-\d{2}$/.test(effectiveDate);
+          }).length;
+          return (
+            <section className="bg-white rounded-2xl border border-[#791F30]/25 shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#FCF7E8] border-b border-[#791F30]/15 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3
+                    className="text-base font-semibold text-[#092B58] flex items-center gap-2"
+                    style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
+                  >
+                    <Calendar className="w-4 h-4 text-[#791F30]" />
+                    Konfirmasi Cepat ({pendingReviewSessions.length})
+                  </h3>
+                  <p className="text-[11px] text-[#092B58]/70">
+                    Periksa tanggal siaran &amp; hasil ekstraksi. Sesi belum masuk ke total portfolio sampai dikonfirmasi.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={readyCount === 0 || Boolean(busyAction)}
+                  onClick={handleBatchConfirmSelected}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F5A1A] hover:bg-[#174613] disabled:opacity-45 text-white text-xs font-bold px-3.5 py-2 transition-colors cursor-pointer"
+                >
+                  {busyAction === 'confirm-batch' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  Konfirmasi Terpilih ({readyCount})
+                </button>
+              </div>
+              <div className="divide-y divide-[#092B58]/10">
+                {pendingReviewSessions.map((s) => {
+                  const thumbEv =
+                    evidence.find((e) => e.id === s.thumbnailEvidenceId) ||
+                    evidence.find((e) => s.evidenceIds.includes(e.id));
+                  const isEditingDate = editingReviewDateId === s.id;
+                  const draftDate = reviewDateDrafts[s.id] ?? s.broadcastDateIso ?? '';
+                  const isSelected =
+                    selectedReviewIds[s.id] !== undefined
+                      ? selectedReviewIds[s.id]
+                      : Boolean(s.broadcastDateIso);
+                  const canConfirm = /^\d{4}-\d{2}-\d{2}$/.test(draftDate);
+                  const hasNearDup = Boolean(thumbEv?.nearDuplicateOfEvidenceId);
+                  const dupLabel = hasNearDup
+                    ? 'Mirip — perlu dicek'
+                    : s.evidenceIds.length > 1
+                    ? `${s.evidenceIds.length} bukti tergabung`
+                    : 'Sesi baru';
+
+                  return (
+                    <div key={s.id} className="p-4 flex flex-col lg:flex-row gap-4">
+                      <div className="flex items-start gap-3 shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={(e) =>
+                            setSelectedReviewIds((prev) => ({ ...prev, [s.id]: e.target.checked }))
+                          }
+                          aria-label={`Pilih sesi ${s.liveTitle || s.id}`}
+                          className="mt-1 accent-[#791F30] cursor-pointer"
+                        />
+                        {thumbEv ? (
+                          <ProtectedEvidenceImage
+                            url={thumbEv.previewUrl}
+                            token={authToken}
+                            alt={thumbEv.originalFilename}
+                            className="w-20 h-28 rounded-xl object-cover bg-[#FCF7E8] border border-[#092B58]/15 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-20 h-28 rounded-xl bg-[#E7F6FA] flex items-center justify-center shrink-0">
+                            <FileImage className="w-5 h-5 text-[#092B58]/35" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-2.5">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-[#092B58]">
+                                {draftDate ? formatDisplayDate(draftDate) : 'Tanggal belum ditemukan'}
+                              </span>
+                              <span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-[#FFF0D6] text-[#7A4300] border border-[#7A4300]/25">
+                                {getDateSourceLabel(s.dateSource, s.dateConfidence)}
+                              </span>
+                              <span
+                                className={`text-[10.5px] font-bold px-2 py-0.5 rounded border ${
+                                  hasNearDup
+                                    ? 'bg-[#FCC4C4]/50 text-[#791F30] border-[#791F30]/30'
+                                    : 'bg-[#E7F6FA] text-[#092B58] border-[#092B58]/15'
+                                }`}
+                              >
+                                {dupLabel}
+                              </span>
+                            </div>
+                            {thumbEv?.originalFilename && (
+                              <p className="text-[11px] text-[#092B58]/60 truncate">
+                                File: {thumbEv.originalFilename}
+                              </p>
+                            )}
+                            {s.ignoredFutureScheduleText && (
+                              <p className="text-[10.5px] text-[#1F5A1A]">
+                                Jadwal LIVE berikutnya diabaikan: &ldquo;{s.ignoredFutureScheduleText}&rdquo;
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isEditingDate) {
+                                  setEditingReviewDateId(null);
+                                } else {
+                                  setReviewDateDrafts((prev) => ({
+                                    ...prev,
+                                    [s.id]: prev[s.id] ?? s.broadcastDateIso ?? '',
+                                  }));
+                                  setEditingReviewDateId(s.id);
+                                }
+                              }}
+                              className="rounded-lg bg-white border border-[#092B58]/20 hover:border-[#092B58] text-[#092B58] text-xs font-bold px-3 py-1.5 cursor-pointer"
+                            >
+                              {isEditingDate ? 'Tutup' : 'Edit Date'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!canConfirm || Boolean(busyAction)}
+                              onClick={() =>
+                                void handleConfirmSessions([
+                                  { sessionId: s.id, broadcastDateIso: draftDate || null },
+                                ])
+                              }
+                              className="rounded-lg bg-[#1F5A1A] hover:bg-[#174613] disabled:opacity-45 text-white text-xs font-bold px-3.5 py-1.5 inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              {busyAction === `confirm:${s.id}` ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              )}
+                              Confirm
+                            </button>
+                          </div>
+                        </div>
+
+                        {isEditingDate && (
+                          <div className="flex flex-wrap items-center gap-2 bg-[#FCF7E8] border border-[#092B58]/15 rounded-xl px-3 py-2">
+                            <label className="text-[11px] font-bold text-[#092B58]">
+                              Tanggal Siaran (WIB):
+                            </label>
+                            <input
+                              type="date"
+                              value={draftDate}
+                              onChange={(e) =>
+                                setReviewDateDrafts((prev) => ({ ...prev, [s.id]: e.target.value }))
+                              }
+                              className="rounded-lg border border-[#092B58]/25 bg-white px-2.5 py-1 text-xs font-semibold text-[#092B58]"
+                            />
+                            {!canConfirm && (
+                              <span className="text-[11px] text-[#791F30] font-semibold">
+                                Pilih tanggal valid sebelum konfirmasi.
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Compact extracted metrics preview (zero shown as 0, missing shown as —) */}
+                        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5">
+                          {REVIEW_METRIC_KEYS.map((key) => {
+                            const m = s.metrics[key];
+                            const hasValue = m && m.value !== null;
+                            return (
+                              <div
+                                key={key}
+                                className={`rounded-lg border px-2 py-1.5 ${
+                                  hasValue
+                                    ? 'bg-[#FCF7E8]/70 border-[#092B58]/12'
+                                    : 'bg-white border-dashed border-[#092B58]/12 opacity-65'
+                                }`}
+                              >
+                                <div className="text-[9.5px] font-bold uppercase tracking-wide text-[#092B58]/60 truncate">
+                                  {LIVE_METRIC_DEFINITIONS[key].shortLabel}
+                                </div>
+                                <div className="text-xs font-bold text-[#092B58] tabular-nums truncate">
+                                  {hasValue
+                                    ? formatLiveMetricValue(key, m.value, m.precision)
+                                    : '—'}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })()}
+
         {/* Unresolved Evidence Queue (only shown when items exist) */}
         {unresolvedEvidence.length > 0 && (
           <section className="bg-[#FFF8EB] rounded-2xl border border-[#7A4300]/25 overflow-hidden">
@@ -1350,11 +1655,16 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
                               <p className="font-bold text-[#092B58] truncate max-w-[220px]">
                                 {s.liveTitle || 'TikTok LIVE Session'}
                               </p>
-                              <p className="text-[11px] text-[#092B58]/68 flex items-center gap-1.5 mt-0.5">
+                              <p className="text-[11px] text-[#092B58]/68 flex flex-wrap items-center gap-1.5 mt-0.5">
                                 <Clock className="w-3 h-3" />
-                                {formatDisplayDate(s.broadcastDateIso)}
+                                <span>{formatDisplayDate(s.broadcastDateIso)}</span>
                                 {s.startTimeLocal ? ` · ${s.startTimeLocal}` : ''}
                                 {s.durationMinutes ? ` (${s.durationMinutes} mnt)` : ''}
+                                {s.dateNeedsConfirmation && (
+                                  <span className="text-[10px] font-bold text-[#7A4300]">
+                                    · {getDateSourceLabel(s.dateSource, s.dateConfidence)}
+                                  </span>
+                                )}
                               </p>
                             </div>
                           </div>
@@ -1448,6 +1758,9 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
                   {selectedSession.endTimeLocal ? `–${selectedSession.endTimeLocal}` : ''}
                   {selectedSession.durationMinutes ? ` · ${selectedSession.durationMinutes} mnt` : ''}
                   {selectedSession.accountHandle ? ` · ${selectedSession.accountHandle}` : ''}
+                  {selectedSession.dateSource
+                    ? ` · Sumber tanggal: ${getDateSourceLabel(selectedSession.dateSource, selectedSession.dateConfidence)}`
+                    : ''}
                 </p>
               </div>
               <button

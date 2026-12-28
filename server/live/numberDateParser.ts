@@ -1,4 +1,8 @@
-import type { LiveMetricPrecision } from '../../src/lib/liveChronicleTypes.ts';
+import type {
+  LiveDateConfidence,
+  LiveDateSource,
+  LiveMetricPrecision,
+} from '../../src/lib/liveChronicleTypes.ts';
 
 export interface ParsedMetricNumber {
   value: number | null;
@@ -347,4 +351,246 @@ export function timeMinutesDiff(startHHMM: string, endHHMM: string): number | nu
   // Handle broadcasts crossing midnight
   if (eMin < sMin) eMin += 24 * 60;
   return eMin - sMin;
+}
+
+export interface ExtractedFilenameDate {
+  dateIso: string | null;
+  timeLocal: string | null;
+  rawMatch: string | null;
+}
+
+/**
+ * Extracts a provisional broadcast date (WIB / Asia/Jakarta wall-clock date)
+ * from common screenshot/WhatsApp filenames without modifying or using upload time.
+ *
+ * Supported patterns:
+ * - WhatsApp Image 2026-12-23 at 17.25.44.webp / .jpeg / .jpg / .png
+ * - Screenshot_20261223_172544.png / Screenshot_2026-12-23-17-25-44.png
+ * - IMG_20261223_172544.jpg / IMG-20261223-WA0001.jpg
+ * - 2026-12-23.png / 20261223.png
+ */
+export function extractDateFromFilename(
+  filename: string | null | undefined
+): ExtractedFilenameDate {
+  if (!filename || typeof filename !== 'string') {
+    return { dateIso: null, timeLocal: null, rawMatch: null };
+  }
+  const base = filename
+    .replace(/\\/g, '/')
+    .split('/')
+    .pop() || '';
+  const withoutExt = base.replace(/\.[a-z0-9]{2,5}$/i, '').trim();
+  if (!withoutExt) {
+    return { dateIso: null, timeLocal: null, rawMatch: null };
+  }
+
+  // 1) WhatsApp / descriptive date + time: "WhatsApp Image 2026-12-23 at 17.25.44"
+  const waMatch = withoutExt.match(
+    /(20\d{2})[-_./](\d{2})[-_./](\d{2})(?:\s*(?:at|pukul|_|T|-)\s*(\d{2})[:._-](\d{2})(?:[:._-](\d{2}))?)?/i
+  );
+  if (waMatch) {
+    const dateIso = toIsoDate(Number(waMatch[1]), Number(waMatch[2]), Number(waMatch[3]));
+    if (dateIso) {
+      let timeLocal: string | null = null;
+      if (waMatch[4] && waMatch[5]) {
+        const hh = Number(waMatch[4]);
+        const mm = Number(waMatch[5]);
+        if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+          timeLocal = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        }
+      }
+      return { dateIso, timeLocal, rawMatch: waMatch[0].trim() };
+    }
+  }
+
+  // 2) Compact camera/screenshot format: Screenshot_20261223_172544 or IMG_20261223_172544
+  const compactDateTime = withoutExt.match(
+    /(?:^|[^0-9])(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[-_T ](\d{2})(\d{2})(\d{2})?(?:$|[^0-9])/
+  );
+  if (compactDateTime) {
+    const dateIso = toIsoDate(
+      Number(compactDateTime[1]),
+      Number(compactDateTime[2]),
+      Number(compactDateTime[3])
+    );
+    if (dateIso) {
+      let timeLocal: string | null = null;
+      const hh = Number(compactDateTime[4]);
+      const mm = Number(compactDateTime[5]);
+      if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+        timeLocal = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      }
+      return { dateIso, timeLocal, rawMatch: compactDateTime[0].replace(/^[^0-9]+|[^0-9]+$/g, '') };
+    }
+  }
+
+  // 3) Standalone compact YYYYMMDD: "20261223" or "IMG-20261223-WA0001"
+  const compactDateOnly = withoutExt.match(
+    /(?:^|[^0-9])(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:$|[^0-9])/
+  );
+  if (compactDateOnly) {
+    const dateIso = toIsoDate(
+      Number(compactDateOnly[1]),
+      Number(compactDateOnly[2]),
+      Number(compactDateOnly[3])
+    );
+    if (dateIso) {
+      return {
+        dateIso,
+        timeLocal: null,
+        rawMatch: compactDateOnly[0].replace(/^[^0-9]+|[^0-9]+$/g, ''),
+      };
+    }
+  }
+
+  return { dateIso: null, timeLocal: null, rawMatch: null };
+}
+
+/**
+ * Converts an EXIF timestamp ("YYYY:MM:DD HH:MM:SS") with optional timezone offset
+ * (e.g. "+00:00", "+07:00", "-08:00") into Asia/Jakarta (UTC+7) YYYY-MM-DD and HH:mm.
+ * When no offset is embedded, preserves local wall-clock date/time as WIB.
+ */
+export function convertExifDateTimeToJakarta(
+  rawDateTime: string | null | undefined,
+  offsetRaw?: string | null
+): { dateIso: string | null; timeLocal: string | null } {
+  if (!rawDateTime || typeof rawDateTime !== 'string') {
+    return { dateIso: null, timeLocal: null };
+  }
+  const m = rawDateTime
+    .trim()
+    .match(/^(20\d{2})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return { dateIso: null, timeLocal: null };
+
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const hour = Number(m[4]);
+  const minute = Number(m[5]);
+  const second = m[6] ? Number(m[6]) : 0;
+
+  if (!isValidCalendarDate(year, month, day) || hour > 23 || minute > 59 || second > 59) {
+    return { dateIso: null, timeLocal: null };
+  }
+
+  const offsetMatch = offsetRaw?.trim().match(/^([+-])(\d{2}):?(\d{2})$/);
+  if (offsetMatch) {
+    const sign = offsetMatch[1] === '-' ? -1 : 1;
+    const offsetMinutes = sign * (Number(offsetMatch[2]) * 60 + Number(offsetMatch[3]));
+    const utcMs =
+      Date.UTC(year, month - 1, day, hour, minute, second) - offsetMinutes * 60_000;
+    const wibDate = new Date(utcMs);
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const parts = Object.fromEntries(fmt.formatToParts(wibDate).map((p) => [p.type, p.value]));
+    const hh = parts.hour === '24' ? '00' : parts.hour;
+    return {
+      dateIso: `${parts.year}-${parts.month}-${parts.day}`,
+      timeLocal: `${hh}:${parts.minute}`,
+    };
+  }
+
+  return {
+    dateIso: toIsoDate(year, month, day),
+    timeLocal: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+  };
+}
+
+/**
+ * Guards against proposed future schedule strings ("Otomatis jadwalkan LIVE-mu berikutnya")
+ * leaking into a completed broadcast date field.
+ */
+export function looksLikeFutureScheduleText(raw: string | null | undefined): boolean {
+  if (!raw || typeof raw !== 'string') return false;
+  return /otomatis\s+jadwalkan|jadwalkan\s+live(?:-mu)?\s+berikutnya|live\s+berikutnya|auto[\s-]?schedule|next\s+live|schedule\s+your\s+next/i.test(
+    raw
+  );
+}
+
+export interface BroadcastDateResolution {
+  dateIso: string | null;
+  source: LiveDateSource;
+  confidence: LiveDateConfidence;
+  rawEvidence: string | null;
+  needsConfirmation: boolean;
+}
+
+/**
+ * Enforces the 4-tier broadcast date priority for SobatBunda LIVE Chronicle:
+ * 1. Explicit broadcast date inside the TikTok performance report (high confidence)
+ * 2. Date extracted from original filename (provisional — requires confirmation)
+ * 3. Original image capture metadata e.g. EXIF DateTimeOriginal (provisional — requires confirmation)
+ * 4. Missing -> manual confirmation required
+ *
+ * Upload timestamp is NEVER used as a broadcast date.
+ */
+export function resolveBroadcastDateFallback(input: {
+  explicitDateIso: string | null | undefined;
+  explicitRawText?: string | null;
+  originalFilename?: string | null;
+  exifDateIso?: string | null;
+  exifRawText?: string | null;
+  exifSourceTag?: string | null;
+  ignoredFutureScheduleText?: string | null;
+}): BroadcastDateResolution {
+  const explicitValid =
+    input.explicitDateIso &&
+    /^\d{4}-\d{2}-\d{2}$/.test(input.explicitDateIso) &&
+    !looksLikeFutureScheduleText(input.explicitRawText) &&
+    !(
+      input.ignoredFutureScheduleText &&
+      input.explicitRawText &&
+      input.ignoredFutureScheduleText.trim().toLowerCase() ===
+        input.explicitRawText.trim().toLowerCase()
+    );
+
+  if (explicitValid) {
+    return {
+      dateIso: input.explicitDateIso!,
+      source: 'report_explicit',
+      confidence: 'high',
+      rawEvidence: input.explicitRawText || input.explicitDateIso!,
+      needsConfirmation: false,
+    };
+  }
+
+  const fromFilename = extractDateFromFilename(input.originalFilename);
+  if (fromFilename.dateIso) {
+    return {
+      dateIso: fromFilename.dateIso,
+      source: 'filename',
+      confidence: 'provisional',
+      rawEvidence: input.originalFilename?.trim() || fromFilename.rawMatch,
+      needsConfirmation: true,
+    };
+  }
+
+  if (input.exifDateIso && /^\d{4}-\d{2}-\d{2}$/.test(input.exifDateIso)) {
+    const label = input.exifSourceTag
+      ? `EXIF ${input.exifSourceTag}: ${input.exifRawText || input.exifDateIso}`
+      : input.exifRawText || input.exifDateIso;
+    return {
+      dateIso: input.exifDateIso,
+      source: 'exif_metadata',
+      confidence: 'provisional',
+      rawEvidence: label,
+      needsConfirmation: true,
+    };
+  }
+
+  return {
+    dateIso: null,
+    source: 'missing',
+    confidence: 'missing',
+    rawEvidence: null,
+    needsConfirmation: true,
+  };
 }

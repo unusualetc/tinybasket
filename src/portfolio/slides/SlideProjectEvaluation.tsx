@@ -7,6 +7,7 @@ import {
 } from '../../lib/sellerCenterTypes';
 import { useLiveChronicle } from '../useLiveChronicle';
 import { useSellerCenter } from '../useSellerCenter';
+import { PORTFOLIO_SLIDES } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
 import './finalSlides.css';
 
@@ -289,7 +290,10 @@ export const SlideProjectEvaluation: React.FC<SlideRenderProps> = ({
         <button
           type="button"
           className="sb-bn-next-link"
-          onClick={() => onGoToSlide(24)}
+          onClick={() => {
+            const recIdx = PORTFOLIO_SLIDES.findIndex((s) => s.id === 'slide-19-rec');
+            if (recIdx >= 0) onGoToSlide(recIdx);
+          }}
         >
           <span>Lihat Rekomendasi</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

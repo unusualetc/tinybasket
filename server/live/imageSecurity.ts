@@ -3,6 +3,7 @@ import {
   LIVE_UPLOAD_LIMITS,
   type LiveAllowedMimeType,
 } from '../../src/lib/liveChronicleTypes.ts';
+import { convertExifDateTimeToJakarta } from './numberDateParser.ts';
 
 export interface ValidatedImageInfo {
   mimeType: LiveAllowedMimeType;
@@ -330,5 +331,200 @@ export function decodeBase64ImagePayload(raw: string): Buffer | null {
     return Buffer.from(cleaned, 'base64');
   } catch {
     return null;
+  }
+}
+
+export interface ExifCaptureInfo {
+  dateIso: string | null;
+  timeLocal: string | null;
+  rawText: string | null;
+  sourceTag: 'DateTimeOriginal' | 'DateTimeDigitized' | 'DateTime' | null;
+}
+
+function readTiffAsciiTag(
+  tiff: Buffer,
+  valueOrOffset: number,
+  type: number,
+  count: number
+): string | null {
+  // TIFF type 2 = ASCII string
+  if (type !== 2 || count <= 0 || count > 128) return null;
+  let start = valueOrOffset;
+  if (count <= 4) {
+    return null; // Caller passes inline bytes directly only when count <= 4
+  }
+  if (start < 0 || start + count > tiff.length) return null;
+  const raw = tiff.subarray(start, start + count).toString('ascii').replace(/\0.*$/, '').trim();
+  return raw || null;
+}
+
+function parseIfdEntries(
+  tiff: Buffer,
+  ifdOffset: number,
+  littleEndian: boolean
+): Map<number, string> {
+  const result = new Map<number, string>();
+  if (ifdOffset < 8 || ifdOffset + 2 > tiff.length) return result;
+  const readU16 = (off: number) => (littleEndian ? tiff.readUInt16LE(off) : tiff.readUInt16BE(off));
+  const readU32 = (off: number) => (littleEndian ? tiff.readUInt32LE(off) : tiff.readUInt32BE(off));
+
+  const count = readU16(ifdOffset);
+  if (count > 256) return result;
+
+  for (let i = 0; i < count; i += 1) {
+    const entryOff = ifdOffset + 2 + i * 12;
+    if (entryOff + 12 > tiff.length) break;
+    const tag = readU16(entryOff);
+    const type = readU16(entryOff + 2);
+    const valueCount = readU32(entryOff + 4);
+    const rawVal = readU32(entryOff + 8);
+
+    // DateTime tags (ASCII) or OffsetTime tags (ASCII) or ExifIFD pointer
+    if (
+      tag === 0x9003 ||
+      tag === 0x9004 ||
+      tag === 0x0132 ||
+      tag === 0x9010 ||
+      tag === 0x9011 ||
+      tag === 0x9012
+    ) {
+      const str =
+        valueCount <= 4
+          ? tiff.subarray(entryOff + 8, entryOff + 8 + Math.min(valueCount, 4)).toString('ascii').replace(/\0.*$/, '').trim()
+          : readTiffAsciiTag(tiff, rawVal, type, valueCount);
+      if (str) result.set(tag, str);
+    } else if (tag === 0x8769 && (type === 4 || type === 3) && valueCount === 1) {
+      // Sub-IFD pointer (ExifIFD)
+      result.set(0x8769, String(rawVal));
+    }
+  }
+  return result;
+}
+
+function parseTiffExifDates(tiff: Buffer): ExifCaptureInfo {
+  const empty: ExifCaptureInfo = { dateIso: null, timeLocal: null, rawText: null, sourceTag: null };
+  if (!tiff || tiff.length < 16) return empty;
+  const endian = tiff.subarray(0, 2).toString('ascii');
+  if (endian !== 'II' && endian !== 'MM') return empty;
+  const littleEndian = endian === 'II';
+  const magic = littleEndian ? tiff.readUInt16LE(2) : tiff.readUInt16BE(2);
+  if (magic !== 42) return empty;
+  const firstIfd = littleEndian ? tiff.readUInt32LE(4) : tiff.readUInt32BE(4);
+  if (firstIfd < 8 || firstIfd + 2 > tiff.length) return empty;
+
+  const ifd0 = parseIfdEntries(tiff, firstIfd, littleEndian);
+  const exifIfdPtr = ifd0.get(0x8769);
+  const exifIfd = exifIfdPtr ? parseIfdEntries(tiff, Number(exifIfdPtr), littleEndian) : new Map<number, string>();
+
+  const candidates: Array<{ tag: number; name: ExifCaptureInfo['sourceTag']; offsetTag: number }> = [
+    { tag: 0x9003, name: 'DateTimeOriginal', offsetTag: 0x9011 },
+    { tag: 0x9004, name: 'DateTimeDigitized', offsetTag: 0x9012 },
+    { tag: 0x0132, name: 'DateTime', offsetTag: 0x9010 },
+  ];
+
+  for (const c of candidates) {
+    const raw = exifIfd.get(c.tag) || ifd0.get(c.tag);
+    if (!raw) continue;
+    const offset = exifIfd.get(c.offsetTag) || ifd0.get(c.offsetTag) || null;
+    const converted = convertExifDateTimeToJakarta(raw, offset);
+    if (converted.dateIso) {
+      return {
+        dateIso: converted.dateIso,
+        timeLocal: converted.timeLocal,
+        rawText: offset ? `${raw} ${offset}` : raw,
+        sourceTag: c.name,
+      };
+    }
+  }
+  return empty;
+}
+
+function extractExifTiffSlice(buffer: Buffer, mimeType: LiveAllowedMimeType): Buffer | null {
+  if (mimeType === 'image/jpeg') {
+    let offset = 2;
+    while (offset + 4 < buffer.length) {
+      if (buffer[offset] !== 0xff) {
+        offset += 1;
+        continue;
+      }
+      while (offset < buffer.length && buffer[offset] === 0xff) offset += 1;
+      if (offset >= buffer.length) break;
+      const marker = buffer[offset];
+      offset += 1;
+      if (marker === 0xd9 || marker === 0xda) break; // EOI or SOS
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > buffer.length) break;
+      const segLen = buffer.readUInt16BE(offset);
+      if (segLen < 2 || offset + segLen > buffer.length) break;
+      if (marker === 0xe1 && segLen >= 8) {
+        const payload = buffer.subarray(offset + 2, offset + segLen);
+        if (payload.subarray(0, 6).toString('ascii') === 'Exif\0\0') {
+          return payload.subarray(6);
+        }
+      }
+      offset += segLen;
+    }
+    return null;
+  }
+
+  if (mimeType === 'image/webp') {
+    let offset = 12;
+    while (offset + 8 <= buffer.length) {
+      const chunkId = buffer.subarray(offset, offset + 4).toString('ascii');
+      const chunkSize = buffer.readUInt32LE(offset + 4);
+      const dataStart = offset + 8;
+      const dataEnd = dataStart + chunkSize;
+      if (dataEnd > buffer.length) break;
+      if (chunkId === 'EXIF' && chunkSize >= 8) {
+        const payload = buffer.subarray(dataStart, dataEnd);
+        if (payload.subarray(0, 6).toString('ascii') === 'Exif\0\0') {
+          return payload.subarray(6);
+        }
+        return payload;
+      }
+      offset = dataEnd + (chunkSize % 2);
+    }
+    return null;
+  }
+
+  if (mimeType === 'image/png') {
+    let offset = 8;
+    while (offset + 12 <= buffer.length) {
+      const length = buffer.readUInt32BE(offset);
+      const type = buffer.subarray(offset + 4, offset + 8).toString('ascii');
+      const dataStart = offset + 8;
+      const dataEnd = dataStart + length;
+      if (dataEnd + 4 > buffer.length) break;
+      if (type === 'eXIf' && length >= 8) {
+        const payload = buffer.subarray(dataStart, dataEnd);
+        if (payload.subarray(0, 6).toString('ascii') === 'Exif\0\0') {
+          return payload.subarray(6);
+        }
+        return payload;
+      }
+      if (type === 'IEND') break;
+      offset = dataEnd + 4;
+    }
+    return null;
+  }
+
+  return null;
+}
+
+/**
+ * Safely reads EXIF capture date metadata (DateTimeOriginal -> DateTimeDigitized -> DateTime)
+ * from JPEG, WebP, or PNG image buffers and converts to Asia/Jakarta (WIB).
+ * Never throws on malformed metadata.
+ */
+export function extractExifCaptureDate(
+  buffer: Buffer,
+  mimeType: LiveAllowedMimeType
+): ExifCaptureInfo {
+  try {
+    const tiff = extractExifTiffSlice(buffer, mimeType);
+    if (!tiff) return { dateIso: null, timeLocal: null, rawText: null, sourceTag: null };
+    return parseTiffExifDates(tiff);
+  } catch {
+    return { dateIso: null, timeLocal: null, rawText: null, sourceTag: null };
   }
 }

@@ -300,28 +300,55 @@
 
 .sb-dots {
   display: flex;
-  gap: 4px;
+  gap: 10px;
   align-items: center;
+  max-width: 100%;
+}
+
+.sb-dots-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  position: relative;
+}
+
+.sb-dots-group + .sb-dots-group::before {
+  content: '';
+  position: absolute;
+  left: -5.5px;
+  top: 50%;
+  width: 1px;
+  height: 10px;
+  transform: translateY(-50%);
+  background: currentColor;
+  opacity: 0.22;
 }
 
 .sb-dots button {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border: 1px solid currentColor;
   border-radius: 50%;
   padding: 0;
-  opacity: 0.48;
-  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+  opacity: 0.42;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease, border-radius 0.2s ease;
 }
 
-.sb-dots button.chapter-break {
-  margin-left: 4px;
+.sb-dots button.is-cover {
+  width: 11px;
+  height: 6px;
+  border-radius: 2px;
+  opacity: 0.68;
 }
 
 .sb-dots button.on {
   background: currentColor;
   opacity: 1;
-  transform: scale(1.25);
+  transform: scale(1.22);
+}
+
+.sb-dots button.is-cover.on {
+  transform: scale(1.18);
 }
 
 .sb-cue {
@@ -525,6 +552,22 @@
 .sb-index-list button[aria-current='true'] .sb-thumb {
   outline: 3px solid var(--pink);
   outline-offset: 3px;
+}
+
+.sb-index-list button.is-cover .sb-thumb {
+  border: 1px solid rgba(252, 196, 196, 0.72);
+}
+
+.sb-thumb-kicker {
+  position: relative;
+  display: block;
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.78;
+  margin-bottom: 4px;
 }
 
 /* ---------------- Modal & Lightbox ---------------- */

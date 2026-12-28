@@ -79,6 +79,8 @@ const PASSPORT_METRIC_ORDER: LiveMetricKey[] = [
   'peakConcurrentViewers',
   'avgWatchSeconds',
   'newFollowers',
+  'liveImpressions',
+  'liveGifts',
   'productImpressions',
   'productClicks',
   'orders',

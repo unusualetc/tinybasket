@@ -16,6 +16,13 @@ import {
   Slide02MeetTeam,
   Slide03Objectives,
 } from './slides/Chapter1Slides';
+import {
+  Chapter1CoverSlide,
+  Chapter2CoverSlide,
+  Chapter3CoverSlide,
+  Chapter4CoverSlide,
+  Chapter5CoverSlide,
+} from './slides/ChapterCoverSlides';
 import { Slide03BehindScenes } from './slides/Slide03BehindScenes';
 import { SlideWhySobatBunda } from './slides/SlideWhySobatBunda';
 import { SlideBrandDna } from './slides/SlideBrandDna';
@@ -76,35 +83,44 @@ const EDITORIAL_ENGINE_SLIDE_INDEX = PORTFOLIO_SLIDES.findIndex(
   (s) => s.id === 'slide-10'
 );
 
-const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = [
-  Slide01Cover,
-  Slide02MeetTeam,
-  Slide03BehindScenes,
-  SlideWhySobatBunda,
-  SlideBrandDna,
-  Slide03Objectives,
-  Slide04DigitalEcosystem,
-  Slide05ProductCatalog,
-  Slide06AudiencePersona,
-  Slide08CustomerJourney,
-  Slide17StorefrontLab,
-  Slide12BlogArchitecture,
-  Slide13SeoStrategy,
-  Slide11BlogStrategy,
-  Slide18TikTokLiveExecution,
-  SlideLiveJourney,
-  Slide17MetricsIntegrity,
-  SlideTikTokAdsPerformance,
-  SlideAnalyticsControlRoom,
-  SlideBundleStrategy,
-  SlideStoreNumbers,
-  Slide19EvidenceGallery,
-  SlideMomacyReimagined,
-  SlideProjectEvaluation,
-  SlideRecommendations,
-  SlideProjectSynthesis,
-  Slide24Closing,
-];
+const SLIDE_COMPONENT_BY_ID: Record<string, React.FC<SlideRenderProps>> = {
+  'slide-01': Slide01Cover,
+  'chapter-01-cover': Chapter1CoverSlide,
+  'slide-02': Slide02MeetTeam,
+  'slide-03-obj': Slide03Objectives,
+  'slide-why-sobatbunda': SlideWhySobatBunda,
+  'slide-brand-dna': SlideBrandDna,
+  'slide-03': Slide04DigitalEcosystem,
+  'chapter-02-cover': Chapter2CoverSlide,
+  'slide-04': Slide05ProductCatalog,
+  'slide-05': Slide06AudiencePersona,
+  'slide-06': Slide08CustomerJourney,
+  'slide-07': Slide17StorefrontLab,
+  'slide-15': SlideBundleStrategy,
+  'chapter-03-cover': Chapter3CoverSlide,
+  'slide-08': Slide12BlogArchitecture,
+  'slide-09': Slide13SeoStrategy,
+  'slide-10': Slide11BlogStrategy,
+  'chapter-04-cover': Chapter4CoverSlide,
+  'slide-12': Slide18TikTokLiveExecution,
+  'slide-live-journey': SlideLiveJourney,
+  'slide-13': Slide17MetricsIntegrity,
+  'slide-14': SlideTikTokAdsPerformance,
+  'slide-analytics-room': SlideAnalyticsControlRoom,
+  'slide-store-numbers': SlideStoreNumbers,
+  'chapter-05-cover': Chapter5CoverSlide,
+  'slide-16': Slide19EvidenceGallery,
+  'slide-18-eval': SlideProjectEvaluation,
+  'slide-17': SlideMomacyReimagined,
+  'slide-19-rec': SlideRecommendations,
+  'slide-20-synth': SlideProjectSynthesis,
+  'slide-03-bts': Slide03BehindScenes,
+  'slide-18': Slide24Closing,
+};
+
+const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = PORTFOLIO_SLIDES.map(
+  (slide) => SLIDE_COMPONENT_BY_ID[slide.id] || Slide01Cover
+);
 
 export interface PortfolioPresentationProps {
   initialRoute?: string;
@@ -425,31 +441,36 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
 
         const SCENE_CLASS_BY_ID: Record<string, string> = {
           'slide-01': 'sb-s01',
+          'chapter-01-cover': 'sb-scene-chapter-cover',
           'slide-02': 'sb-s02-team',
-          'slide-03-bts': 'sb-s03-bts',
+          'slide-03-obj': 'sb-s03-obj',
           'slide-why-sobatbunda': 'sb-why-brand-scene',
           'slide-brand-dna': 'sb-brand-dna-scene',
-          'slide-03-obj': 'sb-s03-obj',
           'slide-03': 'sb-s04-eco',
+          'chapter-02-cover': 'sb-scene-chapter-cover',
           'slide-04': 'sb-s05',
           'slide-05': 'sb-s09-persona',
           'slide-06': 'sb-s08-journey',
           'slide-07': 'sb-s17-storefront',
+          'slide-15': 'sb-scene-bundle',
+          'chapter-03-cover': 'sb-scene-chapter-cover',
           'slide-08': 'sb-s12-blog',
           'slide-09': 'sb-s13-seo',
           'slide-10': `sb-s11 ${flowRunning ? 'running' : ''}`,
+          'chapter-04-cover': 'sb-scene-chapter-cover',
           'slide-12': 'sb-s18-tiktok',
           'slide-live-journey': 'sb-lj',
           'slide-13': 'sb-s17',
           'slide-14': 'sb-scene-ads',
           'slide-analytics-room': 'sb-acr',
-          'slide-15': 'sb-scene-bundle',
           'slide-store-numbers': 'sb-store-numbers',
+          'chapter-05-cover': 'sb-scene-chapter-cover',
           'slide-16': 'sb-s19-archive',
-          'slide-17': 'sb-s21-brand',
           'slide-18-eval': 'sb-s18-eval',
+          'slide-17': 'sb-s21-brand',
           'slide-19-rec': 'sb-s19-rec',
           'slide-20-synth': 'sb-s20-synth',
+          'slide-03-bts': 'sb-s03-bts',
           'slide-18': 'sb-s24',
         };
         const extraClass = SCENE_CLASS_BY_ID[slide.id] || '';
@@ -544,21 +565,36 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
             <small>/ {String(TOTAL_SLIDES).padStart(2, '0')}</small>
           </div>
 
-          <div className="sb-dots" aria-label="Navigasi titik slide">
-            {PORTFOLIO_SLIDES.map((s, idx) => {
-              const prevSlide = PORTFOLIO_SLIDES[idx - 1];
-              const isNewChapter = idx > 0 && prevSlide?.chapter !== s.chapter;
+          <div className="sb-dots" aria-label="Navigasi titik slide per bab">
+            {PORTFOLIO_CHAPTERS.map((chap) => {
+              const chapSlides = PORTFOLIO_SLIDES.filter((s) => s.chapter === chap.id);
               return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => go(idx)}
-                  aria-label={`Slide ${idx + 1}: ${s.shortTitle}`}
-                  aria-current={idx === currentIdx ? 'step' : undefined}
-                  className={`${idx === currentIdx ? 'on' : ''} ${
-                    isNewChapter ? 'chapter-break' : ''
-                  }`}
-                />
+                <div
+                  key={chap.id}
+                  className="sb-dots-group"
+                  role="group"
+                  aria-label={`Chapter ${chap.roman}: ${chap.label}`}
+                >
+                  {chapSlides.map((s) => {
+                    const idx = s.number - 1;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => go(idx)}
+                        title={`${String(s.number).padStart(2, '0')} · ${s.shortTitle}`}
+                        aria-label={`Slide ${s.number}: ${s.shortTitle}`}
+                        aria-current={idx === currentIdx ? 'step' : undefined}
+                        className={[
+                          idx === currentIdx ? 'on' : '',
+                          s.isChapterCover ? 'is-cover' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                      />
+                    );
+                  })}
+                </div>
               );
             })}
           </div>
@@ -631,7 +667,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           return (
             <div key={chap.id} className="sb-index-chapter">
               <div className="sb-index-chapter-title">
-                Bab {chap.roman} — {chap.label}
+                Chapter {chap.roman} — {chap.label}
               </div>
               <div className="sb-index-list">
                 {items.map((slide) => {
@@ -654,6 +690,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
                     <button
                       key={slide.id}
                       type="button"
+                      className={slide.isChapterCover ? 'is-cover' : undefined}
                       aria-current={sIdx === currentIdx ? 'true' : undefined}
                       onClick={() => go(sIdx)}
                     >
@@ -667,6 +704,9 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
                       >
                         {slide.thumbImage && (
                           <img src={slide.thumbImage} alt="" referrerPolicy="no-referrer" />
+                        )}
+                        {slide.isChapterCover && (
+                          <small className="sb-thumb-kicker">Chapter {chap.roman}</small>
                         )}
                         <span>{slide.headline}</span>
                       </div>

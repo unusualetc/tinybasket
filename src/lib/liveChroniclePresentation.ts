@@ -1,6 +1,8 @@
 import {
   HISTORICAL_LIVE_BASELINE,
   type LiveDataQualityStatus,
+  type LiveDateConfidence,
+  type LiveDateSource,
   type LiveMetricKey,
   type LivePhaseClassification,
   type LivePresentationSnapshot,
@@ -61,6 +63,27 @@ export function getPhaseClassificationLabel(phase: LivePhaseClassification): str
   }
 }
 
+export function getDateSourceLabel(
+  source?: LiveDateSource,
+  confidence?: LiveDateConfidence
+): string {
+  const awaiting = confidence === 'provisional' || confidence === 'missing';
+  switch (source) {
+    case 'report_explicit':
+      return 'Laporan TikTok';
+    case 'filename':
+      return awaiting ? 'Filename — awaiting confirmation' : 'Filename (confirmed)';
+    case 'exif_metadata':
+      return awaiting ? 'EXIF metadata — awaiting confirmation' : 'EXIF metadata (confirmed)';
+    case 'manual':
+      return 'Manual (confirmed)';
+    case 'missing':
+      return 'Tanggal belum tersedia';
+    default:
+      return awaiting ? 'Menunggu konfirmasi' : 'Laporan TikTok';
+  }
+}
+
 export function formatLiveMetricValue(
   key: LiveMetricKey,
   value: number | null | undefined,
@@ -108,6 +131,8 @@ export function createEmptyPresentationSnapshot(
         peakConcurrentViewers: { ...emptyTotal },
         avgWatchSeconds: { ...emptyTotal },
         newFollowers: { ...emptyTotal },
+        liveImpressions: { ...emptyTotal },
+        liveGifts: { ...emptyTotal },
         productImpressions: { ...emptyTotal },
         productClicks: { ...emptyTotal },
         orders: { ...emptyTotal },
