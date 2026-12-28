@@ -429,12 +429,12 @@ export const LivePerformancePassport: React.FC<LivePerformancePassportProps> = (
                 <dl className="sb-passport-metrics">
                   {PASSPORT_METRIC_ORDER.map((key) => {
                     const def = LIVE_METRIC_DEFINITIONS[key];
-                    const metric = session.metrics[key];
-                    const isConflict = Boolean(metric.conflict);
-                    const isAvailable = metric.value !== null && !isConflict;
+                    const metric = session.metrics?.[key];
+                    const isConflict = Boolean(metric?.conflict);
+                    const isAvailable = Boolean(metric && metric.value !== null && !isConflict);
                     const display = isConflict
                       ? 'Perlu tinjau'
-                      : isAvailable
+                      : isAvailable && metric
                       ? formatMetricShort(key, metric.value, metric.precision)
                       : '—';
                     return (
@@ -444,7 +444,7 @@ export const LivePerformancePassport: React.FC<LivePerformancePassportProps> = (
                       >
                         <dt>
                           {def.shortLabel}
-                          {isAvailable && metric.precision === 'approximate' ? ' (≈)' : ''}
+                          {isAvailable && metric?.precision === 'approximate' ? ' (≈)' : ''}
                         </dt>
                         <dd className="portfolio-tabular">{display}</dd>
                       </div>
@@ -483,7 +483,7 @@ export const LivePerformancePassport: React.FC<LivePerformancePassportProps> = (
                     Tanda (≈) menunjukkan angka ringkasan/perkiraan dari tampilan layar asli — bukan hasil estimasi AI.
                   </p>
                 )}
-                {session.metrics.views.value !== null && (
+                {session.metrics?.views?.value !== null && session.metrics?.views?.value !== undefined && (
                   <p className="sb-passport-integrity">
                     Total Views menghitung tayangan ulang; tidak sama dengan jumlah penonton unik. Likes adalah metrik interaksi, terpisah dari penjualan atau GMV.
                   </p>

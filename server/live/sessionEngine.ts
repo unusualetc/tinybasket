@@ -519,14 +519,21 @@ export function recomputeSessionFromEvidence(
 
   for (const key of LIVE_METRIC_KEYS) {
     const candidates = extractedList
-      .map(({ ev, ex }) => ({
-        evId: ev.id,
-        evType: ev.evidenceType,
-        sourceRank: getEvidenceSourceRank(ev.evidenceType),
-        recordedAtIso: ev.uploadedAtIso,
-        field: { ...ex.metrics[key], sourceEvidenceId: ev.id },
-      }))
-      .filter((item) => item.field.value !== null);
+      .map(({ ev, ex }) => {
+        const rawField = ex.metrics?.[key];
+        if (!rawField || typeof rawField !== 'object') return null;
+        return {
+          evId: ev.id,
+          evType: ev.evidenceType,
+          sourceRank: getEvidenceSourceRank(ev.evidenceType),
+          recordedAtIso: ev.uploadedAtIso,
+          field: { ...rawField, sourceEvidenceId: ev.id },
+        };
+      })
+      .filter(
+        (item): item is NonNullable<typeof item> =>
+          item !== null && typeof item.field.value === 'number' && Number.isFinite(item.field.value)
+      );
 
     // Preserve explicit admin override while keeping evidence provenance history
     if (session.manualOverrides?.[key] && session.metrics[key]?.manuallyEdited) {
@@ -2062,9 +2069,9 @@ export function buildReconciliationPreview(store: LiveChronicleStoreData): LiveR
       const id = `matched:${s.id}:${s.evidenceIds.length}`;
       if (!dismissed.has(id)) {
         const metricConflicts = LIVE_METRIC_KEYS.filter(
-          (k) => s.metrics[k].conflictValues && s.metrics[k].conflictValues!.length >= 2
+          (k) => s.metrics?.[k]?.conflictValues && s.metrics[k].conflictValues!.length >= 2
         ).map((k) => {
-          const vals = s.metrics[k].conflictValues!;
+          const vals = s.metrics[k]?.conflictValues || [];
           return {
             metric: k,
             existingValue: vals[0]?.value ?? null,
@@ -2097,14 +2104,14 @@ export function buildReconciliationPreview(store: LiveChronicleStoreData): LiveR
         score += 3;
         reasons.push('durasi sama');
       }
-      if (prov.metrics.views.value !== null && off.metrics.views.value !== null) {
+      if (prov.metrics?.views?.value !== null && prov.metrics?.views?.value !== undefined && off.metrics?.views?.value !== null && off.metrics?.views?.value !== undefined) {
         const maxV = Math.max(prov.metrics.views.value, off.metrics.views.value, 1);
         if (Math.abs(prov.metrics.views.value - off.metrics.views.value) / maxV <= 0.08) {
           score += 4;
           reasons.push('tayangan hampir sama');
         }
       }
-      if (prov.metrics.comments.value !== null && off.metrics.comments.value !== null && prov.metrics.comments.value === off.metrics.comments.value) {
+      if (prov.metrics?.comments?.value !== null && prov.metrics?.comments?.value !== undefined && off.metrics?.comments?.value !== null && off.metrics?.comments?.value !== undefined && prov.metrics.comments.value === off.metrics.comments.value) {
         score += 3;
         reasons.push('komentar sama');
       }
@@ -2158,7 +2165,7 @@ export function buildReconciliationPreview(store: LiveChronicleStoreData): LiveR
         dupScore += 3;
         dupReasons.push('durasi sama');
       }
-      if (a.metrics.views.value !== null && b.metrics.views.value !== null && a.metrics.views.value === b.metrics.views.value) {
+      if (a.metrics?.views?.value !== null && a.metrics?.views?.value !== undefined && b.metrics?.views?.value !== null && b.metrics?.views?.value !== undefined && a.metrics.views.value === b.metrics.views.value) {
         dupScore += 3;
         dupReasons.push('tayangan sama persis');
       }
@@ -2549,20 +2556,22 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
 
     const metricsSummary = {} as LivePresentationSession['metrics'];
     for (const key of LIVE_METRIC_KEYS) {
-      const m = s.metrics[key];
+      const m = s.metrics?.[key] ?? createEmptyMetricValue<number>(LIVE_METRIC_DEFINITIONS[key].unit);
+      const hasNumericValue = typeof m.value === 'number' && Number.isFinite(m.value);
       const showValue =
-        m.value !== null &&
-        (!m.conflict && (s.eligibleForTotals || store.config.showUnverifiedMetricsOnPublic));
+        hasNumericValue &&
+        !m.conflict &&
+        (s.eligibleForTotals || store.config.showUnverifiedMetricsOnPublic);
       metricsSummary[key] = {
         value: showValue ? m.value : null,
         rawText: showValue ? m.rawText : null,
-        precision: m.precision,
+        precision: m.precision || 'unknown',
         eligibleForTotals:
           s.eligibleForTotals &&
           s.sessionCategory !== 'test' &&
           !potentialDupSourceIds.has(s.id) &&
           !m.conflict &&
-          m.value !== null,
+          hasNumericValue,
         conflict: Boolean(m.conflict),
       };
     }
@@ -2606,7 +2615,10 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
   const metricTotals = {} as LivePresentationAggregate['metrics'];
   for (const key of LIVE_METRIC_KEYS) {
     const eligibleValues = completedSessions
-      .filter((s) => s.eligibleForTotals && !s.metrics[key].conflict && s.metrics[key].value !== null)
+      .filter((s) => {
+        const m = s.metrics?.[key];
+        return Boolean(s.eligibleForTotals && m && !m.conflict && typeof m.value === 'number' && Number.isFinite(m.value));
+      })
       .map((s) => s.metrics[key]);
     if (NON_ADDITIVE_KEYS.has(key)) {
       metricTotals[key] = {
@@ -2637,7 +2649,10 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
     phases[phase].sessionCount = bucket.length;
     const sumEligible = (k: 'views' | 'likes' | 'orders') => {
       const vals = bucket
-        .filter((s) => s.eligibleForTotals && !s.metrics[k].conflict && s.metrics[k].value !== null)
+        .filter((s) => {
+          const m = s.metrics?.[k];
+          return Boolean(s.eligibleForTotals && m && !m.conflict && typeof m.value === 'number' && Number.isFinite(m.value));
+        })
         .map((s) => s.metrics[k].value!);
       return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) : null;
     };

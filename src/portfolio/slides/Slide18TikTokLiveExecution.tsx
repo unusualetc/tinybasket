@@ -81,51 +81,25 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({ isActiv
   const utsTargetMet =
     typeof utsDuration === 'number' && utsDuration >= ACADEMIC_UTS_REQUIREMENT_MINUTES;
 
+  const buildUtsMetric = (
+    label: string,
+    key: 'views' | 'likes' | 'comments' | 'avgWatchSeconds' | 'peakConcurrentViewers' | 'productClicks'
+  ) => {
+    const m = uts?.session.metrics?.[key];
+    return {
+      label,
+      value: m ? formatMetricShort(key, m.value, m.precision) : '—',
+      pending: !m || m.value === null || m.conflict,
+    };
+  };
+
   const utsMetricItems = [
-    {
-      label: 'Views',
-      value: uts ? formatMetricShort('views', uts.session.metrics.views.value, uts.session.metrics.views.precision) : '—',
-      pending: !uts || uts.session.metrics.views.value === null || uts.session.metrics.views.conflict,
-    },
-    {
-      label: 'Likes',
-      value: uts ? formatMetricShort('likes', uts.session.metrics.likes.value, uts.session.metrics.likes.precision) : '—',
-      pending: !uts || uts.session.metrics.likes.value === null || uts.session.metrics.likes.conflict,
-    },
-    {
-      label: 'Comments',
-      value: uts ? formatMetricShort('comments', uts.session.metrics.comments.value, uts.session.metrics.comments.precision) : '—',
-      pending: !uts || uts.session.metrics.comments.value === null || uts.session.metrics.comments.conflict,
-    },
-    {
-      label: 'Avg Watch',
-      value: uts
-        ? formatMetricShort('avgWatchSeconds', uts.session.metrics.avgWatchSeconds.value, uts.session.metrics.avgWatchSeconds.precision)
-        : '—',
-      pending: !uts || uts.session.metrics.avgWatchSeconds.value === null || uts.session.metrics.avgWatchSeconds.conflict,
-    },
-    {
-      label: 'Peak Viewers',
-      value: uts
-        ? formatMetricShort(
-            'peakConcurrentViewers',
-            uts.session.metrics.peakConcurrentViewers.value,
-            uts.session.metrics.peakConcurrentViewers.precision
-          )
-        : '—',
-      pending:
-        !uts ||
-        uts.session.metrics.peakConcurrentViewers.value === null ||
-        uts.session.metrics.peakConcurrentViewers.conflict,
-    },
-    {
-      label: 'Product Clicks',
-      value: uts
-        ? formatMetricShort('productClicks', uts.session.metrics.productClicks.value, uts.session.metrics.productClicks.precision)
-        : '—',
-      pending:
-        !uts || uts.session.metrics.productClicks.value === null || uts.session.metrics.productClicks.conflict,
-    },
+    buildUtsMetric('Views', 'views'),
+    buildUtsMetric('Likes', 'likes'),
+    buildUtsMetric('Comments', 'comments'),
+    buildUtsMetric('Avg Watch', 'avgWatchSeconds'),
+    buildUtsMetric('Peak Viewers', 'peakConcurrentViewers'),
+    buildUtsMetric('Product Clicks', 'productClicks'),
   ];
 
   const handleOpenPassport = (e: React.MouseEvent<HTMLButtonElement>) => {

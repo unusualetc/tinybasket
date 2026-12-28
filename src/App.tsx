@@ -44,6 +44,7 @@ import { StaticPagesView } from './components/views/StaticPagesView';
 import { CompareView } from './components/views/CompareView';
 import { NotFoundView } from './components/views/NotFoundView';
 import { PortfolioPresentation } from './portfolio/PortfolioPresentation';
+import { PortfolioErrorBoundary } from './portfolio/PortfolioErrorBoundary';
 import { LiveChronicleStudio } from './components/admin/LiveChronicleStudio';
 
 export interface AppProps {
@@ -842,7 +843,11 @@ export default function App({
   const totalCartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
 
   if (cleanPathname === '/portfolio') {
-    return <PortfolioPresentation initialRoute={currentRoute} articles={articles} />;
+    return (
+      <PortfolioErrorBoundary>
+        <PortfolioPresentation initialRoute={currentRoute} articles={articles} />
+      </PortfolioErrorBoundary>
+    );
   }
 
   if (cleanPathname === '/admin/live-sessions') {

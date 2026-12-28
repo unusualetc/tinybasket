@@ -1,11 +1,14 @@
 import {
   HISTORICAL_LIVE_BASELINE,
+  LIVE_METRIC_KEYS,
   type LiveDataQualityStatus,
   type LiveDateConfidence,
   type LiveDateSource,
   type LiveEvidenceType,
   type LiveMetricKey,
   type LivePhaseClassification,
+  type LivePresentationMetricSummary,
+  type LivePresentationSession,
   type LivePresentationSnapshot,
 } from './liveChronicleTypes';
 
@@ -18,6 +21,132 @@ import {
  * Batch 01 intentionally does NOT reconnect or redesign Slides 13–15 yet.
  * No Gemini calls occur on this interface.
  */
+
+const EMPTY_PRESENTATION_METRIC: LivePresentationMetricSummary = {
+  value: null,
+  rawText: null,
+  precision: 'unknown',
+  eligibleForTotals: false,
+  conflict: false,
+};
+
+function normalizePresentationSession(
+  rawSession: Partial<LivePresentationSession>
+): LivePresentationSession {
+  const safeMetrics = {} as LivePresentationSession['metrics'];
+  const rawMetrics = rawSession.metrics as
+    | Partial<Record<LiveMetricKey, Partial<LivePresentationMetricSummary>>>
+    | undefined;
+  for (const key of LIVE_METRIC_KEYS) {
+    const m = rawMetrics?.[key];
+    const hasNum = typeof m?.value === 'number' && Number.isFinite(m.value);
+    safeMetrics[key] = m && typeof m === 'object'
+      ? {
+          value: hasNum ? (m.value as number) : null,
+          rawText: typeof m.rawText === 'string' ? m.rawText : null,
+          precision:
+            m.precision === 'exact' || m.precision === 'approximate' || m.precision === 'unknown'
+              ? m.precision
+              : 'unknown',
+          eligibleForTotals: Boolean(m.eligibleForTotals && hasNum),
+          conflict: Boolean(m.conflict),
+        }
+      : { ...EMPTY_PRESENTATION_METRIC };
+  }
+
+  return {
+    ...(rawSession as LivePresentationSession),
+    id: String(rawSession.id || ''),
+    sessionCategory: rawSession.sessionCategory === 'test' ? 'test' : 'official',
+    metrics: safeMetrics,
+    publicEvidence: Array.isArray(rawSession.publicEvidence) ? rawSession.publicEvidence : [],
+    evidenceCount: typeof rawSession.evidenceCount === 'number' ? rawSession.evidenceCount : 0,
+    updatedAtIso:
+      typeof rawSession.updatedAtIso === 'string'
+        ? rawSession.updatedAtIso
+        : new Date().toISOString(),
+  };
+}
+
+export function normalizePresentationSnapshot(raw: unknown): LivePresentationSnapshot | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const candidate = raw as Partial<LivePresentationSnapshot>;
+  if (!Array.isArray(candidate.sessions)) return null;
+
+  const fallback = createEmptyPresentationSnapshot(
+    candidate.source === 'backend_live' ||
+      candidate.source === 'unconfigured' ||
+      candidate.source === 'empty'
+      ? candidate.source
+      : 'empty',
+    candidate.storageMode === 'local-dev' ||
+      candidate.storageMode === 'vercel-kv+blob' ||
+      candidate.storageMode === 'unconfigured'
+      ? candidate.storageMode
+      : 'unconfigured'
+  );
+
+  const sessions = candidate.sessions
+    .filter((s): s is LivePresentationSession => Boolean(s && typeof s === 'object' && s.id))
+    .map(normalizePresentationSession);
+
+  const utsSession =
+    candidate.utsSession && typeof candidate.utsSession === 'object' && candidate.utsSession.id
+      ? normalizePresentationSession(candidate.utsSession)
+      : null;
+
+  const rawTotalsMetrics = candidate.totals?.metrics as
+    | Partial<LivePresentationSnapshot['totals']['metrics']>
+    | undefined;
+  const safeTotalsMetrics = { ...fallback.totals.metrics };
+  for (const key of LIVE_METRIC_KEYS) {
+    const t = rawTotalsMetrics?.[key];
+    if (t && typeof t === 'object') {
+      safeTotalsMetrics[key] = {
+        total: typeof t.total === 'number' && Number.isFinite(t.total) ? t.total : null,
+        includedSessions: typeof t.includedSessions === 'number' ? t.includedSessions : 0,
+        approximateIncluded: Boolean(t.approximateIncluded),
+        ...(t.nonAdditive ? { nonAdditive: true } : {}),
+      };
+    }
+  }
+
+  return {
+    source: fallback.source,
+    storageMode: fallback.storageMode,
+    config: {
+      ...fallback.config,
+      ...(candidate.config && typeof candidate.config === 'object' ? candidate.config : {}),
+    },
+    sessions,
+    utsSession,
+    totals: {
+      sessionCount:
+        typeof candidate.totals?.sessionCount === 'number'
+          ? candidate.totals.sessionCount
+          : sessions.length,
+      validatedSessionCount:
+        typeof candidate.totals?.validatedSessionCount === 'number'
+          ? candidate.totals.validatedSessionCount
+          : 0,
+      metrics: safeTotalsMetrics,
+      phases: {
+        ...fallback.totals.phases,
+        ...(candidate.totals?.phases && typeof candidate.totals.phases === 'object'
+          ? candidate.totals.phases
+          : {}),
+      },
+    },
+    historicalBaseline:
+      candidate.historicalBaseline && typeof candidate.historicalBaseline === 'object'
+        ? candidate.historicalBaseline
+        : HISTORICAL_LIVE_BASELINE,
+    generatedAtIso:
+      typeof candidate.generatedAtIso === 'string'
+        ? candidate.generatedAtIso
+        : fallback.generatedAtIso,
+  };
+}
 
 export async function fetchLivePresentationSnapshot(options?: {
   signal?: AbortSignal;
@@ -33,7 +162,11 @@ export async function fetchLivePresentationSnapshot(options?: {
     throw new Error(`HTTP ${response.status} memuat data LIVE Chronicle`);
   }
 
-  return (await response.json()) as LivePresentationSnapshot;
+  const normalized = normalizePresentationSnapshot(await response.json());
+  if (!normalized) {
+    throw new Error('Format data LIVE Chronicle tidak valid');
+  }
+  return normalized;
 }
 
 export function getQualityStatusLabel(status: LiveDataQualityStatus): string {

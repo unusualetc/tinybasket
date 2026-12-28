@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   createEmptyPresentationSnapshot,
   fetchLivePresentationSnapshot,
+  normalizePresentationSnapshot,
 } from '../lib/liveChroniclePresentation';
 import type { LivePresentationSnapshot } from '../lib/liveChronicleTypes';
 import { deriveLiveChronicle, type LiveChronicleDerived } from './liveChronicleEngine';
@@ -55,12 +56,9 @@ function readPersistedLastKnownGood(): {
       snapshot?: LivePresentationSnapshot;
       savedAtIso?: string;
     };
-    if (
-      parsed?.snapshot &&
-      Array.isArray(parsed.snapshot.sessions) &&
-      typeof parsed.savedAtIso === 'string'
-    ) {
-      return { snapshot: parsed.snapshot, savedAtIso: parsed.savedAtIso };
+    const normalized = normalizePresentationSnapshot(parsed?.snapshot);
+    if (normalized && typeof parsed?.savedAtIso === 'string') {
+      return { snapshot: normalized, savedAtIso: parsed.savedAtIso };
     }
     return null;
   } catch {
@@ -193,10 +191,13 @@ export function useLiveChronicle(): UseLiveChronicleResult {
     void refreshLiveChronicle(true);
   }, []);
 
-  const safeSnapshot = useMemo(
-    () => state.snapshot ?? createEmptyPresentationSnapshot(state.status === 'unconfigured' ? 'unconfigured' : 'empty'),
-    [state.snapshot, state.status]
-  );
+  const safeSnapshot = useMemo(() => {
+    const normalized = state.snapshot ? normalizePresentationSnapshot(state.snapshot) : null;
+    return (
+      normalized ??
+      createEmptyPresentationSnapshot(state.status === 'unconfigured' ? 'unconfigured' : 'empty')
+    );
+  }, [state.snapshot, state.status]);
 
   const derived = useMemo(() => deriveLiveChronicle(safeSnapshot), [safeSnapshot]);
 

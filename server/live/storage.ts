@@ -2,9 +2,15 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+  LIVE_METRIC_DEFINITIONS,
+  LIVE_METRIC_KEYS,
   createDefaultConfiguration,
+  createEmptyMetricValue,
   type LiveAllowedMimeType,
   type LiveChronicleStoreData,
+  type LiveEvidenceRecord,
+  type LiveSessionMetricsMap,
+  type LiveSessionRecord,
 } from '../../src/lib/liveChronicleTypes.ts';
 import {
   getKVCredentials,
@@ -111,6 +117,52 @@ function createEmptyStore(): LiveChronicleStoreData {
   };
 }
 
+function normalizeMetricsMap(
+  rawMetrics: Partial<LiveSessionMetricsMap> | null | undefined
+): LiveSessionMetricsMap {
+  const safe = {} as LiveSessionMetricsMap;
+  for (const key of LIVE_METRIC_KEYS) {
+    const existing = rawMetrics?.[key];
+    if (existing && typeof existing === 'object') {
+      safe[key] = {
+        ...createEmptyMetricValue<number>(LIVE_METRIC_DEFINITIONS[key].unit),
+        ...existing,
+        value: typeof existing.value === 'number' && Number.isFinite(existing.value) ? existing.value : null,
+      };
+    } else {
+      safe[key] = createEmptyMetricValue<number>(LIVE_METRIC_DEFINITIONS[key].unit);
+    }
+  }
+  return safe;
+}
+
+function normalizeSessionRecord(session: LiveSessionRecord): LiveSessionRecord {
+  return {
+    ...session,
+    sessionCategory: session.sessionCategory === 'test' ? 'test' : 'official',
+    metrics: normalizeMetricsMap(session.metrics),
+    evidenceIds: Array.isArray(session.evidenceIds) ? session.evidenceIds : [],
+    validationIssues: Array.isArray(session.validationIssues) ? session.validationIssues : [],
+    manualOverrides:
+      session.manualOverrides && typeof session.manualOverrides === 'object'
+        ? session.manualOverrides
+        : {},
+  };
+}
+
+function normalizeEvidenceRecord(ev: LiveEvidenceRecord): LiveEvidenceRecord {
+  if (!ev.extraction || typeof ev.extraction !== 'object') {
+    return ev;
+  }
+  return {
+    ...ev,
+    extraction: {
+      ...ev.extraction,
+      metrics: normalizeMetricsMap(ev.extraction.metrics),
+    },
+  };
+}
+
 function normalizeStoreData(raw: unknown): LiveChronicleStoreData {
   if (!raw || typeof raw !== 'object') return createEmptyStore();
   const parsed = raw as Partial<LiveChronicleStoreData>;
@@ -118,8 +170,12 @@ function normalizeStoreData(raw: unknown): LiveChronicleStoreData {
   const dupCount = Number(parsed.stats?.duplicateSkippedCount);
   return {
     version: 1,
-    sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
-    evidence: Array.isArray(parsed.evidence) ? parsed.evidence : [],
+    sessions: Array.isArray(parsed.sessions)
+      ? parsed.sessions.filter((s): s is LiveSessionRecord => Boolean(s && typeof s === 'object')).map(normalizeSessionRecord)
+      : [],
+    evidence: Array.isArray(parsed.evidence)
+      ? parsed.evidence.filter((e): e is LiveEvidenceRecord => Boolean(e && typeof e === 'object')).map(normalizeEvidenceRecord)
+      : [],
     config: parsed.config
       ? { ...createDefaultConfiguration(nowIso), ...parsed.config }
       : createDefaultConfiguration(nowIso),

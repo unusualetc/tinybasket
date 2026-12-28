@@ -278,7 +278,7 @@ function getComparableMetric(
     }
     return null;
   }
-  const m = session.metrics[key];
+  const m = session.metrics?.[key];
   if (
     !m ||
     m.conflict ||
@@ -552,7 +552,8 @@ export function deriveLiveChronicle(
     let hasConflict = false;
     let hasApproximate = false;
     for (const k of LIVE_METRIC_KEYS) {
-      const m = session.metrics[k];
+      const m = session.metrics?.[k];
+      if (!m) continue;
       if (m.conflict) hasConflict = true;
       if (m.value !== null && !m.conflict) {
         availableMetricsCount += 1;
@@ -569,7 +570,7 @@ export function deriveLiveChronicle(
         { key: 'gmvIdr', label: 'GMV' },
       ];
       for (const p of priority) {
-        const m = s.metrics[p.key];
+        const m = s.metrics?.[p.key];
         if (m && m.value !== null && !m.conflict) {
           return { label: p.label, display: formatMetricShort(p.key, m.value, m.precision) };
         }
@@ -640,7 +641,7 @@ export function deriveLiveChronicle(
     ];
     let primaryMetric: { label: string; display: string } | null = null;
     for (const p of priority) {
-      const m = session.metrics[p.key];
+      const m = session.metrics?.[p.key];
       if (m && m.value !== null && !m.conflict) {
         primaryMetric = { label: p.label, display: formatMetricShort(p.key, m.value, m.precision) };
         break;
@@ -668,9 +669,10 @@ export function deriveLiveChronicle(
         reason: 'Sesi uji coba — dipisahkan dari total performa dan peringkat resmi.',
       },
       achievements: [],
-      availableMetricsCount: LIVE_METRIC_KEYS.filter(
-        (k) => session.metrics[k].value !== null && !session.metrics[k].conflict
-      ).length,
+      availableMetricsCount: LIVE_METRIC_KEYS.filter((k) => {
+        const m = session.metrics?.[k];
+        return Boolean(m && m.value !== null && !m.conflict);
+      }).length,
       totalMetricsCount: LIVE_METRIC_KEYS.length,
       hasConflict: false,
       hasApproximate: false,

@@ -2367,10 +2367,10 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
         const clampedIdx = Math.min(activeEvidenceIndex, Math.max(0, selectedSessionEvidence.length - 1));
         const activeEv = selectedSessionEvidence[clampedIdx] || null;
         const availableMetricKeys = LIVE_METRIC_KEYS.filter(
-          (k) => selectedSession.metrics[k]?.value !== null
+          (k) => typeof selectedSession.metrics?.[k]?.value === 'number'
         );
         const missingMetricKeys = LIVE_METRIC_KEYS.filter(
-          (k) => selectedSession.metrics[k]?.value === null
+          (k) => typeof selectedSession.metrics?.[k]?.value !== 'number'
         );
         const provenanceEntries = Object.entries(selectedSession.metricProvenance || {}).filter(
           ([, list]) => Array.isArray(list) && list.length > 1
