@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Article } from '../../lib/notion';
 import { canonicalizeArticleCategory } from '../../lib/articlesData';
@@ -9,6 +9,7 @@ import {
   paginateBlogArticles,
   type PaginationViewportMode,
 } from '../../lib/articlePagination';
+import { getStickyHeaderHeight } from '../../lib/articleToc';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { ArticleCard } from '../ui/ArticleCard';
 import { Doodle } from '../ui/Doodle';
@@ -23,6 +24,29 @@ interface ArticleListViewProps {
 
 const ARTICLES_PER_PAGE = BLOG_ARTICLES_PER_PAGE;
 
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+function readHistoryBlogPage(): number {
+  if (typeof window === 'undefined') return 1;
+  const state = window.history.state as { __sbBlogPage?: unknown } | null;
+  const rawPage = Number(state?.__sbBlogPage);
+  return Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
+}
+
+function persistBlogPageInHistory(page: number, nextUrl?: string): void {
+  if (typeof window === 'undefined') return;
+  const prevState =
+    window.history.state && typeof window.history.state === 'object'
+      ? (window.history.state as Record<string, unknown>)
+      : {};
+  window.history.replaceState(
+    { ...prevState, __sbBlogPage: page },
+    '',
+    nextUrl ?? window.location.href
+  );
+}
+
 export const ArticleListView: React.FC<ArticleListViewProps> = ({
   articles,
   isLoading = false,
@@ -30,9 +54,11 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
   onNavigate,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState<number>(() => readHistoryBlogPage());
   const [paginationMode, setPaginationMode] = useState<PaginationViewportMode>('xs');
   const articleListRef = useRef<HTMLDivElement>(null);
+  const pendingScrollToListRef = useRef(false);
+  const didMountRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -52,8 +78,13 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
   }, []);
 
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     setSelectedCategory(initialCategory || 'Semua');
-    setCurrentPage(1);
+    setCurrentPage(readHistoryBlogPage());
+    pendingScrollToListRef.current = false;
   }, [initialCategory]);
 
   const categories = [
@@ -92,12 +123,32 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
     activePage,
   } = paginateBlogArticles(filteredArticles, currentPage, ARTICLES_PER_PAGE);
 
+  useIsomorphicLayoutEffect(() => {
+    if (!pendingScrollToListRef.current) return;
+    pendingScrollToListRef.current = false;
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const listEl = articleListRef.current;
+    if (!listEl) return;
+
+    const headerHeight = getStickyHeaderHeight();
+    const targetY = Math.max(
+      0,
+      Math.round(listEl.getBoundingClientRect().top + window.scrollY - headerHeight - 16)
+    );
+    const html = document.documentElement;
+    const prevBehavior = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo(0, targetY);
+    html.scrollTop = targetY;
+    document.body.scrollTop = targetY;
+    html.style.scrollBehavior = prevBehavior;
+  }, [activePage]);
+
   const handlePageChange = (newPage: number) => {
-    if (newPage < 1 || newPage > totalPages) return;
+    if (newPage < 1 || newPage > totalPages || newPage === activePage) return;
+    pendingScrollToListRef.current = true;
     setCurrentPage(newPage);
-    if (typeof window !== 'undefined') {
-      articleListRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    persistBlogPageInHistory(newPage);
   };
 
   const paginationItems = getPaginationItems(activePage, totalPages, paginationMode);
@@ -153,13 +204,12 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
                 aria-selected={active}
                 type="button"
                 onClick={() => {
+                  pendingScrollToListRef.current = false;
                   setSelectedCategory(cat);
                   setCurrentPage(1);
-                  if (typeof window !== 'undefined') {
-                    const nextUrl =
-                      cat === 'Semua' ? '/artikel' : `/artikel?kategori=${encodeURIComponent(cat)}`;
-                    window.history.replaceState(window.history.state, '', nextUrl);
-                  }
+                  const nextUrl =
+                    cat === 'Semua' ? '/artikel' : `/artikel?kategori=${encodeURIComponent(cat)}`;
+                  persistBlogPageInHistory(1, nextUrl);
                 }}
                 className={`btn-playful px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer ${
                   active
@@ -197,9 +247,9 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
               </div>
             </div>
 
-            {/* 6 Regular Grid Card Skeletons */}
+            {/* 4 Regular Grid Card Skeletons (1 featured + 4 regular = 5 per page) */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {Array.from({ length: 6 }, (_, idx) => (
+              {Array.from({ length: Math.max(0, ARTICLES_PER_PAGE - 1) }, (_, idx) => (
                 <div
                   key={`article-skeleton-${idx}`}
                   className="organic-card bg-[#FFFDF8] p-4 flex flex-col justify-between shadow-xs animate-pulse"
@@ -234,8 +284,10 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
             <button
               type="button"
               onClick={() => {
+                pendingScrollToListRef.current = false;
                 setSelectedCategory('Semua');
                 setCurrentPage(1);
+                persistBlogPageInHistory(1, '/artikel');
               }}
               className="btn-playful px-6 py-2.5 bg-[#FFD84D] text-[#4A2525] font-display text-sm font-bold cursor-pointer"
             >
@@ -243,7 +295,7 @@ export const ArticleListView: React.FC<ArticleListViewProps> = ({
             </button>
           </div>
         ) : (
-          <div ref={articleListRef} className="space-y-7 sm:space-y-8 pb-0 scroll-mt-24 min-w-0">
+          <div ref={articleListRef} className="space-y-7 sm:space-y-8 pb-0 min-w-0">
             {featuredArticle && (
               <ArticleCard
                 article={featuredArticle}

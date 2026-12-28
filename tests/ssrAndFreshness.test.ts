@@ -390,14 +390,14 @@ test('renderSsrPageHtml and /api/article-page render fresh CMS SSR HTML with esc
   assert.equal((artikelSsr.html.match(/<\/html>/gi) || []).length, 1);
   assert.equal((artikelSsr.html.match(/<\/head>/gi) || []).length, 1);
 
-  // Featured article on /artikel must be the Dec 13 title, and if full SSR bundle is built, page 1 shows 7 <article> elements
+  // Featured article on /artikel must be the Dec 13 title, and if full SSR bundle is built, page 1 shows 5 <article> elements
   assert.ok(artikelSsr.html.includes('Kaldu Tulang Ayam Kampung untuk MPASI 8 Bulan'));
   if (hasBuiltSsr) {
     const articleTags = artikelSsr.html.match(/<article\b/g) || [];
     assert.equal(
       articleTags.length,
-      7,
-      `Expected 7 <article> elements (1 featured + 6 grid cards) on SSR /artikel, got ${articleTags.length}`
+      5,
+      `Expected 5 <article> elements (1 featured + 4 grid cards) on SSR /artikel, got ${articleTags.length}`
     );
   }
 

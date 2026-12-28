@@ -1,4 +1,4 @@
-export const BLOG_ARTICLES_PER_PAGE = 6;
+export const BLOG_ARTICLES_PER_PAGE = 5;
 
 export interface PaginatedBlogResult<T> {
   featuredArticle: T | null;
@@ -10,9 +10,11 @@ export interface PaginatedBlogResult<T> {
 }
 
 /**
- * Separates the newest/featured article from the paginated grid dataset (`regularArticles`).
- * Page 1 shows 1 featured article on top plus `pageSize` (default 6) regular articles in the grid.
- * Page 2+ shows `pageSize` remaining non-featured articles without duplicating the featured item.
+ * Keeps the newest/featured article inside the regular paginated collection.
+ * Its featured status is purely a visual treatment applied to index 0 on page 1.
+ * - Page 1: 1 featured article + up to `pageSize - 1` (4) regular articles (5 total)
+ * - Page 2+: up to `pageSize` (5) regular articles
+ * - Final page: remaining articles
  */
 export function paginateBlogArticles<T>(
   sortedArticles: readonly T[],
@@ -20,14 +22,14 @@ export function paginateBlogArticles<T>(
   pageSize: number = BLOG_ARTICLES_PER_PAGE
 ): PaginatedBlogResult<T> {
   const safePageSize = Math.max(1, Math.floor(pageSize));
-  const latestArticle = sortedArticles[0] ?? null;
   const regularArticles = sortedArticles.slice(1);
-  const totalPages = Math.max(1, Math.ceil(regularArticles.length / safePageSize));
-  const activePage = Math.min(Math.max(1, currentPage), totalPages);
+  const totalPages = Math.max(1, Math.ceil(sortedArticles.length / safePageSize));
+  const activePage = Math.min(Math.max(1, Math.floor(currentPage) || 1), totalPages);
   const isFirstPage = activePage === 1;
-  const featuredArticle = isFirstPage ? latestArticle : null;
   const startIndex = (activePage - 1) * safePageSize;
-  const gridArticles = regularArticles.slice(startIndex, startIndex + safePageSize);
+  const pageArticles = sortedArticles.slice(startIndex, startIndex + safePageSize);
+  const featuredArticle = isFirstPage ? (pageArticles[0] ?? null) : null;
+  const gridArticles = isFirstPage ? pageArticles.slice(1) : pageArticles;
 
   return {
     featuredArticle,

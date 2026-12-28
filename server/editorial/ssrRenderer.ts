@@ -8,6 +8,7 @@ import {
   sortArticlesDescending,
   toDateOnlyWIB,
 } from '../../src/lib/articleSort.ts';
+import { BLOG_ARTICLES_PER_PAGE } from '../../src/lib/articlePagination.ts';
 import {
   PRODUCTION_BASE_URL,
   buildSitemapCanonicalUrl,
@@ -286,7 +287,7 @@ function buildFallbackSeoAndBody(
   const isBlogIndex = cleanPathname === '/artikel';
   const hasCat = Boolean(searchParams.get('kategori'));
   const linksHtml = sorted
-    .slice(0, 7)
+    .slice(0, BLOG_ARTICLES_PER_PAGE)
     .map(
       (art) =>
         `<article><h2><a href="/artikel/${escapeHtmlAttr(art.slug)}">${escapeHtmlText(art.title)}</a></h2><p>${escapeHtmlText(art.excerpt)}</p></article>`
