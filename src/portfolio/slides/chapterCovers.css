@@ -1,6 +1,6 @@
 /* ==========================================================================
    SobatBunda Animated Miniature-World Chapter Covers (Slides 02, 08, 14, 18, 25)
-   GPU-composited (transform, opacity) · Pauses when inactive or tab hidden
+   Locked 1376x768 world coordinate space · Compositor-only (transform, opacity)
    ========================================================================== */
 
 .sb-cc {
@@ -8,29 +8,29 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  padding: clamp(54px, 7.2vh, 78px) clamp(20px, 4.2vw, 60px) clamp(62px, 8.6vh, 86px);
-  box-sizing: border-box;
   isolation: isolate;
+  container-type: size;
+  user-select: none;
+  -webkit-user-select: none;
+  box-sizing: border-box;
 }
 
 .sb-cc.theme-cream {
-  background: #fff7e8;
+  background: #f5ebd8;
   color: #6b1f2b;
 }
 
 .sb-cc.theme-blue {
-  background: #d7eef8;
+  background: #cce7f4;
   color: #052c65;
 }
 
 .sb-cc.theme-navy {
-  background: #052c65;
+  background: #0b2243;
   color: #fff7e8;
 }
 
-/* Pause ambient animations when slide is inactive or browser tab hidden */
+/* Pause ALL ambient/loop animations when slide is inactive or tab hidden */
 .sb-cc[data-active='false'] *,
 .sb-cc[data-active='false'] *::before,
 .sb-cc[data-active='false'] *::after,
@@ -40,1262 +40,2116 @@
   animation-play-state: paused !important;
 }
 
-/* ---------------- Full-bleed Diorama Layer ---------------- */
-.sb-cc-bg {
+/* ---------------- Locked 1376×768 Diorama Coordinate Stage ---------------- */
+.sb-cc-world {
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  width: max(100cqw, calc(100cqh * 1376 / 768));
+  height: max(100cqh, calc(100cqw * 768 / 1376));
+  transform: translate(-50%, -50%);
   pointer-events: none;
+  z-index: 1;
 }
 
-.sb-cc-bg-img {
+.sb-cc-world.is-contain {
+  width: min(100cqw, calc(100cqh * 1376 / 768));
+  height: min(100cqh, calc(100cqw * 768 / 1376));
+}
+
+.sb-cc-world-bg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 54%;
-  transform: scale(1.06);
-  transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s ease;
-  will-change: transform;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 
-.sb-cc[data-stage='5'] .sb-cc-bg-img {
-  transform: scale(1);
-}
-
-.sb-cc-ch4 .sb-cc-bg-img {
-  object-position: center 58%;
-}
-
-.sb-cc-scrim {
+/* ---------------- Subtle Header Scrim + Crisp Chapter Title ---------------- */
+.sb-cc-head-scrim {
   position: absolute;
   inset: 0;
+  z-index: 4;
   pointer-events: none;
 }
 
-.sb-cc.theme-cream .sb-cc-scrim {
-  background:
-    linear-gradient(180deg, rgba(255, 247, 232, 0.92) 0%, rgba(255, 247, 232, 0.56) 24%, rgba(255, 247, 232, 0.08) 56%, rgba(255, 247, 232, 0.62) 100%),
-    radial-gradient(circle at 18% 18%, rgba(255, 247, 232, 0.78) 0%, transparent 46%);
+.sb-cc.theme-cream .sb-cc-head-scrim {
+  background: radial-gradient(
+    ellipse 52% 40% at 14% 12%,
+    rgba(255, 247, 232, 0.78) 0%,
+    rgba(255, 247, 232, 0.34) 55%,
+    transparent 100%
+  );
 }
 
-.sb-cc.theme-blue .sb-cc-scrim {
-  background:
-    linear-gradient(180deg, rgba(215, 238, 248, 0.92) 0%, rgba(215, 238, 248, 0.45) 26%, rgba(188, 228, 244, 0.06) 56%, rgba(255, 247, 232, 0.52) 100%),
-    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.66) 0%, transparent 48%);
+.sb-cc.theme-blue .sb-cc-head-scrim {
+  background: radial-gradient(
+    ellipse 52% 38% at 14% 12%,
+    rgba(218, 240, 250, 0.8) 0%,
+    rgba(218, 240, 250, 0.3) 56%,
+    transparent 100%
+  );
 }
 
-.sb-cc.theme-navy .sb-cc-scrim {
-  background:
-    linear-gradient(180deg, rgba(5, 44, 101, 0.94) 0%, rgba(5, 44, 101, 0.46) 28%, rgba(5, 44, 101, 0.08) 62%, rgba(5, 44, 101, 0.82) 100%);
-}
-
-/* Warm ambient lighting glow */
-.sb-cc-lamp-glow {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.9s ease;
-  will-change: opacity, transform;
-}
-
-.sb-cc[data-stage='1'] .sb-cc-lamp-glow,
-.sb-cc[data-stage='2'] .sb-cc-lamp-glow,
-.sb-cc[data-stage='3'] .sb-cc-lamp-glow,
-.sb-cc[data-stage='4'] .sb-cc-lamp-glow,
-.sb-cc[data-stage='5'] .sb-cc-lamp-glow {
-  opacity: 1;
-  animation: sbCcLampBreath 5.2s ease-in-out infinite;
-}
-
-@keyframes sbCcLampBreath {
-  0%, 100% { opacity: 0.72; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.06); }
-}
-
-/* ---------------- Header Lockup (Clean Real HTML Text) ---------------- */
 .sb-cc-head {
-  position: relative;
+  position: absolute;
+  top: clamp(50px, 7.2vh, 76px);
+  left: clamp(22px, 4.2vw, 60px);
   z-index: 6;
-  max-width: min(760px, 84vw);
+  max-width: min(560px, 42vw);
   pointer-events: none;
-  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc-head.is-narrow {
+  max-width: min(440px, 34vw);
 }
 
 .sb-cc-head.is-center {
-  justify-self: center;
+  left: 50%;
+  transform: translateX(-50%);
+  top: clamp(44px, 6.2vh, 72px);
   text-align: center;
-  max-width: min(820px, 90vw);
+  max-width: min(820px, 88vw);
 }
 
 .sb-cc-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  margin: 0 0 4px;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(11px, 0.95vw, 13px);
+  font-size: clamp(11px, 0.92vw, 13px);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  margin: 0 0 4px;
   opacity: 0.82;
 }
 
 .sb-cc-title {
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: clamp(28px, 4.1vw, 56px);
-  font-weight: 600;
-  line-height: 1.04;
-  letter-spacing: -0.02em;
   margin: 0;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(28px, 3.6vw, 52px);
+  font-weight: 600;
+  line-height: 1.03;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .sb-cc.theme-cream .sb-cc-title {
   color: #6b1f2b;
-  text-shadow: 0 2px 18px rgba(255, 247, 232, 0.95);
+  text-shadow: 0 2px 14px rgba(255, 247, 232, 0.92);
 }
 
 .sb-cc.theme-blue .sb-cc-title {
   color: #052c65;
-  text-shadow: 0 2px 18px rgba(255, 255, 255, 0.9);
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.88);
 }
 
 .sb-cc.theme-navy .sb-cc-title {
   color: #fff7e8;
-  text-shadow: 0 4px 24px rgba(2, 16, 40, 0.65);
+  text-shadow: 0 3px 18px rgba(4, 16, 38, 0.7);
 }
 
-.sb-cc-head.reveal-late {
-  opacity: 0.32;
-  transform: translateY(-6px);
+.sb-cc-subline {
+  margin: 10px 0 0;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(11px, 0.9vw, 13px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #6b1f2b;
+  opacity: 0.74;
 }
 
-.sb-cc[data-stage='5'] .sb-cc-head.reveal-late,
-.sb-cc[data-stage='4'] .sb-cc-head.reveal-late {
+/* ==========================================================================
+   CHAPTER I — Creative Studio (Homography-Locked Miniature Integration)
+   ========================================================================== */
+.sb-cc1-lamp-bulb {
+  position: absolute;
+  left: 50.8%;
+  top: 36.2%;
+  width: 6.5%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(0.8);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 168, 0.72) 0%, rgba(255, 210, 114, 0.28) 46%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.65s ease, transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc1-lamp-cone {
+  position: absolute;
+  left: 48.2%;
+  top: 49.0%;
+  width: 22%;
+  height: 24%;
+  transform: translate(-50%, -50%) scale(0.88);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 224, 144, 0.32) 0%, rgba(255, 208, 120, 0.12) 55%, transparent 78%);
+  opacity: 0;
+  transition: opacity 0.85s ease 0.1s, transform 0.9s ease 0.1s;
+}
+
+.sb-cc-ch1:not([data-stage='0']) .sb-cc1-lamp-bulb,
+.sb-cc-ch1:not([data-stage='0']) .sb-cc1-lamp-cone {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.sb-cc-ch1[data-stage='5'] .sb-cc1-lamp-bulb {
+  animation: sbCcLampBreath 4.8s ease-in-out infinite;
+}
+
+@keyframes sbCcLampBreath {
+  0%, 100% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.97); }
+  50% { opacity: 0.96; transform: translate(-50%, -50%) scale(1.05); }
+}
+
+/* Fixed 1376×768 logical coordinate plane scaled uniformly over the diorama */
+.sb-cc1-plane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1376px;
+  height: 768px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.sb-cc1-quad-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Five Hanging Team Polaroids integrated flat onto left blue & right pink plaster walls */
+.sb-cc1-polaroid {
+  position: relative;
+  width: 132px;
+  height: 154px;
+  margin: 0;
+  padding: 9px 9px 24px;
+  box-sizing: border-box;
+  background: linear-gradient(155deg, #f8f1e4 0%, #efe4d2 100%);
+  border: 1px solid rgba(112, 86, 68, 0.22);
+  border-radius: 3px;
+  /* Directional shadow matching sunlight from left & warm upper ambient */
+  box-shadow:
+    5px 7px 13px rgba(58, 42, 34, 0.22),
+    1.5px 2px 3px rgba(58, 42, 34, 0.16),
+    inset 0 1px 0 rgba(255, 252, 246, 0.65);
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.94);
+  transform-origin: 50% 6%;
+  transition: opacity 0.54s cubic-bezier(0.16, 1, 0.3, 1), transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.sb-cc1-polaroid.is-right-wall {
+  background: linear-gradient(150deg, #f7ede0 0%, #ecdecb 100%);
+  box-shadow:
+    4px 7px 14px rgba(84, 52, 48, 0.2),
+    1.5px 2px 3px rgba(84, 52, 48, 0.14),
+    inset 0 1px 0 rgba(255, 252, 246, 0.6);
+}
+
+.sb-cc1-polaroid.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.sb-cc1-pin {
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 32% 28%, #f7dfa0 0%, #c89036 68%, #7a5014 100%);
+  box-shadow: 2px 3px 4px rgba(48, 30, 14, 0.38);
+}
+
+.sb-cc1-polaroid-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(72, 48, 38, 0.14);
+}
+
+.sb-cc1-polaroid-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 150%;
+  max-width: none;
+  object-fit: cover;
+  filter: brightness(0.96) contrast(0.98) saturate(0.92) sepia(0.06);
+  transform-origin: var(--fx) var(--fy);
+  transform: translate(calc(50% - var(--fx)), calc(28% - var(--fy))) scale(var(--fs));
+}
+
+.sb-cc1-polaroid-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, rgba(255, 244, 224, 0.08) 0%, transparent 45%, rgba(62, 42, 34, 0.1) 100%);
+  pointer-events: none;
+}
+
+.sb-cc1-polaroid figcaption {
+  margin-top: 6px;
+  text-align: center;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #6b1f2b;
+  opacity: 0.9;
+  letter-spacing: 0.01em;
+}
+
+/* Warm cotton cardstock sheets printed flat onto the oak desk surface */
+.sb-cc1-paper {
+  position: relative;
+  box-sizing: border-box;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #f9f0dc 0%, #f1e3c7 62%, #e6d3b2 100%);
+  border: 1px solid rgba(118, 82, 48, 0.24);
+  /* Physical thickness + soft contact shadow toward bottom-right from brass lamp */
+  box-shadow:
+    3px 5px 10px rgba(72, 42, 18, 0.28),
+    1px 2px 3px rgba(72, 42, 18, 0.24),
+    inset 0 1px 0 rgba(255, 252, 242, 0.72),
+    inset 0 -1px 2px rgba(132, 92, 48, 0.14);
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.95);
+  transition: opacity 0.56s ease, transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.sb-cc1-paper.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.sb-cc1-paper-light {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 70% at 82% 18%, rgba(255, 232, 168, 0.24) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(255, 250, 236, 0.08) 0%, rgba(92, 58, 28, 0.08) 100%);
+  pointer-events: none;
+}
+
+/* Official SobatBunda logo printed directly onto cotton paper via multiply blend */
+.sb-cc1-logo-paper {
+  width: 264px;
+  height: 174px;
+  padding: 10px 14px;
+  display: grid;
+  place-items: center;
+}
+
+.sb-cc1-logo-paper img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Pure white PNG backdrop disappears cleanly into the warm printed cotton paper */
+  mix-blend-mode: multiply;
+  filter: brightness(0.97) contrast(1.02) sepia(0.05);
+}
+
+/* Typography specimen sheet lying along the desk grain */
+.sb-cc1-type-paper {
+  width: 240px;
+  height: 86px;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.sb-cc1-type-display {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 0.96;
+  color: #6b1f2b;
+  letter-spacing: -0.02em;
+  mix-blend-mode: multiply;
+}
+
+.sb-cc1-type-body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: #052c65;
+  opacity: 0.88;
+  mix-blend-mode: multiply;
+}
+
+.sb-cc1-type-bars {
+  display: block;
+  height: 6px;
+  width: 68%;
+  margin-top: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #f3b5b7 0%, #a9d5ea 100%);
+  opacity: 0.92;
+  mix-blend-mode: multiply;
+}
+
+/* Brand color palette swatch card printed flat on warm cardstock */
+.sb-cc1-swatch-paper {
+  width: 248px;
+  height: 84px;
+  padding: 9px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.sb-cc1-swatch-chip {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(68, 44, 24, 0.18);
+  filter: brightness(0.95) saturate(0.94) sepia(0.05);
+}
+
+/* Authentic SobatBunda homepage mapped pixel-exact inside the physical laptop bezel */
+.sb-cc1-mini-site {
+  position: relative;
+  width: 320px;
+  height: 268px;
+  box-sizing: border-box;
+  border-radius: 2px;
+  background: #fff7e8;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  filter: brightness(0.92) contrast(0.98) saturate(0.94) sepia(0.04);
+  box-shadow: inset 0 0 10px rgba(10, 16, 28, 0.42);
+  transition: opacity 0.65s ease;
+}
+
+.sb-cc1-mini-site.is-shown {
+  opacity: 1;
+}
+
+.sb-cc1-site-marquee {
+  height: 14px;
+  background: #c21875;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 7.2px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.sb-cc1-site-nav {
+  height: 26px;
+  padding: 0 10px;
+  background: #fff7e8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px solid rgba(74, 37, 37, 0.08);
+}
+
+.sb-cc1-site-brand {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b1f2b;
+  letter-spacing: -0.02em;
+}
+
+.sb-cc1-site-links {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 7.6px;
+  font-weight: 600;
+  color: #4a2525;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.sb-cc1-site-links b {
+  color: #6b1f2b;
+  font-weight: 800;
+}
+
+.sb-cc1-site-cart {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #ffd84d;
+  color: #4a2525;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 7px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sb-cc1-site-hero {
+  position: relative;
+  height: 146px;
+  overflow: hidden;
+}
+
+.sb-cc1-site-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 78% center;
+}
+
+.sb-cc1-site-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(74, 37, 37, 0.78) 0%, rgba(74, 37, 37, 0.42) 52%, transparent 100%);
+}
+
+.sb-cc1-site-copy {
+  position: absolute;
+  left: 13px;
+  top: 22px;
+  width: 62%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform: rotate(-1.5deg);
+}
+
+.sb-cc1-site-copy strong {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.06;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(40, 16, 16, 0.45);
+}
+
+.sb-cc1-site-copy strong em {
+  font-style: normal;
+  color: #ffd84d;
+}
+
+.sb-cc1-site-copy span {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 7.4px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.94);
+  max-width: 155px;
+}
+
+.sb-cc1-site-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 16px;
+  z-index: 3;
+}
+
+.sb-cc1-site-cta-row {
+  padding: 6px 10px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #fff7e8;
+}
+
+.sb-cc1-site-btn-primary {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #ffb81c;
+  color: #4a2525;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 8.5px;
+  font-weight: 700;
+  box-shadow: 0 2px 4px rgba(107, 31, 43, 0.14);
+}
+
+.sb-cc1-site-btn-ghost {
+  padding: 4.5px 10px;
+  border-radius: 999px;
+  background: #fffdf8;
+  border: 1px solid rgba(107, 31, 43, 0.18);
+  color: #6b1f2b;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 8.2px;
+  font-weight: 600;
+}
+
+.sb-cc1-site-cats {
+  padding: 2px 10px 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  flex: 1;
+}
+
+.sb-cc1-site-cats span {
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 7.4px;
+  font-weight: 600;
+  color: #4a2525;
+}
+
+/* Soft matte screen glass sheen + warm left lamp reflection */
+.sb-cc1-screen-glass {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 65% 80% at 8% 22%, rgba(255, 224, 148, 0.16) 0%, transparent 62%),
+    linear-gradient(128deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 36%, transparent 56%),
+    radial-gradient(ellipse at 50% 50%, transparent 66%, rgba(12, 18, 28, 0.22) 100%);
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* ==========================================================================
+   CHAPTER II — Shopping Town (Refined Miniature Diorama Integration)
+   ========================================================================== */
+.sb-cc2-lamp-glow {
+  position: absolute;
+  left: 39.6%;
+  top: 52.6%;
+  width: 14%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(0.84);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 160, 0.56) 0%, rgba(255, 210, 120, 0.16) 52%, transparent 74%);
+  opacity: 0;
+  transition: opacity 0.75s ease, transform 0.75s ease;
+}
+
+.sb-cc2-window-glow {
+  position: absolute;
+  left: 63.0%;
+  top: 46.2%;
+  width: 16.0%;
+  height: 21.8%;
+  background: radial-gradient(ellipse at 50% 52%, rgba(255, 234, 178, 0.30) 0%, transparent 76%);
+  opacity: 0;
+  transition: opacity 0.85s ease 0.12s;
+}
+
+.sb-cc-ch2:not([data-stage='0']) .sb-cc2-lamp-glow {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.sb-cc-ch2:not([data-stage='0']) .sb-cc2-window-glow {
+  opacity: 1;
+}
+
+/* Fixed 1376×768 logical coordinate plane scaled uniformly over the diorama */
+.sb-cc2-plane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1376px;
+  height: 768px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* Official SobatBunda signboard logo locked flat onto the blank cream fascia */
+.sb-cc2-signboard-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.sb-cc2-signboard {
+  position: relative;
+  width: 400px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.65s ease 0.08s;
+}
+
+.sb-cc2-signboard.is-shown {
+  opacity: 1;
+}
+
+/* Official PNG untouched (1536×1024; visible art 869×593) — fills ~88% of board height with clean top/bottom margin */
+.sb-cc2-signboard-logo {
+  display: block;
+  width: 174px;
+  height: 116px;
+  max-width: none;
+  object-fit: contain;
+  transform: translateY(3px);
+  filter: brightness(0.97) contrast(1.03) saturate(1.02) sepia(0.03);
+}
+
+/* Gentle recessed wood shadow & warm daylight gradient from front-left matching facade */
+.sb-cc2-signboard-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(96deg, rgba(255, 252, 244, 0.12) 0%, transparent 48%, rgba(84, 52, 40, 0.09) 100%);
+  box-shadow:
+    inset 0 5px 10px rgba(72, 34, 34, 0.14),
+    inset 5px 0 8px rgba(72, 34, 34, 0.07),
+    inset -5px 0 8px rgba(72, 34, 34, 0.07);
+  pointer-events: none;
+}
+
+/* Interior glass window clip bounds (exact oak shelves behind burgundy frame) */
+.sb-cc2-window-clip {
+  position: absolute;
+  left: 868px;
+  top: 356px;
+  width: 206px;
+  height: 158px;
+  overflow: hidden;
+}
+
+/* Offset each jar relative to .sb-cc2-window-clip origin (868, 356) */
+.sb-cc2-shelf-jar {
+  position: absolute;
+  margin-left: -868px;
+  margin-top: -356px;
+  transform: translate(-50%, -100%) skewY(1.1deg) scale(0.95);
+  transform-origin: center bottom;
+  opacity: 0;
+  transition: opacity 0.44s ease, transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.sb-cc2-shelf-jar.is-shown {
+  opacity: 1;
+  transform: translate(-50%, -100%) skewY(1.1deg) scale(1);
+}
+
+.sb-cc2-shelf-jar img {
+  position: relative;
+  display: block;
+  height: 100%;
+  width: auto;
+  z-index: 2;
+  /* Shift down by exact transparent bottom margin so opaque base sits directly on oak plank */
+  transform: translateY(var(--jar-sink, 0%));
+  /* Warm LED shelf tint so jars belong naturally inside the lit wooden showcase */
+  filter: brightness(0.92) contrast(0.98) saturate(0.90) sepia(0.10);
+}
+
+/* Crisp base contact occlusion hugging the oak shelf surface */
+.sb-cc2-jar-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 90%;
+  height: 3.5px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(52, 26, 6, 0.64) 0%, rgba(52, 26, 6, 0.22) 56%, transparent 78%);
+  z-index: 1;
+}
+
+/* Soft recessed-LED shelf shadow drifting slightly right & back across wood plank */
+.sb-cc2-jar-cast {
+  position: absolute;
+  left: 56%;
+  bottom: -2px;
+  width: 112%;
+  height: 5px;
+  transform: translateX(-34%) skewX(-24deg);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(72, 38, 12, 0.30) 0%, transparent 74%);
+  z-index: 0;
+}
+
+.sb-cc2-window-glass {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, transparent 36%, rgba(255, 255, 255, 0.08) 54%, transparent 72%),
+    linear-gradient(180deg, rgba(255, 232, 178, 0.08) 0%, transparent 30%, rgba(48, 22, 10, 0.12) 100%);
+  pointer-events: none;
+}
+
+/* Winding cobblestone journey line drawn toward shop doorstep without touching personas */
+.sb-cc2-cobble-route {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1376px;
+  height: 768px;
+  pointer-events: none;
+}
+
+.sb-cc2-route-mask {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-cc2-route-mask.is-drawn {
+  stroke-dashoffset: 0;
+}
+
+.sb-cc2-route-dot {
+  opacity: 0;
+  transform-origin: 784px 566px;
+  transform: scale(0.4);
+  transition: opacity 0.35s ease 1.1s, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) 1.1s;
+}
+
+.sb-cc2-route-dot.is-shown {
+  opacity: 0.72;
+  transform: scale(1);
+}
+
+/* Original Sari & Zahra photos standing firmly on the cream street (zero floating bob) */
+.sb-cc2-street-person {
+  position: absolute;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: center bottom;
+  opacity: 0;
+  transition: opacity 0.58s ease;
+}
+
+.sb-cc2-street-person.is-zahra {
+  left: 498px;
+  top: 622px;
+  height: 222px;
+  transform: translate(-50%, -100%);
+}
+
+.sb-cc2-street-person.is-sari {
+  left: 652px;
+  top: 590px;
+  height: 206px;
+  transform: translate(-50%, -100%);
+}
+
+.sb-cc2-street-person.is-shown {
+  opacity: 1;
+}
+
+.sb-cc2-street-person img {
+  position: relative;
+  height: 100%;
+  width: auto;
+  display: block;
+  z-index: 3;
+  /* Warm sunlit diorama grading eliminating cool studio flash mismatch */
+  filter: brightness(0.95) contrast(0.97) saturate(0.89) sepia(0.11);
+}
+
+.sb-cc2-street-person.is-zahra img {
+  /* Cancel exact 1.17% transparent bottom padding on zahra.webp */
+  transform: translateY(1.2%);
+}
+
+.sb-cc2-street-person.is-sari img {
+  /* Cancel exact 5.21% transparent bottom padding on sari.webp (~8.2px at 158px) */
+  transform: translateY(5.2%);
+}
+
+/* Tight dark occlusion core kissing both shoe soles for solid weight on the ground */
+.sb-cc2-person-shadow {
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 40%;
+  height: 6px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(44, 28, 16, 0.66) 0%, rgba(44, 28, 16, 0.24) 58%, transparent 80%);
+  z-index: 2;
+}
+
+/* Medium ambient pool directly beneath stance */
+.sb-cc2-person-ambient {
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  width: 60%;
+  height: 11px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(62, 42, 24, 0.34) 0%, rgba(62, 42, 24, 0.11) 56%, transparent 78%);
+  z-index: 1;
+}
+
+/* Soft directional sun shadow drifting bottom-right matching diorama bench/trees */
+.sb-cc2-person-cast {
+  position: absolute;
+  bottom: -4px;
+  left: 58%;
+  width: 96%;
+  height: 13px;
+  transform: translateX(-28%) skewX(-32deg);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(72, 48, 28, 0.24) 0%, transparent 74%);
+  z-index: 0;
+}
+
+.sb-cc2-person-label {
+  position: absolute;
+  bottom: -20px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #052c65;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 6px rgba(255, 247, 232, 0.96);
+  white-space: nowrap;
+  z-index: 4;
+}
+
+/* Single open kraft bundling box scaled to match storefront shelf jars (~1.14× perspective ratio) */
+.sb-cc2-bundle-box {
+  position: absolute;
+  margin: 0;
+  left: 944px;
+  top: 530px;
+  width: 96px;
+  height: 106px;
+  opacity: 0;
+  transition: opacity 0.62s ease;
+}
+
+.sb-cc2-bundle-box.is-shown {
+  opacity: 1;
+}
+
+.sb-cc2-bundle-box img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 2;
+  /* Shift down by exact 2.26% bottom alpha padding so cardboard corner kisses contact shadow */
+  transform: translateY(2.3%);
+  filter: brightness(0.95) contrast(1.00) saturate(0.92) sepia(0.08);
+}
+
+/* Contact occlusion tucked snugly along the angled isometric bottom base of the box */
+.sb-cc2-bundle-shadow {
+  position: absolute;
+  left: 51%;
+  bottom: 4px;
+  width: 62%;
+  height: 16px;
+  transform: translateX(-50%) rotate(14deg);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(46, 26, 12, 0.58) 0%, rgba(46, 26, 12, 0.22) 56%, transparent 78%);
+  z-index: 1;
+}
+
+.sb-cc2-bundle-cast {
+  position: absolute;
+  left: 60%;
+  bottom: 1px;
+  width: 84%;
+  height: 18px;
+  transform: translateX(-38%) rotate(10deg) skewX(-24deg);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(68, 44, 22, 0.24) 0%, transparent 74%);
+  z-index: 0;
+}
+
+/* ==========================================================================
+   CHAPTER III — Editorial Factory (Homography-Locked Miniature Hardware)
+   ========================================================================== */
+.sb-cc3-lamp-glow {
+  position: absolute;
+  width: 9.5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.86);
+  background: radial-gradient(circle, rgba(255, 232, 166, 0.44) 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.sb-cc3-lamp-glow.is-left {
+  left: 26.3%;
+  top: 51.6%;
+}
+
+.sb-cc3-lamp-glow.is-center {
+  left: 45.7%;
+  top: 45.5%;
+}
+
+.sb-cc-ch3:not([data-stage='0']) .sb-cc3-lamp-glow {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Fixed 1376×768 logical coordinate plane scaled uniformly over diorama pixels */
+.sb-cc3-plane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1376px;
+  height: 768px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.sb-cc3-quad-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Subtle matte glass sheen + warm left studio reflection shared by all 3 physical screens */
+.sb-cc3-screen-glass {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 34%, transparent 56%),
+    radial-gradient(ellipse at 50% 50%, transparent 64%, rgba(16, 22, 32, 0.18) 100%);
+  box-shadow: inset 0 0 8px rgba(12, 18, 28, 0.24);
+  pointer-events: none;
+}
+
+/* 1. Left desk laptop — Keyword Research (220×160 logical) */
+.sb-cc3-laptop-screen {
+  position: relative;
+  width: 220px;
+  height: 160px;
+  box-sizing: border-box;
+  background: #fffdf9;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  filter: brightness(0.95) contrast(0.98) sepia(0.05);
+  transition: opacity 0.6s ease 0.08s;
+}
+
+.sb-cc3-laptop-screen.is-shown {
+  opacity: 1;
+}
+
+.sb-cc3-lap-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 8px;
+  background: #052c65;
+  color: #fff7e8;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.sb-cc3-lap-icon {
+  width: 14px;
+  height: 14px;
+  color: #bce4f4;
+  flex-shrink: 0;
+}
+
+.sb-cc3-lap-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 9px 11px 10px;
+  gap: 5px;
+}
+
+.sb-cc3-lap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(5, 44, 101, 0.12);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.sb-cc3-lap-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.sb-cc3-lap-row strong {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #052c65;
+}
+
+.sb-cc3-lap-row span {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #6b1f2b;
+  white-space: nowrap;
+}
+
+/* 2. Center pink desk monitor — Actual SobatBunda Notion CMS (340×184 logical) */
+.sb-cc3-notion-screen {
+  position: relative;
+  width: 340px;
+  height: 184px;
+  background: #ffffff;
+  overflow: hidden;
+  opacity: 0;
+  filter: brightness(0.95) contrast(1.02) sepia(0.04);
+  transition: opacity 0.6s ease 0.12s;
+}
+
+.sb-cc3-notion-screen.is-shown {
+  opacity: 1;
+}
+
+.sb-cc3-notion-screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+/* 3. Article sheets riding flush on the metal conveyor rollers with soft contact shadows */
+.sb-cc3-sheet-rail,
+.sb-cc3-ramp-rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sb-cc3-paper-sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 42px;
+  height: 26px;
+  margin-left: -21px;
+  margin-top: -13px;
+  transform-origin: center center;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.sb-cc3-paper-sheet.is-ramp {
+  width: 44px;
+  height: 28px;
+  margin-left: -22px;
+  margin-top: -14px;
+}
+
+.sb-cc3-paper-shadow {
+  position: absolute;
+  inset: 2px 0 -2.5px 1px;
+  border-radius: 2px;
+  background: rgba(38, 22, 10, 0.34);
+  filter: blur(1.8px);
+}
+
+.sb-cc3-paper-page {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, #a8d8ee 0 36%, transparent 36%),
+    linear-gradient(180deg, transparent 50%, rgba(107, 31, 43, 0.32) 50% 60%, transparent 60% 70%, rgba(5, 44, 101, 0.22) 70% 80%, transparent 80%),
+    #fffdf6;
+  border: 1px solid rgba(107, 31, 43, 0.26);
+  filter: brightness(0.96) sepia(0.05);
+}
+
+.sb-cc3-paper-page.is-checked {
+  background:
+    linear-gradient(180deg, #f3b5b7 0 38%, transparent 38%),
+    linear-gradient(180deg, transparent 52%, rgba(107, 31, 43, 0.34) 52% 62%, transparent 62% 72%, rgba(5, 44, 101, 0.24) 72% 82%, transparent 82%),
+    #fffdf6;
+}
+
+.sb-cc3-sheet-rail.is-running .sb-cc3-paper-sheet {
+  animation: sbCc3ConveyorU 9.3s linear infinite;
+}
+
+/* Follows exact centered roller belt coordinates on widened chapter3_editorial.webp (1376×768) */
+@keyframes sbCc3ConveyorU {
+  0% {
+    transform: translate3d(420px, 404px, 0) scale(0.68) rotate(13deg) skewX(-28deg);
+    opacity: 0;
+  }
+  8% {
+    transform: translate3d(444px, 414px, 0) scale(0.73) rotate(12deg) skewX(-26deg);
+    opacity: 1;
+  }
+  20% {
+    transform: translate3d(488px, 442px, 0) scale(0.78) rotate(7deg) skewX(-22deg);
+  }
+  33% {
+    transform: translate3d(490px, 486px, 0) scale(0.86) rotate(1deg) skewX(-10deg);
+  }
+  47% {
+    transform: translate3d(576px, 536px, 0) scale(0.96) rotate(5deg) skewX(-9deg);
+  }
+  60% {
+    transform: translate3d(676px, 540px, 0) scale(0.98) rotate(0deg) skewX(-2deg);
+  }
+  73% {
+    transform: translate3d(774px, 536px, 0) scale(0.96) rotate(-6deg) skewX(9deg);
+  }
+  86% {
+    transform: translate3d(862px, 482px, 0) scale(0.86) rotate(-10deg) skewX(20deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(890px, 434px, 0) scale(0.74) rotate(-8deg) skewX(18deg);
+    opacity: 0;
+  }
+}
+
+.sb-cc3-ramp-rail.is-running .sb-cc3-paper-sheet.is-ramp {
+  animation: sbCc3ConveyorRamp 4.4s linear infinite;
+}
+
+@keyframes sbCc3ConveyorRamp {
+  0% {
+    transform: translate3d(1038px, 480px, 0) scale(0.76) rotate(-12deg) skewX(35deg);
+    opacity: 0;
+  }
+  14% {
+    transform: translate3d(1054px, 494px, 0) scale(0.82) rotate(-12deg) skewX(35deg);
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(1098px, 536px, 0) scale(0.95) rotate(-12deg) skewX(35deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(1118px, 556px, 0) scale(0.98) rotate(-12deg) skewX(35deg);
+    opacity: 0;
+  }
+}
+
+/* Soft lens light pool under Quality Control inspection camera */
+.sb-cc3-qc-beam {
+  position: absolute;
+  left: 1002px;
+  top: 406px;
+  width: 76px;
+  height: 58px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(188, 228, 244, 0.34) 0%, rgba(255, 242, 200, 0.14) 55%, transparent 78%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.sb-cc3-qc-beam.is-shown {
+  opacity: 1;
+  animation: sbCc3QcPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes sbCc3QcPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.95; }
+}
+
+/* 4. Right-side publishing monitor — Real SobatBunda blog preview (300×250 proportional) */
+.sb-cc3-pub-screen {
+  position: relative;
+  width: 300px;
+  height: 250px;
+  box-sizing: border-box;
+  background: #fff7e8;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  filter: brightness(0.95) contrast(0.99) sepia(0.04);
+  transition: opacity 0.62s ease 0.14s;
+}
+
+.sb-cc3-pub-screen.is-shown {
+  opacity: 1;
+}
+
+.sb-cc3-pub-bar {
+  padding: 6px 12px;
+  background: #052c65;
+  color: #fff7e8;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.sb-cc3-pub-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid rgba(107, 31, 43, 0.12);
+}
+
+.sb-cc3-pub-brand strong {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #6b1f2b;
+  letter-spacing: -0.02em;
+}
+
+.sb-cc3-pub-brand span {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #052c65;
+  opacity: 0.72;
+}
+
+.sb-cc3-pub-feed {
+  flex: 1;
+  padding: 9px 11px 11px;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 9px;
+}
+
+.sb-cc3-pub-post {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(107, 31, 43, 0.10);
+  box-shadow: 0 2px 6px rgba(48, 28, 16, 0.08);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.52s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc3-pub-post.is-secondary {
+  transition-delay: 190ms;
+}
+
+.sb-cc3-pub-post.is-published {
   opacity: 1;
   transform: translateY(0);
 }
 
-/* ---------------- Interactive Stage Frame ---------------- */
-.sb-cc-stage {
-  position: relative;
-  z-index: 4;
+.sb-cc3-pub-post img {
+  display: block;
   width: 100%;
-  height: 100%;
-  min-height: 0;
-  max-width: 1380px;
-  margin: 0 auto;
-  pointer-events: none;
-}
-
-/* Shared entrance helper */
-.sb-cc-prop {
-  opacity: 0;
-  transform: translate3d(0, 22px, 0) scale(0.96);
-  transition: opacity 0.68s cubic-bezier(0.16, 1, 0.3, 1), transform 0.76s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, opacity;
-}
-
-.sb-cc-prop.is-shown {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.sb-cc-card-surface {
-  background: rgba(255, 253, 248, 0.94);
-  border: 1px solid rgba(107, 31, 43, 0.14);
-  border-radius: 16px;
-  box-shadow: 0 14px 34px rgba(5, 44, 101, 0.14), 0 2px 8px rgba(107, 31, 43, 0.08);
-  backdrop-filter: blur(8px);
-}
-
-/* ==========================================================================
-   CHAPTER I — UNUSUAL Creative Studio
-   ========================================================================== */
-.sb-cc-ch1 .sb-cc-lamp-glow {
-  width: 34vw;
-  height: 34vw;
-  left: 33%;
-  top: 22%;
-  background: radial-gradient(circle, rgba(255, 225, 148, 0.38) 0%, transparent 66%);
-}
-
-/* Five hanging team portrait frames */
-.sb-cc1-portraits {
-  position: absolute;
-  left: 0;
-  top: clamp(14px, 4vh, 42px);
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(8px, 1vw, 14px);
-}
-
-.sb-cc1-portrait {
-  width: clamp(66px, 7vw, 104px);
-  padding: 5px 5px 8px;
-  border-radius: 14px;
-  background: #fffdf8;
-  border: 1px solid rgba(107, 31, 43, 0.15);
-  box-shadow: 0 12px 26px rgba(5, 44, 101, 0.14);
-  transform-origin: top center;
-}
-
-.sb-cc1-portrait:nth-child(odd) {
-  margin-bottom: 10px;
-}
-
-.sb-cc1-portrait-frame {
-  aspect-ratio: 4 / 5;
-  border-radius: 10px;
-  overflow: hidden;
-  position: relative;
-}
-
-.sb-cc1-portrait-frame img {
-  width: 100%;
-  height: 100%;
+  height: 92px;
   object-fit: cover;
-  object-position: top center;
-  display: block;
 }
 
-.sb-cc1-portrait span {
-  display: block;
-  margin-top: 5px;
-  text-align: center;
+.sb-cc3-pub-meta {
+  padding: 7px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sb-cc3-pub-meta em {
+  font-style: normal;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(9.5px, 0.72vw, 11px);
+  font-size: 8px;
   font-weight: 700;
   color: #6b1f2b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  letter-spacing: 0.03em;
 }
 
-.sb-cc1-portrait.is-shown {
-  animation: sbCcPortraitSway 6.4s ease-in-out infinite;
-  animation-delay: var(--sway-delay, 0s);
-}
-
-@keyframes sbCcPortraitSway {
-  0%, 100% { transform: rotate(var(--tilt, 0deg)) translateY(0); }
-  50% { transform: rotate(calc(var(--tilt, 0deg) + 1.2deg)) translateY(-3px); }
-}
-
-/* Official Logo Easel (never distorted!) + Swatches + Typography Samples */
-.sb-cc1-brand-kit {
-  position: absolute;
-  left: 0;
-  bottom: clamp(4px, 1.5vh, 18px);
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(10px, 1.4vw, 18px);
-  flex-wrap: nowrap;
-}
-
-.sb-cc1-logo-easel {
-  padding: 12px 16px;
-  width: clamp(150px, 15.5vw, 224px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sb-cc1-logo-easel img {
-  width: 100%;
-  height: auto;
-  max-height: clamp(64px, 8.2vh, 96px);
-  object-fit: contain;
-  display: block;
-}
-
-.sb-cc1-swatches {
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.sb-cc1-swatch-row {
-  display: flex;
-  gap: 6px;
-}
-
-.sb-cc1-swatch {
-  width: clamp(24px, 2.3vw, 34px);
-  height: clamp(24px, 2.3vw, 34px);
-  border-radius: 8px;
-  border: 1px solid rgba(5, 44, 101, 0.14);
-  box-shadow: 0 3px 8px rgba(5, 44, 101, 0.1);
-}
-
-.sb-cc1-type-card {
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sb-cc1-type-card strong {
+.sb-cc3-pub-meta h3 {
+  margin: 0;
   font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: clamp(14px, 1.3vw, 19px);
-  font-weight: 600;
-  color: #6b1f2b;
-  line-height: 1.1;
-}
-
-.sb-cc1-type-card span {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(10.5px, 0.85vw, 12px);
-  font-weight: 600;
-  color: #052c65;
-  opacity: 0.82;
-}
-
-/* Laptop displaying actual SobatBunda homepage + ecosystem badges */
-.sb-cc1-laptop-zone {
-  position: absolute;
-  right: 0;
-  bottom: clamp(6px, 2vh, 22px);
-  width: clamp(230px, 26vw, 370px);
-  perspective: 900px;
-}
-
-.sb-cc1-laptop-lid {
-  background: #1d2a3d;
-  border-radius: 14px 14px 6px 6px;
-  padding: 8px 8px 10px;
-  box-shadow: 0 22px 46px rgba(5, 44, 101, 0.28);
-  transform-origin: bottom center;
-  transform: rotateX(-68deg);
-  opacity: 0;
-  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease;
-}
-
-.sb-cc1-laptop-zone.is-shown .sb-cc1-laptop-lid {
-  transform: rotateX(0deg);
-  opacity: 1;
-}
-
-.sb-cc1-laptop-screen {
-  position: relative;
-  border-radius: 8px;
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-  background: #fff7e8;
-}
-
-.sb-cc1-laptop-screen img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.sb-cc1-laptop-screen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.24) 48%, transparent 72%);
-  transform: translateX(-110%);
-  animation: sbCcScreenSheen 7s ease-in-out infinite;
-}
-
-@keyframes sbCcScreenSheen {
-  0%, 72%, 100% { transform: translateX(-110%); }
-  45% { transform: translateX(110%); }
-}
-
-.sb-cc1-laptop-base {
-  height: 10px;
-  width: 108%;
-  margin-left: -4%;
-  border-radius: 2px 2px 10px 10px;
-  background: linear-gradient(180deg, #cfd8e3 0%, #98a8bc 100%);
-  box-shadow: 0 6px 14px rgba(5, 44, 101, 0.2);
-}
-
-.sb-cc1-channels {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.sb-cc1-channel {
-  padding: 5px 10px;
-  border-radius: 10px;
-  background: rgba(255, 253, 248, 0.94);
-  border: 1px solid rgba(5, 44, 101, 0.14);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(10.5px, 0.8vw, 12px);
-  font-weight: 700;
-  color: #052c65;
-  box-shadow: 0 6px 16px rgba(5, 44, 101, 0.1);
-}
-
-.sb-cc1-bunting {
-  position: absolute;
-  top: clamp(2px, 0.8vh, 10px);
-  right: 4%;
-  display: flex;
-  gap: 8px;
-  opacity: 0.72;
-  transform-origin: top center;
-  animation: sbCcBuntingSway 6.5s ease-in-out infinite;
-}
-
-@keyframes sbCcBuntingSway {
-  0%, 100% { transform: rotate(-1.2deg); }
-  50% { transform: rotate(1.2deg); }
-}
-
-.sb-cc1-float-dot {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  animation: sbCcFloatSoft 7s ease-in-out infinite;
-}
-
-@keyframes sbCcFloatSoft {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
-}
-
-/* ==========================================================================
-   CHAPTER II — SobatBunda Miniature Shopping Town
-   ========================================================================== */
-.sb-cc-ch2 .sb-cc-lamp-glow {
-  width: 28vw;
-  height: 28vw;
-  right: 22%;
-  top: 26%;
-  background: radial-gradient(circle, rgba(255, 232, 166, 0.34) 0%, transparent 65%);
-}
-
-/* Ambient drifting cloud accent */
-.sb-cc2-cloud {
-  position: absolute;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.64);
-  filter: blur(0.4px);
-  pointer-events: none;
-  animation: sbCcCloudDrift 18s ease-in-out infinite;
-}
-
-@keyframes sbCcCloudDrift {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(26px); }
-}
-
-/* Storefront MOMACY product shelf strip */
-.sb-cc2-shelf {
-  position: absolute;
-  right: clamp(0px, 1vw, 18px);
-  top: clamp(10px, 3vh, 34px);
-  padding: 12px 14px 10px;
-  width: clamp(230px, 24vw, 330px);
-}
-
-.sb-cc2-shelf-label {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 11px;
-  font-weight: 700;
-  color: #052c65;
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.sb-cc2-shelf-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
-  align-items: end;
-}
-
-.sb-cc2-jar {
-  background: #fff7e8;
-  border-radius: 10px;
-  padding: 4px;
-  border: 1px solid rgba(107, 31, 43, 0.12);
-  aspect-ratio: 1 / 1;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.sb-cc2-jar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 7px;
-  display: block;
-}
-
-/* Winding SVG customer journey path + moving shopping basket */
-.sb-cc2-path-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-}
-
-.sb-cc2-journey-dash {
-  stroke-dasharray: 8 10;
-  animation: sbCcDashFlow 2.6s linear infinite;
-}
-
-@keyframes sbCcDashFlow {
-  to { stroke-dashoffset: -36; }
-}
-
-.sb-cc2-basket {
-  position: absolute;
-  left: 34%;
-  bottom: clamp(24px, 7vh, 66px);
-  width: clamp(50px, 4.4vw, 66px);
-  height: clamp(50px, 4.4vw, 66px);
-  border-radius: 16px;
-  background: #fffdf8;
-  border: 1px solid rgba(107, 31, 43, 0.18);
-  box-shadow: 0 14px 28px rgba(5, 44, 101, 0.2);
-  display: grid;
-  place-items: center;
-  color: #6b1f2b;
-  opacity: 0;
-  transform: translate3d(-150px, 16px, 0) scale(0.92);
-  transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
-}
-
-.sb-cc2-basket.is-shown {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.sb-cc2-basket.is-ambient {
-  animation: sbCcBasketBob 4.2s ease-in-out infinite;
-}
-
-@keyframes sbCcBasketBob {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(12px, -6px, 0); }
-}
-
-/* Sari & Zahra walking into the storefront (upright, grounded, never backward) */
-.sb-cc2-personas {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(8px, 1.2vw, 18px);
-}
-
-.sb-cc2-persona {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transform: translateX(-48px);
-  opacity: 0;
-  transition: transform 1.05s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.7s ease;
-}
-
-.sb-cc2-persona.is-shown {
-  transform: translateX(0);
-  opacity: 1;
-}
-
-.sb-cc2-persona img {
-  height: clamp(132px, 28vh, 240px);
-  width: auto;
-  max-width: clamp(92px, 11vw, 150px);
-  object-fit: contain;
-  object-position: bottom center;
-  filter: drop-shadow(0 12px 16px rgba(5, 44, 101, 0.22));
-  display: block;
-}
-
-.sb-cc2-persona-tag {
-  margin-top: -6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(255, 253, 248, 0.94);
-  color: #052c65;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(5, 44, 101, 0.14);
-}
-
-/* 3-Product Bundling Package */
-.sb-cc2-bundle {
-  position: absolute;
-  right: 0;
-  bottom: clamp(4px, 1.8vh, 20px);
-  padding: 12px 14px;
-  width: clamp(210px, 21vw, 290px);
-  border-color: rgba(5, 44, 101, 0.18);
-}
-
-.sb-cc2-bundle-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  color: #6b1f2b;
-  margin-bottom: 8px;
-}
-
-.sb-cc2-bundle-items {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.sb-cc2-bundle-item {
-  border-radius: 10px;
-  overflow: hidden;
-  aspect-ratio: 1 / 1;
-  background: #fff7e8;
-  border: 1px solid rgba(107, 31, 43, 0.14);
-  opacity: 0;
-  transform: translateY(-28px) scale(0.86);
-  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
-}
-
-.sb-cc2-bundle.is-shown .sb-cc2-bundle-item {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-.sb-cc2-bundle-item:nth-child(2) { transition-delay: 0.12s; }
-.sb-cc2-bundle-item:nth-child(3) { transition-delay: 0.24s; }
-
-.sb-cc2-bundle-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* ==========================================================================
-   CHAPTER III — SobatBunda Editorial Factory
-   ========================================================================== */
-.sb-cc-ch3 .sb-cc-lamp-glow {
-  width: 26vw;
-  height: 26vw;
-  left: 42%;
-  top: 28%;
-  background: radial-gradient(circle, rgba(252, 196, 196, 0.34) 0%, transparent 66%);
-}
-
-.sb-cc3-pipeline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: clamp(10px, 2.8vh, 28px);
-  display: grid;
-  grid-template-columns: minmax(170px, 1fr) auto minmax(220px, 1.35fr) auto minmax(210px, 1.15fr);
-  align-items: end;
-  gap: clamp(8px, 1.2vw, 18px);
-}
-
-.sb-cc3-station {
-  padding: 12px 14px;
-}
-
-.sb-cc3-station-tag {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #052c65;
-  margin-bottom: 6px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sb-cc3-search-bar {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: #f2f8fc;
-  border: 1px solid rgba(5, 44, 101, 0.16);
-  border-radius: 10px;
-  padding: 7px 10px;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(10.5px, 0.85vw, 12px);
   font-weight: 600;
+  line-height: 1.22;
   color: #052c65;
-}
-
-.sb-cc3-queries {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 7px;
-  font-size: 10.5px;
-  color: #4a2525;
-}
-
-.sb-cc3-conveyor-track {
-  position: relative;
-  height: 6px;
-  width: clamp(28px, 4.5vw, 66px);
-  align-self: center;
-  background: repeating-linear-gradient(
-    90deg,
-    #052c65 0px,
-    #052c65 8px,
-    #bce4f4 8px,
-    #bce4f4 16px
-  );
-  border-radius: 999px;
-  background-size: 32px 100%;
-  animation: sbCcBelt 1.4s linear infinite;
-}
-
-@keyframes sbCcBelt {
-  from { background-position: 0 0; }
-  to { background-position: 32px 0; }
-}
-
-.sb-cc3-draft {
-  display: grid;
-  grid-template-columns: 52px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  background: #fff7e8;
-  border: 1px solid rgba(107, 31, 43, 0.14);
-  border-radius: 12px;
-  padding: 8px;
-}
-
-.sb-cc3-draft img {
-  width: 52px;
-  height: 40px;
-  border-radius: 7px;
-  object-fit: cover;
-  display: block;
-}
-
-.sb-cc3-draft strong {
-  display: block;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(10.5px, 0.85vw, 12px);
-  font-weight: 700;
-  color: #6b1f2b;
-  line-height: 1.25;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.sb-cc3-qc-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #052c65;
-  color: #fff7e8;
-  opacity: 0;
-  transform: scale(0.7);
-  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+.sb-cc3-pub-post.is-secondary .sb-cc3-pub-meta h3 {
+  font-size: 10px;
 }
 
-.sb-cc3-qc-mark.is-ready {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.sb-cc3-browser-bar {
+/* 5. Uniform engraved cream plaques mounted directly onto the front oak diorama rail (x=185..1183, y=647..672) */
+.sb-cc3-plaque {
+  position: absolute;
+  top: 660px;
+  width: 128px;
+  height: 19px;
+  padding: 0 8px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
-  background: #eef4fa;
-  border-radius: 8px 8px 0 0;
+  justify-content: center;
+  transform: translate(-50%, -50%) translateY(3px);
+  background: linear-gradient(180deg, #fffaf0 0%, #f1e3c8 100%);
+  border: 1px solid rgba(92, 54, 24, 0.36);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 2px 4px rgba(58, 30, 12, 0.38);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 10px;
   font-weight: 700;
-  color: #052c65;
-}
-
-.sb-cc3-browser-body {
-  padding: 8px;
-  background: #fffdf8;
-  border-radius: 0 0 10px 10px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.sb-cc3-mini-post {
-  background: #fff7e8;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid rgba(107, 31, 43, 0.12);
-}
-
-.sb-cc3-mini-post img {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  display: block;
-}
-
-.sb-cc3-mini-post span {
-  display: block;
-  padding: 4px 5px;
-  font-size: 9.5px;
-  font-weight: 700;
-  color: #6b1f2b;
+  line-height: 1;
+  letter-spacing: 0.015em;
+  color: #3d2112;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.48s ease, transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.sb-cc3-sheet-glide {
-  position: absolute;
-  top: clamp(12px, 5vh, 42px);
-  right: 12%;
-  padding: 6px 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #052c65;
-  animation: sbCcSheetHover 5.5s ease-in-out infinite;
+.sb-cc3-plaque.is-shown {
+  opacity: 1;
+  transform: translate(-50%, -50%) translateY(0);
 }
 
-@keyframes sbCcSheetHover {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+.sb-cc3-plaque.is-kw {
+  left: 326px;
+}
+
+.sb-cc3-plaque.is-draft {
+  left: 684px;
+}
+
+.sb-cc3-plaque.is-qc {
+  left: 960px;
+}
+
+.sb-cc3-plaque.is-pub {
+  left: 1110px;
 }
 
 /* ==========================================================================
-   CHAPTER IV — Digital Marketing Broadcasting Studio (4 Connected Rooms)
+   CHAPTER IV — Four-Room Broadcasting Studio
    ========================================================================== */
-.sb-cc-ch4 .sb-cc-head {
-  z-index: 7;
-}
-
-.sb-cc4-cable-svg {
+.sb-cc4-ring-glow {
   position: absolute;
-  left: 3%;
-  right: 3%;
-  bottom: clamp(46px, 11vh, 92px);
-  width: 94%;
-  height: 22px;
-  pointer-events: none;
-  z-index: 5;
+  left: 14.3%;
+  top: 52.8%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.8);
+  background: radial-gradient(circle, rgba(255, 240, 212, 0.62) 0%, rgba(252, 196, 196, 0.26) 44%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.65s ease;
 }
 
-.sb-cc4-pulse {
-  stroke-dasharray: 28 110;
-  animation: sbCcCableFlow 2.6s linear infinite;
+.sb-cc4-live-room.is-lit .sb-cc4-ring-glow {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  animation: sbCcRingPulse 3.6s ease-in-out infinite;
 }
 
-@keyframes sbCcCableFlow {
-  from { stroke-dashoffset: 138; }
-  to { stroke-dashoffset: 0; }
+@keyframes sbCcRingPulse {
+  0%, 100% { opacity: 0.78; transform: translate(-50%, -50%) scale(0.96); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
 }
 
-.sb-cc4-rooms {
+.sb-cc4-phone-mount {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: clamp(4px, 1.4vh, 18px);
+  left: 14.3%;
+  top: 52.9%;
+  width: 1.15%;
+  height: 3.1%;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background: #141c2c;
+  border: 1px solid rgba(255, 247, 232, 0.55);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(8px, 1.1vw, 16px);
-  z-index: 6;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.5s ease 0.1s;
 }
 
-.sb-cc4-room {
-  position: relative;
-  padding: 12px 13px;
-  border-radius: 14px;
-  background: rgba(5, 44, 101, 0.86);
-  border: 1px solid rgba(188, 228, 244, 0.24);
-  color: #fff7e8;
-  backdrop-filter: blur(8px);
-  opacity: 0.48;
-  transform: translateY(10px);
-  transition: opacity 0.6s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.6s ease, box-shadow 0.6s ease;
+.sb-cc4-live-room.is-lit .sb-cc4-phone-mount {
+  opacity: 1;
 }
 
-.sb-cc4-room.is-lit {
+.sb-cc4-phone-screen {
+  width: 72%;
+  height: 78%;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #fcc4c4 0%, #bce4f4 100%);
+}
+
+/* Host positioned behind the wooden LIVE table in Room 1 */
+.sb-cc4-host-crop {
+  position: absolute;
+  left: 17.6%;
+  top: 41.2%;
+  width: 7.4%;
+  height: 18.8%;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.55s ease 0.12s, transform 0.65s ease 0.12s;
+}
+
+.sb-cc4-live-room.is-lit .sb-cc4-host-crop {
   opacity: 1;
   transform: translateY(0);
 }
 
-.sb-cc4-room.is-pink.is-lit {
-  border-color: rgba(252, 196, 196, 0.72);
-  box-shadow: 0 12px 30px rgba(252, 196, 196, 0.22);
+.sb-cc4-host-crop img {
+  position: absolute;
+  left: 50%;
+  top: -36%;
+  height: 220%;
+  width: auto;
+  transform: translateX(-50%);
 }
 
-.sb-cc4-room.is-blue.is-lit {
-  border-color: rgba(188, 228, 244, 0.75);
-  box-shadow: 0 12px 30px rgba(188, 228, 244, 0.2);
+/* Tiny MOMACY products placed on the wooden desk beside mic & plant */
+.sb-cc4-desk-products {
+  position: absolute;
+  left: 18.0%;
+  top: 56.2%;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.5s ease 0.2s, transform 0.55s ease 0.2s;
 }
 
-.sb-cc4-room.is-cream.is-lit {
-  border-color: rgba(255, 247, 232, 0.68);
-  box-shadow: 0 12px 30px rgba(255, 247, 232, 0.16);
+.sb-cc4-live-room.is-lit .sb-cc4-desk-products {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.sb-cc4-room-num {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #bce4f4;
-  margin-bottom: 3px;
-}
-
-.sb-cc4-room-title {
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: clamp(14px, 1.25vw, 18px);
-  font-weight: 600;
-  color: #fff7e8;
-  margin: 0 0 6px;
-}
-
-.sb-cc4-room-meta {
-  font-size: 11px;
-  line-height: 1.38;
-  color: rgba(255, 247, 232, 0.82);
-  margin: 0;
+.sb-cc4-desk-products img {
+  width: 1.85vw;
+  min-width: 16px;
+  max-width: 24px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid #fff7e8;
+  box-shadow: 0 2px 4px rgba(45, 22, 18, 0.35);
 }
 
 .sb-cc4-hearts {
   position: absolute;
-  left: 11%;
-  top: clamp(22px, 14vh, 110px);
+  left: 14.3%;
+  top: 41%;
+  width: 3.4%;
+  height: 11%;
   pointer-events: none;
 }
 
 .sb-cc4-heart {
   position: absolute;
-  color: #fcc4c4;
+  color: #fff0f2;
   opacity: 0;
-  animation: sbCcHeartRise 3.6s ease-in-out infinite;
+  animation: sbCcHeartFloat 3.4s ease-out infinite;
 }
 
-.sb-cc4-heart:nth-child(2) {
-  left: 18px;
-  animation-delay: 1.2s;
+.sb-cc4-heart.is-a { left: 20%; bottom: 0; width: 12px; height: 12px; animation-delay: 0s; }
+.sb-cc4-heart.is-b { left: 55%; bottom: 4%; width: 10px; height: 10px; color: #fcc4c4; animation-delay: 1.1s; }
+.sb-cc4-heart.is-c { left: 32%; bottom: 2%; width: 9px; height: 9px; animation-delay: 2.2s; }
+
+@keyframes sbCcHeartFloat {
+  0% { opacity: 0; transform: translateY(6px) scale(0.75); }
+  25% { opacity: 0.92; }
+  100% { opacity: 0; transform: translateY(-28px) scale(1.05); }
 }
 
-.sb-cc4-heart:nth-child(3) {
-  left: -12px;
-  animation-delay: 2.3s;
+/* Room 2 — Actual TikTok Ads creative frames inside the white wallboard */
+.sb-cc4-ads-board {
+  position: absolute;
+  left: 33.9%;
+  top: 40.4%;
+  width: 9.2%;
+  height: 15.1%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 4px;
+  overflow: hidden;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.55s ease, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes sbCcHeartRise {
-  0% { opacity: 0; transform: translateY(18px) scale(0.7); }
-  25% { opacity: 0.9; }
-  100% { opacity: 0; transform: translateY(-44px) scale(1.08); }
+.sb-cc4-ads-board.is-lit {
+  opacity: 1;
+  transform: scale(1);
 }
 
-.sb-cc4-mini-wave {
+.sb-cc4-ad-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 2px 5px rgba(5, 44, 101, 0.16);
+}
+
+.sb-cc4-ad-frame img {
+  display: block;
   width: 100%;
-  height: 28px;
-  margin-top: 6px;
+  height: 100%;
+  object-fit: cover;
 }
 
-.sb-cc4-mini-parcel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #ffe39d;
-  animation: sbCcParcelNudge 3.8s ease-in-out infinite;
+/* Room 3 — Illustrative SVG charts inside the two blank navy monitors */
+.sb-cc4-screen {
+  position: absolute;
+  border-radius: 2px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0b1c35 0%, #102a50 100%);
+  padding: 3px;
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 0.55s ease;
 }
 
-@keyframes sbCcParcelNudge {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(6px); }
+.sb-cc4-monitors.is-lit .sb-cc4-screen {
+  opacity: 1;
+}
+
+.sb-cc4-screen.is-left {
+  left: 54.4%;
+  top: 50.8%;
+  width: 5.7%;
+  height: 6.7%;
+}
+
+.sb-cc4-screen.is-right {
+  left: 60.8%;
+  top: 50.6%;
+  width: 6.0%;
+  height: 6.9%;
+}
+
+.sb-cc4-screen svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sb-cc4-bar {
+  transform-origin: bottom center;
+  animation: sbCcBarPulse 3.6s ease-in-out infinite;
+}
+
+.sb-cc4-bar.is-2 { animation-delay: 0.35s; }
+.sb-cc4-bar.is-3 { animation-delay: 0.7s; }
+.sb-cc4-bar.is-4 { animation-delay: 1.05s; }
+.sb-cc4-bar.is-5 { animation-delay: 1.4s; }
+
+@keyframes sbCcBarPulse {
+  0%, 100% { transform: scaleY(0.84); }
+  50% { transform: scaleY(1); }
+}
+
+.sb-cc4-chart-line {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 0;
+  animation: sbCcLineBreath 3.8s ease-in-out infinite;
+}
+
+@keyframes sbCcLineBreath {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+/* Room 4 — Seller Center parcel sliding gently along packing floor/table */
+.sb-cc4-parcel-zone {
+  position: absolute;
+  left: 74.2%;
+  top: 70.6%;
+  width: 14.5%;
+  height: 4.5%;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.sb-cc4-parcel-zone.is-lit {
+  opacity: 1;
+}
+
+.sb-cc4-moving-parcel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 17%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: #d8b282;
+  border: 1.5px solid #8a5f32;
+  color: #5b3718;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 6px rgba(45, 28, 12, 0.28);
+  animation: sbCcParcelSlide 4.2s ease-in-out infinite;
+}
+
+.sb-cc4-parcel-icon {
+  width: 62%;
+  height: 62%;
+}
+
+@keyframes sbCcParcelSlide {
+  0% { transform: translateX(0) scale(1); }
+  55% { transform: translateX(260%) scale(0.96); }
+  75% { transform: translateX(260%) scale(1.02); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+/* Continuous glowing data signal along physical brass floor rail */
+.sb-cc4-floor-conduit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sb-cc4-pulse {
+  stroke-dasharray: 46 210;
+  animation: sbCcSignalFlow 3.2s linear infinite;
+}
+
+.sb-cc4-pulse.is-b {
+  stroke-dasharray: 28 228;
+  animation-delay: -1.6s;
+}
+
+@keyframes sbCcSignalFlow {
+  from { stroke-dashoffset: 256; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Minimal, clean room labels centered directly under the 4 studio rooms */
+.sb-cc4-room-labels {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 84.8%;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.sb-cc4-room-labels.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sb-cc4-room-labels span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(11px, 1.05vw, 15px);
+  font-weight: 500;
+  color: #fff7e8;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0.94;
 }
 
 .sb-cc4-disclaimer {
   position: absolute;
-  right: 0;
-  top: clamp(6px, 2vh, 20px);
-  font-size: 11px;
-  color: rgba(188, 228, 244, 0.85);
-  max-width: 280px;
-  text-align: right;
-  line-height: 1.35;
+  left: 50%;
+  bottom: clamp(18px, 3vh, 30px);
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 6;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(9.5px, 0.72vw, 11px);
+  font-weight: 500;
+  color: rgba(188, 228, 244, 0.76);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* ==========================================================================
-   CHAPTER V — Strategy Workshop
+   CHAPTER V — Strategy Workshop (Corkboard, Stickies, Tilted Desk Doc, Lens)
    ========================================================================== */
-.sb-cc-ch5 .sb-cc-lamp-glow {
-  width: 30vw;
-  height: 30vw;
-  right: 26%;
-  top: 26%;
-  background: radial-gradient(circle, rgba(255, 224, 145, 0.36) 0%, transparent 66%);
-}
-
-/* Pinboard Brand Comparison (Existing MOMACY vs MOMACY DAILY Conceptual) */
-.sb-cc5-brand-compare {
+.sb-cc5-lamp-bulb {
   position: absolute;
-  right: 0;
-  top: clamp(6px, 2vh, 24px);
-  padding: 12px 14px;
-  width: clamp(270px, 27vw, 370px);
+  left: 58.6%;
+  top: 35.8%;
+  width: 8%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.8);
+  background: radial-gradient(circle, rgba(255, 236, 174, 0.72) 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.65s ease, transform 0.75s ease;
 }
 
-.sb-cc5-brand-compare-head {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #6b1f2b;
-  margin-bottom: 8px;
+.sb-cc5-lamp-cone {
+  position: absolute;
+  left: 51.0%;
+  top: 49.5%;
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  background: radial-gradient(ellipse, rgba(255, 228, 156, 0.34) 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.85s ease 0.1s, transform 0.85s ease 0.1s;
 }
 
-.sb-cc5-compare-grid {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+.sb-cc-ch5:not([data-stage='0']) .sb-cc5-lamp-bulb,
+.sb-cc-ch5:not([data-stage='0']) .sb-cc5-lamp-cone {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Wall Corkboard contents (aligned parallel to the framed board bottom edge) */
+.sb-cc5-corkboard {
+  position: absolute;
+  left: 39.2%;
+  top: 2.2%;
+  width: 34.4%;
+  height: 29.0%;
+  transform: skewY(7.4deg);
+  transform-origin: left center;
+}
+
+.sb-cc5-pinned-compare {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 4%;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 3.5%;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.55s ease, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.sb-cc5-brand-box {
-  background: #fff7e8;
-  border-radius: 10px;
-  padding: 8px;
-  text-align: center;
-  border: 1px solid rgba(107, 31, 43, 0.14);
+.sb-cc5-pinned-compare.is-shown {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.sb-cc5-brand-box img {
-  height: 32px;
+.sb-cc5-pin-card {
+  position: relative;
+  width: 39%;
+  padding: 2.4% 2.8% 2.8%;
+  background: #fffdf8;
+  border: 1px solid rgba(107, 31, 43, 0.16);
+  border-radius: 3px;
+  box-shadow: 0 5px 12px rgba(64, 42, 24, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.sb-cc5-pin-card.is-current {
+  transform: rotate(-1.5deg);
+}
+
+.sb-cc5-pin-card.is-concept {
+  transform: rotate(1.4deg);
+}
+
+.sb-cc5-pushpin {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 35% 30%, #f59ba3 0%, #6b1f2b 75%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.sb-cc5-pushpin.is-blue {
+  background: radial-gradient(circle at 35% 30%, #d2f0fb 0%, #052c65 78%);
+}
+
+.sb-cc5-pin-card img {
   width: 100%;
+  aspect-ratio: 16 / 9;
   object-fit: contain;
-  display: block;
-  margin: 0 auto 4px;
+  border-radius: 2px;
+  background: #e8f5fc;
 }
 
-.sb-cc5-brand-box small {
-  display: block;
-  font-size: 9.5px;
-  font-weight: 700;
-  color: #4a2525;
+.sb-cc5-pin-card.is-concept img {
+  object-fit: cover;
 }
 
-.sb-cc5-concept-tag {
-  font-size: 9.5px;
-  font-weight: 700;
+.sb-cc5-pin-card small {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(6.5px, 0.5vw, 8.5px);
+  font-weight: 600;
+  color: #6b1f2b;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.sb-cc5-pin-card.is-concept small {
   color: #052c65;
 }
 
-/* Evaluation Board + Animated Magnifying Glass */
-.sb-cc5-eval-board {
-  position: absolute;
-  left: 0;
-  bottom: clamp(4px, 1.8vh, 20px);
-  padding: 12px 14px;
-  width: clamp(250px, 26vw, 360px);
+.sb-cc5-compare-arrow {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(12px, 1.1vw, 18px);
+  font-weight: 600;
+  color: #6b1f2b;
+  opacity: 0.78;
 }
 
-.sb-cc5-eval-list {
+/* Three physical sticky notes pinned sequentially across lower corkboard */
+.sb-cc5-stickies {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 8%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3%;
+}
+
+.sb-cc5-sticky {
+  padding: 6% 7%;
+  border-radius: 2px;
+  box-shadow: 1px 4px 10px rgba(64, 42, 24, 0.22);
+  border-top: 3px solid rgba(107, 31, 43, 0.14);
+  opacity: 0;
+  transform: translateY(8px) scale(0.92);
+  transition: opacity 0.48s ease, transform 0.58s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 2px;
 }
 
-.sb-cc5-eval-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 11.5px;
+.sb-cc5-sticky.is-cream {
+  background: #fff2be;
+  color: #6b1f2b;
+  --note-tilt: -2deg;
+}
+
+.sb-cc5-sticky.is-blue {
+  background: #d3eef9;
+  color: #052c65;
+  --note-tilt: 1.5deg;
+}
+
+.sb-cc5-sticky.is-pink {
+  background: #fdd6d6;
+  color: #6b1f2b;
+  --note-tilt: -1.4deg;
+}
+
+.sb-cc5-sticky.is-shown {
+  opacity: 1;
+  transform: translateY(0) rotate(var(--note-tilt)) scale(1);
+}
+
+.sb-cc5-sticky-num {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(6.5px, 0.48vw, 8px);
+  font-weight: 800;
+  opacity: 0.68;
+}
+
+.sb-cc5-sticky strong {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(7.5px, 0.62vw, 10px);
   font-weight: 600;
-  color: #4a2525;
-  padding: 5px 8px;
-  border-radius: 8px;
-  background: #fff7e8;
+  line-height: 1.12;
 }
 
-.sb-cc5-eval-status {
-  font-size: 10px;
+.sb-cc5-sticky small {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(6px, 0.44vw, 7.5px);
+  font-weight: 600;
+  opacity: 0.72;
+}
+
+/* Evaluation Document sitting directly on the tilted wooden drafting desk sheet */
+.sb-cc5-desk-doc {
+  position: absolute;
+  left: 38.6%;
+  top: 44.6%;
+  width: 12.2%;
+  padding: 0.7% 0.8%;
+  background: #fffdf6;
+  border: 1px solid rgba(107, 31, 43, 0.14);
+  border-radius: 3px;
+  box-shadow: 0 3px 8px rgba(64, 42, 22, 0.16);
+  transform: rotate(9deg) skewX(-24deg) scale(0.95);
+  opacity: 0;
+  transition: opacity 0.55s ease, transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc5-desk-doc.is-shown {
+  opacity: 1;
+  transform: rotate(9deg) skewX(-24deg) scale(1);
+}
+
+.sb-cc5-doc-heading {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: clamp(7.5px, 0.6vw, 10px);
+  font-weight: 600;
+  color: #6b1f2b;
+  margin-bottom: 3px;
+  border-bottom: 1px solid rgba(107, 31, 43, 0.14);
+  padding-bottom: 2px;
+}
+
+.sb-cc5-doc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(5.5px, 0.4vw, 6.8px);
+  line-height: 1.45;
+  color: #052c65;
+}
+
+.sb-cc5-doc-row em {
+  font-style: normal;
   font-weight: 700;
   color: #6b1f2b;
+  opacity: 0.78;
   white-space: nowrap;
 }
 
-.sb-cc5-lens {
+/* Animated brass magnifying glass physically sweeping over the desk sheet */
+.sb-cc5-magnifier {
   position: absolute;
-  right: -14px;
-  top: 22px;
-  width: 44px;
-  height: 44px;
+  left: 42.5%;
+  top: 47.0%;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.sb-cc5-magnifier.is-examining {
+  opacity: 1;
+  animation: sbCcMagSweep 5.2s ease-in-out infinite;
+}
+
+@keyframes sbCcMagSweep {
+  0% { transform: translate(0, 0) rotate(-14deg); }
+  25% { transform: translate(28%, -6%) rotate(-8deg); }
+  50% { transform: translate(34%, 22%) rotate(-12deg); }
+  75% { transform: translate(6%, 26%) rotate(-18deg); }
+  100% { transform: translate(0, 0) rotate(-14deg); }
+}
+
+.sb-cc5-mag-rim {
+  width: clamp(22px, 2.2vw, 34px);
+  height: clamp(22px, 2.2vw, 34px);
   border-radius: 50%;
-  border: 3px solid #9f7932;
-  background: rgba(188, 228, 244, 0.28);
-  box-shadow: 0 8px 18px rgba(5, 44, 101, 0.16);
+  border: 2.5px solid #b8842e;
+  background: rgba(255, 250, 238, 0.34);
+  box-shadow: 0 5px 12px rgba(48, 30, 14, 0.28);
   display: grid;
   place-items: center;
+}
+
+.sb-cc5-mag-glyph {
+  width: 52%;
+  height: 52%;
   color: #6b1f2b;
-  pointer-events: none;
-  animation: sbCcLensSweep 6.4s ease-in-out infinite;
+  opacity: 0.52;
 }
 
-@keyframes sbCcLensSweep {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(-18px, 34px); }
+.sb-cc5-mag-handle {
+  width: clamp(12px, 1.1vw, 18px);
+  height: clamp(4px, 0.36vw, 6px);
+  margin-left: -2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8b5a24 0%, #5c3614 100%);
+  transform-origin: left center;
+  transform: rotate(38deg);
+  box-shadow: 0 3px 6px rgba(40, 24, 12, 0.3);
 }
 
-/* Recommendation Roadmap Strip */
-.sb-cc5-roadmap {
-  position: absolute;
-  right: 0;
-  bottom: clamp(4px, 1.8vh, 20px);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(110px, 155px));
-  gap: 8px;
-}
-
-.sb-cc5-rec-card {
-  padding: 10px 11px;
-  border-radius: 12px;
-  background: rgba(255, 253, 248, 0.95);
-  border: 1px solid rgba(5, 44, 101, 0.15);
-  box-shadow: 0 10px 24px rgba(5, 44, 101, 0.12);
-}
-
-.sb-cc5-rec-card span {
-  display: block;
-  font-size: 9.5px;
-  font-weight: 700;
-  color: #052c65;
-  margin-bottom: 3px;
-}
-
-.sb-cc5-rec-card strong {
-  display: block;
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: clamp(12.5px, 1vw, 15px);
-  font-weight: 600;
-  color: #6b1f2b;
-  line-height: 1.18;
-}
-
-/* ---------------- Responsive Refinements ---------------- */
-@media (max-width: 1120px) {
-  .sb-cc3-pipeline {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .sb-cc3-conveyor-track,
-  .sb-cc3-sheet-glide {
-    display: none;
-  }
-  .sb-cc5-roadmap {
-    grid-template-columns: repeat(3, minmax(96px, 136px));
-  }
-  .sb-cc2-shelf {
-    width: 240px;
-  }
-}
-
+/* ---------------- Responsive Mobile Fallbacks ---------------- */
 @media (max-width: 820px) {
-  .sb-cc {
-    padding: 58px 16px 76px;
-    overflow-y: auto;
+  .sb-cc-head {
+    top: 52px;
+    left: 16px;
+    max-width: calc(100vw - 32px);
+  }
+  .sb-cc-head.is-narrow {
+    max-width: calc(100vw - 32px);
+  }
+  .sb-cc-head.is-center {
+    top: 52px;
+    left: 50%;
+    max-width: calc(100vw - 32px);
   }
   .sb-cc-title {
-    font-size: clamp(24px, 6.2vw, 36px);
+    font-size: clamp(22px, 6.2vw, 32px);
   }
-  .sb-cc-stage {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 10px;
-    padding-top: 12px;
+  .sb-cc4-room-labels span {
+    font-size: 9px;
   }
-  .sb-cc1-portraits,
-  .sb-cc1-brand-kit,
-  .sb-cc1-laptop-zone,
-  .sb-cc2-shelf,
-  .sb-cc2-personas,
-  .sb-cc2-bundle,
-  .sb-cc3-pipeline,
-  .sb-cc4-rooms,
-  .sb-cc5-brand-compare,
-  .sb-cc5-eval-board,
-  .sb-cc5-roadmap {
-    position: relative;
-    left: auto;
-    right: auto;
-    top: auto;
-    bottom: auto;
-    width: 100%;
+  .sb-cc4-disclaimer {
+    font-size: 9px;
+    bottom: 14px;
   }
-  .sb-cc1-portraits {
-    justify-content: space-between;
-  }
-  .sb-cc1-portrait {
-    width: 18%;
-  }
-  .sb-cc1-brand-kit {
-    flex-wrap: wrap;
-    align-items: stretch;
-  }
-  .sb-cc1-logo-easel {
-    width: 132px;
-  }
-  .sb-cc1-channels,
-  .sb-cc1-bunting,
-  .sb-cc2-path-svg,
-  .sb-cc2-basket,
-  .sb-cc4-cable-svg,
-  .sb-cc4-hearts,
-  .sb-cc4-disclaimer,
-  .sb-cc5-lens {
-    display: none;
-  }
-  .sb-cc2-personas {
-    justify-content: center;
-  }
-  .sb-cc2-persona img {
-    height: 112px;
-  }
-  .sb-cc4-rooms {
-    grid-template-columns: 1fr 1fr;
-  }
-  .sb-cc5-roadmap {
-    grid-template-columns: 1fr 1fr 1fr;
-  }
-  .sb-cc3-pipeline {
-    grid-template-columns: 1fr;
+  .sb-cc3-wall-screen {
+    width: 30%;
+    left: 66%;
+    top: 10%;
   }
 }
 
-/* Reduced Motion Compliance */
+/* ---------------- Reduced Motion Compliance ---------------- */
 @media (prefers-reduced-motion: reduce) {
   .sb-cc *,
   .sb-cc *::before,
@@ -1304,23 +2158,39 @@
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
   }
-  .sb-cc-bg-img {
-    transform: scale(1) !important;
-  }
-  .sb-cc-prop {
+  .sb-cc1-lamp-bulb,
+  .sb-cc1-lamp-cone,
+  .sb-cc1-polaroid,
+  .sb-cc1-paper,
+  .sb-cc1-mini-site,
+  .sb-cc2-lamp-glow,
+  .sb-cc2-window-glow,
+  .sb-cc2-signboard,
+  .sb-cc2-shelf-jar,
+  .sb-cc2-street-person,
+  .sb-cc2-route-dot,
+  .sb-cc2-bundle-box,
+  .sb-cc3-lamp-glow,
+  .sb-cc3-station-note,
+  .sb-cc3-wall-screen,
+  .sb-cc3-screen-post,
+  .sb-cc4-ring-glow,
+  .sb-cc4-phone-mount,
+  .sb-cc4-host-crop,
+  .sb-cc4-desk-products,
+  .sb-cc4-ads-board,
+  .sb-cc4-screen,
+  .sb-cc4-parcel-zone,
+  .sb-cc4-room-labels,
+  .sb-cc5-lamp-bulb,
+  .sb-cc5-lamp-cone,
+  .sb-cc5-pinned-compare,
+  .sb-cc5-sticky,
+  .sb-cc5-desk-doc,
+  .sb-cc5-magnifier {
     opacity: 1 !important;
-    transform: none !important;
   }
-  .sb-cc1-laptop-lid {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .sb-cc2-persona,
-  .sb-cc2-basket,
-  .sb-cc2-bundle-item,
-  .sb-cc3-qc-mark,
-  .sb-cc4-room {
-    opacity: 1 !important;
-    transform: none !important;
+  .sb-cc2-route-mask {
+    stroke-dashoffset: 0 !important;
   }
 }
