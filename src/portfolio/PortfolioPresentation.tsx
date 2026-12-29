@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './portfolio.css';
+import './presenterMode.css';
 import type { Article } from '../lib/articlesData';
 import {
   PORTFOLIO_CHAPTERS,
@@ -53,7 +54,20 @@ import { SlideMomacyReimagined } from './slides/SlideMomacyReimagined';
 import { SlideProjectEvaluation } from './slides/SlideProjectEvaluation';
 import { SlideRecommendations } from './slides/SlideRecommendations';
 import { SlideProjectSynthesis } from './slides/SlideProjectSynthesis';
-import { Maximize2, Minimize2, X } from 'lucide-react';
+import { Maximize2, Minimize2, Presentation, X } from 'lucide-react';
+import { PresenterView } from './PresenterView';
+import {
+  type PresentationMode,
+  buildAudienceUrl,
+  buildNormalPortfolioUrl,
+  buildPresenterUrl,
+  clearSessionSnapshot,
+  createPresenterSyncChannel,
+  createSessionId,
+  isEditableTarget,
+  parsePresentationMode,
+  readSessionSnapshot,
+} from './presenterSync';
 
 const TOTAL_SLIDES = PORTFOLIO_SLIDES.length;
 
@@ -118,6 +132,41 @@ const SLIDE_COMPONENT_BY_ID: Record<string, React.FC<SlideRenderProps>> = {
   'slide-18': Slide24Closing,
 };
 
+const SCENE_CLASS_BY_ID: Record<string, string> = {
+  'slide-01': 'sb-s01',
+  'chapter-01-cover': 'sb-scene-chapter-cover',
+  'slide-02': 'sb-s02-team',
+  'slide-03-obj': 'sb-s03-obj',
+  'slide-why-sobatbunda': 'sb-why-brand-scene',
+  'slide-brand-dna': 'sb-brand-dna-scene',
+  'slide-03': 'sb-s04-eco',
+  'chapter-02-cover': 'sb-scene-chapter-cover',
+  'slide-04': 'sb-s05',
+  'slide-05': 'sb-s09-persona',
+  'slide-06': 'sb-s08-journey',
+  'slide-07': 'sb-s17-storefront',
+  'slide-15': 'sb-scene-bundle',
+  'chapter-03-cover': 'sb-scene-chapter-cover',
+  'slide-08': 'sb-s12-blog',
+  'slide-09': 'sb-s13-seo',
+  'slide-10': 'sb-s11',
+  'chapter-04-cover': 'sb-scene-chapter-cover',
+  'slide-12': 'sb-s18-tiktok',
+  'slide-live-journey': 'sb-lj',
+  'slide-13': 'sb-s17',
+  'slide-14': 'sb-scene-ads',
+  'slide-analytics-room': 'sb-acr',
+  'slide-store-numbers': 'sb-store-numbers',
+  'chapter-05-cover': 'sb-scene-chapter-cover',
+  'slide-16': 'sb-s19-archive',
+  'slide-18-eval': 'sb-s18-eval',
+  'slide-17': 'sb-s21-brand',
+  'slide-19-rec': 'sb-s19-rec',
+  'slide-20-synth': 'sb-s20-synth',
+  'slide-03-bts': 'sb-s03-bts',
+  'slide-18': 'sb-s24',
+};
+
 const SLIDE_COMPONENTS: React.FC<SlideRenderProps>[] = PORTFOLIO_SLIDES.map(
   (slide) => SLIDE_COMPONENT_BY_ID[slide.id] || Slide01Cover
 );
@@ -131,9 +180,30 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   initialRoute,
   articles,
 }) => {
-  const [currentIdx, setCurrentIdx] = useState<number>(() =>
-    parseSlideIndexFromLocation(initialRoute)
+  const initialModeMeta = useMemo(
+    () => parsePresentationMode(initialRoute),
+    [initialRoute]
   );
+
+  const [viewMode, setViewMode] = useState<PresentationMode>(initialModeMeta.mode);
+  const [sessionId, setSessionId] = useState<string | null>(initialModeMeta.sessionId);
+  const [launchPopupBlocked, setLaunchPopupBlocked] = useState<boolean>(false);
+  const [blackScreen, setBlackScreen] = useState<boolean>(() => {
+    if (initialModeMeta.mode === 'audience' && initialModeMeta.sessionId) {
+      return readSessionSnapshot(initialModeMeta.sessionId)?.blackScreen ?? false;
+    }
+    return false;
+  });
+
+  const [currentIdx, setCurrentIdx] = useState<number>(() => {
+    if (initialModeMeta.mode === 'audience' && initialModeMeta.sessionId) {
+      const snap = readSessionSnapshot(initialModeMeta.sessionId);
+      if (snap && snap.slideIndex >= 0 && snap.slideIndex < TOTAL_SLIDES) {
+        return snap.slideIndex;
+      }
+    }
+    return parseSlideIndexFromLocation(initialRoute);
+  });
   const [outgoingIdx, setOutgoingIdx] = useState<number | null>(null);
   const [enteringIdx, setEnteringIdx] = useState<number | null>(null);
   const [pushOutActive, setPushOutActive] = useState<boolean>(false);
@@ -148,7 +218,13 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   const timerRef = useRef<number | null>(null);
   const flowTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const audienceSeqRef = useRef<number>(0);
+  const audienceReplayRef = useRef<number>(1);
+  const currentIdxRef = useRef<number>(currentIdx);
+  currentIdxRef.current = currentIdx;
+  const goRef = useRef<(targetIdx: number) => void>(() => {});
 
+  const isAudienceMode = viewMode === 'audience';
   const isLiveArticles = Boolean(articles && articles.length > 0);
   const verifiedArticles = useMemo(
     () => getVerifiedArticlePortfolio(articles),
@@ -207,6 +283,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
     },
     [currentIdx, closeOverlays, isReducedMotion]
   );
+  goRef.current = go;
 
   const runFlowOnSlide11 = useCallback(() => {
     if (flowRunning) {
@@ -240,6 +317,59 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       }
     } catch {
       // Safe fallback inside restricted iframes
+    }
+  }, []);
+
+  // Launch Dual-Screen Presenter Mode synchronously inside user gesture
+  const launchPresenterMode = useCallback(() => {
+    const newSessionId = createSessionId();
+    const slideNumber = currentIdx + 1;
+    const audienceUrl = buildAudienceUrl(newSessionId, slideNumber);
+    let blocked = false;
+    try {
+      const win = window.open(
+        audienceUrl,
+        `sobatbunda_audience_${newSessionId}`,
+        'popup=yes,width=1280,height=720'
+      );
+      if (!win) {
+        blocked = true;
+      } else {
+        try {
+          win.focus();
+        } catch {
+          // Ignore focus restrictions safely
+        }
+      }
+    } catch {
+      blocked = true;
+    }
+
+    closeOverlays();
+    setBlackScreen(false);
+    setLaunchPopupBlocked(blocked);
+    setSessionId(newSessionId);
+    setViewMode('presenter');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', buildPresenterUrl(newSessionId, slideNumber));
+    }
+  }, [currentIdx, closeOverlays]);
+
+  const handlePresenterSlideChange = useCallback((idx: number) => {
+    setCurrentIdx(idx);
+    if (typeof window !== 'undefined' && sessionId) {
+      window.history.replaceState(null, '', buildPresenterUrl(sessionId, idx + 1));
+    }
+  }, [sessionId]);
+
+  const handleEndPresentation = useCallback((finalIdx: number) => {
+    setCurrentIdx(finalIdx);
+    setBlackScreen(false);
+    setLaunchPopupBlocked(false);
+    setSessionId(null);
+    setViewMode('normal');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', buildNormalPortfolioUrl(finalIdx + 1));
     }
   }, []);
 
@@ -281,9 +411,9 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
     };
   }, [currentIdx, visitEpoch, isReducedMotion]);
 
-  // Sync URL hash cleanly on slide change
+  // Sync URL hash cleanly on slide change in normal/audience views
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || viewMode === 'presenter') return;
     const hash = `#slide-${String(currentIdx + 1).padStart(2, '0')}`;
     if (window.location.hash !== hash) {
       window.history.replaceState(
@@ -292,10 +422,76 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         `${window.location.pathname}${window.location.search}${hash}`
       );
     }
-  }, [currentIdx]);
+  }, [currentIdx, viewMode]);
 
-  // Listen to manual hash changes
+  // Real-time Audience View sync (BroadcastChannel primary + localStorage fallback)
   useEffect(() => {
+    if (viewMode !== 'audience' || !sessionId) return;
+
+    // Immediately hydrate from persisted snapshot on refresh/reopen
+    const initialSnap = readSessionSnapshot(sessionId);
+    if (initialSnap) {
+      audienceSeqRef.current = initialSnap.seq;
+      audienceReplayRef.current = initialSnap.replayEpoch;
+      setBlackScreen(initialSnap.blackScreen);
+      if (initialSnap.slideIndex >= 0 && initialSnap.slideIndex < TOTAL_SLIDES) {
+        setCurrentIdx(initialSnap.slideIndex);
+      }
+    }
+
+    const transport = createPresenterSyncChannel(sessionId, (payload) => {
+      if (payload.type === 'SYNC_STATE') {
+        if (payload.seq < audienceSeqRef.current) return;
+        audienceSeqRef.current = payload.seq;
+        setBlackScreen(payload.blackScreen);
+
+        if (payload.slideIndex >= 0 && payload.slideIndex < TOTAL_SLIDES) {
+          if (payload.slideIndex !== currentIdxRef.current) {
+            goRef.current(payload.slideIndex);
+          } else if (payload.replayEpoch !== audienceReplayRef.current) {
+            setVisitEpoch((e) => e + 1);
+          }
+        }
+        audienceReplayRef.current = payload.replayEpoch;
+      } else if (payload.type === 'END_SESSION') {
+        clearSessionSnapshot(sessionId);
+        setBlackScreen(false);
+        setSessionId(null);
+        setViewMode('normal');
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(
+            null,
+            '',
+            buildNormalPortfolioUrl(currentIdxRef.current + 1)
+          );
+        }
+      }
+    });
+
+    // Handshake so Presenter View immediately replies with active slide & state
+    transport.send({ type: 'AUDIENCE_READY' });
+
+    const heartbeatId = window.setInterval(() => {
+      transport.send({ type: 'HEARTBEAT' });
+    }, 4000);
+
+    const onUnload = () => {
+      transport.send({ type: 'AUDIENCE_BYE' });
+    };
+    window.addEventListener('pagehide', onUnload);
+    window.addEventListener('beforeunload', onUnload);
+
+    return () => {
+      window.clearInterval(heartbeatId);
+      window.removeEventListener('pagehide', onUnload);
+      window.removeEventListener('beforeunload', onUnload);
+      transport.close();
+    };
+  }, [viewMode, sessionId]);
+
+  // Listen to manual hash changes (disabled in Presenter View)
+  useEffect(() => {
+    if (viewMode === 'presenter') return;
     const onHash = () => {
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
@@ -313,19 +509,41 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, []);
+  }, [viewMode]);
 
-  // Keyboard navigation aligned with V2-Lite benchmark
+  // Keyboard navigation aligned with V2-Lite benchmark + Presenter Mode (P)
   useEffect(() => {
+    if (viewMode === 'presenter') return;
+
     const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
       if (e.key === 'Escape') {
-        closeOverlays();
+        if (isAudienceMode) setLightbox(null);
+        else closeOverlays();
         return;
       }
-      if (target && target.matches('input,textarea,select')) return;
+      if (isEditableTarget(e.target)) return;
 
       const lower = e.key.toLowerCase();
+      if (lower === 'f') {
+        if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+        return;
+      }
+
+      // Strictly block presenter shortcuts & panels inside Audience View
+      if (isAudienceMode) {
+        return;
+      }
+
+      if (lower === 'p') {
+        if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          launchPresenterMode();
+        }
+        return;
+      }
       if (lower === 'g') {
         e.preventDefault();
         setNotesOpen(false);
@@ -340,20 +558,13 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         setNotesOpen((v) => !v);
         return;
       }
-      if (lower === 'f') {
-        if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-          e.preventDefault();
-          toggleFullscreen();
-        }
-        return;
-      }
 
       if (indexOpen || notesOpen || lightbox) return;
 
       if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
         next();
-      } else if (e.key === ' ' && !target?.matches('button,a,[role="button"]')) {
+      } else if (e.key === ' ' && !(e.target instanceof HTMLElement && e.target.matches('button,a,[role="button"]'))) {
         e.preventDefault();
         if (e.shiftKey) prev();
         else next();
@@ -371,9 +582,22 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [closeOverlays, toggleFullscreen, indexOpen, notesOpen, lightbox, next, prev, go]);
+  }, [
+    viewMode,
+    isAudienceMode,
+    closeOverlays,
+    toggleFullscreen,
+    launchPresenterMode,
+    indexOpen,
+    notesOpen,
+    lightbox,
+    next,
+    prev,
+    go,
+  ]);
 
   const handleDeckClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (isAudienceMode) return;
     const target = e.target as HTMLElement | null;
     if (
       target?.closest(
@@ -405,6 +629,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   };
 
   const handleTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    if (isAudienceMode) return;
     if (!touchStartRef.current || e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
@@ -421,11 +646,28 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       ? `Akhir presentasi · ${TOTAL_SLIDES} slide`
       : '';
 
+  // Dedicated Presenter View Console (uses existing slide components & notes)
+  if (viewMode === 'presenter' && sessionId) {
+    return (
+      <PresenterView
+        sessionId={sessionId}
+        initialSlideIdx={currentIdx}
+        initialPopupBlocked={launchPopupBlocked}
+        slideComponents={SLIDE_COMPONENTS}
+        sceneClassById={SCENE_CLASS_BY_ID}
+        liveArticles={verifiedArticles}
+        isLiveArticles={isLiveArticles}
+        onSlideIndexChange={handlePresenterSlideChange}
+        onEndPresentation={handleEndPresentation}
+      />
+    );
+  }
+
   return (
     <main
       ref={deckRef}
       id="deck"
-      className="sb-keynote"
+      className={`sb-keynote ${isAudienceMode ? `sb-audience-mode ${isFullscreen ? 'is-fullscreen' : ''}` : ''}`}
       aria-label="SobatBunda Interactive Motion Keynote"
       onClick={handleDeckClick}
       onTouchStart={handleTouchStart}
@@ -439,41 +681,9 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         const shouldMount = isCurrent || isOutgoing;
         const SlideComp = SLIDE_COMPONENTS[idx] || Slide01Cover;
 
-        const SCENE_CLASS_BY_ID: Record<string, string> = {
-          'slide-01': 'sb-s01',
-          'chapter-01-cover': 'sb-scene-chapter-cover',
-          'slide-02': 'sb-s02-team',
-          'slide-03-obj': 'sb-s03-obj',
-          'slide-why-sobatbunda': 'sb-why-brand-scene',
-          'slide-brand-dna': 'sb-brand-dna-scene',
-          'slide-03': 'sb-s04-eco',
-          'chapter-02-cover': 'sb-scene-chapter-cover',
-          'slide-04': 'sb-s05',
-          'slide-05': 'sb-s09-persona',
-          'slide-06': 'sb-s08-journey',
-          'slide-07': 'sb-s17-storefront',
-          'slide-15': 'sb-scene-bundle',
-          'chapter-03-cover': 'sb-scene-chapter-cover',
-          'slide-08': 'sb-s12-blog',
-          'slide-09': 'sb-s13-seo',
-          'slide-10': `sb-s11 ${flowRunning ? 'running' : ''}`,
-          'chapter-04-cover': 'sb-scene-chapter-cover',
-          'slide-12': 'sb-s18-tiktok',
-          'slide-live-journey': 'sb-lj',
-          'slide-13': 'sb-s17',
-          'slide-14': 'sb-scene-ads',
-          'slide-analytics-room': 'sb-acr',
-          'slide-store-numbers': 'sb-store-numbers',
-          'chapter-05-cover': 'sb-scene-chapter-cover',
-          'slide-16': 'sb-s19-archive',
-          'slide-18-eval': 'sb-s18-eval',
-          'slide-17': 'sb-s21-brand',
-          'slide-19-rec': 'sb-s19-rec',
-          'slide-20-synth': 'sb-s20-synth',
-          'slide-03-bts': 'sb-s03-bts',
-          'slide-18': 'sb-s24',
-        };
-        const extraClass = SCENE_CLASS_BY_ID[slide.id] || '';
+        const baseClass = SCENE_CLASS_BY_ID[slide.id] || '';
+        const extraClass =
+          slide.id === 'slide-10' && flowRunning ? `${baseClass} running` : baseClass;
 
         const classes = [
           'sb-scene',
@@ -513,7 +723,8 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         );
       })}
 
-      {/* Floating Transparent Keynote Chrome */}
+      {/* Floating Transparent Keynote Chrome (hidden in Audience View) */}
+      {!isAudienceMode && (
       <div className={`sb-chrome pf-no-print ${currentSlide.isDark ? 'dark' : ''}`}>
         <div className="sb-brand">
           <img src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))" alt="Logo SobatBunda" />
@@ -521,6 +732,17 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         </div>
 
         <div className="sb-tl">
+          <button
+            type="button"
+            className="quiet sb-presenter-btn"
+            onClick={launchPresenterMode}
+            aria-label="Buka Dual-Screen Presenter Mode (P)"
+            title="Presenter Mode — buka Presenter View & Audience View (P)"
+          >
+            <Presentation className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Presenter</span>
+            <span className="shortcut-key">· P</span>
+          </button>
           <button
             type="button"
             className="quiet"
@@ -623,8 +845,34 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           </div>
         </div>
       </div>
+      )}
 
-      {/* Presenter Notes Drawer (N key) */}
+      {/* Audience View: Minimal fullscreen trigger & pure Black Screen curtain only */}
+      {isAudienceMode && (
+        <>
+          <button
+            type="button"
+            className="sb-audience-fs-btn"
+            onClick={toggleFullscreen}
+            aria-pressed={isFullscreen}
+            aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{isFullscreen ? 'Keluar' : 'Layar Penuh'}</span>
+          </button>
+          <div
+            className={`sb-blackout-curtain ${blackScreen ? 'is-on' : ''}`}
+            aria-hidden="true"
+          />
+        </>
+      )}
+
+      {/* Presenter Notes Drawer (N key — strictly never rendered in Audience View) */}
+      {!isAudienceMode && (
       <div
         className={`sb-notes pf-no-print ${notesOpen ? 'open' : ''}`}
         aria-hidden={!notesOpen}
@@ -645,8 +893,10 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           <p key={note}>{note}</p>
         ))}
       </div>
+      )}
 
-      {/* Fullscreen Visual Slide Index Overlay (G key) */}
+      {/* Fullscreen Visual Slide Index Overlay (G key — strictly never rendered in Audience View) */}
+      {!isAudienceMode && (
       <aside
         className={`sb-index pf-no-print ${indexOpen ? 'open' : ''}`}
         aria-hidden={!indexOpen}
@@ -721,6 +971,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           );
         })}
       </aside>
+      )}
 
       {/* Evidence Lightbox */}
       {lightbox && (
