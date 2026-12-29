@@ -990,32 +990,70 @@
 }
 
 /* ==========================================================================
-   CHAPTER III — Editorial Factory (Homography-Locked Miniature Hardware)
+   CHAPTER III — SobatBunda Editorial Studio (3 Connected Arched Rooms)
    ========================================================================== */
-.sb-cc3-lamp-glow {
+.sb-cc.sb-cc-ch3 {
+  background:
+    radial-gradient(ellipse 68% 48% at 88% 8%, #c7e4f5 0%, rgba(204, 231, 247, 0.55) 45%, transparent 78%),
+    linear-gradient(180deg, #fef5e6 0%, #fff4e4 62%, #feefdb 100%);
+}
+
+.sb-cc.sb-cc-ch3 .sb-cc-head-scrim {
+  background: radial-gradient(
+    ellipse 48% 34% at 13% 11%,
+    rgba(254, 245, 230, 0.72) 0%,
+    rgba(254, 245, 230, 0.24) 58%,
+    transparent 100%
+  );
+}
+
+/* Seamless full-diorama framing: zero clipping on both 16:9 and 16:10 */
+.sb-cc-world.is-studio-fit {
+  width: min(100cqw, calc(100cqh * 1376 / 768));
+  height: min(100cqh, calc(100cqw * 768 / 1376));
+}
+
+.sb-cc-ch3 .sb-cc-world-bg {
+  object-fit: contain;
+}
+
+/* Gentle warm tungsten light pools tied to each room's entrance stage */
+.sb-cc3-room-glow {
   position: absolute;
-  width: 9.5%;
-  aspect-ratio: 1;
   border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0.86);
-  background: radial-gradient(circle, rgba(255, 232, 166, 0.44) 0%, transparent 72%);
+  transform: translate(-50%, -50%) scale(0.92);
   opacity: 0;
-  transition: opacity 0.7s ease, transform 0.7s ease;
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
 }
 
-.sb-cc3-lamp-glow.is-left {
-  left: 26.3%;
-  top: 51.6%;
-}
-
-.sb-cc3-lamp-glow.is-center {
-  left: 45.7%;
-  top: 45.5%;
-}
-
-.sb-cc-ch3:not([data-stage='0']) .sb-cc3-lamp-glow {
+.sb-cc3-room-glow.is-lit {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
+}
+
+.sb-cc3-room-glow.is-research {
+  left: 19%;
+  top: 50%;
+  width: 19%;
+  height: 36%;
+  background: radial-gradient(circle, rgba(255, 236, 178, 0.34) 0%, rgba(188, 228, 244, 0.16) 52%, transparent 74%);
+}
+
+.sb-cc3-room-glow.is-editorial {
+  left: 50%;
+  top: 38%;
+  width: 28%;
+  height: 44%;
+  background: radial-gradient(circle, rgba(255, 232, 174, 0.32) 0%, rgba(252, 196, 196, 0.12) 55%, transparent 76%);
+}
+
+.sb-cc3-room-glow.is-publishing {
+  left: 79.5%;
+  top: 47%;
+  width: 24%;
+  height: 42%;
+  background: radial-gradient(circle, rgba(255, 244, 214, 0.2) 0%, rgba(188, 228, 244, 0.1) 52%, transparent 74%);
 }
 
 /* Fixed 1376×768 logical coordinate plane scaled uniformly over diorama pixels */
@@ -1037,53 +1075,60 @@
   will-change: transform;
 }
 
-/* Subtle matte glass sheen + warm left studio reflection shared by all 3 physical screens */
+/* Subtle matte glass sheen + warm ambient bezel shadow shared by all 3 screens */
 .sb-cc3-screen-glass {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(128deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 34%, transparent 56%),
-    radial-gradient(ellipse at 50% 50%, transparent 64%, rgba(16, 22, 32, 0.18) 100%);
-  box-shadow: inset 0 0 8px rgba(12, 18, 28, 0.24);
+    linear-gradient(128deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 56%),
+    radial-gradient(ellipse at 50% 50%, transparent 66%, rgba(14, 22, 36, 0.16) 100%);
+  box-shadow: inset 0 0 8px rgba(10, 18, 30, 0.2);
   pointer-events: none;
+  z-index: 6;
 }
 
-/* 1. Left desk laptop — Keyword Research (220×160 logical) */
+/* 1. Left Area (Research — Baby Blue): Laptop screen (264×212 logical) */
 .sb-cc3-laptop-screen {
   position: relative;
-  width: 220px;
-  height: 160px;
+  width: 264px;
+  height: 212px;
   box-sizing: border-box;
-  background: #fffdf9;
+  border-radius: 4px;
+  background: #fdfbf6;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  padding: 16px 14px 14px;
+  gap: 10px;
   opacity: 0;
-  filter: brightness(0.95) contrast(0.98) sepia(0.05);
-  transition: opacity 0.6s ease 0.08s;
+  filter: brightness(0.95) contrast(0.99) sepia(0.04);
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sb-cc3-laptop-screen.is-shown {
   opacity: 1;
 }
 
-.sb-cc3-lap-bar {
+.sb-cc3-lap-search {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 12px 8px;
-  background: #052c65;
-  color: #fff7e8;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #052c65;
+  box-shadow: 0 2px 0 rgba(188, 228, 244, 0.9);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  color: #052c65;
+  white-space: nowrap;
 }
 
 .sb-cc3-lap-icon {
   width: 14px;
   height: 14px;
-  color: #bce4f4;
+  color: #052c65;
   flex-shrink: 0;
 }
 
@@ -1092,30 +1137,44 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 9px 11px 10px;
   gap: 5px;
+  padding: 2px 2px 0;
 }
 
 .sb-cc3-lap-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid rgba(5, 44, 101, 0.12);
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: rgba(188, 228, 244, 0.24);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition: opacity 0.42s ease, transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.sb-cc3-lap-row:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
+.sb-cc3-lap-row.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sb-cc3-lap-row-icon {
+  width: 11px;
+  height: 11px;
+  color: #052c65;
+  opacity: 0.72;
 }
 
 .sb-cc3-lap-row strong {
-  font-size: 10.5px;
+  font-size: 10.2px;
   font-weight: 700;
   line-height: 1.15;
   color: #052c65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sb-cc3-lap-row span {
@@ -1125,23 +1184,138 @@
   white-space: nowrap;
 }
 
-/* 2. Center pink desk monitor — Actual SobatBunda Notion CMS (340×184 logical) */
-.sb-cc3-notion-screen {
+/* 2a. Center Area (Editorial — Soft Pink): Corkboard real image cutouts & notes (144×206 logical) */
+.sb-cc3-cork-items {
   position: relative;
-  width: 340px;
-  height: 184px;
-  background: #ffffff;
-  overflow: hidden;
+  width: 144px;
+  height: 206px;
   opacity: 0;
-  filter: brightness(0.95) contrast(1.02) sepia(0.04);
-  transition: opacity 0.6s ease 0.12s;
+  transition: opacity 0.55s ease 0.14s;
 }
 
-.sb-cc3-notion-screen.is-shown {
+.sb-cc3-cork-items.is-shown {
   opacity: 1;
 }
 
-.sb-cc3-notion-screen img {
+.sb-cc3-pin-photo {
+  position: absolute;
+  margin: 0;
+  padding: 5px 5px 8px;
+  background: #fff9ee;
+  border-radius: 2px;
+  box-shadow: 2px 4px 7px rgba(64, 34, 18, 0.34);
+}
+
+.sb-cc3-pin-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.95) saturate(0.92) sepia(0.06);
+}
+
+.sb-cc3-pin-photo.is-a {
+  left: 10px;
+  top: 14px;
+  width: 66px;
+  height: 54px;
+  transform: rotate(-4deg);
+}
+
+.sb-cc3-pin-photo.is-b {
+  right: 10px;
+  top: 72px;
+  width: 68px;
+  height: 56px;
+  transform: rotate(3deg);
+}
+
+.sb-cc3-pin-photo.is-c {
+  left: 14px;
+  bottom: 14px;
+  width: 66px;
+  height: 54px;
+  transform: rotate(-2.5deg);
+}
+
+.sb-cc3-note {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  color: #6b1f2b;
+  letter-spacing: 0.01em;
+  border-radius: 1px;
+  box-shadow: 1.5px 3px 5px rgba(64, 34, 18, 0.28);
+}
+
+.sb-cc3-note.is-pink {
+  right: 10px;
+  top: 22px;
+  width: 48px;
+  height: 40px;
+  background: #fcc4c4;
+  transform: rotate(5deg);
+}
+
+.sb-cc3-note.is-cream {
+  left: 12px;
+  top: 84px;
+  width: 44px;
+  height: 36px;
+  background: #fff3d6;
+  color: #052c65;
+  transform: rotate(-6deg);
+}
+
+.sb-cc3-tack {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(32, 16, 8, 0.45);
+}
+
+.sb-cc3-tack.is-pink { background: #d96b78; }
+.sb-cc3-tack.is-blue { background: #5a9bc4; }
+.sb-cc3-tack.is-navy { background: #052c65; }
+.sb-cc3-tack.is-cream { background: #e8cfa0; }
+
+/* 2b. Center Area (Editorial — Soft Pink): Full-width Notion CMS + slim QC checklist strip (480×266 logical) */
+.sb-cc3-editorial-screen {
+  position: relative;
+  width: 480px;
+  height: 266px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  background: #ffffff;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 1fr 44px;
+  opacity: 0;
+  filter: brightness(0.96) contrast(1.01) sepia(0.03);
+  transition: opacity 0.58s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc3-editorial-screen.is-shown {
+  opacity: 1;
+}
+
+.sb-cc3-notion-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.sb-cc3-notion-pane img {
   display: block;
   width: 100%;
   height: 100%;
@@ -1149,160 +1323,113 @@
   object-position: left top;
 }
 
-/* 3. Article sheets riding flush on the metal conveyor rollers with soft contact shadows */
-.sb-cc3-sheet-rail,
-.sb-cc3-ramp-rail {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.sb-cc3-qc-rail {
+  box-sizing: border-box;
+  padding: 0 14px;
+  background: #fff8f1;
+  border-top: 1px solid rgba(107, 31, 43, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
-.sb-cc3-paper-sheet {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 42px;
-  height: 26px;
-  margin-left: -21px;
-  margin-top: -13px;
-  transform-origin: center center;
-  opacity: 0;
-  will-change: transform, opacity;
+.sb-cc3-qc-heading {
+  margin: 0;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #6b1f2b;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
-.sb-cc3-paper-sheet.is-ramp {
-  width: 44px;
-  height: 28px;
-  margin-left: -22px;
-  margin-top: -14px;
+.sb-cc3-qc-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(107, 31, 43, 0.16);
+  flex-shrink: 0;
 }
 
-.sb-cc3-paper-shadow {
-  position: absolute;
-  inset: 2px 0 -2.5px 1px;
-  border-radius: 2px;
-  background: rgba(38, 22, 10, 0.34);
-  filter: blur(1.8px);
+.sb-cc3-qc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 1;
 }
 
-.sb-cc3-paper-page {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 2px;
-  background:
-    linear-gradient(180deg, #a8d8ee 0 36%, transparent 36%),
-    linear-gradient(180deg, transparent 50%, rgba(107, 31, 43, 0.32) 50% 60%, transparent 60% 70%, rgba(5, 44, 101, 0.22) 70% 80%, transparent 80%),
-    #fffdf6;
-  border: 1px solid rgba(107, 31, 43, 0.26);
-  filter: brightness(0.96) sepia(0.05);
+.sb-cc3-qc-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.2px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #052c65;
+  white-space: nowrap;
+  opacity: 0.45;
+  transition: opacity 0.35s ease;
 }
 
-.sb-cc3-paper-page.is-checked {
-  background:
-    linear-gradient(180deg, #f3b5b7 0 38%, transparent 38%),
-    linear-gradient(180deg, transparent 52%, rgba(107, 31, 43, 0.34) 52% 62%, transparent 62% 72%, rgba(5, 44, 101, 0.24) 72% 82%, transparent 82%),
-    #fffdf6;
-}
-
-.sb-cc3-sheet-rail.is-running .sb-cc3-paper-sheet {
-  animation: sbCc3ConveyorU 9.3s linear infinite;
-}
-
-/* Follows exact centered roller belt coordinates on widened chapter3_editorial.webp (1376×768) */
-@keyframes sbCc3ConveyorU {
-  0% {
-    transform: translate3d(420px, 404px, 0) scale(0.68) rotate(13deg) skewX(-28deg);
-    opacity: 0;
-  }
-  8% {
-    transform: translate3d(444px, 414px, 0) scale(0.73) rotate(12deg) skewX(-26deg);
-    opacity: 1;
-  }
-  20% {
-    transform: translate3d(488px, 442px, 0) scale(0.78) rotate(7deg) skewX(-22deg);
-  }
-  33% {
-    transform: translate3d(490px, 486px, 0) scale(0.86) rotate(1deg) skewX(-10deg);
-  }
-  47% {
-    transform: translate3d(576px, 536px, 0) scale(0.96) rotate(5deg) skewX(-9deg);
-  }
-  60% {
-    transform: translate3d(676px, 540px, 0) scale(0.98) rotate(0deg) skewX(-2deg);
-  }
-  73% {
-    transform: translate3d(774px, 536px, 0) scale(0.96) rotate(-6deg) skewX(9deg);
-  }
-  86% {
-    transform: translate3d(862px, 482px, 0) scale(0.86) rotate(-10deg) skewX(20deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(890px, 434px, 0) scale(0.74) rotate(-8deg) skewX(18deg);
-    opacity: 0;
-  }
-}
-
-.sb-cc3-ramp-rail.is-running .sb-cc3-paper-sheet.is-ramp {
-  animation: sbCc3ConveyorRamp 4.4s linear infinite;
-}
-
-@keyframes sbCc3ConveyorRamp {
-  0% {
-    transform: translate3d(1038px, 480px, 0) scale(0.76) rotate(-12deg) skewX(35deg);
-    opacity: 0;
-  }
-  14% {
-    transform: translate3d(1054px, 494px, 0) scale(0.82) rotate(-12deg) skewX(35deg);
-    opacity: 1;
-  }
-  84% {
-    transform: translate3d(1098px, 536px, 0) scale(0.95) rotate(-12deg) skewX(35deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(1118px, 556px, 0) scale(0.98) rotate(-12deg) skewX(35deg);
-    opacity: 0;
-  }
-}
-
-/* Soft lens light pool under Quality Control inspection camera */
-.sb-cc3-qc-beam {
-  position: absolute;
-  left: 1002px;
-  top: 406px;
-  width: 76px;
-  height: 58px;
-  background: radial-gradient(ellipse at 50% 0%, rgba(188, 228, 244, 0.34) 0%, rgba(255, 242, 200, 0.14) 55%, transparent 78%);
-  opacity: 0;
-  transition: opacity 0.6s ease;
-}
-
-.sb-cc3-qc-beam.is-shown {
+.sb-cc3-qc-item.is-checked {
   opacity: 1;
-  animation: sbCc3QcPulse 2.8s ease-in-out infinite;
 }
 
-@keyframes sbCc3QcPulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 0.95; }
+.sb-cc3-qc-box {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: #f0ebe2;
+  border: 1px solid rgba(5, 44, 101, 0.22);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  transition: background-color 0.28s ease, border-color 0.28s ease, transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* 4. Right-side publishing monitor — Real SobatBunda blog preview (300×250 proportional) */
+.sb-cc3-qc-check {
+  width: 9.5px;
+  height: 9.5px;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc3-qc-item.is-checked .sb-cc3-qc-box {
+  background: #2f855a;
+  border-color: #2f855a;
+  transform: scale(1.04);
+}
+
+.sb-cc3-qc-item.is-checked .sb-cc3-qc-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sb-cc3-qc-foot {
+  display: none;
+}
+
+/* 3. Right Area (Publishing — Navy & Cream): Larger blog monitor (396×276 logical) */
 .sb-cc3-pub-screen {
   position: relative;
-  width: 300px;
-  height: 250px;
+  width: 396px;
+  height: 276px;
   box-sizing: border-box;
+  border-radius: 6px;
   background: #fff7e8;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   opacity: 0;
-  filter: brightness(0.95) contrast(0.99) sepia(0.04);
-  transition: opacity 0.62s ease 0.14s;
+  filter: brightness(0.95) contrast(0.99) sepia(0.03);
+  transition: opacity 0.58s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sb-cc3-pub-screen.is-shown {
@@ -1310,11 +1437,11 @@
 }
 
 .sb-cc3-pub-bar {
-  padding: 6px 12px;
+  padding: 7px 14px;
   background: #052c65;
   color: #fff7e8;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -1322,14 +1449,14 @@
 .sb-cc3-pub-brand {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 8px 12px 6px;
-  border-bottom: 1px solid rgba(107, 31, 43, 0.12);
+  justify-content: space-between;
+  padding: 10px 15px 8px;
+  border-bottom: 1px solid rgba(107, 31, 43, 0.14);
 }
 
 .sb-cc3-pub-brand strong {
   font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
   color: #6b1f2b;
   letter-spacing: -0.02em;
@@ -1338,70 +1465,74 @@
 .sb-cc3-pub-brand span {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: #052c65;
   opacity: 0.72;
 }
 
 .sb-cc3-pub-feed {
   flex: 1;
-  padding: 9px 11px 11px;
+  padding: 12px 14px 14px;
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 9px;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
 }
 
 .sb-cc3-pub-post {
   display: flex;
   flex-direction: column;
   background: #ffffff;
-  border-radius: 6px;
+  border-radius: 7px;
   overflow: hidden;
-  border: 1px solid rgba(107, 31, 43, 0.10);
-  box-shadow: 0 2px 6px rgba(48, 28, 16, 0.08);
+  border: 1px solid rgba(107, 31, 43, 0.12);
+  box-shadow: 0 2px 6px rgba(48, 28, 16, 0.07);
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.52s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.sb-cc3-pub-post.is-secondary {
-  transition-delay: 190ms;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 0.48s ease, transform 0.56s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sb-cc3-pub-post.is-published {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 
-.sb-cc3-pub-post img {
+.sb-cc3-pub-thumb {
+  width: 100%;
+  height: 112px;
+  overflow: hidden;
+  background: #f3e8d8;
+}
+
+.sb-cc3-pub-thumb img {
   display: block;
   width: 100%;
-  height: 92px;
+  height: 100%;
   object-fit: cover;
 }
 
 .sb-cc3-pub-meta {
-  padding: 7px 8px 8px;
+  padding: 9px 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+  flex: 1;
 }
 
-.sb-cc3-pub-meta em {
-  font-style: normal;
+.sb-cc3-pub-kicker {
+  margin: 0;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
   color: #6b1f2b;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 .sb-cc3-pub-meta h3 {
   margin: 0;
   font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12.2px;
   font-weight: 600;
-  line-height: 1.22;
+  line-height: 1.24;
   color: #052c65;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -1409,389 +1540,494 @@
   overflow: hidden;
 }
 
-.sb-cc3-pub-post.is-secondary .sb-cc3-pub-meta h3 {
-  font-size: 10px;
-}
-
-/* 5. Uniform engraved cream plaques mounted directly onto the front oak diorama rail (x=185..1183, y=647..672) */
+/* 4. Three engraved cream wooden plaques mounted flush on the front oak platform rim (y=678) */
 .sb-cc3-plaque {
   position: absolute;
-  top: 660px;
-  width: 128px;
-  height: 19px;
-  padding: 0 8px;
+  top: 678px;
+  height: 30px;
+  padding: 0 14px;
   box-sizing: border-box;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  transform: translate(-50%, -50%) translateY(3px);
-  background: linear-gradient(180deg, #fffaf0 0%, #f1e3c8 100%);
-  border: 1px solid rgba(92, 54, 24, 0.36);
-  border-radius: 3px;
+  gap: 10px;
+  transform: translate(-50%, -50%) translate3d(0, 4px, 0);
+  background: linear-gradient(180deg, #fff6e1 0%, #f1dab3 100%);
+  border: 1px solid rgba(110, 62, 26, 0.34);
+  border-radius: 6px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 2px 4px rgba(58, 30, 12, 0.38);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 3px rgba(138, 86, 40, 0.18),
+    0 3px 6px rgba(56, 28, 10, 0.38);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.015em;
-  color: #3d2112;
+  letter-spacing: 0.01em;
+  color: #542218;
   white-space: nowrap;
   text-align: center;
   opacity: 0;
-  transition: opacity 0.48s ease, transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.45s ease, transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sb-cc3-plaque.is-shown {
   opacity: 1;
-  transform: translate(-50%, -50%) translateY(0);
+  transform: translate(-50%, -50%) translate3d(0, 0, 0);
+}
+
+.sb-cc3-rivet {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0c2 0%, #b8843c 70%, #734b1a 100%);
+  box-shadow: inset 0 -1px 1px rgba(48, 26, 8, 0.35);
+  flex-shrink: 0;
 }
 
 .sb-cc3-plaque.is-kw {
-  left: 326px;
+  left: 266px;
+  min-width: 196px;
 }
 
 .sb-cc3-plaque.is-draft {
-  left: 684px;
-}
-
-.sb-cc3-plaque.is-qc {
-  left: 960px;
+  left: 686px;
+  min-width: 244px;
 }
 
 .sb-cc3-plaque.is-pub {
-  left: 1110px;
+  left: 1094px;
+  min-width: 186px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-cc3-room-glow,
+  .sb-cc3-laptop-screen,
+  .sb-cc3-lap-row,
+  .sb-cc3-cork-items,
+  .sb-cc3-editorial-screen,
+  .sb-cc3-qc-item,
+  .sb-cc3-qc-box,
+  .sb-cc3-qc-check,
+  .sb-cc3-pub-screen,
+  .sb-cc3-pub-post,
+  .sb-cc3-plaque {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
 }
 
 /* ==========================================================================
-   CHAPTER IV — Four-Room Broadcasting Studio
+   CHAPTER IV — Digital Marketing City (Night-Time 4-Building Diorama)
    ========================================================================== */
-.sb-cc4-ring-glow {
+.sb-cc.sb-cc-ch4 {
+  background: linear-gradient(180deg, #041e47 0%, #042048 55%, #041e45 100%);
+}
+
+/* Seamless full-city framing: zero clipping on 16:9 and 16:10 */
+.sb-cc-world.is-city-fit {
+  width: min(100cqw, calc(100cqh * 1376 / 768));
+  height: min(100cqh, calc(100cqw * 768 / 1376));
+}
+
+.sb-cc-ch4 .sb-cc-world-bg {
+  object-fit: contain;
+}
+
+/* Soft architectural & streetlamp warm light pools */
+.sb-cc4-glow {
   position: absolute;
-  left: 14.3%;
-  top: 52.8%;
-  width: 9%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0.8);
-  background: radial-gradient(circle, rgba(255, 240, 212, 0.62) 0%, rgba(252, 196, 196, 0.26) 44%, transparent 72%);
-  opacity: 0;
-  transition: opacity 0.6s ease, transform 0.65s ease;
-}
-
-.sb-cc4-live-room.is-lit .sb-cc4-ring-glow {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-  animation: sbCcRingPulse 3.6s ease-in-out infinite;
-}
-
-@keyframes sbCcRingPulse {
-  0%, 100% { opacity: 0.78; transform: translate(-50%, -50%) scale(0.96); }
-  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
-}
-
-.sb-cc4-phone-mount {
-  position: absolute;
-  left: 14.3%;
-  top: 52.9%;
-  width: 1.15%;
-  height: 3.1%;
-  transform: translate(-50%, -50%);
-  border-radius: 2px;
-  background: #141c2c;
-  border: 1px solid rgba(255, 247, 232, 0.55);
-  display: grid;
-  place-items: center;
-  opacity: 0;
-  transition: opacity 0.5s ease 0.1s;
-}
-
-.sb-cc4-live-room.is-lit .sb-cc4-phone-mount {
-  opacity: 1;
-}
-
-.sb-cc4-phone-screen {
-  width: 72%;
-  height: 78%;
-  border-radius: 1px;
-  background: linear-gradient(180deg, #fcc4c4 0%, #bce4f4 100%);
-}
-
-/* Host positioned behind the wooden LIVE table in Room 1 */
-.sb-cc4-host-crop {
-  position: absolute;
-  left: 17.6%;
-  top: 41.2%;
-  width: 7.4%;
-  height: 18.8%;
-  overflow: hidden;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.55s ease 0.12s, transform 0.65s ease 0.12s;
-}
-
-.sb-cc4-live-room.is-lit .sb-cc4-host-crop {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.sb-cc4-host-crop img {
-  position: absolute;
-  left: 50%;
-  top: -36%;
-  height: 220%;
-  width: auto;
-  transform: translateX(-50%);
-}
-
-/* Tiny MOMACY products placed on the wooden desk beside mic & plant */
-.sb-cc4-desk-products {
-  position: absolute;
-  left: 18.0%;
-  top: 56.2%;
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.5s ease 0.2s, transform 0.55s ease 0.2s;
-}
-
-.sb-cc4-live-room.is-lit .sb-cc4-desk-products {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.sb-cc4-desk-products img {
-  width: 1.85vw;
-  min-width: 16px;
-  max-width: 24px;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 3px;
-  border: 1px solid #fff7e8;
-  box-shadow: 0 2px 4px rgba(45, 22, 18, 0.35);
-}
-
-.sb-cc4-hearts {
-  position: absolute;
-  left: 14.3%;
-  top: 41%;
-  width: 3.4%;
-  height: 11%;
   pointer-events: none;
-}
-
-.sb-cc4-heart {
-  position: absolute;
-  color: #fff0f2;
   opacity: 0;
-  animation: sbCcHeartFloat 3.4s ease-out infinite;
+  transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.sb-cc4-heart.is-a { left: 20%; bottom: 0; width: 12px; height: 12px; animation-delay: 0s; }
-.sb-cc4-heart.is-b { left: 55%; bottom: 4%; width: 10px; height: 10px; color: #fcc4c4; animation-delay: 1.1s; }
-.sb-cc4-heart.is-c { left: 32%; bottom: 2%; width: 9px; height: 9px; animation-delay: 2.2s; }
-
-@keyframes sbCcHeartFloat {
-  0% { opacity: 0; transform: translateY(6px) scale(0.75); }
-  25% { opacity: 0.92; }
-  100% { opacity: 0; transform: translateY(-28px) scale(1.05); }
-}
-
-/* Room 2 — Actual TikTok Ads creative frames inside the white wallboard */
-.sb-cc4-ads-board {
-  position: absolute;
-  left: 33.9%;
-  top: 40.4%;
-  width: 9.2%;
-  height: 15.1%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  padding: 2px;
-  border-radius: 4px;
-  overflow: hidden;
-  opacity: 0;
-  transform: scale(0.92);
-  transition: opacity 0.55s ease, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.sb-cc4-ads-board.is-lit {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.sb-cc4-ad-frame {
-  position: relative;
-  overflow: hidden;
-  border-radius: 3px;
-  box-shadow: 0 2px 5px rgba(5, 44, 101, 0.16);
-}
-
-.sb-cc4-ad-frame img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Room 3 — Illustrative SVG charts inside the two blank navy monitors */
-.sb-cc4-screen {
-  position: absolute;
-  border-radius: 2px;
-  overflow: hidden;
-  background: linear-gradient(180deg, #0b1c35 0%, #102a50 100%);
-  padding: 3px;
-  box-sizing: border-box;
-  opacity: 0;
-  transition: opacity 0.55s ease;
-}
-
-.sb-cc4-monitors.is-lit .sb-cc4-screen {
+.sb-cc4-glow.is-lit {
   opacity: 1;
 }
 
-.sb-cc4-screen.is-left {
-  left: 54.4%;
-  top: 50.8%;
-  width: 5.7%;
-  height: 6.7%;
+.sb-cc4-glow.is-lamps {
+  inset: 0;
+  background:
+    radial-gradient(circle 6% at 32.8% 66%, rgba(255, 224, 152, 0.24) 0%, transparent 72%),
+    radial-gradient(circle 6% at 47.4% 66%, rgba(255, 224, 152, 0.22) 0%, transparent 72%),
+    radial-gradient(circle 7% at 67.2% 68%, rgba(255, 224, 152, 0.26) 0%, transparent 72%),
+    radial-gradient(circle 5.5% at 88.6% 64%, rgba(255, 224, 152, 0.22) 0%, transparent 72%);
 }
 
-.sb-cc4-screen.is-right {
-  left: 60.8%;
-  top: 50.6%;
-  width: 6.0%;
-  height: 6.9%;
+.sb-cc4-glow.is-live {
+  left: 19.5%;
+  top: 66%;
+  width: 24%;
+  height: 26%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 198, 0.26) 0%, rgba(252, 196, 196, 0.14) 50%, transparent 74%);
 }
 
-.sb-cc4-screen svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.sb-cc4-glow.is-ads {
+  left: 42%;
+  top: 56%;
+  width: 18%;
+  height: 22%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(188, 228, 244, 0.22) 0%, rgba(255, 244, 214, 0.1) 52%, transparent 74%);
 }
 
-.sb-cc4-bar {
-  transform-origin: bottom center;
-  animation: sbCcBarPulse 3.6s ease-in-out infinite;
+.sb-cc4-glow.is-dome {
+  left: 58.2%;
+  top: 29%;
+  width: 22%;
+  height: 24%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 156, 0.34) 0%, rgba(188, 228, 244, 0.12) 48%, transparent 74%);
 }
 
-.sb-cc4-bar.is-2 { animation-delay: 0.35s; }
-.sb-cc4-bar.is-3 { animation-delay: 0.7s; }
-.sb-cc4-bar.is-4 { animation-delay: 1.05s; }
-.sb-cc4-bar.is-5 { animation-delay: 1.4s; }
-
-@keyframes sbCcBarPulse {
-  0%, 100% { transform: scaleY(0.84); }
-  50% { transform: scaleY(1); }
+.sb-cc4-glow.is-dome.is-lit {
+  animation: sbCc4DomeBreath 5.2s ease-in-out infinite;
 }
 
-.sb-cc4-chart-line {
-  stroke-dasharray: 120;
-  stroke-dashoffset: 0;
-  animation: sbCcLineBreath 3.8s ease-in-out infinite;
-}
-
-@keyframes sbCcLineBreath {
+@keyframes sbCc4DomeBreath {
   0%, 100% { opacity: 0.78; }
   50% { opacity: 1; }
 }
 
-/* Room 4 — Seller Center parcel sliding gently along packing floor/table */
-.sb-cc4-parcel-zone {
+.sb-cc4-glow.is-seller {
+  left: 80.5%;
+  top: 65%;
+  width: 22%;
+  height: 26%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 160, 0.24) 0%, rgba(107, 31, 43, 0.08) 54%, transparent 74%);
+}
+
+/* Fixed 1376×768 logical homography plane scaled uniformly over city pixels */
+.sb-cc4-plane {
   position: absolute;
-  left: 74.2%;
-  top: 70.6%;
-  width: 14.5%;
-  height: 4.5%;
+  left: 0;
+  top: 0;
+  width: 1376px;
+  height: 768px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.sb-cc4-quad-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* Integrated physical fascia signage */
+.sb-cc4-sign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  opacity: 0.18;
+  transform: scale(0.985);
+  transition: opacity 0.62s ease, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.sb-cc4-sign.is-lit {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sb-cc4-sign-text {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.sb-cc4-sign-icon {
+  flex-shrink: 0;
+}
+
+.sb-cc4-sign.is-live {
+  width: 384px;
+  height: 84px;
+  color: #2b1820;
+  padding: 0 18px;
+}
+
+.sb-cc4-sign.is-live .sb-cc4-sign-icon {
+  width: 34px;
+  height: 34px;
+  color: #6b1f2b;
+}
+
+.sb-cc4-sign.is-live .sb-cc4-sign-text {
+  font-size: 48px;
+}
+
+.sb-cc4-live-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 9px;
+  background: #6b1f2b;
+  color: #fff7e8;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  box-shadow: 0 3px 8px rgba(107, 31, 43, 0.24);
+}
+
+.sb-cc4-sign.is-ads {
+  width: 326px;
+  height: 68px;
+  color: #052c65;
+  gap: 10px;
+  padding: 0 16px;
+}
+
+.sb-cc4-sign.is-ads .sb-cc4-sign-icon {
+  width: 28px;
+  height: 28px;
+  color: #052c65;
+}
+
+.sb-cc4-sign.is-ads .sb-cc4-sign-text {
+  font-size: 42px;
+}
+
+.sb-cc4-sign.is-analytics {
+  width: 356px;
+  height: 68px;
+  color: #fff7e8;
+  gap: 12px;
+  padding: 0 18px;
+}
+
+.sb-cc4-sign.is-analytics .sb-cc4-sign-icon {
+  width: 31px;
+  height: 31px;
+  color: #bce4f4;
+}
+
+.sb-cc4-sign.is-analytics .sb-cc4-sign-text {
+  font-size: 44px;
+  text-shadow: 0 2px 10px rgba(34, 8, 14, 0.35);
+}
+
+.sb-cc4-sign.is-seller {
+  width: 388px;
+  height: 98px;
+  color: #6b1f2b;
+  gap: 13px;
+  padding: 0 20px;
+}
+
+.sb-cc4-sign.is-seller .sb-cc4-sign-icon {
+  width: 38px;
+  height: 38px;
+  color: #6b1f2b;
+}
+
+.sb-cc4-sign.is-seller .sb-cc4-sign-text {
+  font-size: 44px;
+}
+
+/* Shared matte architectural glass reflection */
+.sb-cc4-glass-sheen {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 56%),
+    radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(5, 18, 38, 0.24) 100%);
+  pointer-events: none;
+}
+
+/* TikTok Ads digital billboard (real SobatBunda creative, no fake stats) */
+.sb-cc4-billboard {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0d213d;
+  box-shadow: inset 0 0 0 3px rgba(5, 44, 101, 0.48);
+  opacity: 0.2;
+  transition: opacity 0.65s ease;
+}
+
+.sb-cc4-billboard.is-lit {
+  opacity: 1;
+}
+
+.sb-cc4-billboard img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: brightness(0.96) saturate(1.04);
+}
+
+.sb-cc4-billboard-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 10px 8px;
+  background: linear-gradient(180deg, transparent 0%, rgba(5, 28, 66, 0.88) 100%);
+  text-align: center;
+}
+
+.sb-cc4-billboard-cap span {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: #fff7e8;
+  letter-spacing: 0.01em;
+}
+
+/* Analytics Observatory recessed screen (number-free illustrative chart) */
+.sb-cc4-analytics-screen {
+  position: relative;
+  width: 300px;
+  height: 172px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0b1f3d 0%, #102d56 100%);
+  border: 2px solid rgba(188, 228, 244, 0.22);
+  box-sizing: border-box;
+  padding: 12px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0.22;
+  transition: opacity 0.68s ease;
+}
+
+.sb-cc4-analytics-screen.is-lit {
+  opacity: 1;
+}
+
+.sb-cc4-screen-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 1px solid rgba(188, 228, 244, 0.16);
+  padding-bottom: 6px;
+}
+
+.sb-cc4-screen-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.sb-cc4-screen-dot.is-blue {
+  background: #bce4f4;
+}
+
+.sb-cc4-screen-dot.is-pink {
+  background: #fcc4c4;
+}
+
+.sb-cc4-screen-label {
+  margin-left: 2px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(255, 247, 232, 0.9);
+}
+
+.sb-cc4-screen-svg {
+  width: 100%;
+  flex: 1;
+  display: block;
+}
+
+.sb-cc4-bar {
+  transform-origin: bottom center;
+  transform: scaleY(0.18);
+  opacity: 0;
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease;
+}
+
+.sb-cc4-analytics-screen.is-lit .sb-cc4-bar {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.sb-cc4-bar.is-d2 { transition-delay: 80ms; }
+.sb-cc4-bar.is-d3 { transition-delay: 150ms; }
+.sb-cc4-bar.is-d4 { transition-delay: 220ms; }
+.sb-cc4-bar.is-d5 { transition-delay: 290ms; }
+.sb-cc4-bar.is-d6 { transition-delay: 360ms; }
+
+.sb-cc4-trend-line {
+  opacity: 0;
+  transition: opacity 0.6s ease 0.25s;
+}
+
+.sb-cc4-analytics-screen.is-lit .sb-cc4-trend-line {
+  opacity: 1;
+}
+
+/* Clipped Seller Center window bay & authentic MOMACY jars */
+.sb-cc4-shelf-bay {
+  position: absolute;
+  left: 1104px;
+  top: 494px;
+  width: 82px;
+  height: 60px;
+  overflow: hidden;
   opacity: 0;
   transition: opacity 0.55s ease;
 }
 
-.sb-cc4-parcel-zone.is-lit {
+.sb-cc4-shelf-bay.is-lit {
   opacity: 1;
 }
 
-.sb-cc4-moving-parcel {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 17%;
-  aspect-ratio: 1;
-  border-radius: 4px;
-  background: #d8b282;
-  border: 1.5px solid #8a5f32;
-  color: #5b3718;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 3px 6px rgba(45, 28, 12, 0.28);
-  animation: sbCcParcelSlide 4.2s ease-in-out infinite;
-}
-
-.sb-cc4-parcel-icon {
-  width: 62%;
-  height: 62%;
-}
-
-@keyframes sbCcParcelSlide {
-  0% { transform: translateX(0) scale(1); }
-  55% { transform: translateX(260%) scale(0.96); }
-  75% { transform: translateX(260%) scale(1.02); }
-  100% { transform: translateX(0) scale(1); }
-}
-
-/* Continuous glowing data signal along physical brass floor rail */
-.sb-cc4-floor-conduit {
+.sb-cc4-desk-jars {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.sb-cc4-pulse {
-  stroke-dasharray: 46 210;
-  animation: sbCcSignalFlow 3.2s linear infinite;
-}
-
-.sb-cc4-pulse.is-b {
-  stroke-dasharray: 28 228;
-  animation-delay: -1.6s;
-}
-
-@keyframes sbCcSignalFlow {
-  from { stroke-dashoffset: 256; }
-  to { stroke-dashoffset: 0; }
-}
-
-/* Minimal, clean room labels centered directly under the 4 studio rooms */
-.sb-cc4-room-labels {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 84.8%;
   opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition: opacity 0.55s ease 0.16s;
 }
 
-.sb-cc4-room-labels.is-shown {
+.sb-cc4-desk-jars.is-lit {
   opacity: 1;
-  transform: translateY(0);
 }
 
-.sb-cc4-room-labels span {
+.sb-cc4-jar-shadow {
   position: absolute;
-  transform: translateX(-50%);
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: clamp(11px, 1.05vw, 15px);
-  font-weight: 500;
-  color: #fff7e8;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  opacity: 0.94;
+  height: 3px;
+  transform: translate(-50%, -45%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(58, 22, 8, 0.58) 0%, transparent 74%);
+}
+
+.sb-cc4-jar {
+  position: absolute;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  filter: sepia(0.14) saturate(0.95) brightness(0.94) contrast(1.03);
+}
+
+.sb-cc4-shelf-bay.is-lit .sb-cc4-jar,
+.sb-cc4-desk-jars.is-lit .sb-cc4-jar {
+  opacity: 1;
 }
 
 .sb-cc4-disclaimer {
@@ -1804,317 +2040,545 @@
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: clamp(9.5px, 0.72vw, 11px);
   font-weight: 500;
-  color: rgba(188, 228, 244, 0.76);
+  color: rgba(188, 228, 244, 0.72);
   white-space: nowrap;
   pointer-events: none;
 }
 
 /* ==========================================================================
-   CHAPTER V — Strategy Workshop (Corkboard, Stickies, Tilted Desk Doc, Lens)
+   CHAPTER V — Brand Design Workshop (Organic Wooden Miniature Studio)
    ========================================================================== */
-.sb-cc5-lamp-bulb {
-  position: absolute;
-  left: 58.6%;
-  top: 35.8%;
-  width: 8%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0.8);
-  background: radial-gradient(circle, rgba(255, 236, 174, 0.72) 0%, transparent 72%);
-  opacity: 0;
-  transition: opacity 0.65s ease, transform 0.75s ease;
+.sb-cc.sb-cc-ch5 {
+  background: linear-gradient(180deg, #fef3e2 0%, #fff2e2 56%, #fdf0e0 100%);
 }
 
-.sb-cc5-lamp-cone {
-  position: absolute;
-  left: 51.0%;
-  top: 49.5%;
-  width: 28%;
-  height: 28%;
-  border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0.9);
-  background: radial-gradient(ellipse, rgba(255, 228, 156, 0.34) 0%, transparent 72%);
-  opacity: 0;
-  transition: opacity 0.85s ease 0.1s, transform 0.85s ease 0.1s;
+.sb-cc.sb-cc-ch5 .sb-cc-head-scrim {
+  background: radial-gradient(
+    ellipse 48% 36% at 13% 12%,
+    rgba(254, 243, 226, 0.72) 0%,
+    rgba(254, 243, 226, 0.24) 56%,
+    transparent 100%
+  );
 }
 
-.sb-cc-ch5:not([data-stage='0']) .sb-cc5-lamp-bulb,
-.sb-cc-ch5:not([data-stage='0']) .sb-cc5-lamp-cone {
+/* Seamless full-workshop framing: zero clipping on 16:9 and 16:10 */
+.sb-cc-world.is-workshop-fit {
+  width: min(100cqw, calc(100cqh * 1376 / 768));
+  height: min(100cqh, calc(100cqw * 768 / 1376));
+}
+
+.sb-cc-ch5 .sb-cc-world-bg {
+  object-fit: contain;
+}
+
+/* Gentle warm spotlight pools following evaluation -> rebrand -> recommendations */
+.sb-cc5-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.94);
+  transition: opacity 0.65s ease, transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc5-glow.is-lit {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
 }
 
-/* Wall Corkboard contents (aligned parallel to the framed board bottom edge) */
-.sb-cc5-corkboard {
+.sb-cc5-glow.is-book {
+  left: 17.5%;
+  top: 56%;
+  width: 24%;
+  height: 36%;
+  background: radial-gradient(circle, rgba(255, 232, 166, 0.34) 0%, transparent 72%);
+}
+
+.sb-cc5-glow.is-current {
+  left: 40.2%;
+  top: 47%;
+  width: 18%;
+  height: 30%;
+  background: radial-gradient(circle, rgba(255, 246, 224, 0.28) 0%, rgba(252, 196, 196, 0.14) 50%, transparent 74%);
+}
+
+.sb-cc5-glow.is-proposal {
+  left: 56.8%;
+  top: 45%;
+  width: 20%;
+  height: 34%;
+  background: radial-gradient(circle, rgba(255, 242, 200, 0.32) 0%, rgba(188, 228, 244, 0.18) 52%, transparent 74%);
+}
+
+.sb-cc5-glow.is-rec-1 {
+  left: 80.5%;
+  top: 34%;
+  width: 22%;
+  height: 24%;
+  background: radial-gradient(circle, rgba(255, 232, 178, 0.24) 0%, transparent 72%);
+}
+
+.sb-cc5-glow.is-rec-2 {
+  left: 79.5%;
+  top: 52%;
+  width: 22%;
+  height: 22%;
+  background: radial-gradient(circle, rgba(188, 228, 244, 0.26) 0%, transparent 72%);
+}
+
+.sb-cc5-glow.is-rec-3 {
+  left: 81.5%;
+  top: 72%;
+  width: 24%;
+  height: 22%;
+  background: radial-gradient(circle, rgba(252, 196, 196, 0.24) 0%, transparent 72%);
+}
+
+/* Fixed 1376×768 homography plane scaled uniformly over workshop diorama */
+.sb-cc5-plane {
   position: absolute;
-  left: 39.2%;
-  top: 2.2%;
-  width: 34.4%;
-  height: 29.0%;
-  transform: skewY(7.4deg);
-  transform-origin: left center;
+  left: 0;
+  top: 0;
+  width: 1376px;
+  height: 768px;
+  transform-origin: 0 0;
+  pointer-events: none;
 }
 
-.sb-cc5-pinned-compare {
+.sb-cc5-quad-slot {
   position: absolute;
-  left: 6%;
-  right: 6%;
-  top: 4%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3.5%;
-  opacity: 0;
-  transform: translateY(-6px);
-  transition: opacity 0.55s ease, transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
-.sb-cc5-pinned-compare.is-shown {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.sb-cc5-pin-card {
-  position: relative;
-  width: 39%;
-  padding: 2.4% 2.8% 2.8%;
-  background: #fffdf8;
-  border: 1px solid rgba(107, 31, 43, 0.16);
-  border-radius: 3px;
-  box-shadow: 0 5px 12px rgba(64, 42, 24, 0.22);
+/* 1. Left Area — Open Spiral Report Book (232×174 logical spread) */
+.sb-cc5-book-page {
+  width: 232px;
+  height: 174px;
+  padding: 16px 18px 14px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: #3d1c24;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition: opacity 0.6s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  background: linear-gradient(90deg, transparent 47%, rgba(120, 82, 54, 0.08) 50%, transparent 53%);
+}
+
+.sb-cc5-book-page.is-lit {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sb-cc5-book-title {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.08;
+  color: #6b1f2b;
+  letter-spacing: -0.015em;
+  text-align: center;
+  padding-bottom: 8px;
+  border-bottom: 1.8px solid rgba(107, 31, 43, 0.24);
+}
+
+.sb-cc5-book-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+  padding: 6px 4px 2px;
+}
+
+.sb-cc5-book-row {
+  display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #2b1820;
+  letter-spacing: -0.01em;
 }
 
-.sb-cc5-pin-card.is-current {
-  transform: rotate(-1.5deg);
+.sb-cc5-book-icon {
+  width: 21px;
+  height: 21px;
+  color: #6b1f2b;
+  flex-shrink: 0;
 }
 
-.sb-cc5-pin-card.is-concept {
-  transform: rotate(1.4deg);
-}
-
-.sb-cc5-pushpin {
+/* 2. Center Area — Rebranding Proposal (MOMACY Current vs MOMACY DAILY Concept) */
+.sb-cc5-pin {
   position: absolute;
   left: 50%;
-  top: -4px;
-  width: 7px;
-  height: 7px;
+  top: -5px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   transform: translateX(-50%);
-  background: radial-gradient(circle at 35% 30%, #f59ba3 0%, #6b1f2b 75%);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 3px rgba(40, 22, 12, 0.35);
 }
 
-.sb-cc5-pushpin.is-blue {
-  background: radial-gradient(circle at 35% 30%, #d2f0fb 0%, #052c65 78%);
+.sb-cc5-pin.is-burgundy {
+  background: radial-gradient(circle at 35% 30%, #f59ba3 0%, #6b1f2b 76%);
 }
 
-.sb-cc5-pin-card img {
+.sb-cc5-pin.is-navy {
+  background: radial-gradient(circle at 35% 30%, #bce4f4 0%, #052c65 78%);
+}
+
+.sb-cc5-logo-card {
+  position: absolute;
+  left: 472px;
+  top: 268px;
+  width: 164px;
+  height: 74px;
+  background: #c6e9fc;
+  border: 3px solid #fffdf8;
+  border-radius: 6px;
+  box-shadow: 0 6px 14px rgba(68, 42, 22, 0.18);
+  padding: 4px 10px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 0.58s ease, transform 0.64s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc5-logo-card.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sb-cc5-logo-card img {
+  display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
   object-fit: contain;
-  border-radius: 2px;
-  background: #e8f5fc;
 }
 
-.sb-cc5-pin-card.is-concept img {
-  object-fit: cover;
+.sb-cc5-pedestal-jars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 0.62s ease 0.1s, transform 0.66s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
 }
 
-.sb-cc5-pin-card small {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(6.5px, 0.5vw, 8.5px);
-  font-weight: 600;
+.sb-cc5-pedestal-jars.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sb-cc5-contact-shadow {
+  position: absolute;
+  height: 7px;
+  transform: translate(-50%, -45%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(102, 54, 48, 0.42) 0%, transparent 74%);
+}
+
+.sb-cc5-jar {
+  position: absolute;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: saturate(0.98) brightness(0.99) drop-shadow(0 4px 6px rgba(82, 46, 36, 0.16));
+}
+
+.sb-cc5-arrow-chip {
+  position: absolute;
+  left: 650px;
+  top: 326px;
+  width: 34px;
+  height: 30px;
+  border-radius: 8px;
+  background: #fff6e6;
+  border: 1px solid rgba(107, 31, 43, 0.22);
+  box-shadow: 0 3px 8px rgba(72, 44, 24, 0.18);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translate3d(-4px, 0, 0) scale(0.92);
+  transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc5-arrow-chip.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.sb-cc5-arrow-icon {
+  width: 18px;
+  height: 18px;
   color: #6b1f2b;
-  line-height: 1.1;
-  text-align: center;
 }
 
-.sb-cc5-pin-card.is-concept small {
+/* Framed gallery stand showcasing the unmodified existing MOMACY DAILY mockup photo */
+.sb-cc5-concept-stand {
+  position: absolute;
+  left: 699px;
+  top: 274px;
+  width: 164px;
+  height: 146px;
+  padding: 6px;
+  box-sizing: border-box;
+  background: #fffaf0;
+  border: 2px solid #e6d4bc;
+  border-radius: 7px;
+  box-shadow: 0 8px 18px rgba(68, 42, 24, 0.24);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.97);
+  transition: opacity 0.62s ease, transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc5-concept-stand.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.sb-cc5-concept-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #f5ebe0;
+}
+
+.sb-cc5-concept-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 52%;
+}
+
+.sb-cc5-concept-foot {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(96, 52, 46, 0.34) 0%, transparent 74%);
+  z-index: -1;
+}
+
+/* Blank wooden front plaques on center pink runner mat */
+.sb-cc5-plaque {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fff8ea 0%, #f5e6cc 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 1px 3px rgba(84, 48, 28, 0.14);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(0, 4px, 0);
+  transition: opacity 0.52s ease, transform 0.55s ease;
+}
+
+.sb-cc5-plaque.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sb-cc5-plaque.is-current {
+  left: 485px;
+  top: 445px;
+  width: 138px;
+  height: 24px;
+  color: #6b1f2b;
+}
+
+.sb-cc5-plaque.is-proposal {
+  left: 692px;
+  top: 443px;
+  width: 193px;
+  height: 25px;
   color: #052c65;
 }
 
-.sb-cc5-compare-arrow {
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: clamp(12px, 1.1vw, 18px);
-  font-weight: 600;
-  color: #6b1f2b;
-  opacity: 0.78;
-}
-
-/* Three physical sticky notes pinned sequentially across lower corkboard */
-.sb-cc5-stickies {
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: 8%;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3%;
-}
-
-.sb-cc5-sticky {
-  padding: 6% 7%;
-  border-radius: 2px;
-  box-shadow: 1px 4px 10px rgba(64, 42, 24, 0.22);
-  border-top: 3px solid rgba(107, 31, 43, 0.14);
-  opacity: 0;
-  transform: translateY(8px) scale(0.92);
-  transition: opacity 0.48s ease, transform 0.58s cubic-bezier(0.16, 1, 0.3, 1);
+/* 3. Right Area — Digital Ecosystem Monitor (276×140 logical display) */
+.sb-cc5-monitor-screen {
+  position: relative;
+  width: 276px;
+  height: 140px;
+  background: #fff9ee;
+  border-radius: 3px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  opacity: 0.18;
+  transition: opacity 0.62s ease;
 }
 
-.sb-cc5-sticky.is-cream {
-  background: #fff2be;
-  color: #6b1f2b;
-  --note-tilt: -2deg;
-}
-
-.sb-cc5-sticky.is-blue {
-  background: #d3eef9;
-  color: #052c65;
-  --note-tilt: 1.5deg;
-}
-
-.sb-cc5-sticky.is-pink {
-  background: #fdd6d6;
-  color: #6b1f2b;
-  --note-tilt: -1.4deg;
-}
-
-.sb-cc5-sticky.is-shown {
+.sb-cc5-monitor-screen.is-lit {
   opacity: 1;
-  transform: translateY(0) rotate(var(--note-tilt)) scale(1);
 }
 
-.sb-cc5-sticky-num {
+.sb-cc5-mon-bar {
+  height: 20px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #eef6fc;
+  border-bottom: 1px solid rgba(5, 44, 101, 0.08);
+  flex-shrink: 0;
+}
+
+.sb-cc5-mon-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.sb-cc5-mon-dot.is-pink { background: #fcc4c4; }
+.sb-cc5-mon-dot.is-blue { background: #052c65; }
+
+.sb-cc5-mon-url {
+  margin-left: 4px;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(6.5px, 0.48vw, 8px);
-  font-weight: 800;
-  opacity: 0.68;
-}
-
-.sb-cc5-sticky strong {
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: clamp(7.5px, 0.62vw, 10px);
-  font-weight: 600;
-  line-height: 1.12;
-}
-
-.sb-cc5-sticky small {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(6px, 0.44vw, 7.5px);
-  font-weight: 600;
+  font-size: 9px;
+  font-weight: 700;
+  color: #052c65;
   opacity: 0.72;
 }
 
-/* Evaluation Document sitting directly on the tilted wooden drafting desk sheet */
-.sb-cc5-desk-doc {
+.sb-cc5-mon-hero {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.sb-cc5-mon-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 30%;
+}
+
+.sb-cc5-mon-scrim {
   position: absolute;
-  left: 38.6%;
-  top: 44.6%;
-  width: 12.2%;
-  padding: 0.7% 0.8%;
-  background: #fffdf6;
-  border: 1px solid rgba(107, 31, 43, 0.14);
-  border-radius: 3px;
-  box-shadow: 0 3px 8px rgba(64, 42, 22, 0.16);
-  transform: rotate(9deg) skewX(-24deg) scale(0.95);
-  opacity: 0;
-  transition: opacity 0.55s ease, transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 247, 232, 0.9) 0%, rgba(255, 247, 232, 0.52) 48%, transparent 78%);
 }
 
-.sb-cc5-desk-doc.is-shown {
-  opacity: 1;
-  transform: rotate(9deg) skewX(-24deg) scale(1);
-}
-
-.sb-cc5-doc-heading {
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: clamp(7.5px, 0.6vw, 10px);
-  font-weight: 600;
-  color: #6b1f2b;
-  margin-bottom: 3px;
-  border-bottom: 1px solid rgba(107, 31, 43, 0.14);
-  padding-bottom: 2px;
-}
-
-.sb-cc5-doc-row {
+.sb-cc5-mon-copy {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px;
+  flex-direction: column;
+  gap: 2px;
+  color: #6b1f2b;
+}
+
+.sb-cc5-mon-copy strong {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.sb-cc5-mon-copy span {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(5.5px, 0.4vw, 6.8px);
-  line-height: 1.45;
+  font-size: 9px;
+  font-weight: 700;
   color: #052c65;
 }
 
-.sb-cc5-doc-row em {
-  font-style: normal;
-  font-weight: 700;
-  color: #6b1f2b;
-  opacity: 0.78;
-  white-space: nowrap;
-}
-
-/* Animated brass magnifying glass physically sweeping over the desk sheet */
-.sb-cc5-magnifier {
-  position: absolute;
-  left: 42.5%;
-  top: 47.0%;
+.sb-cc5-mon-chips {
+  height: 28px;
+  padding: 0 10px;
   display: flex;
   align-items: center;
-  opacity: 0;
+  gap: 6px;
+  background: #fff7e8;
+  flex-shrink: 0;
+}
+
+.sb-cc5-mon-chips span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #052c65;
+}
+
+.sb-cc5-mon-chips span.is-cream { background: #f9ead1; color: #6b1f2b; }
+.sb-cc5-mon-chips span.is-blue { background: #d4eefb; }
+.sb-cc5-mon-chips span.is-pink { background: #fde0e0; color: #6b1f2b; }
+
+.sb-cc5-screen-sheen {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, transparent 42%),
+    radial-gradient(ellipse at 50% 50%, transparent 66%, rgba(8, 22, 40, 0.14) 100%);
   pointer-events: none;
-  transition: opacity 0.45s ease;
 }
 
-.sb-cc5-magnifier.is-examining {
-  opacity: 1;
-  animation: sbCcMagSweep 5.2s ease-in-out infinite;
-}
-
-@keyframes sbCcMagSweep {
-  0% { transform: translate(0, 0) rotate(-14deg); }
-  25% { transform: translate(28%, -6%) rotate(-8deg); }
-  50% { transform: translate(34%, 22%) rotate(-12deg); }
-  75% { transform: translate(6%, 26%) rotate(-18deg); }
-  100% { transform: translate(0, 0) rotate(-14deg); }
-}
-
-.sb-cc5-mag-rim {
-  width: clamp(22px, 2.2vw, 34px);
-  height: clamp(22px, 2.2vw, 34px);
-  border-radius: 50%;
-  border: 2.5px solid #b8842e;
-  background: rgba(255, 250, 238, 0.34);
-  box-shadow: 0 5px 12px rgba(48, 30, 14, 0.28);
+/* Integrated HTML/CSS recommendation plaques matching shelf/console/platform edges */
+.sb-cc5-rec-plaque {
+  position: absolute;
   display: grid;
   place-items: center;
-}
-
-.sb-cc5-mag-glyph {
-  width: 52%;
-  height: 52%;
-  color: #6b1f2b;
-  opacity: 0.52;
-}
-
-.sb-cc5-mag-handle {
-  width: clamp(12px, 1.1vw, 18px);
-  height: clamp(4px, 0.36vw, 6px);
-  margin-left: -2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8b5a24 0%, #5c3614 100%);
-  transform-origin: left center;
-  transform: rotate(38deg);
-  box-shadow: 0 3px 6px rgba(40, 24, 12, 0.3);
+  background: linear-gradient(180deg, #fff8ea 0%, #f5e5ca 100%);
+  border: 1px solid rgba(107, 31, 43, 0.14);
+  box-shadow: 0 3px 8px rgba(72, 42, 22, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b1f2b;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(0, 5px, 0);
+  transition: opacity 0.52s ease, transform 0.56s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sb-cc5-rec-plaque.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sb-cc5-rec-plaque.is-product {
+  left: 1034px;
+  top: 306px;
+  width: 152px;
+  height: 28px;
+}
+
+.sb-cc5-rec-plaque.is-digital {
+  left: 1010px;
+  top: 446px;
+  width: 152px;
+  height: 30px;
+}
+
+.sb-cc5-rec-plaque.is-ops {
+  left: 1044px;
+  top: 574px;
+  width: 164px;
+  height: 32px;
 }
 
 /* ---------------- Responsive Mobile Fallbacks ---------------- */
@@ -2134,9 +2598,6 @@
   }
   .sb-cc-title {
     font-size: clamp(22px, 6.2vw, 32px);
-  }
-  .sb-cc4-room-labels span {
-    font-size: 9px;
   }
   .sb-cc4-disclaimer {
     font-size: 9px;
@@ -2174,21 +2635,28 @@
   .sb-cc3-station-note,
   .sb-cc3-wall-screen,
   .sb-cc3-screen-post,
-  .sb-cc4-ring-glow,
-  .sb-cc4-phone-mount,
-  .sb-cc4-host-crop,
-  .sb-cc4-desk-products,
-  .sb-cc4-ads-board,
-  .sb-cc4-screen,
-  .sb-cc4-parcel-zone,
-  .sb-cc4-room-labels,
-  .sb-cc5-lamp-bulb,
-  .sb-cc5-lamp-cone,
-  .sb-cc5-pinned-compare,
-  .sb-cc5-sticky,
-  .sb-cc5-desk-doc,
-  .sb-cc5-magnifier {
+  .sb-cc4-glow,
+  .sb-cc4-sign,
+  .sb-cc4-billboard,
+  .sb-cc4-analytics-screen,
+  .sb-cc4-bar,
+  .sb-cc4-trend-line,
+  .sb-cc4-shelf-bay,
+  .sb-cc4-desk-jars,
+  .sb-cc4-jar,
+  .sb-cc5-glow,
+  .sb-cc5-book-page,
+  .sb-cc5-logo-card,
+  .sb-cc5-pedestal-jars,
+  .sb-cc5-arrow-chip,
+  .sb-cc5-concept-stand,
+  .sb-cc5-plaque,
+  .sb-cc5-monitor-screen,
+  .sb-cc5-rec-plaque {
     opacity: 1 !important;
+  }
+  .sb-cc4-bar {
+    transform: scaleY(1) !important;
   }
   .sb-cc2-route-mask {
     stroke-dashoffset: 0 !important;

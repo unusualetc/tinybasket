@@ -1,8 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Heart,
-  Package,
+  ArrowRight,
+  BarChart3,
+  Check,
+  Radio,
   Search,
+  ShieldCheck,
+  ShoppingCart,
+  Sparkles,
 } from 'lucide-react';
 import chapter1Bg from '../../assets/images/chapter1_studio_refined_1798549052425.jpg';
 import chapter2Bg from '../../assets/images/ch2/chapter2_storefront.webp';
@@ -11,12 +16,14 @@ import momacyTeriNasiImg from '../../assets/images/ch2/momacy_teri_nasi.webp';
 import momacyIkanKembungImg from '../../assets/images/ch2/momacy_ikan_kembung.webp';
 import momacyIkanLeleImg from '../../assets/images/ch2/momacy_ikan_lele.webp';
 import momacyDagingSapiImg from '../../assets/images/ch2/momacy_daging_sapi.webp';
-import chapter3Bg from '../../assets/images/ch3/chapter3_editorial.webp';
+import chapter3Bg from '../../assets/images/ch3/chapter3_editorial_studio.webp';
 import chapter3NotionImg from '../../assets/images/ch3/chapter3_notion_cms.webp';
+import artResponsiveFeedImg from '../../assets/images/art_responsive_feed_1792496237414.jpg';
 import artNutrisiBesiImg from '../../assets/images/art_nutrisi_besi_1792496233809.jpg';
+import artTeksturBayiImg from '../../assets/images/art_tekstur_bayi_1792496236196.jpg';
 import artPaduPadanImg from '../../assets/images/artikel-ide-padu-padan.jpg';
-import chapter4Bg from '../../assets/images/chapter4_broadcast_diorama_1798473004119.jpg';
-import chapter5Bg from '../../assets/images/chapter5_strategy_diorama_1798473005894.jpg';
+import chapter4Bg from '../../assets/images/ch4/chapter4_marketing_city.webp';
+import chapter5Bg from '../../assets/images/ch5/chapter5_brand_workshop.webp';
 import momacyDailyMockupImg from '../../assets/images/momacy_daily_mockup_1798374165065.jpg';
 import {
   KEYNOTE_ASSETS,
@@ -719,27 +726,33 @@ export const Chapter2CoverSlide: React.FC<SlideRenderProps> = ({
 };
 
 /* ==========================================================================
-   CHAPTER III — SobatBunda Editorial Factory (Homography-Locked Screens)
+   CHAPTER III — SobatBunda Editorial Studio (3 Connected Arched Rooms)
    ========================================================================== */
-// Exact inner screen quads measured on widened chapter3_editorial.webp (1376×768)
-const CH3_QUADS = {
+// Sub-pixel measured screen & corkboard quads on chapter3_editorial_studio.webp (1376×768)
+const CH3_STUDIO_QUADS = {
   laptop: [
-    [297.4, 417.1],
-    [343.8, 393.5],
-    [350.9, 430.9],
-    [304.4, 455.6],
+    [231.5, 393.2],
+    [323.0, 387.4],
+    [333.0, 461.0],
+    [241.2, 469.5],
+  ] as Quad,
+  corkboard: [
+    [449.5, 265.0],
+    [521.0, 267.0],
+    [521.0, 370.0],
+    [450.5, 368.0],
   ] as Quad,
   notionMonitor: [
-    [647.8, 358.6],
-    [721.3, 358.6],
-    [721.3, 398.2],
-    [647.8, 398.1],
+    [565.0, 289.0],
+    [805.0, 289.0],
+    [805.0, 422.0],
+    [565.0, 422.0],
   ] as Quad,
   publishMonitor: [
-    [1121.1, 344.2],
-    [1223.7, 390.9],
-    [1220.1, 485.5],
-    [1118.0, 437.6],
+    [965.0, 280.6],
+    [1219.9, 273.3],
+    [1220.1, 460.0],
+    [965.0, 451.7],
   ] as Quad,
 };
 
@@ -747,25 +760,87 @@ const CH3_QUADS = {
 const CH3_KEYWORD_ROWS = [
   { kw: 'jadwal makan mpasi 6-12 bln', intent: 'How-To' },
   { kw: 'makanan tinggi zat besi bayi', intent: 'Info' },
-  { kw: 'naik tekstur mpasi 8 bulan', intent: 'How-To' },
+  { kw: 'tekstur mpasi 8 bulan', intent: 'How-To' },
   { kw: 'menu mpasi 6 bln bb booster', intent: 'Recipe' },
 ] as const;
+
+const CH3_REVIEW_CHECKLIST = [
+  'Outline artikel',
+  'Penulisan draf',
+  'Review & finalisasi',
+] as const;
+
+const CH3_LOCAL_ARTICLE_COVERS: Record<string, string> = {
+  'jadwal-makan-mpasi-bayi-6-12-bulan-sesuai-feeding-rules': artResponsiveFeedImg,
+  'makanan-tinggi-zat-besi-mencegah-anemia-bayi': artNutrisiBesiImg,
+  'cara-menaikkan-tekstur-mpasi-8-bulan-agar-tidak-tersedak': artTeksturBayiImg,
+  'ide-padu-padan-taburan-kremesan-mpasi': artPaduPadanImg,
+};
+
+// Entrance choreography finishes within ~3.7s with zero continuous loops
+const CH3_STAGE_TIMINGS_MS = [180, 680, 1500, 2650, 3650] as const;
+
+function useEditorialStudioStage(isActive: boolean, visitEpoch: number): number {
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    if (!isActive) {
+      setStage(0);
+      return;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setStage(5);
+      return;
+    }
+
+    setStage(0);
+    const timers: number[] = [];
+    CH3_STAGE_TIMINGS_MS.forEach((delay, idx) => {
+      timers.push(window.setTimeout(() => setStage(idx + 1), delay));
+    });
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [isActive, visitEpoch]);
+
+  return stage;
+}
+
+function resolveStudioArticleImage(
+  article: SlideRenderProps['liveArticles'] extends (infer T)[] | undefined ? T | undefined : undefined,
+  fallbackImg: string
+): string {
+  if (!article) return fallbackImg;
+  const localMatch = CH3_LOCAL_ARTICLE_COVERS[article.slug];
+  if (article.source === 'notion' && article.coverImage && !article.coverImage.startsWith('/api/notion-image')) {
+    return article.coverImage;
+  }
+  if (localMatch) return localMatch;
+  if (article.coverImage?.startsWith('/')) return article.coverImage;
+  return fallbackImg;
+}
 
 export const Chapter3CoverSlide: React.FC<SlideRenderProps> = ({
   isActive,
   visitEpoch,
   liveArticles,
 }) => {
-  const stage = useChapterIntroStage(isActive, visitEpoch);
+  const stage = useEditorialStudioStage(isActive, visitEpoch);
   const tabHidden = useTabHidden();
   const worldRef = useRef<HTMLDivElement | null>(null);
   const worldScale = useWorldScale(worldRef, 1376);
 
   const transforms = useMemo(
     () => ({
-      laptop: getQuadMatrix3d(220, 160, CH3_QUADS.laptop),
-      notionMonitor: getQuadMatrix3d(340, 184, CH3_QUADS.notionMonitor),
-      publishMonitor: getQuadMatrix3d(300, 250, CH3_QUADS.publishMonitor),
+      laptop: getQuadMatrix3d(264, 212, CH3_STUDIO_QUADS.laptop),
+      corkboard: getQuadMatrix3d(144, 206, CH3_STUDIO_QUADS.corkboard),
+      notionMonitor: getQuadMatrix3d(480, 266, CH3_STUDIO_QUADS.notionMonitor),
+      publishMonitor: getQuadMatrix3d(396, 276, CH3_STUDIO_QUADS.publishMonitor),
     }),
     []
   );
@@ -776,11 +851,12 @@ export const Chapter3CoverSlide: React.FC<SlideRenderProps> = ({
   const featuredTitle =
     articleA?.title || 'Jadwal Makan MPASI Bayi 6-12 Bulan Sesuai Feeding Rules IDAI';
   const featuredCategory = articleA?.category || 'Tips Bunda';
-  const featuredImg = articleA?.coverImage || artNutrisiBesiImg;
+  const featuredImg = resolveStudioArticleImage(articleA, artResponsiveFeedImg);
+
   const secondTitle =
-    articleB?.title || 'Ide Padu Padan Taburan Kremesan MPASI';
-  const secondCategory = articleB?.category || 'Resep MPASI';
-  const secondImg = articleB?.coverImage || artPaduPadanImg;
+    articleB?.title || 'Makanan Tinggi Zat Besi untuk Mencegah Anemia Bayi 6-12 Bulan';
+  const secondCategory = articleB?.category || 'Nutrisi Bayi';
+  const secondImg = resolveStudioArticleImage(articleB, artNutrisiBesiImg);
 
   return (
     <div
@@ -791,21 +867,35 @@ export const Chapter3CoverSlide: React.FC<SlideRenderProps> = ({
     >
       <div
         ref={worldRef}
-        className="sb-cc-world"
-        aria-label="Pabrik editorial konten dan SEO SobatBunda"
+        className="sb-cc-world is-studio-fit"
+        aria-label="SobatBunda Editorial Studio — Research, Editorial, dan Publishing"
       >
-        <img src={chapter3Bg} alt="" className="sb-cc-world-bg" />
+        <img
+          src={chapter3Bg}
+          alt="Diorama mini studio editorial SobatBunda dengan tiga ruang kerja terhubung"
+          className="sb-cc-world-bg"
+        />
 
-        {/* Stage 1: Subtle warm tungsten glow on left blue nook & pink desk lamps */}
-        <div className="sb-cc3-lamp-glow is-left" aria-hidden="true" />
-        <div className="sb-cc3-lamp-glow is-center" aria-hidden="true" />
+        {/* Ambient tungsten pools lighting each room sequentially */}
+        <div
+          className={`sb-cc3-room-glow is-research ${stage >= 1 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc3-room-glow is-editorial ${stage >= 3 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc3-room-glow is-publishing ${stage >= 4 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
 
         {/* Exact 1376×768 homography plane scaled uniformly with the miniature diorama */}
         <div
           className="sb-cc3-plane"
           style={{ transform: `scale(${worldScale})` }}
         >
-          {/* 1. KEYWORD RESEARCH — Real SobatBunda keyword table mapped inside left desk laptop */}
+          {/* AREA KIRI — RESEARCH: Real SobatBunda keyword research inside the laptop bezel */}
           <div
             className="sb-cc3-quad-slot"
             style={{ transform: transforms.laptop }}
@@ -814,13 +904,18 @@ export const Chapter3CoverSlide: React.FC<SlideRenderProps> = ({
               className={`sb-cc3-laptop-screen ${stage >= 1 ? 'is-shown' : ''}`}
               aria-label="Riset kata kunci SEO SobatBunda"
             >
-              <div className="sb-cc3-lap-bar">
+              <div className="sb-cc3-lap-search">
                 <Search className="sb-cc3-lap-icon" aria-hidden="true" />
-                <span>Keyword Research</span>
+                <span>riset keyword mpasi</span>
               </div>
               <div className="sb-cc3-lap-list">
-                {CH3_KEYWORD_ROWS.map((row) => (
-                  <div key={row.kw} className="sb-cc3-lap-row">
+                {CH3_KEYWORD_ROWS.map((row, idx) => (
+                  <div
+                    key={row.kw}
+                    className={`sb-cc3-lap-row ${stage >= 2 ? 'is-shown' : ''}`}
+                    style={{ transitionDelay: `${idx * 140}ms` }}
+                  >
+                    <Search className="sb-cc3-lap-row-icon" aria-hidden="true" />
                     <strong>{row.kw}</strong>
                     <span>{row.intent}</span>
                   </div>
@@ -830,110 +925,129 @@ export const Chapter3CoverSlide: React.FC<SlideRenderProps> = ({
             </div>
           </div>
 
-          {/* 2. CONTENT DRAFTING — Actual SobatBunda Notion CMS screenshot on pink desk monitor */}
+          {/* AREA TENGAH — EDITORIAL: Corkboard pinned with real featured images & drafting notes */}
+          <div
+            className="sb-cc3-quad-slot"
+            style={{ transform: transforms.corkboard }}
+          >
+            <div
+              className={`sb-cc3-cork-items ${stage >= 3 ? 'is-shown' : ''}`}
+              aria-label="Papan editorial berisi potongan gambar artikel asli SobatBunda"
+            >
+              <figure className="sb-cc3-pin-photo is-a">
+                <span className="sb-cc3-tack is-pink" aria-hidden="true" />
+                <img src={artResponsiveFeedImg} alt="" loading="eager" />
+              </figure>
+              <figure className="sb-cc3-pin-photo is-b">
+                <span className="sb-cc3-tack is-blue" aria-hidden="true" />
+                <img src={artNutrisiBesiImg} alt="" loading="eager" />
+              </figure>
+              <div className="sb-cc3-note is-pink">
+                <span className="sb-cc3-tack is-navy" aria-hidden="true" />
+                <span>Drafting</span>
+              </div>
+              <div className="sb-cc3-note is-cream">
+                <span className="sb-cc3-tack is-pink" aria-hidden="true" />
+                <span>QC SEO</span>
+              </div>
+              <figure className="sb-cc3-pin-photo is-c">
+                <span className="sb-cc3-tack is-cream" aria-hidden="true" />
+                <img src={artTeksturBayiImg} alt="" loading="eager" />
+              </figure>
+            </div>
+          </div>
+
+          {/* AREA TENGAH — EDITORIAL: Actual Notion CMS screenshot + integrated review checklist */}
           <div
             className="sb-cc3-quad-slot"
             style={{ transform: transforms.notionMonitor }}
           >
             <div
-              className={`sb-cc3-notion-screen ${stage >= 2 ? 'is-shown' : ''}`}
-              aria-label="Database artikel Notion CMS SobatBunda"
+              className={`sb-cc3-editorial-screen ${stage >= 3 ? 'is-shown' : ''}`}
+              aria-label="Database artikel Notion CMS SobatBunda dan checklist review"
             >
-              <img
-                src={chapter3NotionImg}
-                alt="Tampilan Notion CMS Blog Articles SobatBunda"
-                loading="eager"
-              />
+              <div className="sb-cc3-notion-pane">
+                <img
+                  src={chapter3NotionImg}
+                  alt="Tampilan database Blog Articles Notion CMS SobatBunda"
+                  loading="eager"
+                />
+              </div>
+              <aside className="sb-cc3-qc-rail" aria-label="Checklist review editorial">
+                <p className="sb-cc3-qc-heading">Editorial QC</p>
+                <div className="sb-cc3-qc-divider" aria-hidden="true" />
+                <ul className="sb-cc3-qc-list">
+                  {CH3_REVIEW_CHECKLIST.map((item, idx) => (
+                    <li
+                      key={item}
+                      className={`sb-cc3-qc-item ${stage >= 3 ? 'is-checked' : ''}`}
+                      style={{ transitionDelay: `${260 + idx * 280}ms` }}
+                    >
+                      <span className="sb-cc3-qc-box" aria-hidden="true">
+                        <Check className="sb-cc3-qc-check" strokeWidth={3} />
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="sb-cc3-qc-foot">Tips Bunda · Nutrisi · Resep</p>
+              </aside>
               <div className="sb-cc3-screen-glass" aria-hidden="true" />
             </div>
           </div>
 
-          {/* 3. CONVEYOR & QUALITY CONTROL — Article sheets traveling flush along roller belt */}
-          <div
-            className={`sb-cc3-sheet-rail ${stage >= 2 ? 'is-running' : ''}`}
-            aria-hidden="true"
-          >
-            {[0, 1, 2].map((idx) => (
-              <div
-                key={idx}
-                className="sb-cc3-paper-sheet"
-                style={{ animationDelay: `${idx * -3.1}s` }}
-              >
-                <span className="sb-cc3-paper-shadow" />
-                <span className="sb-cc3-paper-page" />
-              </div>
-            ))}
-          </div>
-
-          {/* Subtle green/amber QC scan glow directly under inspection lens */}
-          <div
-            className={`sb-cc3-qc-beam ${stage >= 3 ? 'is-shown' : ''}`}
-            aria-hidden="true"
-          />
-
-          {/* Exit ramp sheets sliding smoothly down conveyor toward Publishing monitor */}
-          <div
-            className={`sb-cc3-ramp-rail ${stage >= 4 ? 'is-running' : ''}`}
-            aria-hidden="true"
-          >
-            {[0, 1].map((idx) => (
-              <div
-                key={idx}
-                className="sb-cc3-paper-sheet is-ramp"
-                style={{ animationDelay: `${idx * -2.2}s` }}
-              >
-                <span className="sb-cc3-paper-shadow" />
-                <span className="sb-cc3-paper-page is-checked" />
-              </div>
-            ))}
-          </div>
-
-          {/* 4. PUBLISHING — Real SobatBunda blog preview integrated inside right-side monitor */}
+          {/* AREA KANAN — PUBLISHING: Larger monitor showing real SobatBunda blog articles */}
           <div
             className="sb-cc3-quad-slot"
             style={{ transform: transforms.publishMonitor }}
           >
             <div
-              className={`sb-cc3-pub-screen ${stage >= 3 ? 'is-shown' : ''}`}
-              aria-label="Pratinjau halaman blog SobatBunda"
+              className={`sb-cc3-pub-screen ${stage >= 4 ? 'is-shown' : ''}`}
+              aria-label="Halaman blog SobatBunda dengan artikel yang sudah terbit"
             >
               <div className="sb-cc3-pub-bar">
                 <span className="sb-cc3-pub-url">sobatbunda.vercel.app/artikel</span>
               </div>
               <div className="sb-cc3-pub-brand">
                 <strong>SobatBunda</strong>
-                <span>Blog</span>
+                <span>Blog Edukasi</span>
               </div>
               <div className="sb-cc3-pub-feed">
                 <article
-                  className={`sb-cc3-pub-post is-featured ${stage >= 5 ? 'is-published' : ''}`}
+                  className={`sb-cc3-pub-post ${stage >= 4 ? 'is-published' : ''}`}
+                  style={{ transitionDelay: '120ms' }}
                 >
-                  <img
-                    src={featuredImg}
-                    alt={featuredTitle}
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      e.currentTarget.src = artNutrisiBesiImg;
-                    }}
-                  />
+                  <div className="sb-cc3-pub-thumb">
+                    <img
+                      src={featuredImg}
+                      alt={featuredTitle}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.src = artResponsiveFeedImg;
+                      }}
+                    />
+                  </div>
                   <div className="sb-cc3-pub-meta">
-                    <em>{featuredCategory}</em>
+                    <p className="sb-cc3-pub-kicker">{featuredCategory}</p>
                     <h3>{featuredTitle}</h3>
                   </div>
                 </article>
                 <article
-                  className={`sb-cc3-pub-post is-secondary ${stage >= 5 ? 'is-published' : ''}`}
+                  className={`sb-cc3-pub-post ${stage >= 4 ? 'is-published' : ''}`}
+                  style={{ transitionDelay: '300ms' }}
                 >
-                  <img
-                    src={secondImg}
-                    alt={secondTitle}
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      e.currentTarget.src = artPaduPadanImg;
-                    }}
-                  />
+                  <div className="sb-cc3-pub-thumb">
+                    <img
+                      src={secondImg}
+                      alt={secondTitle}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.src = artNutrisiBesiImg;
+                      }}
+                    />
+                  </div>
                   <div className="sb-cc3-pub-meta">
-                    <em>{secondCategory}</em>
+                    <p className="sb-cc3-pub-kicker">{secondCategory}</p>
                     <h3>{secondTitle}</h3>
                   </div>
                 </article>
@@ -942,18 +1056,21 @@ export const Chapter3CoverSlide: React.FC<SlideRenderProps> = ({
             </div>
           </div>
 
-          {/* 5. Physical miniature workstation plaques mounted flush on the oak baseboard rim */}
+          {/* Three engraved cream wooden plaques mounted flush on the front oak baseboard */}
           <div className={`sb-cc3-plaque is-kw ${stage >= 1 ? 'is-shown' : ''}`}>
-            Keyword Research
+            <span className="sb-cc3-rivet" aria-hidden="true" />
+            <span>Keyword Research</span>
+            <span className="sb-cc3-rivet" aria-hidden="true" />
           </div>
-          <div className={`sb-cc3-plaque is-draft ${stage >= 2 ? 'is-shown' : ''}`}>
-            Content Drafting
-          </div>
-          <div className={`sb-cc3-plaque is-qc ${stage >= 3 ? 'is-shown' : ''}`}>
-            Quality Control
+          <div className={`sb-cc3-plaque is-draft ${stage >= 3 ? 'is-shown' : ''}`}>
+            <span className="sb-cc3-rivet" aria-hidden="true" />
+            <span>Content Drafting &amp; Review</span>
+            <span className="sb-cc3-rivet" aria-hidden="true" />
           </div>
           <div className={`sb-cc3-plaque is-pub ${stage >= 4 ? 'is-shown' : ''}`}>
-            Publishing
+            <span className="sb-cc3-rivet" aria-hidden="true" />
+            <span>Publishing</span>
+            <span className="sb-cc3-rivet" aria-hidden="true" />
           </div>
         </div>
       </div>
@@ -968,14 +1085,121 @@ export const Chapter3CoverSlide: React.FC<SlideRenderProps> = ({
 };
 
 /* ==========================================================================
-   CHAPTER IV — Digital Marketing Broadcasting Studio (4 Connected Rooms)
+   CHAPTER IV — Digital Marketing City (4 Connected Night-Time Buildings)
    ========================================================================== */
+// Sequential city light-up choreography completes within ~3.7s; all buildings stay lit.
+const CH4_CITY_TIMINGS_MS = [240, 1120, 2060, 2980] as const;
+
+// Measured 1376×768 world-coordinate quads verified on chapter4_marketing_city.webp
+const CH4_CITY_QUADS = {
+  liveSign: [
+    [198, 389],
+    [390, 395],
+    [390, 436],
+    [198, 433],
+  ] as Quad,
+  adsSign: [
+    [434, 333],
+    [597, 343],
+    [597, 376],
+    [434, 366],
+  ] as Quad,
+  adsBillboard: [
+    [538, 405],
+    [619, 407],
+    [619, 487],
+    [538, 488],
+  ] as Quad,
+  analyticsSign: [
+    [710, 253],
+    [888, 253],
+    [888, 287],
+    [710, 287],
+  ] as Quad,
+  analyticsScreen: [
+    [723, 306],
+    [873, 306],
+    [873, 392],
+    [723, 392],
+  ] as Quad,
+  sellerSign: [
+    [991, 365],
+    [1185, 361],
+    [1185, 410],
+    [991, 414],
+  ] as Quad,
+};
+
+// Physical unmodified MOMACY jar WebPs seated inside the empty illuminated Seller Center wooden bays.
+// Local coordinates are relative to the clipped showcase window pane (x: 1104..1186, y: 494..554).
+const CH4_SELLER_SHELF_JARS = [
+  // Upper shelf bay (oak top surface y=517 -> local 23px)
+  { key: 'u1', img: momacyTeriNasiImg, alt: 'Kremesan Teri Nasi MOMACY', x: 14, y: 23, h: 19, sink: '4.6%' },
+  { key: 'u2', img: momacyIkanKembungImg, alt: 'Kremesan Ikan Kembung MOMACY', x: 32, y: 23, h: 19, sink: '3.6%' },
+  { key: 'u3', img: momacyIkanLeleImg, alt: 'Kremesan Ikan Lele MOMACY', x: 50, y: 23, h: 19, sink: '3.1%' },
+  { key: 'u4', img: momacyDagingSapiImg, alt: 'Abon Daging Sapi MOMACY', x: 68, y: 23, h: 18, sink: '0%' },
+  // Lower shelf bay left clear half (oak top surface y=549 -> local 55px; right side occluded by planter)
+  { key: 'l1', img: momacyIkanLeleImg, alt: 'Kremesan Ikan Lele MOMACY', x: 15, y: 55, h: 21, sink: '3.1%' },
+  { key: 'l2', img: momacyTeriNasiImg, alt: 'Kremesan Teri Nasi MOMACY', x: 33, y: 55, h: 20, sink: '4.6%' },
+] as const;
+
+// Miniature MOMACY jars resting cleanly on the warm wooden desk inside TikTok LIVE Studio (y=549).
+const CH4_LIVE_DESK_JARS = [
+  { key: 'd1', img: momacyTeriNasiImg, alt: 'Kremesan Teri Nasi MOMACY', x: 257, y: 549, h: 15, sink: '4.6%' },
+  { key: 'd2', img: momacyIkanKembungImg, alt: 'Kremesan Ikan Kembung MOMACY', x: 268, y: 549, h: 14, sink: '3.6%' },
+] as const;
+
+function useMarketingCityStage(isActive: boolean, visitEpoch: number): number {
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    if (!isActive) {
+      setStage(0);
+      return;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setStage(4);
+      return;
+    }
+
+    setStage(0);
+    const timers: number[] = [];
+    CH4_CITY_TIMINGS_MS.forEach((delay, idx) => {
+      timers.push(window.setTimeout(() => setStage(idx + 1), delay));
+    });
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [isActive, visitEpoch]);
+
+  return stage;
+}
+
 export const Chapter4CoverSlide: React.FC<SlideRenderProps> = ({
   isActive,
   visitEpoch,
 }) => {
-  const stage = useChapterIntroStage(isActive, visitEpoch);
+  const stage = useMarketingCityStage(isActive, visitEpoch);
   const tabHidden = useTabHidden();
+  const worldRef = useRef<HTMLDivElement | null>(null);
+  const worldScale = useWorldScale(worldRef, 1376);
+
+  const transforms = useMemo(
+    () => ({
+      liveSign: getQuadMatrix3d(384, 84, CH4_CITY_QUADS.liveSign),
+      adsSign: getQuadMatrix3d(326, 68, CH4_CITY_QUADS.adsSign),
+      adsBillboard: getQuadMatrix3d(200, 200, CH4_CITY_QUADS.adsBillboard),
+      analyticsSign: getQuadMatrix3d(356, 68, CH4_CITY_QUADS.analyticsSign),
+      analyticsScreen: getQuadMatrix3d(300, 172, CH4_CITY_QUADS.analyticsScreen),
+      sellerSign: getQuadMatrix3d(388, 98, CH4_CITY_QUADS.sellerSign),
+    }),
+    []
+  );
 
   return (
     <div
@@ -984,127 +1208,223 @@ export const Chapter4CoverSlide: React.FC<SlideRenderProps> = ({
       data-active={isActive ? 'true' : 'false'}
       data-tab-hidden={tabHidden ? 'true' : 'false'}
     >
-      <div className="sb-cc-world is-contain" aria-label="Studio empat ruang kampanye SobatBunda">
-        <img src={chapter4Bg} alt="" className="sb-cc-world-bg" />
+      <div
+        ref={worldRef}
+        className="sb-cc-world is-city-fit"
+        aria-label="Digital Marketing City SobatBunda — TikTok LIVE, TikTok Ads, Analytics, dan Seller Center"
+      >
+        <img
+          src={chapter4Bg}
+          alt="Diorama miniatur kota malam pemasaran digital SobatBunda dengan empat bangunan terhubung"
+          className="sb-cc-world-bg"
+        />
 
-        {/* Room 1 — TikTok LIVE: ring light glow, host, smartphone, MOMACY jars */}
-        <div className={`sb-cc4-live-room ${stage >= 1 ? 'is-lit' : ''}`}>
-          <div className="sb-cc4-ring-glow" aria-hidden="true" />
-          <div className="sb-cc4-phone-mount" aria-hidden="true">
-            <span className="sb-cc4-phone-screen" />
-          </div>
-          <div className="sb-cc4-host-crop" aria-hidden="true">
-            <img
-              src="/images/team/maria.webp"
-              alt=""
-              loading="eager"
-            />
-          </div>
-          <div className="sb-cc4-desk-products" aria-hidden="true">
-            <img src={KEYNOTE_ASSETS.featuredProducts[0].image} alt="" loading="eager" />
-            <img src={KEYNOTE_ASSETS.featuredProducts[1].image} alt="" loading="eager" />
-          </div>
-          {stage >= 2 && (
-            <div className="sb-cc4-hearts" aria-hidden="true">
-              <Heart className="sb-cc4-heart is-a fill-current" />
-              <Heart className="sb-cc4-heart is-b fill-current" />
-              <Heart className="sb-cc4-heart is-c fill-current" />
-            </div>
-          )}
-        </div>
-
-        {/* Room 2 — TikTok Ads: real ad creatives inside the whiteboard (no fake status label) */}
-        <div className={`sb-cc4-ads-board ${stage >= 2 ? 'is-lit' : ''}`}>
-          <div className="sb-cc4-ad-frame is-primary">
-            <img
-              src={KEYNOTE_ASSETS.bikinWaktuMakanSeru}
-              alt="Materi kreatif TikTok Ads SobatBunda"
-              loading="eager"
-            />
-          </div>
-          <div className="sb-cc4-ad-frame is-secondary">
-            <img
-              src={KEYNOTE_ASSETS.paketBundlingShowcase}
-              alt="Materi kreatif paket bundling MOMACY"
-              loading="eager"
-            />
-          </div>
-        </div>
-
-        {/* Room 3 — Analytics: dual monitors with clearly illustrative SVG charts */}
-        <div className={`sb-cc4-monitors ${stage >= 3 ? 'is-lit' : ''}`} aria-hidden="true">
-          <div className="sb-cc4-screen is-left">
-            <svg viewBox="0 0 100 56" fill="none" preserveAspectRatio="none">
-              <path
-                d="M4 44 L22 36 L40 40 L58 24 L76 28 L96 10 L96 54 L4 54 Z"
-                fill="rgba(188,228,244,0.18)"
-              />
-              <path
-                d="M4 44 L22 36 L40 40 L58 24 L76 28 L96 10"
-                stroke="#BCE4F4"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="sb-cc4-chart-line"
-              />
-            </svg>
-          </div>
-          <div className="sb-cc4-screen is-right">
-            <svg viewBox="0 0 100 56" fill="none">
-              <rect x="8" y="34" width="12" height="18" rx="2" fill="#FCC4C4" className="sb-cc4-bar is-1" />
-              <rect x="27" y="24" width="12" height="28" rx="2" fill="#BCE4F4" className="sb-cc4-bar is-2" />
-              <rect x="46" y="18" width="12" height="34" rx="2" fill="#FCC4C4" className="sb-cc4-bar is-3" />
-              <rect x="65" y="12" width="12" height="40" rx="2" fill="#BCE4F4" className="sb-cc4-bar is-4" />
-              <rect x="84" y="20" width="10" height="32" rx="2" fill="#FFF7E8" opacity="0.82" className="sb-cc4-bar is-5" />
-            </svg>
-          </div>
-        </div>
-
-        {/* Room 4 — Seller Center: animated parcel sliding across packing table */}
-        <div className={`sb-cc4-parcel-zone ${stage >= 4 ? 'is-lit' : ''}`} aria-hidden="true">
-          <div className="sb-cc4-moving-parcel">
-            <Package className="sb-cc4-parcel-icon" strokeWidth={1.8} />
-          </div>
-        </div>
-
-        {/* Continuous data signals along the physical floor conduit linking all 4 rooms */}
-        <svg
-          className="sb-cc4-floor-conduit"
-          viewBox="0 0 1376 768"
-          preserveAspectRatio="none"
+        {/* Sequential warm architectural & streetlamp glow pools */}
+        <div
+          className={`sb-cc4-glow is-lamps ${stage >= 1 ? 'is-lit' : ''}`}
           aria-hidden="true"
-        >
-          <path
-            d="M 275 574 L 1135 574"
-            stroke="rgba(188, 228, 244, 0.3)"
-            strokeWidth="3"
-          />
-          {stage >= 2 && (
-            <>
-              <path
-                d="M 275 574 L 1135 574"
-                stroke="#FCC4C4"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                className="sb-cc4-pulse is-a"
-              />
-              <path
-                d="M 275 574 L 1135 574"
-                stroke="#BCE4F4"
-                strokeWidth="3"
-                strokeLinecap="round"
-                className="sb-cc4-pulse is-b"
-              />
-            </>
-          )}
-        </svg>
+        />
+        <div
+          className={`sb-cc4-glow is-live ${stage >= 1 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc4-glow is-ads ${stage >= 2 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc4-glow is-dome ${stage >= 3 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc4-glow is-seller ${stage >= 4 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
 
-        {/* Simple room labels aligned neatly below the cream frame */}
-        <div className={`sb-cc4-room-labels ${stage >= 2 ? 'is-shown' : ''}`}>
-          <span style={{ left: '17.4%' }}>TikTok LIVE</span>
-          <span style={{ left: '38.8%' }}>TikTok Ads</span>
-          <span style={{ left: '61.4%' }}>Analytics</span>
-          <span style={{ left: '82.8%' }}>Seller Center</span>
+        {/* Exact 1376×768 homography plane scaled uniformly over the miniature city */}
+        <div
+          className="sb-cc4-plane"
+          style={{ transform: `scale(${worldScale})` }}
+        >
+          {/* 1. FRONT LEFT — TikTok LIVE Studio (Soft Pink) */}
+          <div
+            className="sb-cc4-quad-slot"
+            style={{ transform: transforms.liveSign }}
+          >
+            <div className={`sb-cc4-sign is-live ${stage >= 1 ? 'is-lit' : ''}`}>
+              <Radio className="sb-cc4-sign-icon" strokeWidth={2.5} aria-hidden="true" />
+              <span className="sb-cc4-sign-text">TikTok</span>
+              <span className="sb-cc4-live-tag">LIVE</span>
+            </div>
+          </div>
+
+          <div
+            className={`sb-cc4-desk-jars ${stage >= 1 ? 'is-lit' : ''}`}
+            aria-hidden="true"
+          >
+            {CH4_LIVE_DESK_JARS.map((jar) => (
+              <React.Fragment key={jar.key}>
+                <span
+                  className="sb-cc4-jar-shadow"
+                  style={{ left: jar.x, top: jar.y, width: Math.round(jar.h * 0.58) }}
+                />
+                <img
+                  src={jar.img}
+                  alt=""
+                  className="sb-cc4-jar is-live-desk"
+                  loading="eager"
+                  style={{
+                    left: jar.x,
+                    top: jar.y,
+                    height: jar.h,
+                    transform: `translate(-50%, calc(-100% + ${jar.sink}))`,
+                  }}
+                />
+              </React.Fragment>
+            ))}
+          </div>
+
+          {/* 2. BACK LEFT — TikTok Ads Creative Agency (Baby Blue) */}
+          <div
+            className="sb-cc4-quad-slot"
+            style={{ transform: transforms.adsSign }}
+          >
+            <div className={`sb-cc4-sign is-ads ${stage >= 2 ? 'is-lit' : ''}`}>
+              <Sparkles className="sb-cc4-sign-icon" strokeWidth={2.4} aria-hidden="true" />
+              <span className="sb-cc4-sign-text">TikTok Ads</span>
+            </div>
+          </div>
+
+          <div
+            className="sb-cc4-quad-slot"
+            style={{ transform: transforms.adsBillboard }}
+          >
+            <div className={`sb-cc4-billboard ${stage >= 2 ? 'is-lit' : ''}`}>
+              <img
+                src={KEYNOTE_ASSETS.bikinWaktuMakanSeru}
+                alt="Materi kreatif iklan SobatBunda"
+                loading="eager"
+              />
+              <div className="sb-cc4-billboard-cap">
+                <span>SobatBunda</span>
+              </div>
+              <div className="sb-cc4-glass-sheen" aria-hidden="true" />
+            </div>
+          </div>
+
+          {/* 3. CENTER TALLEST FOCAL POINT — Analytics Observatory Tower (Navy) */}
+          <div
+            className="sb-cc4-quad-slot"
+            style={{ transform: transforms.analyticsSign }}
+          >
+            <div className={`sb-cc4-sign is-analytics ${stage >= 3 ? 'is-lit' : ''}`}>
+              <BarChart3 className="sb-cc4-sign-icon" strokeWidth={2.4} aria-hidden="true" />
+              <span className="sb-cc4-sign-text">Analytics</span>
+            </div>
+          </div>
+
+          <div
+            className="sb-cc4-quad-slot"
+            style={{ transform: transforms.analyticsScreen }}
+          >
+            <div
+              className={`sb-cc4-analytics-screen ${stage >= 3 ? 'is-lit' : ''}`}
+              aria-label="Ilustrasi monitoring Google Search Console dan GA4 tanpa angka"
+            >
+              <div className="sb-cc4-screen-top">
+                <span className="sb-cc4-screen-dot is-blue" />
+                <span className="sb-cc4-screen-dot is-pink" />
+                <span className="sb-cc4-screen-label">GSC · GA4</span>
+              </div>
+              <svg
+                className="sb-cc4-screen-svg"
+                viewBox="0 0 260 120"
+                fill="none"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {/* Subtle guide grid lines */}
+                <path
+                  d="M12 24 H248 M12 52 H248 M12 80 H248 M12 108 H248"
+                  stroke="rgba(188,228,244,0.12)"
+                  strokeWidth="1"
+                />
+                {/* Illustrative bars (no numeric labels or claims) */}
+                <rect x="26" y="84" width="22" height="24" rx="3" fill="rgba(188,228,244,0.38)" className="sb-cc4-bar" />
+                <rect x="64" y="72" width="22" height="36" rx="3" fill="rgba(252,196,196,0.44)" className="sb-cc4-bar is-d2" />
+                <rect x="102" y="64" width="22" height="44" rx="3" fill="rgba(188,228,244,0.52)" className="sb-cc4-bar is-d3" />
+                <rect x="140" y="54" width="22" height="54" rx="3" fill="rgba(188,228,244,0.62)" className="sb-cc4-bar is-d4" />
+                <rect x="178" y="42" width="22" height="66" rx="3" fill="rgba(252,196,196,0.64)" className="sb-cc4-bar is-d5" />
+                <rect x="216" y="34" width="22" height="74" rx="3" fill="rgba(188,228,244,0.78)" className="sb-cc4-bar is-d6" />
+                {/* Illustrative line trend */}
+                <path
+                  d="M37 78 L75 66 L113 58 L151 47 L189 35 L227 24"
+                  stroke="#FFF7E8"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="sb-cc4-trend-line"
+                />
+                {[
+                  [37, 78],
+                  [75, 66],
+                  [113, 58],
+                  [151, 47],
+                  [189, 35],
+                  [227, 24],
+                ].map(([cx, cy], idx) => (
+                  <circle
+                    key={idx}
+                    cx={cx}
+                    cy={cy}
+                    r="4"
+                    fill="#052C65"
+                    stroke="#FFF7E8"
+                    strokeWidth="2"
+                  />
+                ))}
+              </svg>
+              <div className="sb-cc4-glass-sheen" aria-hidden="true" />
+            </div>
+          </div>
+
+          {/* 4. RIGHT — Seller Center Shop & Fulfillment (Cream + Burgundy) */}
+          <div
+            className="sb-cc4-quad-slot"
+            style={{ transform: transforms.sellerSign }}
+          >
+            <div className={`sb-cc4-sign is-seller ${stage >= 4 ? 'is-lit' : ''}`}>
+              <ShoppingCart className="sb-cc4-sign-icon" strokeWidth={2.5} aria-hidden="true" />
+              <span className="sb-cc4-sign-text">Seller Center</span>
+            </div>
+          </div>
+
+          <div
+            className={`sb-cc4-shelf-bay ${stage >= 4 ? 'is-lit' : ''}`}
+            aria-label="Produk asli MOMACY di rak display Seller Center"
+          >
+            {CH4_SELLER_SHELF_JARS.map((jar, idx) => (
+              <React.Fragment key={jar.key}>
+                <span
+                  className="sb-cc4-jar-shadow"
+                  style={{ left: jar.x, top: jar.y, width: Math.round(jar.h * 0.62) }}
+                />
+                <img
+                  src={jar.img}
+                  alt={jar.alt}
+                  className="sb-cc4-jar is-shelf"
+                  loading="eager"
+                  style={{
+                    left: jar.x,
+                    top: jar.y,
+                    height: jar.h,
+                    transform: `translate(-50%, calc(-100% + ${jar.sink}))`,
+                    transitionDelay: `${idx * 70}ms`,
+                  }}
+                />
+              </React.Fragment>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -1113,21 +1433,89 @@ export const Chapter4CoverSlide: React.FC<SlideRenderProps> = ({
         <h2 className="sb-cc-title">Campaigns &amp; Performance</h2>
       </header>
       <p className="sb-cc4-disclaimer">
-        Visualisasi alur kampanye — grafik monitor bersifat ilustratif.
+        Grafik layar Analytics bersifat ilustratif tanpa data angka.
       </p>
     </div>
   );
 };
 
 /* ==========================================================================
-   CHAPTER V — Strategy Workshop
+   CHAPTER V — Brand Design Workshop (Open Wooden Miniature Studio)
    ========================================================================== */
+// Sequential evaluation -> current brand -> proposal -> 3 recommendations (~3.9s total).
+const CH5_WORKSHOP_TIMINGS_MS = [220, 940, 1720, 2500, 3040, 3560] as const;
+
+// Measured 1376×768 world-coordinate quads verified on chapter5_brand_workshop.webp
+const CH5_WORKSHOP_QUADS = {
+  // Blank spiral-bound open cream report book resting on left reading stand
+  book: [
+    [145, 381],
+    [324, 365],
+    [359, 501],
+    [178, 520],
+  ] as Quad,
+  // Blank dark slate monitor glass in the right-side Digital Ecosystem bay
+  monitor: [
+    [1025, 356],
+    [1163, 359],
+    [1159, 428],
+    [1017, 424],
+  ] as Quad,
+};
+
+// Authentic unmodified MOMACY jars seated directly on the left Soft Pink pedestal (y=424..426)
+const CH5_CURRENT_JARS = [
+  { key: 'teri', img: momacyTeriNasiImg, alt: 'Kemasan asli Kremesan Teri Nasi MOMACY', x: 526, y: 423, h: 66, sink: '4.6%' },
+  { key: 'kembung', img: momacyIkanKembungImg, alt: 'Kemasan asli Kremesan Ikan Kembung MOMACY', x: 576, y: 426, h: 72, sink: '3.6%' },
+] as const;
+
+function useBrandWorkshopStage(isActive: boolean, visitEpoch: number): number {
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    if (!isActive) {
+      setStage(0);
+      return;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setStage(6);
+      return;
+    }
+
+    setStage(0);
+    const timers: number[] = [];
+    CH5_WORKSHOP_TIMINGS_MS.forEach((delay, idx) => {
+      timers.push(window.setTimeout(() => setStage(idx + 1), delay));
+    });
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [isActive, visitEpoch]);
+
+  return stage;
+}
+
 export const Chapter5CoverSlide: React.FC<SlideRenderProps> = ({
   isActive,
   visitEpoch,
 }) => {
-  const stage = useChapterIntroStage(isActive, visitEpoch);
+  const stage = useBrandWorkshopStage(isActive, visitEpoch);
   const tabHidden = useTabHidden();
+  const worldRef = useRef<HTMLDivElement | null>(null);
+  const worldScale = useWorldScale(worldRef, 1376);
+
+  const transforms = useMemo(
+    () => ({
+      book: getQuadMatrix3d(232, 174, CH5_WORKSHOP_QUADS.book),
+      monitor: getQuadMatrix3d(276, 140, CH5_WORKSHOP_QUADS.monitor),
+    }),
+    []
+  );
 
   return (
     <div
@@ -1136,101 +1524,191 @@ export const Chapter5CoverSlide: React.FC<SlideRenderProps> = ({
       data-active={isActive ? 'true' : 'false'}
       data-tab-hidden={tabHidden ? 'true' : 'false'}
     >
-      <div className="sb-cc-world" aria-label="Meja kerja evaluasi dan rekomendasi SobatBunda">
-        <img src={chapter5Bg} alt="" className="sb-cc-world-bg" />
+      <div
+        ref={worldRef}
+        className="sb-cc-world is-workshop-fit"
+        aria-label="Brand Design Workshop SobatBunda — Evaluasi Proyek, perbandingan MOMACY dan konsep MOMACY DAILY, serta tiga rekomendasi strategis"
+      >
+        <img
+          src={chapter5Bg}
+          alt="Diorama miniatur Brand Design Workshop berbahan kayu dan pastel khas SobatBunda"
+          className="sb-cc-world-bg"
+        />
 
-        {/* Stage 1: Brass desk lamp illuminates strategy workspace */}
-        <div className="sb-cc5-lamp-cone" aria-hidden="true" />
-        <div className="sb-cc5-lamp-bulb" aria-hidden="true" />
+        {/* Warm architectural light pools tied to each sequential step */}
+        <div
+          className={`sb-cc5-glow is-book ${stage >= 1 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc5-glow is-current ${stage >= 2 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc5-glow is-proposal ${stage >= 3 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc5-glow is-rec-1 ${stage >= 4 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc5-glow is-rec-2 ${stage >= 5 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
+        <div
+          className={`sb-cc5-glow is-rec-3 ${stage >= 6 ? 'is-lit' : ''}`}
+          aria-hidden="true"
+        />
 
-        {/* Stage 3 & 4: Wall corkboard holds existing MOMACY vs conceptual MOMACY DAILY + 3 sticky notes */}
-        <div className="sb-cc5-corkboard" aria-label="Papan strategi dan konsep usulan">
-          <div className={`sb-cc5-pinned-compare ${stage >= 3 ? 'is-shown' : ''}`}>
-            <div className="sb-cc5-pin-card is-current">
-              <span className="sb-cc5-pushpin" aria-hidden="true" />
-              <img
-                src="/images/portfolio/momacy-authentic-logo.png"
-                alt="Logo asli MOMACY"
-                loading="eager"
-              />
-              <small>MOMACY · Saat Ini</small>
+        {/* Fixed 1376×768 logical coordinate plane scaled uniformly over workshop pixels */}
+        <div
+          className="sb-cc5-plane"
+          style={{ transform: `scale(${worldScale})` }}
+        >
+          {/* 1. LEFT AREA — PROJECT EVALUATION (Open Book on Reading Stand) */}
+          <div
+            className="sb-cc5-quad-slot"
+            style={{ transform: transforms.book }}
+          >
+            <div
+              className={`sb-cc5-book-page ${stage >= 1 ? 'is-lit' : ''}`}
+              aria-label="Ruang lingkup evaluasi proyek SobatBunda"
+            >
+              <div className="sb-cc5-book-title">Evaluasi Proyek</div>
+              <div className="sb-cc5-book-list">
+                <div className="sb-cc5-book-row">
+                  <Search className="sb-cc5-book-icon" strokeWidth={2.2} aria-hidden="true" />
+                  <span>Traffic &amp; Discovery</span>
+                </div>
+                <div className="sb-cc5-book-row">
+                  <ShieldCheck className="sb-cc5-book-icon" strokeWidth={2.2} aria-hidden="true" />
+                  <span>Content &amp; Trust</span>
+                </div>
+                <div className="sb-cc5-book-row">
+                  <ShoppingCart className="sb-cc5-book-icon" strokeWidth={2.2} aria-hidden="true" />
+                  <span>Conversion &amp; Sales</span>
+                </div>
+              </div>
             </div>
+          </div>
 
-            <span className="sb-cc5-compare-arrow" aria-hidden="true">→</span>
+          {/* 2. CENTER AREA — REBRANDING PROPOSAL (Authentic MOMACY vs MOMACY DAILY Concept) */}
+          {/* Left: Authentic current logo pinned on corkboard + actual MOMACY jars on left pedestal */}
+          <div
+            className={`sb-cc5-logo-card ${stage >= 2 ? 'is-shown' : ''}`}
+            aria-label="Identitas MOMACY saat ini"
+          >
+            <span className="sb-cc5-pin is-burgundy" aria-hidden="true" />
+            <img
+              src="/images/portfolio/momacy-authentic-logo.png"
+              alt="Logo asli MOMACY"
+              loading="eager"
+            />
+          </div>
 
-            <div className="sb-cc5-pin-card is-concept">
-              <span className="sb-cc5-pushpin is-blue" aria-hidden="true" />
+          <div className={`sb-cc5-pedestal-jars ${stage >= 2 ? 'is-shown' : ''}`}>
+            {CH5_CURRENT_JARS.map((jar) => (
+              <React.Fragment key={jar.key}>
+                <span
+                  className="sb-cc5-contact-shadow"
+                  style={{ left: jar.x, top: jar.y, width: Math.round(jar.h * 0.62) }}
+                  aria-hidden="true"
+                />
+                <img
+                  src={jar.img}
+                  alt={jar.alt}
+                  className="sb-cc5-jar"
+                  loading="eager"
+                  style={{
+                    left: jar.x,
+                    top: jar.y,
+                    height: jar.h,
+                    transform: `translate(-50%, calc(-100% + ${jar.sink}))`,
+                  }}
+                />
+              </React.Fragment>
+            ))}
+          </div>
+
+          {/* Direction arrow chip linking current identity to proposed concept */}
+          <div
+            className={`sb-cc5-arrow-chip ${stage >= 3 ? 'is-shown' : ''}`}
+            aria-hidden="true"
+          >
+            <ArrowRight className="sb-cc5-arrow-icon" strokeWidth={2.4} />
+          </div>
+
+          {/* Right: Existing MOMACY DAILY mockup card seated cleanly on right pedestal */}
+          <div
+            className={`sb-cc5-concept-stand ${stage >= 3 ? 'is-shown' : ''}`}
+            aria-label="Konsep usulan MOMACY DAILY — belum diterapkan"
+          >
+            <span className="sb-cc5-pin is-navy" aria-hidden="true" />
+            <div className="sb-cc5-concept-photo">
               <img
                 src={momacyDailyMockupImg}
-                alt="Mockup konseptual MOMACY DAILY"
+                alt="Mockup konsep usulan kemasan MOMACY DAILY"
                 loading="eager"
               />
-              <small>
-                <strong>MOMACY DAILY</strong> · Konsep Usulan
-              </small>
             </div>
+            <div className="sb-cc5-concept-foot" aria-hidden="true" />
           </div>
 
-          {/* 3 physical sticky notes appearing sequentially */}
-          <div className="sb-cc5-stickies" aria-label="Tiga rekomendasi strategis (konsep usulan)">
+          {/* Front workshop plaques anchored flush onto the two blank cream strips */}
+          <div className={`sb-cc5-plaque is-current ${stage >= 2 ? 'is-shown' : ''}`}>
+            MOMACY — Saat Ini
+          </div>
+          <div className={`sb-cc5-plaque is-proposal ${stage >= 3 ? 'is-shown' : ''}`}>
+            MOMACY DAILY — Konsep Usulan
+          </div>
+
+          {/* 3. RIGHT AREA — THREE STRATEGIC RECOMMENDATIONS */}
+          {/* 3b. Digital Ecosystem monitor displaying real SobatBunda hero visual */}
+          <div
+            className="sb-cc5-quad-slot"
+            style={{ transform: transforms.monitor }}
+          >
             <div
-              className={`sb-cc5-sticky is-cream ${stage >= 4 ? 'is-shown' : ''}`}
-              style={{ transitionDelay: '0ms' }}
+              className={`sb-cc5-monitor-screen ${stage >= 5 ? 'is-lit' : ''}`}
+              aria-label="Konsep pengembangan ekosistem digital SobatBunda"
             >
-              <span className="sb-cc5-sticky-num">01</span>
-              <strong>Product &amp; Packaging</strong>
-              <small>Konsep Usulan</small>
+              <div className="sb-cc5-mon-bar">
+                <span className="sb-cc5-mon-dot is-pink" />
+                <span className="sb-cc5-mon-dot is-blue" />
+                <span className="sb-cc5-mon-url">sobatbunda.id</span>
+              </div>
+              <div className="sb-cc5-mon-hero">
+                <img
+                  src={KEYNOTE_ASSETS.heroBanner}
+                  alt="Tampilan situs web SobatBunda"
+                  loading="eager"
+                />
+                <div className="sb-cc5-mon-scrim" aria-hidden="true" />
+                <div className="sb-cc5-mon-copy">
+                  <strong>SobatBunda</strong>
+                  <span>Katalog &amp; Edukasi MPASI</span>
+                </div>
+              </div>
+              <div className="sb-cc5-mon-chips" aria-hidden="true">
+                <span className="is-cream">Kremesan</span>
+                <span className="is-blue">Abon</span>
+                <span className="is-pink">Artikel</span>
+              </div>
+              <div className="sb-cc5-screen-sheen" aria-hidden="true" />
             </div>
-
-            <div
-              className={`sb-cc5-sticky is-blue ${stage >= 4 ? 'is-shown' : ''}`}
-              style={{ transitionDelay: '180ms' }}
-            >
-              <span className="sb-cc5-sticky-num">02</span>
-              <strong>Digital Ecosystem</strong>
-              <small>Konsep Usulan</small>
-            </div>
-
-            <div
-              className={`sb-cc5-sticky is-pink ${stage >= 5 ? 'is-shown' : ''}`}
-              style={{ transitionDelay: '0ms' }}
-            >
-              <span className="sb-cc5-sticky-num">03</span>
-              <strong>Sales &amp; Operations</strong>
-              <small>Konsep Usulan</small>
-            </div>
           </div>
-        </div>
 
-        {/* Stage 2: Evaluation findings sheet resting directly on the tilted desk surface */}
-        <div
-          className={`sb-cc5-desk-doc ${stage >= 2 ? 'is-shown' : ''}`}
-          aria-label="Ringkasan temuan evaluasi aktual"
-        >
-          <div className="sb-cc5-doc-heading">Evaluasi Proyek</div>
-          <div className="sb-cc5-doc-row">
-            <span>Traffic &amp; Discovery</span>
-            <em>Menunggu ekspor</em>
+          {/* Crisp HTML/CSS wooden shelf plaques matching exact baked plaque locations */}
+          <div className={`sb-cc5-rec-plaque is-product ${stage >= 4 ? 'is-shown' : ''}`}>
+            Product &amp; Packaging
           </div>
-          <div className="sb-cc5-doc-row">
-            <span>Content &amp; Trust</span>
-            <em>Temuan parsial</em>
+          <div className={`sb-cc5-rec-plaque is-digital ${stage >= 5 ? 'is-shown' : ''}`}>
+            Digital Ecosystem
           </div>
-          <div className="sb-cc5-doc-row">
-            <span>Conversion &amp; Sales</span>
-            <em>Menunggu ekspor</em>
+          <div className={`sb-cc5-rec-plaque is-ops ${stage >= 6 ? 'is-shown' : ''}`}>
+            Sales &amp; Operations
           </div>
-        </div>
-
-        {/* Animated brass magnifying glass physically examining the desk document */}
-        <div
-          className={`sb-cc5-magnifier ${stage >= 2 ? 'is-examining' : ''}`}
-          aria-hidden="true"
-        >
-          <span className="sb-cc5-mag-rim">
-            <Search className="sb-cc5-mag-glyph" strokeWidth={2.2} />
-          </span>
-          <span className="sb-cc5-mag-handle" />
         </div>
       </div>
 
