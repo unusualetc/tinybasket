@@ -20,6 +20,7 @@ import {
 } from './imageSecurity.ts';
 import {
   applyReconciliationActions,
+  buildBlobInboxListing,
   buildPresentationSnapshot,
   buildReconciliationPreview,
   bulkApproveSafeEvidence,
@@ -28,6 +29,7 @@ import {
   deleteEvidenceRecord,
   deleteSessionRecord,
   getReconciliationPreview,
+  importFromBlobInbox,
   mergeTwoSessions,
   processUploadedEvidenceFile,
   retryOrReprocessEvidence,
@@ -39,8 +41,10 @@ import {
 import {
   getLiveStorageHealth,
   mutateLiveStore,
+  readBlobInboxObjectBytes,
   readEvidenceImageBytes,
   readLiveStore,
+  validateBlobInboxPathname,
 } from './storage.ts';
 import type {
   SellerCenterApprovalStatus,
@@ -74,7 +78,7 @@ function sendSafeError(res: Response, err: any, fallbackMessage: string) {
 }
 
 function stripSensitiveEvidenceFields(ev: any) {
-  const { storageKey: _sk, redactedStorageKey, ...rest } = ev;
+  const { storageKey: _sk, sourceBlobPathname: _sbp, redactedStorageKey, ...rest } = ev;
   return {
     ...rest,
     hasRedactedCopy: Boolean(redactedStorageKey),
@@ -160,6 +164,7 @@ export function createLiveChronicleRouter() {
       const bytes = await readEvidenceImageBytes({
         storageKey: targetKey,
         storageProvider: ev.storageProvider,
+        sourceBlobPathname: ev.redactedStorageKey ? null : ev.sourceBlobPathname,
       });
       if (!bytes) {
         res.status(404).json({ ok: false, error: 'File gambar tidak ditemukan.' });
@@ -343,7 +348,12 @@ export function createLiveChronicleRouter() {
       const store = await readLiveStore();
       const auth = verifyLiveAdminAuth(req, store.authCredential);
       if (!auth.authorized) {
-        res.status(401).json({ ok: false, error: auth.reason || 'Unauthorized' });
+        const status = auth.statusCode || 401;
+        res.status(status).json({
+          ok: false,
+          code: auth.code || undefined,
+          error: auth.reason || 'Unauthorized',
+        });
         return;
       }
       next();
@@ -469,6 +479,7 @@ export function createLiveChronicleRouter() {
       const bytes = await readEvidenceImageBytes({
         storageKey: wantRedacted ? ev.redactedStorageKey! : ev.storageKey,
         storageProvider: ev.storageProvider,
+        sourceBlobPathname: wantRedacted ? null : ev.sourceBlobPathname,
       });
       if (!bytes) {
         res.status(404).json({ ok: false, error: 'File gambar tidak ditemukan.' });
@@ -479,6 +490,109 @@ export function createLiveChronicleRouter() {
       res.status(200).send(bytes);
     } catch (err) {
       sendSafeError(res, err, 'Gagal memuat pratinjau screenshot.');
+    }
+  });
+
+  // ---------------- Authenticated Vercel Blob Inbox Routes (live-chronicle/inbox/) ----------------
+  router.get('/blob-inbox', async (req, res) => {
+    try {
+      // Reject any attempt to override prefix or inject external URLs
+      if (req.query.url !== undefined || req.query.blobUrl !== undefined || req.query.prefix !== undefined) {
+        res.status(400).json({
+          ok: false,
+          code: 'PARAMETER_NOT_ALLOWED',
+          error: 'Prefix dan sumber Blob dikunci secara server-side ke live-chronicle/inbox/.',
+        });
+        return;
+      }
+      const cursor = typeof req.query.cursor === 'string' ? req.query.cursor : null;
+      const limitRaw = req.query.limit !== undefined ? Number(req.query.limit) : 20;
+      const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(50, Math.floor(limitRaw))) : 20;
+
+      const listing = await buildBlobInboxListing({ cursor, limit });
+      res.status(200).json({ ok: true, ...listing });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memuat daftar screenshot dari Vercel Blob.');
+    }
+  });
+
+  router.get('/blob-inbox/thumbnail', async (req, res) => {
+    try {
+      // Never accept arbitrary external URLs
+      if (req.query.url !== undefined || req.query.blobUrl !== undefined || req.query.downloadUrl !== undefined) {
+        res.status(400).json({
+          ok: false,
+          code: 'EXTERNAL_URL_REJECTED',
+          error: 'Thumbnail hanya boleh diambil melalui pathname di folder live-chronicle/inbox/.',
+        });
+        return;
+      }
+      const safePath = validateBlobInboxPathname(req.query.pathname, { requireImageExtension: true });
+      const fetched = await readBlobInboxObjectBytes(safePath);
+      if (!fetched) {
+        res.status(404).json({ ok: false, error: 'File tidak ditemukan di inbox Vercel Blob.' });
+        return;
+      }
+      const lower = safePath.toLowerCase();
+      const mime = lower.endsWith('.png')
+        ? 'image/png'
+        : lower.endsWith('.webp')
+        ? 'image/webp'
+        : 'image/jpeg';
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.status(200).send(fetched.bytes);
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal memuat thumbnail dari Vercel Blob.');
+    }
+  });
+
+  router.post('/blob-inbox/import', async (req, res) => {
+    try {
+      const body = req.body || {};
+      // Explicitly block arbitrary external URLs or custom prefixes
+      if (
+        body.url !== undefined ||
+        body.blobUrl !== undefined ||
+        body.downloadUrl !== undefined ||
+        body.sourceUrl !== undefined ||
+        body.prefix !== undefined
+      ) {
+        res.status(400).json({
+          ok: false,
+          code: 'EXTERNAL_URL_REJECTED',
+          error: 'Sumber import harus berupa pathname di folder live-chronicle/inbox/, bukan URL eksternal.',
+        });
+        return;
+      }
+
+      const safePath = validateBlobInboxPathname(body.pathname, { requireImageExtension: true });
+      const rate = checkUploadRateLimit(`blob-import:${getClientKey(req)}`, 1);
+      if (!rate.allowed) {
+        res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+        res.status(429).json({
+          ok: false,
+          error: `Batas import tercapai. Coba lagi dalam ${rate.retryAfterSeconds} detik.`,
+        });
+        return;
+      }
+
+      const result = await importFromBlobInbox({
+        pathname: safePath,
+        hintBroadcastPhoto: Boolean(body.hintBroadcastPhoto),
+        visibility: body.visibility === 'public_safe' ? 'public_safe' : 'private',
+      });
+
+      res.status(200).json({
+        ok: true,
+        outcome: result.outcome,
+        item: result.item,
+        evidence: result.evidence ? stripSensitiveEvidenceFields(result.evidence) : null,
+        session: result.session,
+        message: result.message,
+      });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal mengimpor screenshot dari Vercel Blob.');
     }
   });
 

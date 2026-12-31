@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  CloudDownload,
   Eye,
   EyeOff,
   FileImage,
@@ -30,6 +31,7 @@ import {
 import {
   LIVE_METRIC_DEFINITIONS,
   LIVE_METRIC_KEYS,
+  type LiveBlobInboxItem,
   type LiveChronicleConfiguration,
   type LiveEvidenceType,
   type LiveEvidenceVisibility,
@@ -52,6 +54,11 @@ import {
 import { invalidateLiveChronicleCache } from '../../portfolio/useLiveChronicle';
 import { SellerCenterManager } from './SellerCenterManager';
 import { EvidenceRedactorModal } from './EvidenceRedactorModal';
+import {
+  BlobInboxModal,
+  createInitialBlobInboxQueueState,
+  type BlobInboxQueueState,
+} from './BlobInboxModal';
 
 interface AdminEvidenceItem {
   id: string;
@@ -100,6 +107,9 @@ interface AuthStatusPayload {
   message: string;
   storage: StorageHealthInfo;
   geminiConfigured: boolean;
+  sessionSecretConfigured?: boolean;
+  sessionSecretSource?: string;
+  sessionSecretMessage?: string | null;
 }
 
 interface UploadQueueItem {
@@ -276,6 +286,16 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
   const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Lifted Vercel Blob inbox state (strictly in React memory so HTTP 401 pauses & resumes cleanly after re-login)
+  const [blobModalOpen, setBlobModalOpen] = useState<boolean>(false);
+  const [blobItems, setBlobItems] = useState<LiveBlobInboxItem[]>([]);
+  const [blobNextCursor, setBlobNextCursor] = useState<string | null>(null);
+  const [blobHasMore, setBlobHasMore] = useState<boolean>(false);
+  const [blobSelectedMap, setBlobSelectedMap] = useState<Record<string, boolean>>({});
+  const [blobQueueState, setBlobQueueState] = useState<BlobInboxQueueState>(() =>
+    createInitialBlobInboxQueueState()
+  );
+
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [activeEvidenceIndex, setActiveEvidenceIndex] = useState<number>(0);
   const [redactTarget, setRedactTarget] = useState<AdminEvidenceItem | null>(null);
@@ -416,8 +436,27 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
     setEvidence([]);
     setSelectedSessionId(null);
     setUploadQueue([]);
+    setBlobModalOpen(false);
+    setBlobItems([]);
+    setBlobNextCursor(null);
+    setBlobHasMore(false);
+    setBlobSelectedMap({});
+    setBlobQueueState(createInitialBlobInboxQueueState());
     void checkAuthStatus();
   };
+
+  const handleBlobUnauthorized = useCallback((message: string) => {
+    setAuthToken('');
+    setBlobModalOpen(false);
+    setAuthError(message || 'Sesi berakhir. Silakan masuk kembali untuk melanjutkan antrean import.');
+  }, []);
+
+  const handleBlobImportBatchComplete = useCallback(async () => {
+    invalidateLiveChronicleCache();
+    if (authToken) {
+      await loadStudioState(authToken);
+    }
+  }, [authToken, loadStudioState]);
 
   const updateQueueItem = (clientId: string, patch: Partial<UploadQueueItem>) => {
     setUploadQueue((prev) =>
@@ -1160,6 +1199,30 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
                   </div>
                 )}
 
+                {authStatus && authStatus.sessionSecretConfigured === false && (
+                  <div className="rounded-2xl border border-[#791F30]/40 bg-[#FFF0D6] p-3.5 text-xs text-[#7A4300] space-y-1">
+                    <div className="font-bold flex items-center gap-1.5">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      LIVE_SESSION_SECRET Belum Ditetapkan
+                    </div>
+                    <p>
+                      {authStatus.sessionSecretMessage ||
+                        'Tetapkan variabel lingkungan LIVE_SESSION_SECRET yang stabil di Vercel agar sesi admin tidak terputus antar instance.'}
+                    </p>
+                  </div>
+                )}
+
+                {blobQueueState.pausedByAuth && blobQueueState.pendingPathnames.length > 0 && (
+                  <div className="rounded-2xl border border-[#092B58]/20 bg-[#B5E1EF]/35 p-3.5 text-xs text-[#092B58]">
+                    <p className="font-bold">
+                      Antrean Import Blob tersimpan ({blobQueueState.pendingPathnames.length} file tersisa).
+                    </p>
+                    <p className="opacity-85 mt-0.5">
+                      Masuk kembali untuk melanjutkan proses tanpa mengulang file yang sudah selesai.
+                    </p>
+                  </div>
+                )}
+
                 <form onSubmit={handleAuthSubmit} className="space-y-4">
                   <div className="space-y-1.5">
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#092B58]/75">
@@ -1321,6 +1384,16 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
           </div>
         )}
 
+        {authStatus && authStatus.sessionSecretConfigured === false && (
+          <div className="rounded-2xl border border-[#791F30]/35 bg-[#FFF0D6] px-4 py-3 text-xs text-[#7A4300] flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {authStatus.sessionSecretMessage ||
+                'LIVE_SESSION_SECRET belum dikonfigurasi di Vercel. Tetapkan secret yang stabil lalu redeploy.'}
+            </p>
+          </div>
+        )}
+
         {!geminiConfigured && (
           <div className="rounded-2xl border border-[#791F30]/35 bg-[#FFF0D6] px-4 py-3 text-xs text-[#7A4300] flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -1455,6 +1528,19 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
               />
               Foto dokumentasi
             </label>
+            <button
+              type="button"
+              onClick={() => setBlobModalOpen(true)}
+              className="rounded-xl bg-[#092B58] hover:bg-[#0D3873] text-[#FCF7E8] font-bold text-xs px-4 py-2.5 shadow-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <CloudDownload className="w-3.5 h-3.5" />
+              Import from Blob
+              {blobQueueState.pausedByAuth && blobQueueState.pendingPathnames.length > 0 && (
+                <span className="ml-0.5 rounded-full bg-[#FCC4C4] text-[#791F30] px-1.5 py-0.5 text-[10px] leading-none font-bold">
+                  {blobQueueState.pendingPathnames.length}
+                </span>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -3057,6 +3143,26 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
           }}
         />
       )}
+      {/* Import from Vercel Blob Inbox Modal */}
+      <BlobInboxModal
+        open={blobModalOpen}
+        token={authToken}
+        items={blobItems}
+        setItems={setBlobItems}
+        nextCursor={blobNextCursor}
+        setNextCursor={setBlobNextCursor}
+        hasMore={blobHasMore}
+        setHasMore={setBlobHasMore}
+        selectedMap={blobSelectedMap}
+        setSelectedMap={setBlobSelectedMap}
+        queueState={blobQueueState}
+        setQueueState={setBlobQueueState}
+        hintBroadcastPhoto={treatAsBroadcastPhoto}
+        setHintBroadcastPhoto={setTreatAsBroadcastPhoto}
+        onClose={() => setBlobModalOpen(false)}
+        onImportBatchComplete={handleBlobImportBatchComplete}
+        onUnauthorized={handleBlobUnauthorized}
+      />
     </div>
   );
 };

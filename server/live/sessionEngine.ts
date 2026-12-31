@@ -7,6 +7,9 @@ import {
   createEmptyMetricsMap,
   type ExtractedFieldValue,
   type LiveAllowedMimeType,
+  type LiveBlobInboxImportRecord,
+  type LiveBlobInboxItem,
+  type LiveBlobInboxStatus,
   type LiveChronicleConfiguration,
   type LiveChronicleStoreData,
   type LiveDataQualityStatus,
@@ -42,12 +45,16 @@ import {
   timeMinutesDiff,
 } from './numberDateParser.ts';
 import {
+  BLOB_INBOX_PREFIX,
   deleteEvidenceImageBytes,
   getLiveStorageHealth,
+  listBlobInboxObjects,
   mutateLiveStore,
+  readBlobInboxObjectBytes,
   readEvidenceImageBytes,
   readLiveStore,
   saveEvidenceImageBytes,
+  validateBlobInboxPathname,
 } from './storage.ts';
 
 /**
@@ -1017,6 +1024,8 @@ export async function processUploadedEvidenceFile(params: {
   originalFilename: string;
   hintBroadcastPhoto?: boolean;
   visibility?: LiveEvidenceVisibility;
+  sourceBlobPathname?: string | null;
+  sourceBlobProvider?: 'vercel-blob' | 'local-dev';
   onStage?: (stage: LiveProcessingStage) => void;
 }): Promise<UploadEvidenceResult> {
   const stageHistory: LiveProcessingStage[] = ['uploading'];
@@ -1085,11 +1094,21 @@ export async function processUploadedEvidenceFile(params: {
     }
 
     const storageKey = `${info.contentHash}.${info.extension}`;
-    const savedBlob = await saveEvidenceImageBytes({
-      storageKey,
-      bytes: params.buffer,
-      mimeType: info.mimeType,
-    });
+    const validatedSourceBlobPath = params.sourceBlobPathname
+      ? validateBlobInboxPathname(params.sourceBlobPathname, { requireImageExtension: true })
+      : null;
+
+    // Avoid creating unnecessary Blob copies when importing directly from live-chronicle/inbox/
+    const savedBlob = validatedSourceBlobPath
+      ? {
+          provider: (params.sourceBlobProvider || 'vercel-blob') as 'local-dev' | 'vercel-blob',
+          key: storageKey,
+        }
+      : await saveEvidenceImageBytes({
+          storageKey,
+          bytes: params.buffer,
+          mimeType: info.mimeType,
+        });
 
     const evidenceId = `ev-${crypto.randomBytes(6).toString('hex')}`;
     const nowIso = new Date().toISOString();
@@ -1193,6 +1212,7 @@ export async function processUploadedEvidenceFile(params: {
       perceptualHash: info.perceptualHash,
       storageProvider: savedBlob.provider,
       storageKey: savedBlob.key,
+      sourceBlobPathname: validatedSourceBlobPath,
       redactedStorageKey: null,
       redactedMimeType: null,
       visibility: initialVisibility,
@@ -1511,6 +1531,7 @@ export async function retryOrReprocessEvidence(evidenceId: string): Promise<{
   const bytes = await readEvidenceImageBytes({
     storageKey: target.storageKey,
     storageProvider: target.storageProvider,
+    sourceBlobPathname: target.sourceBlobPathname,
   });
   if (!bytes) {
     const err = new Error('File gambar asli tidak ditemukan di penyimpanan.') as Error & {
@@ -1974,6 +1995,7 @@ export async function deleteEvidenceRecord(evidenceId: string): Promise<void> {
   await deleteEvidenceImageBytes({
     storageKey: removed.storageKey,
     storageProvider: removed.storageProvider,
+    sourceBlobPathname: removed.sourceBlobPathname,
   });
   if (removed.redactedStorageKey) {
     await deleteEvidenceImageBytes({
@@ -2699,5 +2721,368 @@ export async function buildPresentationSnapshot(): Promise<LivePresentationSnaps
     },
     historicalBaseline: HISTORICAL_LIVE_BASELINE,
     generatedAtIso: new Date().toISOString(),
+  };
+}
+
+// ---------------- Vercel Blob Inbox Listing & Automated Import ----------------
+
+function ensureBlobInboxRecords(
+  store: LiveChronicleStoreData
+): Record<string, LiveBlobInboxImportRecord> {
+  if (!store.blobInboxRecords || typeof store.blobInboxRecords !== 'object') {
+    store.blobInboxRecords = {};
+  }
+  return store.blobInboxRecords;
+}
+
+function buildInboxThumbnailUrl(pathname: string): string {
+  return `/api/live/blob-inbox/thumbnail?pathname=${encodeURIComponent(pathname)}`;
+}
+
+function deriveInboxStatusItem(params: {
+  pathname: string;
+  sizeBytes: number;
+  uploadedAtIso: string | null;
+  etag: string | null;
+  store: LiveChronicleStoreData;
+}): LiveBlobInboxItem {
+  const filename = sanitizeDisplayFilename(params.pathname.split('/').pop());
+  const records = params.store.blobInboxRecords || {};
+  const rec = records[params.pathname];
+
+  let status: LiveBlobInboxStatus = 'new';
+  let evidenceId: string | null = rec?.evidenceId ?? null;
+  let sessionId: string | null = rec?.sessionId ?? null;
+  let sessionIds: string[] = Array.isArray(rec?.sessionIds) ? rec.sessionIds : [];
+  let needsAttention = Boolean(rec?.needsAttention);
+  let lastError: string | null = rec?.lastError ?? null;
+  const attemptCount = rec?.attemptCount ?? 0;
+  const lastAttemptAtIso = rec?.lastAttemptAtIso ?? null;
+  const importedAtIso = rec?.importedAtIso ?? null;
+
+  if (rec) {
+    // If file metadata changed (different etag or size), treat as new so updated replacement can be imported
+    const etagChanged = Boolean(rec.etag && params.etag && rec.etag !== params.etag);
+    const sizeChanged = rec.sizeBytes > 0 && params.sizeBytes > 0 && rec.sizeBytes !== params.sizeBytes;
+    if (etagChanged || sizeChanged) {
+      status = 'new';
+      lastError = null;
+      needsAttention = false;
+    } else if (rec.status === 'imported') {
+      const ev = evidenceId ? params.store.evidence.find((e) => e.id === evidenceId) : null;
+      if (ev) {
+        status = 'imported';
+        sessionId = ev.sessionId;
+        sessionIds = ev.sessionIds || (ev.sessionId ? [ev.sessionId] : []);
+        needsAttention = ev.processingStatus === 'needs_attention' || Boolean(ev.dateNeedsConfirmation);
+      } else {
+        // Evidence record was deleted from studio — keep historical status or mark new?
+        // Mark 'new' so admin can safely re-import if they removed it.
+        status = 'new';
+        evidenceId = null;
+        sessionId = null;
+        sessionIds = [];
+        needsAttention = false;
+      }
+    } else if (rec.status === 'duplicate') {
+      status = 'duplicate';
+    } else if (rec.status === 'failed') {
+      status = 'failed';
+    }
+  } else {
+    // Also detect already-linked evidence referencing this exact inbox pathname
+    const existingByPath = params.store.evidence.find(
+      (e) => e.sourceBlobPathname === params.pathname
+    );
+    if (existingByPath) {
+      status = existingByPath.extraction ? 'imported' : 'failed';
+      evidenceId = existingByPath.id;
+      sessionId = existingByPath.sessionId;
+      sessionIds = existingByPath.sessionIds || (existingByPath.sessionId ? [existingByPath.sessionId] : []);
+      needsAttention =
+        existingByPath.processingStatus === 'needs_attention' ||
+        Boolean(existingByPath.dateNeedsConfirmation);
+      lastError = existingByPath.lastError ?? null;
+    }
+  }
+
+  return {
+    pathname: params.pathname,
+    filename,
+    sizeBytes: params.sizeBytes,
+    uploadedAtIso: params.uploadedAtIso,
+    status,
+    evidenceId,
+    sessionId,
+    sessionIds,
+    needsAttention,
+    lastError,
+    attemptCount,
+    lastAttemptAtIso,
+    importedAtIso,
+    thumbnailUrl: buildInboxThumbnailUrl(params.pathname),
+  };
+}
+
+export async function buildBlobInboxListing(params: {
+  cursor?: string | null;
+  limit?: number;
+}): Promise<{
+  prefix: string;
+  provider: 'vercel-blob' | 'local-dev';
+  items: LiveBlobInboxItem[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}> {
+  const [listed, store] = await Promise.all([
+    listBlobInboxObjects({ cursor: params.cursor, limit: params.limit }),
+    readLiveStore(),
+  ]);
+
+  const items = listed.objects.map((obj) =>
+    deriveInboxStatusItem({
+      pathname: obj.pathname,
+      sizeBytes: obj.sizeBytes,
+      uploadedAtIso: obj.uploadedAtIso,
+      etag: obj.etag,
+      store,
+    })
+  );
+
+  return {
+    prefix: BLOB_INBOX_PREFIX,
+    provider: listed.provider,
+    items,
+    nextCursor: listed.cursor,
+    hasMore: listed.hasMore,
+  };
+}
+
+export interface BlobInboxImportResult {
+  outcome: 'imported' | 'duplicate' | 'failed';
+  item: LiveBlobInboxItem;
+  evidence: LiveEvidenceRecord | null;
+  session: LiveSessionRecord | null;
+  message: string;
+}
+
+/**
+ * Imports ONE validated screenshot from `live-chronicle/inbox/` by reusing the
+ * exact `processUploadedEvidenceFile` pipeline (or `retryOrReprocessEvidence` on
+ * an existing failed stub from the same inbox file).
+ * Never moves, deletes, or overwrites the source Blob object and never uses Blob
+ * upload timestamp as the LIVE broadcast date.
+ */
+export async function importFromBlobInbox(params: {
+  pathname: string;
+  hintBroadcastPhoto?: boolean;
+  visibility?: LiveEvidenceVisibility;
+}): Promise<BlobInboxImportResult> {
+  const safePath = validateBlobInboxPathname(params.pathname, { requireImageExtension: true });
+  const filename = sanitizeDisplayFilename(safePath.split('/').pop());
+  const nowIso = new Date().toISOString();
+
+  const fetched = await readBlobInboxObjectBytes(safePath);
+  if (!fetched) {
+    const err = new Error('File tidak ditemukan di folder live-chronicle/inbox/.') as Error & {
+      statusCode?: number;
+      code?: string;
+    };
+    err.statusCode = 404;
+    err.code = 'BLOB_NOT_FOUND';
+    throw err;
+  }
+
+  // Validate image bytes before calling Gemini or recording evidence
+  const validation = validateUploadedImageBuffer(fetched.bytes);
+  if (!validation.ok) {
+    const store = await mutateLiveStore((s) => {
+      const records = ensureBlobInboxRecords(s);
+      const prev = records[safePath];
+      records[safePath] = {
+        pathname: safePath,
+        filename,
+        sizeBytes: fetched.sizeBytes,
+        etag: fetched.etag,
+        status: 'failed',
+        contentHash: null,
+        evidenceId: prev?.evidenceId ?? null,
+        sessionId: prev?.sessionId ?? null,
+        sessionIds: prev?.sessionIds ?? [],
+        needsAttention: false,
+        lastError: validation.error,
+        attemptCount: (prev?.attemptCount ?? 0) + 1,
+        lastAttemptAtIso: nowIso,
+        importedAtIso: prev?.importedAtIso ?? null,
+      };
+      return s;
+    });
+
+    return {
+      outcome: 'failed',
+      item: deriveInboxStatusItem({
+        pathname: safePath,
+        sizeBytes: fetched.sizeBytes,
+        uploadedAtIso: fetched.uploadedAtIso,
+        etag: fetched.etag,
+        store,
+      }),
+      evidence: null,
+      session: null,
+      message: validation.error,
+    };
+  }
+
+  const contentHash = validation.info.contentHash;
+  const snapshot = await readLiveStore();
+  const prevRec = snapshot.blobInboxRecords?.[safePath];
+
+  // If retrying a previously failed extraction stub created for this exact file,
+  // reuse retryOrReprocessEvidence so no orphan duplicate evidence record is left behind.
+  const retryableEvidence =
+    prevRec?.status === 'failed' && prevRec.evidenceId
+      ? snapshot.evidence.find((e) => e.id === prevRec.evidenceId && e.extraction === null)
+      : snapshot.evidence.find(
+          (e) => e.sourceBlobPathname === safePath && e.contentHash === contentHash && e.extraction === null
+        );
+
+  if (retryableEvidence) {
+    try {
+      const retried = await retryOrReprocessEvidence(retryableEvidence.id);
+      const needsAttention =
+        retried.evidence.processingStatus === 'needs_attention' ||
+        Boolean(retried.evidence.dateNeedsConfirmation);
+      const updatedStore = await mutateLiveStore((s) => {
+        const records = ensureBlobInboxRecords(s);
+        const prev = records[safePath];
+        records[safePath] = {
+          pathname: safePath,
+          filename,
+          sizeBytes: fetched.sizeBytes,
+          etag: fetched.etag,
+          status: 'imported',
+          contentHash,
+          evidenceId: retried.evidence.id,
+          sessionId: retried.session?.id ?? retried.evidence.sessionId ?? null,
+          sessionIds: retried.evidence.sessionIds || (retried.session ? [retried.session.id] : []),
+          needsAttention,
+          lastError: null,
+          attemptCount: (prev?.attemptCount ?? 0) + 1,
+          lastAttemptAtIso: nowIso,
+          importedAtIso: nowIso,
+        };
+        return s;
+      });
+      return {
+        outcome: 'imported',
+        item: deriveInboxStatusItem({
+          pathname: safePath,
+          sizeBytes: fetched.sizeBytes,
+          uploadedAtIso: fetched.uploadedAtIso,
+          etag: fetched.etag,
+          store: updatedStore,
+        }),
+        evidence: retried.evidence,
+        session: retried.session,
+        message: needsAttention
+          ? 'Berhasil diproses ulang — tanggal LIVE perlu konfirmasi manual (Needs Attention).'
+          : 'Screenshot berhasil diproses ulang dari Vercel Blob.',
+      };
+    } catch (err: any) {
+      const errMsg = err?.message || 'Gagal memproses ulang screenshot dari Blob.';
+      const updatedStore = await mutateLiveStore((s) => {
+        const records = ensureBlobInboxRecords(s);
+        const prev = records[safePath];
+        records[safePath] = {
+          pathname: safePath,
+          filename,
+          sizeBytes: fetched.sizeBytes,
+          etag: fetched.etag,
+          status: 'failed',
+          contentHash,
+          evidenceId: retryableEvidence.id,
+          sessionId: null,
+          sessionIds: [],
+          needsAttention: false,
+          lastError: errMsg,
+          attemptCount: (prev?.attemptCount ?? 0) + 1,
+          lastAttemptAtIso: nowIso,
+          importedAtIso: null,
+        };
+        return s;
+      });
+      return {
+        outcome: 'failed',
+        item: deriveInboxStatusItem({
+          pathname: safePath,
+          sizeBytes: fetched.sizeBytes,
+          uploadedAtIso: fetched.uploadedAtIso,
+          etag: fetched.etag,
+          store: updatedStore,
+        }),
+        evidence: retryableEvidence,
+        session: null,
+        message: errMsg,
+      };
+    }
+  }
+
+  // Reuse the standard upload & extraction pipeline directly without duplicating Blob bytes
+  const result = await processUploadedEvidenceFile({
+    buffer: fetched.bytes,
+    originalFilename: filename,
+    hintBroadcastPhoto: Boolean(params.hintBroadcastPhoto),
+    visibility: params.visibility === 'public_safe' ? 'public_safe' : 'private',
+    sourceBlobPathname: safePath,
+    sourceBlobProvider: fetched.provider,
+  });
+
+  const outcome: 'imported' | 'duplicate' | 'failed' = result.duplicate
+    ? 'duplicate'
+    : result.status === 'failed'
+    ? 'failed'
+    : 'imported';
+
+  const needsAttention =
+    outcome === 'imported' &&
+    (result.evidence.processingStatus === 'needs_attention' ||
+      Boolean(result.evidence.dateNeedsConfirmation));
+
+  const updatedStore = await mutateLiveStore((s) => {
+    const records = ensureBlobInboxRecords(s);
+    const prev = records[safePath];
+    records[safePath] = {
+      pathname: safePath,
+      filename,
+      sizeBytes: fetched.sizeBytes,
+      etag: fetched.etag,
+      status: outcome,
+      contentHash,
+      evidenceId: result.evidence.id,
+      sessionId: result.session?.id ?? result.evidence.sessionId ?? null,
+      sessionIds:
+        result.evidence.sessionIds ||
+        (result.session ? [result.session.id] : []),
+      needsAttention,
+      lastError: outcome === 'failed' ? result.evidence.lastError || result.message : null,
+      attemptCount: (prev?.attemptCount ?? 0) + 1,
+      lastAttemptAtIso: nowIso,
+      importedAtIso: outcome === 'imported' ? nowIso : prev?.importedAtIso ?? null,
+    };
+    return s;
+  });
+
+  return {
+    outcome,
+    item: deriveInboxStatusItem({
+      pathname: safePath,
+      sizeBytes: fetched.sizeBytes,
+      uploadedAtIso: fetched.uploadedAtIso,
+      etag: fetched.etag,
+      store: updatedStore,
+    }),
+    evidence: result.evidence,
+    session: result.session,
+    message: result.message,
   };
 }

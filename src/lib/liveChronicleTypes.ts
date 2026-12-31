@@ -363,6 +363,7 @@ export interface LiveEvidenceRecord {
   perceptualHash: string; // structural hash for near-duplicate detection
   storageProvider: 'local-dev' | 'vercel-blob';
   storageKey: string; // server-managed key using contentHash + safe extension
+  sourceBlobPathname?: string | null; // optional validated live-chronicle/inbox/ reference (avoids duplicating Blob bytes)
   redactedStorageKey?: string | null;
   redactedMimeType?: LiveAllowedMimeType | null;
   visibility: LiveEvidenceVisibility;
@@ -490,6 +491,42 @@ export interface LiveChronicleStoreStats {
   duplicateSkippedCount: number;
 }
 
+export type LiveBlobInboxStatus = 'new' | 'imported' | 'duplicate' | 'failed';
+
+export interface LiveBlobInboxImportRecord {
+  pathname: string; // strictly inside live-chronicle/inbox/
+  filename: string; // sanitized display basename
+  sizeBytes: number;
+  etag?: string | null;
+  status: Exclude<LiveBlobInboxStatus, 'new'>;
+  contentHash?: string | null;
+  evidenceId?: string | null;
+  sessionId?: string | null;
+  sessionIds?: string[];
+  needsAttention?: boolean;
+  lastError?: string | null;
+  attemptCount: number;
+  lastAttemptAtIso: string;
+  importedAtIso?: string | null;
+}
+
+export interface LiveBlobInboxItem {
+  pathname: string;
+  filename: string;
+  sizeBytes: number;
+  uploadedAtIso: string | null; // Blob upload metadata only — NEVER used as LIVE broadcast date
+  status: LiveBlobInboxStatus;
+  evidenceId: string | null;
+  sessionId: string | null;
+  sessionIds: string[];
+  needsAttention: boolean;
+  lastError: string | null;
+  attemptCount: number;
+  lastAttemptAtIso: string | null;
+  importedAtIso: string | null;
+  thumbnailUrl: string; // Authenticated server proxy URL (never leaks BLOB_READ_WRITE_TOKEN)
+}
+
 export interface LiveChronicleStoreData {
   version: 1;
   sessions: LiveSessionRecord[];
@@ -497,6 +534,7 @@ export interface LiveChronicleStoreData {
   config: LiveChronicleConfiguration;
   authCredential: LiveAdminCredential | null;
   reconciliationDismissedIds?: string[];
+  blobInboxRecords?: Record<string, LiveBlobInboxImportRecord>;
   stats?: LiveChronicleStoreStats;
   updatedAtIso: string;
 }
