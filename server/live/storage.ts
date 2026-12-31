@@ -23,8 +23,9 @@ import { sanitizeDisplayFilename } from './imageSecurity.ts';
 
 const KV_STORE_KEY = 'sobatbunda:live-chronicle:v1';
 export const BLOB_PREFIX = 'live-chronicle/evidence';
-export const BLOB_INBOX_PREFIX = 'live-chronicle/inbox/';
+export const BLOB_INBOX_PREFIX = 'live-chronicle/evidence/';
 const ALLOWED_KEY_RE = /^[a-f0-9]{64}(?:-redacted)?\.(png|jpg|webp)$/;
+const REDACTED_KEY_RE = /(?:^|\/)[a-f0-9]{64}-redacted\.(png|jpg|webp)$/i;
 const ALLOWED_INBOX_EXT_RE = /\.(png|jpe?g|webp)$/i;
 const MAX_INBOX_PATH_LEN = 240;
 
@@ -78,7 +79,7 @@ export function extractStoreIdFromBlobToken(token: string): string | null {
 }
 
 /**
- * Validates that a pathname is strictly confined inside `live-chronicle/inbox/`
+ * Validates that a pathname is strictly confined inside `live-chronicle/evidence/`
  * with zero traversal segments, control chars, or arbitrary URL schemes.
  */
 export function validateBlobInboxPathname(
@@ -110,7 +111,7 @@ export function validateBlobInboxPathname(
     trimmed.includes('#') ||
     /[\u0000-\u001f\u007f]/.test(trimmed)
   ) {
-    const err = new Error('Sumber import harus berupa pathname di folder live-chronicle/inbox/, bukan URL eksternal.') as Error & {
+    const err = new Error('Sumber import harus berupa pathname di folder live-chronicle/evidence/, bukan URL eksternal.') as Error & {
       statusCode?: number;
       code?: string;
     };
@@ -173,8 +174,16 @@ export function validateBlobInboxPathname(
 }
 
 /**
+ * Checks whether a Blob pathname is a system-managed redacted copy inside
+ * `live-chronicle/evidence/` that should be skipped from raw import listings.
+ */
+export function isRedactedBlobPathname(pathname: string): boolean {
+  return REDACTED_KEY_RE.test(String(pathname || ''));
+}
+
+/**
  * Verifies a server-resolved Vercel Blob download URL belongs strictly to the
- * configured store and `live-chronicle/inbox/` prefix.
+ * configured store and `live-chronicle/evidence/` prefix.
  */
 export function isAllowedInboxBlobUrl(rawUrl: string, token: string): boolean {
   if (!rawUrl || !token) return false;
@@ -276,11 +285,12 @@ function resolveLocalPaths(): { baseDir: string; storeFile: string; imagesDir: s
   const baseDir = customTestDataDir
     ? path.resolve(customTestDataDir)
     : path.resolve(process.cwd(), '.data', 'live-chronicle');
+  const imagesDir = path.join(baseDir, 'images');
   return {
     baseDir,
     storeFile: path.join(baseDir, 'store.json'),
-    imagesDir: path.join(baseDir, 'images'),
-    inboxDir: path.join(baseDir, 'inbox'),
+    imagesDir,
+    inboxDir: imagesDir,
   };
 }
 
@@ -580,8 +590,8 @@ async function readResponseWithSizeCap(res: Response, maxBytes: number): Promise
 }
 
 /**
- * Lists screenshot files strictly inside `live-chronicle/inbox/` with cursor pagination.
- * Never returns raw Vercel Blob URLs or tokens.
+ * Lists screenshot files strictly inside `live-chronicle/evidence/` with cursor pagination.
+ * Skips system-managed `-redacted` derivatives and never returns raw Vercel Blob URLs or tokens.
  */
 export async function listBlobInboxObjects(params: {
   cursor?: string | null;
@@ -598,6 +608,7 @@ export async function listBlobInboxObjects(params: {
   if (customBlobInboxProvider) {
     const res = await customBlobInboxProvider.list({ cursor, limit });
     const safeObjects = res.objects.filter((obj) => {
+      if (isRedactedBlobPathname(obj.pathname)) return false;
       try {
         validateBlobInboxPathname(obj.pathname, { requireImageExtension: true });
         return true;
@@ -623,7 +634,7 @@ export async function listBlobInboxObjects(params: {
       redirect: 'manual',
     });
     if (!listRes.ok) {
-      const err = new Error(`Gagal membaca folder live-chronicle/inbox/ dari Vercel Blob (HTTP ${listRes.status}).`) as Error & {
+      const err = new Error(`Gagal membaca folder live-chronicle/evidence/ dari Vercel Blob (HTTP ${listRes.status}).`) as Error & {
         statusCode?: number;
         code?: string;
       };
@@ -648,6 +659,7 @@ export async function listBlobInboxObjects(params: {
     for (const blob of payload.blobs || []) {
       if (!blob?.pathname || !blob.url) continue;
       if (!isAllowedInboxBlobUrl(blob.url, token)) continue;
+      if (isRedactedBlobPathname(blob.pathname)) continue;
       try {
         const safePath = validateBlobInboxPathname(blob.pathname, { requireImageExtension: true });
         objects.push({
@@ -657,7 +669,7 @@ export async function listBlobInboxObjects(params: {
           etag: typeof blob.etag === 'string' ? blob.etag : null,
         });
       } catch {
-        // Ignore directory placeholders (e.g. "live-chronicle/inbox/") and non-image objects
+        // Ignore directory placeholders (e.g. "live-chronicle/evidence/") and non-image objects
       }
     }
 
@@ -699,6 +711,7 @@ export async function listBlobInboxObjects(params: {
       } else if (entry.isFile() && ALLOWED_INBOX_EXT_RE.test(entry.name)) {
         const rel = path.relative(inboxDir, full).split(path.sep).join('/');
         const pathname = `${BLOB_INBOX_PREFIX}${rel}`;
+        if (isRedactedBlobPathname(pathname)) continue;
         const stat = await fs.stat(full);
         collected.push({
           pathname,
@@ -725,7 +738,7 @@ export async function listBlobInboxObjects(params: {
 }
 
 /**
- * Safely fetches raw image bytes from a validated `live-chronicle/inbox/` pathname.
+ * Safely fetches raw image bytes from a validated `live-chronicle/evidence/` pathname.
  * Always resolves the exact Blob URL server-side and verifies store ownership.
  */
 export async function readBlobInboxObjectBytes(pathname: string): Promise<{
@@ -991,7 +1004,7 @@ export async function deleteEvidenceImageBytes(params: {
   storageProvider: 'local-dev' | 'vercel-blob';
   sourceBlobPathname?: string | null;
 }): Promise<void> {
-  // Never delete files stored in the user-managed `live-chronicle/inbox/` prefix.
+  // Never delete files imported directly from Vercel Blob via sourceBlobPathname.
   if (params.sourceBlobPathname) {
     return;
   }

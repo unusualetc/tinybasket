@@ -493,7 +493,7 @@ export function createLiveChronicleRouter() {
     }
   });
 
-  // ---------------- Authenticated Vercel Blob Inbox Routes (live-chronicle/inbox/) ----------------
+  // ---------------- Authenticated Vercel Blob Folder Routes (live-chronicle/evidence/) ----------------
   router.get('/blob-inbox', async (req, res) => {
     try {
       // Reject any attempt to override prefix or inject external URLs
@@ -501,7 +501,7 @@ export function createLiveChronicleRouter() {
         res.status(400).json({
           ok: false,
           code: 'PARAMETER_NOT_ALLOWED',
-          error: 'Prefix dan sumber Blob dikunci secara server-side ke live-chronicle/inbox/.',
+          error: 'Prefix dan sumber Blob dikunci secara server-side ke live-chronicle/evidence/.',
         });
         return;
       }
@@ -523,14 +523,14 @@ export function createLiveChronicleRouter() {
         res.status(400).json({
           ok: false,
           code: 'EXTERNAL_URL_REJECTED',
-          error: 'Thumbnail hanya boleh diambil melalui pathname di folder live-chronicle/inbox/.',
+          error: 'Thumbnail hanya boleh diambil melalui pathname di folder live-chronicle/evidence/.',
         });
         return;
       }
       const safePath = validateBlobInboxPathname(req.query.pathname, { requireImageExtension: true });
       const fetched = await readBlobInboxObjectBytes(safePath);
       if (!fetched) {
-        res.status(404).json({ ok: false, error: 'File tidak ditemukan di inbox Vercel Blob.' });
+        res.status(404).json({ ok: false, error: 'File tidak ditemukan di folder live-chronicle/evidence/.' });
         return;
       }
       const lower = safePath.toLowerCase();
@@ -561,7 +561,7 @@ export function createLiveChronicleRouter() {
         res.status(400).json({
           ok: false,
           code: 'EXTERNAL_URL_REJECTED',
-          error: 'Sumber import harus berupa pathname di folder live-chronicle/inbox/, bukan URL eksternal.',
+          error: 'Sumber import harus berupa pathname di folder live-chronicle/evidence/, bukan URL eksternal.',
         });
         return;
       }

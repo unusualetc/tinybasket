@@ -557,7 +557,7 @@ export const BlobInboxModal: React.FC<BlobInboxModalProps> = ({
               className="text-xl font-semibold mt-1 leading-tight"
               style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
             >
-              Folder Inbox: <code className="font-mono text-[15px] text-[#B5E1EF]">live-chronicle/inbox/</code>
+              Folder Blob: <code className="font-mono text-[15px] text-[#B5E1EF]">live-chronicle/evidence/</code>
             </h2>
             <p className="text-[11.5px] text-[#B5E1EF]/85 mt-0.5">
               File sumber tetap aman (tidak dipindahkan/dihapus). Tanggal LIVE selalu dibaca dari isi screenshot, bukan tanggal upload Blob.
@@ -734,16 +734,16 @@ export const BlobInboxModal: React.FC<BlobInboxModalProps> = ({
           {loadingList && items.length === 0 ? (
             <div className="py-16 flex flex-col items-center gap-2 text-sm text-[#092B58]/70">
               <Loader2 className="w-6 h-6 animate-spin text-[#791F30]" />
-              Memuat daftar file dari live-chronicle/inbox/…
+              Memuat daftar file dari live-chronicle/evidence/…
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#092B58]/20 bg-white/80 py-14 px-6 text-center space-y-2">
               <CloudDownload className="w-8 h-8 text-[#092B58]/35 mx-auto" />
               <p className="text-sm font-bold text-[#092B58]">
-                Belum ada screenshot di folder live-chronicle/inbox/
+                Belum ada screenshot di folder live-chronicle/evidence/
               </p>
               <p className="text-xs text-[#092B58]/65 max-w-md mx-auto leading-relaxed">
-                Unggah screenshot PNG, JPG, atau WEBP ke prefix <code className="font-mono font-semibold text-[#791F30]">live-chronicle/inbox/</code> melalui dashboard Vercel Blob, lalu klik Refresh.
+                Unggah screenshot PNG, JPG, atau WEBP ke prefix <code className="font-mono font-semibold text-[#791F30]">live-chronicle/evidence/</code> melalui dashboard Vercel Blob, lalu klik Refresh.
               </p>
             </div>
           ) : (

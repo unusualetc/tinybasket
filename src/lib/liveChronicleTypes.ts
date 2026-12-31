@@ -363,7 +363,7 @@ export interface LiveEvidenceRecord {
   perceptualHash: string; // structural hash for near-duplicate detection
   storageProvider: 'local-dev' | 'vercel-blob';
   storageKey: string; // server-managed key using contentHash + safe extension
-  sourceBlobPathname?: string | null; // optional validated live-chronicle/inbox/ reference (avoids duplicating Blob bytes)
+  sourceBlobPathname?: string | null; // optional validated live-chronicle/evidence/ reference (avoids duplicating Blob bytes)
   redactedStorageKey?: string | null;
   redactedMimeType?: LiveAllowedMimeType | null;
   visibility: LiveEvidenceVisibility;
@@ -494,7 +494,7 @@ export interface LiveChronicleStoreStats {
 export type LiveBlobInboxStatus = 'new' | 'imported' | 'duplicate' | 'failed';
 
 export interface LiveBlobInboxImportRecord {
-  pathname: string; // strictly inside live-chronicle/inbox/
+  pathname: string; // strictly inside live-chronicle/evidence/
   filename: string; // sanitized display basename
   sizeBytes: number;
   etag?: string | null;

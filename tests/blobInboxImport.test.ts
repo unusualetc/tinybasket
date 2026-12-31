@@ -213,65 +213,67 @@ test('LIVE_SESSION_SECRET fails cleanly in production when missing and stays sta
   }
 });
 
-test('Blob inbox pathname and URL validation strictly confine reads to configured store and inbox prefix', () => {
+test('Blob folder pathname and URL validation strictly confine reads to configured store and live-chronicle/evidence/ prefix', () => {
   assert.equal(
-    validateBlobInboxPathname('live-chronicle/inbox/session-dec-16.png'),
-    'live-chronicle/inbox/session-dec-16.png'
+    validateBlobInboxPathname('live-chronicle/evidence/WhatsApp Image 2026-12-31 at 09.22.59 (1).webp'),
+    'live-chronicle/evidence/WhatsApp Image 2026-12-31 at 09.22.59 (1).webp'
   );
   assert.equal(
-    validateBlobInboxPathname('live-chronicle/inbox/batch-1/shot.webp'),
-    'live-chronicle/inbox/batch-1/shot.webp'
+    validateBlobInboxPathname('live-chronicle/evidence/batch-1/shot.png'),
+    'live-chronicle/evidence/batch-1/shot.png'
   );
 
   // Reject wrong prefixes, traversal, URLs, and non-images
-  assert.throws(() => validateBlobInboxPathname('live-chronicle/evidence/abc.png'));
-  assert.throws(() => validateBlobInboxPathname('live-chronicle/inbox/../evidence/abc.png'));
-  assert.throws(() => validateBlobInboxPathname('live-chronicle/inbox/%2e%2e/secret.png'));
-  assert.throws(() => validateBlobInboxPathname('https://evil.example/live-chronicle/inbox/a.png'));
-  assert.throws(() => validateBlobInboxPathname('live-chronicle/inbox/'));
-  assert.throws(() => validateBlobInboxPathname('live-chronicle/inbox/notes.txt'));
+  assert.throws(() => validateBlobInboxPathname('live-chronicle/inbox/abc.png'));
+  assert.throws(() => validateBlobInboxPathname('live-chronicle/evidence/../other/abc.png'));
+  assert.throws(() => validateBlobInboxPathname('live-chronicle/evidence/%2e%2e/secret.png'));
+  assert.throws(() => validateBlobInboxPathname('https://evil.example/live-chronicle/evidence/a.png'));
+  assert.throws(() => validateBlobInboxPathname('live-chronicle/evidence/'));
+  assert.throws(() => validateBlobInboxPathname('live-chronicle/evidence/notes.txt'));
 
   const fakeToken = 'vercel_blob_rw_AbC123Store_secretValue';
   assert.equal(extractStoreIdFromBlobToken(fakeToken), 'abc123store');
   assert.equal(
     isAllowedInboxBlobUrl(
-      'https://abc123store.private.blob.vercel-storage.com/live-chronicle/inbox/shot.png',
+      'https://abc123store.private.blob.vercel-storage.com/live-chronicle/evidence/WhatsApp%20Image%202026-12-31%20at%2009.22.59%20(1).webp',
       fakeToken
     ),
     true
   );
   assert.equal(
     isAllowedInboxBlobUrl(
-      'https://otherstore.private.blob.vercel-storage.com/live-chronicle/inbox/shot.png',
+      'https://otherstore.private.blob.vercel-storage.com/live-chronicle/evidence/shot.png',
       fakeToken
     ),
     false
   );
   assert.equal(
     isAllowedInboxBlobUrl(
-      'https://abc123store.private.blob.vercel-storage.com/live-chronicle/evidence/shot.png',
+      'https://abc123store.private.blob.vercel-storage.com/live-chronicle/inbox/shot.png',
       fakeToken
     ),
     false
   );
   assert.equal(
     isAllowedInboxBlobUrl(
-      'https://evil.example/live-chronicle/inbox/shot.png',
+      'https://evil.example/live-chronicle/evidence/shot.png',
       fakeToken
     ),
     false
   );
 });
 
-test('Blob inbox import reuses processUploadedEvidenceFile, deduplicates, avoids upload date fallback, and retries cleanly', async () => {
+test('Blob folder import reuses processUploadedEvidenceFile, skips redacted copies, detects existing storageKeys, deduplicates, avoids upload date fallback, and retries cleanly', async () => {
   await withTempLiveEnv(async () => {
     const imgWithDate = makeSyntheticPng(720, 1280, 101);
     const imgNoDate = makeSyntheticPng(720, 1280, 102);
     const imgFailThenRetry = makeSyntheticPng(720, 1280, 103);
+    const redactedHex = 'a'.repeat(64);
+    const directHash = crypto.createHash('sha256').update(imgWithDate).digest('hex');
 
     const files = new Map<string, { bytes: Buffer; uploadedAtIso: string; etag: string }>([
       [
-        `${BLOB_INBOX_PREFIX}shot-dated.png`,
+        `${BLOB_INBOX_PREFIX}WhatsApp Image 2026-12-31 at 09.22.58.png`,
         { bytes: imgWithDate, uploadedAtIso: '2026-12-30T23:59:59.000Z', etag: 'e1' },
       ],
       [
@@ -281,6 +283,10 @@ test('Blob inbox import reuses processUploadedEvidenceFile, deduplicates, avoids
       [
         `${BLOB_INBOX_PREFIX}flaky.png`,
         { bytes: imgFailThenRetry, uploadedAtIso: '2026-12-30T23:59:59.000Z', etag: 'e3' },
+      ],
+      [
+        `${BLOB_INBOX_PREFIX}${redactedHex}-redacted.png`,
+        { bytes: imgNoDate, uploadedAtIso: '2026-12-30T23:59:59.000Z', etag: 'e4' },
       ],
     ]);
 
@@ -333,20 +339,33 @@ test('Blob inbox import reuses processUploadedEvidenceFile, deduplicates, avoids
       return makeExtraction({ evidenceId, date: null });
     });
 
-    // 1) Pagination check
+    // 1) Pagination check + redacted derivative MUST be skipped
     const page1 = await buildBlobInboxListing({ limit: 2 });
     assert.equal(page1.items.length, 2);
     assert.equal(page1.hasMore, true);
     assert.equal(page1.items[0].status, 'new');
+    assert.equal(page1.prefix, 'live-chronicle/evidence/');
 
     const page2 = await buildBlobInboxListing({ cursor: page1.nextCursor, limit: 2 });
-    assert.equal(page2.items.length, 1);
+    assert.equal(page2.items.length, 1); // -redacted.png filtered out
     assert.equal(page2.hasMore, false);
 
-    // 2) Pre-upload exact same image directly — Blob import MUST mark duplicate without calling Gemini!
+    // 2) Pre-upload exact same image directly — system storageKey file shows as 'imported',
+    // and WhatsApp-named duplicate MUST mark 'duplicate' without calling Gemini!
     await processUploadedEvidenceFile({ buffer: imgWithDate, originalFilename: 'direct-upload.png' });
+    files.set(`${BLOB_INBOX_PREFIX}${directHash}.png`, {
+      bytes: imgWithDate,
+      uploadedAtIso: '2026-12-30T23:59:59.000Z',
+      etag: 'e-direct',
+    });
+    const listWithExisting = await buildBlobInboxListing({ limit: 20 });
+    const existingSysItem = listWithExisting.items.find((i) => i.pathname.endsWith(`${directHash}.png`));
+    assert.equal(existingSysItem?.status, 'imported');
+
     const callsBeforeDup = extractCalls;
-    const dupImport = await importFromBlobInbox({ pathname: `${BLOB_INBOX_PREFIX}shot-dated.png` });
+    const dupImport = await importFromBlobInbox({
+      pathname: `${BLOB_INBOX_PREFIX}WhatsApp Image 2026-12-31 at 09.22.58.png`,
+    });
     assert.equal(dupImport.outcome, 'duplicate');
     assert.equal(dupImport.item.status, 'duplicate');
     assert.equal(extractCalls, callsBeforeDup);
@@ -375,7 +394,7 @@ test('Blob inbox import reuses processUploadedEvidenceFile, deduplicates, avoids
     assert.equal(retriedImport.evidence?.id, failedEvidenceId);
     assert.equal(retriedImport.session?.broadcastDateIso, '2026-12-17');
 
-    // 5) Deleting evidence MUST NOT delete the source inbox object
+    // 5) Deleting evidence MUST NOT delete the source Blob object
     await deleteEvidenceRecord(noDateImport.evidence!.id);
     assert.equal(files.has(`${BLOB_INBOX_PREFIX}IMG_0001.png`), true);
 
@@ -387,17 +406,18 @@ test('Blob inbox import reuses processUploadedEvidenceFile, deduplicates, avoids
   });
 });
 
-test('Blob inbox HTTP endpoints enforce admin auth, block external URLs, and strip sensitive paths', async () => {
+test('Blob folder HTTP endpoints enforce admin auth, block external URLs, and strip sensitive paths', async () => {
   const prevSecret = process.env.LIVE_SESSION_SECRET;
   process.env.LIVE_SESSION_SECRET = 'http-test-stable-secret-98765';
 
   await withTempLiveEnv(async () => {
     const png = makeSyntheticPng(400, 700, 202);
+    const targetPath = `${BLOB_INBOX_PREFIX}WhatsApp Image 2026-12-31 at 09.22.59 (1).png`;
     setBlobInboxProviderForTests({
       list: async () => ({
         objects: [
           {
-            pathname: `${BLOB_INBOX_PREFIX}live-ok.png`,
+            pathname: targetPath,
             sizeBytes: png.length,
             uploadedAtIso: '2026-12-30T12:00:00.000Z',
             etag: 'etag-ok',
@@ -407,7 +427,7 @@ test('Blob inbox HTTP endpoints enforce admin auth, block external URLs, and str
         hasMore: false,
       }),
       readBytes: async (p) =>
-        p === `${BLOB_INBOX_PREFIX}live-ok.png`
+        p === targetPath
           ? {
               bytes: png,
               contentType: 'image/png',
@@ -433,13 +453,13 @@ test('Blob inbox HTTP endpoints enforce admin auth, block external URLs, and str
       const unauthList = await fetch(`${base}/blob-inbox`);
       assert.equal(unauthList.status, 401);
       const unauthThumb = await fetch(
-        `${base}/blob-inbox/thumbnail?pathname=${encodeURIComponent(`${BLOB_INBOX_PREFIX}live-ok.png`)}`
+        `${base}/blob-inbox/thumbnail?pathname=${encodeURIComponent(targetPath)}`
       );
       assert.equal(unauthThumb.status, 401);
       const unauthImport = await fetch(`${base}/blob-inbox/import`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pathname: `${BLOB_INBOX_PREFIX}live-ok.png` }),
+        body: JSON.stringify({ pathname: targetPath }),
       });
       assert.equal(unauthImport.status, 401);
 
@@ -457,7 +477,7 @@ test('Blob inbox HTTP endpoints enforce admin auth, block external URLs, and str
       const badImportUrl = await fetch(`${base}/blob-inbox/import`, {
         method: 'POST',
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: 'https://evil.example/x.png', pathname: `${BLOB_INBOX_PREFIX}live-ok.png` }),
+        body: JSON.stringify({ url: 'https://evil.example/x.png', pathname: targetPath }),
       });
       assert.equal(badImportUrl.status, 400);
 
@@ -466,10 +486,10 @@ test('Blob inbox HTTP endpoints enforce admin auth, block external URLs, and str
       assert.equal(listRes.status, 200);
       const listJson = await listRes.json();
       assert.equal(listJson.items.length, 1);
-      assert.equal(listJson.prefix, BLOB_INBOX_PREFIX);
+      assert.equal(listJson.prefix, 'live-chronicle/evidence/');
 
       // Authenticated thumbnail serves private image bytes
-      const thumbRes = await fetch(`${base}/blob-inbox/thumbnail?pathname=${encodeURIComponent(`${BLOB_INBOX_PREFIX}live-ok.png`)}`, {
+      const thumbRes = await fetch(`${base}/blob-inbox/thumbnail?pathname=${encodeURIComponent(targetPath)}`, {
         headers: authHeaders,
       });
       assert.equal(thumbRes.status, 200);
@@ -480,7 +500,7 @@ test('Blob inbox HTTP endpoints enforce admin auth, block external URLs, and str
       const importRes = await fetch(`${base}/blob-inbox/import`, {
         method: 'POST',
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pathname: `${BLOB_INBOX_PREFIX}live-ok.png` }),
+        body: JSON.stringify({ pathname: targetPath }),
       });
       assert.equal(importRes.status, 200);
       const importJson = await importRes.json();

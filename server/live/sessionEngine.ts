@@ -1098,7 +1098,7 @@ export async function processUploadedEvidenceFile(params: {
       ? validateBlobInboxPathname(params.sourceBlobPathname, { requireImageExtension: true })
       : null;
 
-    // Avoid creating unnecessary Blob copies when importing directly from live-chronicle/inbox/
+    // Avoid creating unnecessary Blob copies when importing directly from live-chronicle/evidence/
     const savedBlob = validatedSourceBlobPath
       ? {
           provider: (params.sourceBlobProvider || 'vercel-blob') as 'local-dev' | 'vercel-blob',
@@ -2790,19 +2790,24 @@ function deriveInboxStatusItem(params: {
       status = 'failed';
     }
   } else {
-    // Also detect already-linked evidence referencing this exact inbox pathname
-    const existingByPath = params.store.evidence.find(
-      (e) => e.sourceBlobPathname === params.pathname
+    // Also detect already-linked evidence referencing this exact pathname or system storageKey
+    const basename = params.pathname.slice(BLOB_INBOX_PREFIX.length);
+    const existingByPathOrKey = params.store.evidence.find(
+      (e) =>
+        e.sourceBlobPathname === params.pathname ||
+        (!basename.includes('/') && e.storageKey === basename)
     );
-    if (existingByPath) {
-      status = existingByPath.extraction ? 'imported' : 'failed';
-      evidenceId = existingByPath.id;
-      sessionId = existingByPath.sessionId;
-      sessionIds = existingByPath.sessionIds || (existingByPath.sessionId ? [existingByPath.sessionId] : []);
+    if (existingByPathOrKey) {
+      status = existingByPathOrKey.extraction ? 'imported' : 'failed';
+      evidenceId = existingByPathOrKey.id;
+      sessionId = existingByPathOrKey.sessionId;
+      sessionIds =
+        existingByPathOrKey.sessionIds ||
+        (existingByPathOrKey.sessionId ? [existingByPathOrKey.sessionId] : []);
       needsAttention =
-        existingByPath.processingStatus === 'needs_attention' ||
-        Boolean(existingByPath.dateNeedsConfirmation);
-      lastError = existingByPath.lastError ?? null;
+        existingByPathOrKey.processingStatus === 'needs_attention' ||
+        Boolean(existingByPathOrKey.dateNeedsConfirmation);
+      lastError = existingByPathOrKey.lastError ?? null;
     }
   }
 
@@ -2867,9 +2872,9 @@ export interface BlobInboxImportResult {
 }
 
 /**
- * Imports ONE validated screenshot from `live-chronicle/inbox/` by reusing the
+ * Imports ONE validated screenshot from `live-chronicle/evidence/` by reusing the
  * exact `processUploadedEvidenceFile` pipeline (or `retryOrReprocessEvidence` on
- * an existing failed stub from the same inbox file).
+ * an existing failed stub from the same Blob file).
  * Never moves, deletes, or overwrites the source Blob object and never uses Blob
  * upload timestamp as the LIVE broadcast date.
  */
@@ -2884,7 +2889,7 @@ export async function importFromBlobInbox(params: {
 
   const fetched = await readBlobInboxObjectBytes(safePath);
   if (!fetched) {
-    const err = new Error('File tidak ditemukan di folder live-chronicle/inbox/.') as Error & {
+    const err = new Error('File tidak ditemukan di folder live-chronicle/evidence/.') as Error & {
       statusCode?: number;
       code?: string;
     };
