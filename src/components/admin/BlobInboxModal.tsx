@@ -194,7 +194,7 @@ export interface BlobInboxModalProps {
 }
 
 const PAGE_LIMIT = 20;
-const BATCH_CONCURRENCY = 2;
+const BATCH_CONCURRENCY = 1;
 
 export const BlobInboxModal: React.FC<BlobInboxModalProps> = ({
   open,
@@ -407,7 +407,10 @@ export const BlobInboxModal: React.FC<BlobInboxModalProps> = ({
 
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.ok) {
-              const errMsg = data?.error || `HTTP ${res.status}`;
+              const errMsg =
+                res.status === 504
+                  ? 'Server timeout (HTTP 504) saat mengekstrak gambar. Coba klik Retry untuk memproses ulang file ini.'
+                  : data?.error || `HTTP ${res.status}`;
               failCount += 1;
               pendingSet.delete(pathname);
               setItems((prev) =>
@@ -692,7 +695,7 @@ export const BlobInboxModal: React.FC<BlobInboxModalProps> = ({
               <div className="flex items-center justify-between text-xs font-bold text-[#092B58]">
                 <span className="inline-flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-[#791F30]" />
-                  Memproses batch dari Vercel Blob (maks {BATCH_CONCURRENCY} paralel)…
+                  Memproses screenshot dari Vercel Blob satu per satu…
                 </span>
                 <span className="tabular-nums">
                   {queueState.completedCount} / {queueState.totalCount} ({progressPercent}%)

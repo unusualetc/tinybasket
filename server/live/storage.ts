@@ -632,6 +632,7 @@ export async function listBlobInboxObjects(params: {
         'x-api-version': '7',
       },
       redirect: 'manual',
+      signal: AbortSignal.timeout(12_000),
     });
     if (!listRes.ok) {
       const err = new Error(`Gagal membaca folder live-chronicle/evidence/ dari Vercel Blob (HTTP ${listRes.status}).`) as Error & {
@@ -776,6 +777,7 @@ export async function readBlobInboxObjectBytes(pathname: string): Promise<{
         'x-api-version': '7',
       },
       redirect: 'manual',
+      signal: AbortSignal.timeout(12_000),
     });
     if (!listRes.ok) {
       const err = new Error(`Gagal mencari file di Vercel Blob (HTTP ${listRes.status}).`) as Error & {
@@ -818,6 +820,7 @@ export async function readBlobInboxObjectBytes(pathname: string): Promise<{
     const imgRes = await fetch(found.url, {
       headers: { Authorization: `Bearer ${token}` },
       redirect: 'manual',
+      signal: AbortSignal.timeout(12_000),
     });
     if (imgRes.status >= 300 && imgRes.status < 400) {
       const err = new Error('Redirect eksternal dari Vercel Blob ditolak.') as Error & {

@@ -21,9 +21,39 @@ import {
   parsePartialMonthDay,
 } from './numberDateParser.ts';
 
-export const LIVE_EXTRACTOR_VERSION = '1.2.0';
-export const PRIMARY_EXTRACTION_MODEL = 'gemini-helium';
-export const SECONDARY_EXTRACTION_MODEL = 'gemini-3.5-flash-lite';
+export const LIVE_EXTRACTOR_VERSION = '1.2.1';
+export const PRIMARY_EXTRACTION_MODEL = 'gemini-3.5-flash-lite';
+export const SECONDARY_EXTRACTION_MODEL = 'gemini-helium';
+
+const EXTRACTION_TOTAL_BUDGET_MS = 40_000;
+const PRIMARY_PASS_TIMEOUT_MS = 20_000;
+const SECONDARY_PASS_TIMEOUT_MS = 15_000;
+const MIN_REMAINING_FOR_SECONDARY_MS = 16_000;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  if (timeoutMs <= 0) {
+    return Promise.reject(new Error(`${label} melewati batas waktu server.`));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const err = new Error(
+        `${label} melewati batas waktu (${Math.round(timeoutMs / 1000)} detik).`
+      ) as Error & { code?: string };
+      err.code = 'EXTRACTION_TIMEOUT';
+      reject(err);
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
 
 let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey = '';
@@ -833,28 +863,33 @@ async function runSingleGeminiExtractionPass(params: {
   base64: string;
   mimeType: LiveAllowedMimeType;
   prompt: string;
+  timeoutMs: number;
 }): Promise<RawGeminiExtraction> {
-  const interaction = await params.client.interactions.create({
-    model: params.model,
-    input: [
-      {
-        type: 'image',
-        mime_type: params.mimeType,
-        data: params.base64,
-      },
-      {
+  const interaction = await withTimeout(
+    params.client.interactions.create({
+      model: params.model,
+      input: [
+        {
+          type: 'image',
+          mime_type: params.mimeType,
+          data: params.base64,
+        },
+        {
+          type: 'text',
+          text: params.prompt,
+        },
+      ],
+      system_instruction: SYSTEM_INSTRUCTION,
+      store: false,
+      response_format: {
         type: 'text',
-        text: params.prompt,
+        mime_type: 'application/json',
+        schema: EXTRACTION_JSON_SCHEMA,
       },
-    ],
-    system_instruction: SYSTEM_INSTRUCTION,
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: EXTRACTION_JSON_SCHEMA,
-    },
-  });
+    }),
+    params.timeoutMs,
+    `Ekstraksi Gemini (${params.model})`
+  );
 
   const text = (interaction.output_text || '').trim();
   if (!text) {
@@ -875,27 +910,61 @@ export async function extractLiveEvidenceWithGemini(params: {
 
   const client = getGenAIClient();
   const base64 = params.imageBytes.toString('base64');
+  const startedAt = Date.now();
+  const remainingMs = () => EXTRACTION_TOTAL_BUDGET_MS - (Date.now() - startedAt);
 
   const primaryPrompt = params.hintBroadcastPhoto
     ? 'Inspect this uploaded image carefully. The uploader marked it as a possible broadcast photograph. Determine its evidenceType, extract any visible date/account/title/metrics verbatim ONLY if clearly legible, and flag any private account info (viewer usernames, avatars, order IDs, addresses).'
     : 'Classify this TikTok screenshot into the exact evidenceType (live_streams_history, live_analysis_overview, key_metrics_viewership, key_metrics_engagement, key_metrics_diamonds, live_center_screenshot, live_analytics_commerce, audience_demographics, broadcast_photo, unknown). If it is a LIVE streams history list with multiple broadcasts, extract EVERY complete visible session row independently inside historyRows[] (date, startTime, endTime, duration, liveTitle, views, diamonds, etc.) and mark incomplete partial date headings as isCompleteRow=false. Extract all clearly visible metadata and metrics verbatim. Map GMV Teratribusi->gmv, Produk terjual teratribusi->unitsSold, Pengikut baru->newFollowers, Komentar->comments, Impresi LIVE->liveImpressions, Tayangan->views, Sistem Pemberian Hadiah LIVE->liveGifts, Diamonds/Berlian->diamonds. Keep Diamonds distinct from liveGifts. Preserve partial dates like "Oct 29" verbatim without inventing a year. Treat explicitly shown "0" or "Rp 0" values as valid exact data. Put any "Otomatis jadwalkan LIVE-mu berikutnya" future date/time ONLY in identity.scheduledNextLive. Flag viewer usernames, profile photos, order IDs, addresses, or PII in containsPrivateAccountInfo=true. Leave absent/illegible fields as null.';
 
-  const primaryRaw = await runSingleGeminiExtractionPass({
-    client,
-    model: PRIMARY_EXTRACTION_MODEL,
-    base64,
-    mimeType: params.mimeType,
-    prompt: primaryPrompt,
-  });
+  let primaryResult: LiveExtractionResult;
+  let primaryModelUsed = PRIMARY_EXTRACTION_MODEL;
 
-  const primaryResult = normalizeRawExtraction(primaryRaw, {
-    evidenceId: params.evidenceId,
-    modelUsed: PRIMARY_EXTRACTION_MODEL,
-    secondaryPassUsed: false,
-    forceBroadcastPhoto: params.hintBroadcastPhoto,
-  });
+  try {
+    const primaryRaw = await runSingleGeminiExtractionPass({
+      client,
+      model: PRIMARY_EXTRACTION_MODEL,
+      base64,
+      mimeType: params.mimeType,
+      prompt: primaryPrompt,
+      timeoutMs: Math.min(PRIMARY_PASS_TIMEOUT_MS, remainingMs()),
+    });
+    primaryResult = normalizeRawExtraction(primaryRaw, {
+      evidenceId: params.evidenceId,
+      modelUsed: PRIMARY_EXTRACTION_MODEL,
+      secondaryPassUsed: false,
+      forceBroadcastPhoto: params.hintBroadcastPhoto,
+    });
+  } catch (primaryErr) {
+    // Fallback to secondary model only if enough serverless time budget remains
+    const fallbackBudget = Math.min(SECONDARY_PASS_TIMEOUT_MS, remainingMs());
+    if (fallbackBudget < 8_000) {
+      throw primaryErr;
+    }
+    primaryModelUsed = SECONDARY_EXTRACTION_MODEL;
+    const fallbackRaw = await runSingleGeminiExtractionPass({
+      client,
+      model: SECONDARY_EXTRACTION_MODEL,
+      base64,
+      mimeType: params.mimeType,
+      prompt: primaryPrompt,
+      timeoutMs: fallbackBudget,
+    });
+    primaryResult = normalizeRawExtraction(fallbackRaw, {
+      evidenceId: params.evidenceId,
+      modelUsed: SECONDARY_EXTRACTION_MODEL,
+      secondaryPassUsed: false,
+      forceBroadcastPhoto: params.hintBroadcastPhoto,
+    });
+  }
 
-  if (!shouldRunSecondaryPass(primaryResult)) {
+  // Skip secondary verification pass if we already used the secondary model or budget is tight
+  const verifyBudget = Math.min(SECONDARY_PASS_TIMEOUT_MS, remainingMs());
+  if (
+    !shouldRunSecondaryPass(primaryResult) ||
+    primaryModelUsed === SECONDARY_EXTRACTION_MODEL ||
+    verifyBudget < MIN_REMAINING_FOR_SECONDARY_MS
+  ) {
     return primaryResult;
   }
 
@@ -907,6 +976,7 @@ export async function extractLiveEvidenceWithGemini(params: {
       mimeType: params.mimeType,
       prompt:
         'Targeted verification pass: carefully re-read the broadcast date, start/end time, duration, account handle, and any small/abbreviated numeric metrics in this screenshot. Do NOT guess missing fields; keep them null.',
+      timeoutMs: verifyBudget,
     });
     const secondaryResult = normalizeRawExtraction(secondaryRaw, {
       evidenceId: params.evidenceId,
