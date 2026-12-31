@@ -18,7 +18,10 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Pencil,
+  PlusCircle,
   RefreshCw,
+  RotateCcw,
   Scissors,
   Search,
   Settings2,
@@ -31,6 +34,7 @@ import {
 import {
   LIVE_METRIC_DEFINITIONS,
   LIVE_METRIC_KEYS,
+  type LiveAiQuotaState,
   type LiveBlobInboxItem,
   type LiveChronicleConfiguration,
   type LiveEvidenceType,
@@ -59,6 +63,10 @@ import {
   createInitialBlobInboxQueueState,
   type BlobInboxQueueState,
 } from './BlobInboxModal';
+import {
+  ManualSessionModal,
+  type ManualModalEvidenceItem,
+} from './ManualSessionModal';
 
 interface AdminEvidenceItem {
   id: string;
@@ -296,6 +304,17 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
     createInitialBlobInboxQueueState()
   );
 
+  // Hybrid automatic-manual workflow state
+  const [aiQuotaState, setAiQuotaState] = useState<LiveAiQuotaState | null>(null);
+  const [selectedUnresolvedIds, setSelectedUnresolvedIds] = useState<Record<string, boolean>>({});
+  const [bulkMergeTargetSessionId, setBulkMergeTargetSessionId] = useState<string>('');
+  const [bulkRetryStatus, setBulkRetryStatus] = useState<string>('');
+  const [manualModalState, setManualModalState] = useState<
+    | { mode: 'create'; evidenceItems: ManualModalEvidenceItem[] }
+    | { mode: 'edit'; session: LiveSessionRecord; evidenceItems: ManualModalEvidenceItem[] }
+    | null
+  >(null);
+
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [activeEvidenceIndex, setActiveEvidenceIndex] = useState<number>(0);
   const [redactTarget, setRedactTarget] = useState<AdminEvidenceItem | null>(null);
@@ -367,13 +386,25 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
         if (!res.ok || !data.ok) {
           throw new Error(data.error || `HTTP ${res.status}`);
         }
+        const incomingEvidence = Array.isArray(data.evidence) ? (data.evidence as AdminEvidenceItem[]) : [];
         setSessions(Array.isArray(data.sessions) ? data.sessions : []);
-        setEvidence(Array.isArray(data.evidence) ? data.evidence : []);
+        setEvidence(incomingEvidence);
         setConfig(data.config || null);
         setReconciliation(data.reconciliation || null);
+        setAiQuotaState(data.aiQuotaState || null);
         setDuplicateSkippedCount(Number(data.stats?.duplicateSkippedCount || 0));
         setStorageHealth(data.storage || null);
         setGeminiConfigured(Boolean(data.geminiConfigured));
+        setSelectedUnresolvedIds((prev) => {
+          const unresolvedSet = new Set(
+            incomingEvidence.filter((item) => item.sessionId === null).map((item) => item.id)
+          );
+          const next: Record<string, boolean> = {};
+          for (const [id, checked] of Object.entries(prev)) {
+            if (checked && unresolvedSet.has(id)) next[id] = true;
+          }
+          return next;
+        });
       } catch (err: any) {
         setBannerError(err?.message || 'Gagal memuat data sesi LIVE.');
       } finally {
@@ -632,6 +663,29 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
     [evidence]
   );
 
+  const selectedUnresolvedList = useMemo(
+    () => unresolvedEvidence.filter((ev) => Boolean(selectedUnresolvedIds[ev.id])),
+    [unresolvedEvidence, selectedUnresolvedIds]
+  );
+
+  const allUnresolvedSelected =
+    unresolvedEvidence.length > 0 && selectedUnresolvedList.length === unresolvedEvidence.length;
+
+  const isQuotaErrorMessage = (text?: string | null): boolean =>
+    Boolean(
+      text &&
+        /\b429\b|RESOURCE_EXHAUSTED|rate limit exceeded|quota exceeded|kuota gemini/i.test(text)
+    );
+
+  const getCompactUnresolvedReason = (ev: AdminEvidenceItem): string => {
+    if (isQuotaErrorMessage(ev.lastError)) {
+      return 'Kuota Gemini sedang habis (HTTP 429). Buat sesi secara manual atau coba lagi nanti.';
+    }
+    if (ev.lastError) return ev.lastError;
+    const issueText = ev.validationIssues.map((i) => i.message).join(' ');
+    return issueText || 'Tanggal atau identitas sesi belum terbaca dari gambar.';
+  };
+
   const pendingReviewSessions = useMemo(
     () =>
       sessions.filter(
@@ -886,7 +940,22 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
         });
       }
       const data = await res.json();
+      if (res.status === 429 || data?.code === 'GEMINI_QUOTA_EXHAUSTED') {
+        const msg =
+          data?.error ||
+          'Kuota Gemini sedang habis (HTTP 429). Ekstraksi AI dihentikan sementara — Anda tetap dapat membuat sesi secara manual.';
+        setAiQuotaState({
+          exhausted: true,
+          code: 'GEMINI_QUOTA_EXHAUSTED',
+          message: msg,
+          detectedAtIso: new Date().toISOString(),
+        });
+        await loadStudioState(authToken);
+        setBannerError(msg);
+        return;
+      }
       if (!res.ok || !data.ok) throw new Error(data.error || 'Aksi gagal.');
+      invalidateLiveChronicleCache();
       await loadStudioState(authToken);
       if (action === 'split-new' && data.session?.id) {
         setSelectedSessionId(data.session.id);
@@ -903,6 +972,154 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
     } catch (err: any) {
       setBannerError(err?.message || 'Aksi pada bukti gagal.');
     } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleClearQuotaBanner = async () => {
+    setBusyAction('quota-clear');
+    setBannerError('');
+    try {
+      const res = await fetch('/api/live/ai-quota/clear', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (!res.ok) throw new Error('Gagal mereset status kuota AI.');
+      setAiQuotaState(null);
+      setBannerNotice('Penanda kuota AI direset. Anda dapat mencoba Retry AI saat kuota sudah pulih.');
+    } catch (err: any) {
+      setBannerError(err?.message || 'Gagal mereset status kuota AI.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleOpenCreateManualModal = (items: AdminEvidenceItem[]) => {
+    if (items.length === 0) return;
+    setManualModalState({
+      mode: 'create',
+      evidenceItems: items.map((ev) => ({
+        id: ev.id,
+        originalFilename: ev.originalFilename,
+        previewUrl: ev.previewUrl,
+        lastError: ev.lastError,
+      })),
+    });
+  };
+
+  const handleOpenEditManualModal = (session: LiveSessionRecord) => {
+    const linked = evidence.filter((ev) => session.evidenceIds.includes(ev.id));
+    setManualModalState({
+      mode: 'edit',
+      session,
+      evidenceItems: linked.map((ev) => ({
+        id: ev.id,
+        originalFilename: ev.originalFilename,
+        previewUrl: ev.previewUrl,
+        lastError: ev.lastError,
+      })),
+    });
+  };
+
+  const handleManualModalSaved = async (message: string, savedSession: LiveSessionRecord) => {
+    invalidateLiveChronicleCache();
+    setSelectedUnresolvedIds({});
+    await loadStudioState(authToken);
+    setSelectedSessionId(savedSession.id);
+    setBannerNotice(message);
+  };
+
+  const handleBulkAttachToSession = async (targetSessionId: string, evidenceIds: string[]) => {
+    if (!targetSessionId || evidenceIds.length === 0) return;
+    setBusyAction('bulk-attach');
+    setBannerError('');
+    try {
+      const res = await fetch(
+        `/api/live/sessions/${encodeURIComponent(targetSessionId)}/attach-evidence`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({ evidenceIds }),
+        }
+      );
+      if (res.status === 401) {
+        setAuthToken('');
+        setAuthError('Sesi admin berakhir. Silakan login kembali.');
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data?.error || 'Gagal menggabungkan screenshot ke sesi tujuan.');
+      }
+      invalidateLiveChronicleCache();
+      setSelectedUnresolvedIds({});
+      setBulkMergeTargetSessionId('');
+      await loadStudioState(authToken);
+      setSelectedSessionId(targetSessionId);
+      setBannerNotice(`${evidenceIds.length} screenshot berhasil digabungkan ke sesi yang dipilih.`);
+    } catch (err: any) {
+      setBannerError(err?.message || 'Gagal menggabungkan screenshot.');
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleBulkRetryAi = async (evidenceIds: string[]) => {
+    if (evidenceIds.length === 0) return;
+    setBusyAction('bulk-retry');
+    setBannerError('');
+    setBannerNotice('');
+    let okCount = 0;
+    let failCount = 0;
+    let haltedByQuota = false;
+    let quotaMsg = '';
+
+    try {
+      for (let i = 0; i < evidenceIds.length; i += 1) {
+        const id = evidenceIds[i];
+        setBulkRetryStatus(`Memproses ulang ${i + 1} / ${evidenceIds.length}…`);
+        const res = await fetch(`/api/live/evidence/${encodeURIComponent(id)}/retry`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${authToken}` },
+        });
+        if (res.status === 401) {
+          setAuthToken('');
+          setAuthError('Sesi admin berakhir. Silakan masuk kembali.');
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 429 || data?.code === 'GEMINI_QUOTA_EXHAUSTED') {
+          haltedByQuota = true;
+          quotaMsg =
+            data?.error ||
+            'Kuota Gemini sedang habis (HTTP 429). Retry AI dihentikan otomatis — gunakan pengelolaan manual.';
+          setAiQuotaState({
+            exhausted: true,
+            code: 'GEMINI_QUOTA_EXHAUSTED',
+            message: quotaMsg,
+            detectedAtIso: new Date().toISOString(),
+          });
+          break;
+        }
+        if (res.ok && data.ok) okCount += 1;
+        else failCount += 1;
+      }
+      invalidateLiveChronicleCache();
+      await loadStudioState(authToken);
+      if (haltedByQuota) {
+        setBannerError(`${quotaMsg} (${okCount} berhasil sebelum berhenti).`);
+      } else {
+        setBannerNotice(
+          `Retry AI selesai: ${okCount} berhasil${failCount > 0 ? `, ${failCount} gagal` : ''}.`
+        );
+      }
+    } catch (err: any) {
+      setBannerError(err?.message || 'Gagal menjalankan Retry AI.');
+    } finally {
+      setBulkRetryStatus('');
       setBusyAction('');
     }
   };
@@ -1619,208 +1836,435 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
           </div>
         </section>
 
-        {/* Pratinjau Rekonsiliasi (non-destructive; requires explicit confirmation) */}
-        {reconciliation && reconciliation.totalPending > 0 && (
-          <section className="bg-white rounded-2xl border border-[#092B58]/18 shadow-sm overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#E7F6FA]/70 border-b border-[#092B58]/12 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3
-                  className="text-base font-semibold text-[#092B58] flex items-center gap-2"
-                  style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
-                >
-                  <GitMerge className="w-4 h-4 text-[#791F30]" />
-                  Pratinjau Rekonsiliasi ({reconciliation.totalPending})
-                </h3>
-                <p className="text-[11px] text-[#092B58]/70">
-                  Tidak ada data yang dihapus atau digabung otomatis. Tinjau setiap usulan sebelum diterapkan.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[10.5px] font-bold">
-                {reconciliation.newSessionsDetected.length > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#E7F6FA] border border-[#092B58]/15 text-[#092B58]">
-                    {reconciliation.newSessionsDetected.length} sesi baru
-                  </span>
-                )}
-                {reconciliation.suggestedDateCorrections.length > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#FFF0D6] border border-[#7A4300]/20 text-[#7A4300]">
-                    {reconciliation.suggestedDateCorrections.length} koreksi tanggal
-                  </span>
-                )}
-                {reconciliation.potentialDuplicates.length > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#FCC4C4]/55 border border-[#791F30]/25 text-[#791F30]">
-                    {reconciliation.potentialDuplicates.length} dugaan duplikat
-                  </span>
-                )}
-                {reconciliation.ambiguousEvidence.length > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-[#F3ECE0] border border-[#092B58]/20 text-[#092B58]">
-                    {reconciliation.ambiguousEvidence.length} bukti ambigu
-                  </span>
-                )}
-              </div>
-            </div>
+        {/* Unified Reconciliation & Unresolved Evidence Panel (Hybrid Automatic-Manual) */}
+        {(() => {
+          const dateProposals = reconciliation?.suggestedDateCorrections || [];
+          const dupProposals = reconciliation?.potentialDuplicates || [];
+          const newDetected = reconciliation?.newSessionsDetected || [];
+          const hasAnyItem =
+            Boolean(aiQuotaState?.exhausted) ||
+            dateProposals.length > 0 ||
+            dupProposals.length > 0 ||
+            newDetected.length > 0 ||
+            unresolvedEvidence.length > 0;
+          if (!hasAnyItem) return null;
 
-            <div className="divide-y divide-[#092B58]/10 text-xs">
-              {reconciliation.suggestedDateCorrections.map((p) => (
-                <div key={p.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="font-bold text-[#7A4300] flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" />
-                      Usulan koreksi tanggal → {formatDisplayDate(p.proposedDateIso || null)}
-                    </div>
-                    <p className="text-[11px] text-[#092B58]/72">{p.reason}</p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      disabled={Boolean(busyAction)}
-                      onClick={() =>
-                        void handleApplyReconciliation(
-                          [
-                            {
-                              proposalId: p.id,
-                              action: 'apply_date',
-                              sourceSessionId: p.sourceSessionId || p.targetSessionId,
-                              targetSessionId: p.targetSessionId,
-                              proposedDateIso: p.proposedDateIso,
-                            },
-                          ],
-                          'Usulan tanggal berhasil diterapkan.'
-                        )
-                      }
-                      className="rounded-lg bg-[#1F5A1A] hover:bg-[#174613] text-white text-[11px] font-bold px-3 py-1.5 cursor-pointer"
-                    >
-                      Terapkan
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(busyAction)}
-                      onClick={() =>
-                        void handleApplyReconciliation(
-                          [{ proposalId: p.id, action: 'dismiss' }],
-                          'Usulan diabaikan.'
-                        )
-                      }
-                      className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
-                    >
-                      Abaikan
-                    </button>
-                  </div>
+          const totalIssuesCount =
+            dateProposals.length + dupProposals.length + newDetected.length + unresolvedEvidence.length;
+
+          return (
+            <section className="bg-white rounded-2xl border border-[#092B58]/18 shadow-sm overflow-hidden">
+              {/* Compact Panel Header */}
+              <div className="px-5 py-3.5 bg-[#FFF8EB] border-b border-[#7A4300]/18 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <h3
+                    className="text-base font-semibold text-[#092B58] flex items-center gap-2"
+                    style={{ fontFamily: "'Fredoka', system-ui, sans-serif" }}
+                  >
+                    <GitMerge className="w-4 h-4 text-[#791F30] shrink-0" />
+                    Antrean Rekonsiliasi & Bukti Belum Teridentifikasi ({totalIssuesCount})
+                  </h3>
+                  <p className="text-[11px] text-[#092B58]/72">
+                    Semua screenshot tersimpan aman. Pilih satu atau beberapa bukti untuk dibuat jadi sesi baru, digabung ke sesi existing, atau diisi manual.
+                  </p>
                 </div>
-              ))}
+                <div className="flex flex-wrap gap-1.5 text-[10.5px] font-bold shrink-0">
+                  {unresolvedEvidence.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#FFF0D6] border border-[#7A4300]/25 text-[#7A4300]">
+                      {unresolvedEvidence.length} belum teridentifikasi
+                    </span>
+                  )}
+                  {newDetected.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#E7F6FA] border border-[#092B58]/15 text-[#092B58]">
+                      {newDetected.length} sesi baru
+                    </span>
+                  )}
+                  {dateProposals.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#FFF0D6] border border-[#7A4300]/20 text-[#7A4300]">
+                      {dateProposals.length} koreksi tanggal
+                    </span>
+                  )}
+                  {dupProposals.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#FCC4C4]/55 border border-[#791F30]/25 text-[#791F30]">
+                      {dupProposals.length} dugaan duplikat
+                    </span>
+                  )}
+                </div>
+              </div>
 
-              {reconciliation.potentialDuplicates.map((p) => {
-                const isConfirming = confirmMergeProposalId === p.id;
-                return (
-                  <div key={p.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FFF5F5]/50">
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="font-bold text-[#791F30] flex items-center gap-1.5">
-                        <GitMerge className="w-3.5 h-3.5" />
-                        Dugaan sesi duplikat
-                      </div>
-                      <p className="text-[11px] text-[#092B58]/75">{p.reason}</p>
+              {/* Gemini Quota Exhausted (HTTP 429) Banner */}
+              {aiQuotaState?.exhausted && (
+                <div className="px-5 py-3 bg-[#FFF0F2] border-b border-[#791F30]/20 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5 min-w-0 text-xs text-[#791F30]">
+                    <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold">Kuota Gemini sedang habis (HTTP 429) — Ekstraksi AI dijeda</p>
+                      <p className="text-[11px] opacity-90 mt-0.5">
+                        {aiQuotaState.message ||
+                          'Seluruh screenshot tetap tersimpan. Gunakan tombol Buat Sesi Manual atau Gabung ke Sesi Existing untuk melanjutkan tanpa menunggu kuota pulih.'}
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {!isConfirming ? (
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => void handleClearQuotaBanner()}
+                    className="rounded-lg bg-white hover:bg-[#FCC4C4]/35 border border-[#791F30]/30 text-[#791F30] text-[11px] font-bold px-3 py-1.5 shrink-0 cursor-pointer"
+                  >
+                    Tandai Kuota Pulih
+                  </button>
+                </div>
+              )}
+
+              {/* Compact Reconciliation Proposals (Non-duplicate) */}
+              {(dateProposals.length > 0 || dupProposals.length > 0 || newDetected.length > 0) && (
+                <div className="divide-y divide-[#092B58]/10 text-xs border-b border-[#092B58]/12">
+                  {dateProposals.map((p) => (
+                    <div
+                      key={p.id}
+                      className="px-5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#E7F6FA]/35"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-bold text-[#7A4300] flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5" />
+                          Usulan koreksi tanggal → {formatDisplayDate(p.proposedDateIso || null)}
+                        </div>
+                        <p className="text-[11px] text-[#092B58]/72">{p.reason}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           disabled={Boolean(busyAction)}
-                          onClick={() => setConfirmMergeProposalId(p.id)}
-                          className="rounded-lg bg-[#791F30] hover:bg-[#5E1624] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                          onClick={() =>
+                            void handleApplyReconciliation(
+                              [
+                                {
+                                  proposalId: p.id,
+                                  action: 'apply_date',
+                                  sourceSessionId: p.sourceSessionId || p.targetSessionId,
+                                  targetSessionId: p.targetSessionId,
+                                  proposedDateIso: p.proposedDateIso,
+                                },
+                              ],
+                              'Usulan tanggal berhasil diterapkan.'
+                            )
+                          }
+                          className="rounded-lg bg-[#1F5A1A] hover:bg-[#174613] text-white text-[11px] font-bold px-3 py-1.5 cursor-pointer"
                         >
-                          Gabungkan
+                          Terapkan
                         </button>
-                      ) : (
-                        <>
+                        <button
+                          type="button"
+                          disabled={Boolean(busyAction)}
+                          onClick={() =>
+                            void handleApplyReconciliation(
+                              [{ proposalId: p.id, action: 'dismiss' }],
+                              'Usulan diabaikan.'
+                            )
+                          }
+                          className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                        >
+                          Abaikan
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
+                  {dupProposals.map((p) => {
+                    const isConfirming = confirmMergeProposalId === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        className="px-5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#FFF5F5]/55"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="font-bold text-[#791F30] flex items-center gap-1.5">
+                            <GitMerge className="w-3.5 h-3.5" />
+                            Dugaan sesi duplikat
+                          </div>
+                          <p className="text-[11px] text-[#092B58]/75">{p.reason}</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {!isConfirming ? (
+                            <button
+                              type="button"
+                              disabled={Boolean(busyAction)}
+                              onClick={() => setConfirmMergeProposalId(p.id)}
+                              className="rounded-lg bg-[#791F30] hover:bg-[#5E1624] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                            >
+                              Gabungkan
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={Boolean(busyAction)}
+                                onClick={() =>
+                                  void handleApplyReconciliation(
+                                    [
+                                      {
+                                        proposalId: p.id,
+                                        action: 'merge',
+                                        sourceSessionId: p.sourceSessionId,
+                                        targetSessionId: p.targetSessionId,
+                                      },
+                                    ],
+                                    'Kedua sesi berhasil digabungkan.'
+                                  )
+                                }
+                                className="rounded-lg bg-[#791F30] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                              >
+                                Yakin Gabung?
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmMergeProposalId(null)}
+                                className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-2.5 py-1.5 cursor-pointer"
+                              >
+                                Batal
+                              </button>
+                            </>
+                          )}
                           <button
                             type="button"
                             disabled={Boolean(busyAction)}
                             onClick={() =>
                               void handleApplyReconciliation(
-                                [
-                                  {
-                                    proposalId: p.id,
-                                    action: 'merge',
-                                    sourceSessionId: p.sourceSessionId,
-                                    targetSessionId: p.targetSessionId,
-                                  },
-                                ],
-                                'Kedua sesi berhasil digabungkan.'
+                                [{ proposalId: p.id, action: 'dismiss' }],
+                                'Dugaan duplikat diabaikan.'
                               )
                             }
-                            className="rounded-lg bg-[#791F30] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                            className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
                           >
-                            Yakin Gabung?
+                            Abaikan
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmMergeProposalId(null)}
-                            className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-2.5 py-1.5 cursor-pointer"
-                          >
-                            Batal
-                          </button>
-                        </>
-                      )}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {newDetected.length > 0 && (
+                    <div className="px-5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#FCF7E8]/60">
+                      <p className="text-[11px] text-[#092B58]/80">
+                        <strong>{newDetected.length} sesi baru</strong> terdeteksi dan menunggu konfirmasi pada daftar sesi di bawah.
+                      </p>
                       <button
                         type="button"
                         disabled={Boolean(busyAction)}
-                        onClick={() =>
-                          void handleApplyReconciliation(
-                            [{ proposalId: p.id, action: 'dismiss' }],
-                            'Dugaan duplikat diabaikan.'
-                          )
-                        }
-                        className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-3 py-1.5 cursor-pointer"
+                        onClick={() => setFilterStatus('needs_review')}
+                        className="rounded-lg bg-[#092B58] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 shrink-0 cursor-pointer"
                       >
-                        Abaikan
+                        Tampilkan yang perlu ditinjau
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Bulk Selection Toolbar & Unresolved Evidence Queue */}
+              {unresolvedEvidence.length > 0 && (
+                <>
+                  <div className="px-5 py-2.5 bg-[#FCF7E8] border-b border-[#092B58]/12 flex flex-wrap items-center justify-between gap-2.5 sticky top-0 z-10">
+                    <div className="flex items-center gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs font-bold text-[#092B58] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={allUnresolvedSelected}
+                          onChange={() => {
+                            if (allUnresolvedSelected) {
+                              setSelectedUnresolvedIds({});
+                            } else {
+                              const next: Record<string, boolean> = {};
+                              for (const ev of unresolvedEvidence) next[ev.id] = true;
+                              setSelectedUnresolvedIds(next);
+                            }
+                          }}
+                          disabled={Boolean(busyAction)}
+                          className="accent-[#791F30] w-4 h-4 rounded"
+                        />
+                        Pilih Semua ({selectedUnresolvedList.length}/{unresolvedEvidence.length})
+                      </label>
+                      {bulkRetryStatus && (
+                        <span className="text-[11px] font-semibold text-[#791F30] inline-flex items-center gap-1.5">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          {bulkRetryStatus}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(busyAction) || selectedUnresolvedList.length === 0}
+                        onClick={() => handleOpenCreateManualModal(selectedUnresolvedList)}
+                        className="rounded-xl bg-[#791F30] hover:bg-[#5E1624] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer"
+                      >
+                        <PlusCircle className="w-3.5 h-3.5" />
+                        Buat Sesi LIVE Baru ({selectedUnresolvedList.length})
+                      </button>
+
+                      {sessions.length > 0 && (
+                        <div className="inline-flex items-center gap-1.5">
+                          <select
+                            value={bulkMergeTargetSessionId}
+                            onChange={(e) => setBulkMergeTargetSessionId(e.target.value)}
+                            disabled={Boolean(busyAction) || selectedUnresolvedList.length === 0}
+                            className="text-[11px] font-semibold rounded-xl border border-[#092B58]/20 bg-white px-2.5 py-1.5 text-[#092B58] disabled:opacity-45 max-w-[200px]"
+                          >
+                            <option value="">Gabung ke sesi existing…</option>
+                            {sessions.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {formatDisplayDate(s.broadcastDateIso)} · {s.liveTitle || s.id}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            disabled={
+                              Boolean(busyAction) ||
+                              selectedUnresolvedList.length === 0 ||
+                              !bulkMergeTargetSessionId
+                            }
+                            onClick={() =>
+                              void handleBulkAttachToSession(
+                                bulkMergeTargetSessionId,
+                                selectedUnresolvedList.map((e) => e.id)
+                              )
+                            }
+                            className="rounded-xl bg-[#092B58] hover:bg-[#0D3873] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 disabled:opacity-45 cursor-pointer"
+                          >
+                            Gabungkan
+                          </button>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={Boolean(busyAction) || selectedUnresolvedList.length === 0}
+                        onClick={() =>
+                          void handleBulkRetryAi(selectedUnresolvedList.map((e) => e.id))
+                        }
+                        className="rounded-xl bg-white hover:bg-[#E7F6FA] border border-[#092B58]/25 text-[#092B58] text-[11px] font-bold px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Retry AI ({selectedUnresolvedList.length})
                       </button>
                     </div>
                   </div>
-                );
-              })}
 
-              {reconciliation.ambiguousEvidence.map((p) => (
-                <div key={p.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="font-bold text-[#092B58] flex items-center gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 text-[#7A4300]" />
-                      Bukti ambigu
-                    </div>
-                    <p className="text-[11px] text-[#092B58]/72">{p.reason}</p>
+                  <div className="divide-y divide-[#092B58]/10 max-h-[520px] overflow-y-auto">
+                    {unresolvedEvidence.map((ev) => {
+                      const isChecked = Boolean(selectedUnresolvedIds[ev.id]);
+                      const isQuotaErr = isQuotaErrorMessage(ev.lastError);
+                      return (
+                        <div
+                          key={ev.id}
+                          className={`px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors ${
+                            isChecked ? 'bg-[#B5E1EF]/20' : 'hover:bg-[#FCF7E8]/55'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() =>
+                                setSelectedUnresolvedIds((prev) => ({
+                                  ...prev,
+                                  [ev.id]: !prev[ev.id],
+                                }))
+                              }
+                              disabled={Boolean(busyAction)}
+                              aria-label={`Pilih ${ev.originalFilename}`}
+                              className="accent-[#791F30] w-4 h-4 rounded"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleOpenCreateManualModal([ev])}
+                              className="rounded-xl overflow-hidden border border-[#092B58]/15 hover:border-[#791F30] transition-colors shrink-0 cursor-pointer"
+                              title="Klik untuk lihat & buat sesi manual"
+                            >
+                              <ProtectedEvidenceImage
+                                url={ev.previewUrl}
+                                token={authToken}
+                                alt={ev.originalFilename}
+                                className="w-14 h-14 object-cover"
+                              />
+                            </button>
+                          </div>
+
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-xs font-bold text-[#092B58] truncate max-w-[300px]">
+                                {ev.originalFilename}
+                              </p>
+                              {isQuotaErr && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FCC4C4]/75 text-[#791F30] border border-[#791F30]/30">
+                                  Kuota AI Habis (429)
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-[#7A4300] leading-snug">
+                              {getCompactUnresolvedReason(ev)}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              disabled={Boolean(busyAction)}
+                              onClick={() => handleOpenCreateManualModal([ev])}
+                              className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-[#791F30] hover:bg-[#5E1624] text-[#FCF7E8] inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              Edit Manual
+                            </button>
+                            {sessions.length > 0 && (
+                              <select
+                                defaultValue=""
+                                disabled={Boolean(busyAction)}
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    void handleBulkAttachToSession(e.target.value, [ev.id]);
+                                    e.target.value = '';
+                                  }
+                                }}
+                                className="text-[11px] font-semibold rounded-lg border border-[#092B58]/20 bg-white px-2 py-1.5 text-[#092B58] max-w-[140px]"
+                              >
+                                <option value="">Gabung…</option>
+                                {sessions.map((s) => (
+                                  <option key={s.id} value={s.id}>
+                                    {formatDisplayDate(s.broadcastDateIso)} · {s.liveTitle || s.id}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            <button
+                              type="button"
+                              disabled={Boolean(busyAction)}
+                              onClick={() => void runEvidenceAction(ev.id, 'retry')}
+                              className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] hover:border-[#092B58] cursor-pointer"
+                            >
+                              Retry AI
+                            </button>
+                            <button
+                              type="button"
+                              disabled={Boolean(busyAction)}
+                              onClick={() => void runEvidenceAction(ev.id, 'delete')}
+                              className="p-1.5 rounded-lg text-[#791F30] hover:bg-[#FCC4C4]/40 cursor-pointer"
+                              title="Hapus bukti"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <button
-                    type="button"
-                    disabled={Boolean(busyAction)}
-                    onClick={() =>
-                      void handleApplyReconciliation(
-                        [{ proposalId: p.id, action: 'dismiss' }],
-                        'Catatan bukti ambigu ditandai sudah ditinjau.'
-                      )
-                    }
-                    className="rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] text-[11px] font-bold px-3 py-1.5 shrink-0 cursor-pointer"
-                  >
-                    Abaikan
-                  </button>
-                </div>
-              ))}
-
-              {reconciliation.newSessionsDetected.length > 0 && (
-                <div className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FCF7E8]/55">
-                  <p className="text-[11px] text-[#092B58]/78">
-                    <strong>{reconciliation.newSessionsDetected.length} sesi baru</strong> terdeteksi dan menunggu konfirmasi pada daftar di bawah sebelum masuk ke total portfolio resmi.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={Boolean(busyAction)}
-                    onClick={() => setFilterStatus('needs_review')}
-                    className="rounded-lg bg-[#092B58] text-[#FCF7E8] text-[11px] font-bold px-3 py-1.5 shrink-0 cursor-pointer"
-                  >
-                    Tampilkan yang perlu ditinjau
-                  </button>
-                </div>
+                </>
               )}
-            </div>
-          </section>
-        )}
+            </section>
+          );
+        })()}
 
         {/* Live Genuine Processing Queue */}
         {uploadQueue.length > 0 && (
@@ -2098,90 +2542,7 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
           );
         })()}
 
-        {/* Unresolved Evidence Queue (only shown when items exist) */}
-        {unresolvedEvidence.length > 0 && (
-          <section className="bg-[#FFF8EB] rounded-2xl border border-[#7A4300]/25 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#7A4300]/15 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[#7A4300]">
-                <AlertTriangle className="w-4 h-4" />
-                <h3 className="text-sm font-bold">
-                  Antrean Bukti Belum Teridentifikasi ({unresolvedEvidence.length})
-                </h3>
-              </div>
-              <span className="text-[11px] font-semibold text-[#7A4300]/80">
-                Tanggal atau identitas sesi belum pasti
-              </span>
-            </div>
-            <div className="divide-y divide-[#7A4300]/12">
-              {unresolvedEvidence.map((ev) => (
-                <div key={ev.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
-                  <ProtectedEvidenceImage
-                    url={ev.previewUrl}
-                    token={authToken}
-                    alt={ev.originalFilename}
-                    className="w-16 h-16 rounded-xl object-cover border border-[#7A4300]/20 shrink-0"
-                  />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-xs font-bold text-[#092B58] truncate">{ev.originalFilename}</p>
-                    <p className="text-[11px] text-[#7A4300]">
-                      {ev.lastError ||
-                        ev.validationIssues.map((i) => i.message).join(' ') ||
-                        'Menunggu identitas sesi yang jelas.'}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      disabled={Boolean(busyAction)}
-                      onClick={() => void runEvidenceAction(ev.id, 'retry')}
-                      className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-white border border-[#092B58]/20 text-[#092B58] hover:border-[#092B58] cursor-pointer"
-                    >
-                      Retry
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(busyAction)}
-                      onClick={() => void runEvidenceAction(ev.id, 'split-new')}
-                      className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-[#092B58] text-[#FCF7E8] cursor-pointer"
-                    >
-                      Buat Sesi Baru
-                    </button>
-                    {sessions.length > 0 && (
-                      <select
-                        defaultValue=""
-                        onChange={(e) => {
-                          if (e.target.value) {
-                            void runEvidenceAction(ev.id, 'split-new', {
-                              targetSessionId: e.target.value,
-                            });
-                            e.target.value = '';
-                          }
-                        }}
-                        className="text-[11px] font-semibold rounded-lg border border-[#092B58]/20 bg-white px-2 py-1.5 text-[#092B58]"
-                      >
-                        <option value="">Gabung ke sesi…</option>
-                        {sessions.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {formatDisplayDate(s.broadcastDateIso)} · {s.liveTitle || s.id}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    <button
-                      type="button"
-                      disabled={Boolean(busyAction)}
-                      onClick={() => void runEvidenceAction(ev.id, 'delete')}
-                      className="p-1.5 rounded-lg text-[#791F30] hover:bg-[#FCC4C4]/40 cursor-pointer"
-                      title="Hapus bukti"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        {/* Redundant unresolved evidence queue merged into unified panel above */}
 
         {/* Compact Filtered Session Management Table */}
         <section className="space-y-3.5">
@@ -2997,10 +3358,19 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
               <div className="bg-white px-5 py-3 border-t border-[#092B58]/12 flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
+                  onClick={() => handleOpenEditManualModal(selectedSession)}
+                  className="rounded-xl bg-[#791F30] hover:bg-[#5E1624] text-[#FCF7E8] text-xs font-bold px-3.5 py-2 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit Data Manual
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => (editMode ? setEditMode(false) : openEditForSession(selectedSession))}
                   className="rounded-xl bg-[#092B58] text-[#FCF7E8] text-xs font-bold px-3.5 py-2 cursor-pointer"
                 >
-                  {editMode ? 'Tutup Edit' : 'Koreksi Data'}
+                  {editMode ? 'Tutup Edit' : 'Koreksi Cepat'}
                 </button>
 
                 <button
@@ -3163,6 +3533,19 @@ export const LiveChronicleStudio: React.FC<LiveChronicleStudioProps> = ({ onNavi
         onImportBatchComplete={handleBlobImportBatchComplete}
         onUnauthorized={handleBlobUnauthorized}
       />
+      {/* Hybrid Manual Session Create/Edit Modal */}
+      {manualModalState && (
+        <ManualSessionModal
+          open={Boolean(manualModalState)}
+          mode={manualModalState.mode}
+          token={authToken}
+          evidenceItems={manualModalState.evidenceItems}
+          session={manualModalState.mode === 'edit' ? manualModalState.session : null}
+          onClose={() => setManualModalState(null)}
+          onSaved={handleManualModalSaved}
+          onUnauthorized={handleBlobUnauthorized}
+        />
+      )}
     </div>
   );
 };

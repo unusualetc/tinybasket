@@ -55,6 +55,54 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
   });
 }
 
+/**
+ * Detects Gemini HTTP 429 / daily quota exhaustion errors and formats a concise
+ * Indonesian message so batch extraction stops immediately while manual workflow continues.
+ */
+export function detectGeminiQuotaError(err: unknown): {
+  isQuota: boolean;
+  retryAfterText: string | null;
+  friendlyMessage: string;
+} {
+  const status =
+    (err as any)?.status ??
+    (err as any)?.statusCode ??
+    (err as any)?.response?.status ??
+    null;
+  const raw =
+    typeof err === 'string'
+      ? err
+      : err instanceof Error
+      ? err.message
+      : String((err as any)?.message || err || '');
+
+  const isQuota =
+    status === 429 ||
+    /\b429\b|RESOURCE_EXHAUSTED|rate limit exceeded|quota exceeded|exceeded your current quota|free tier/i.test(
+      raw
+    );
+
+  if (!isQuota) {
+    return {
+      isQuota: false,
+      retryAfterText: null,
+      friendlyMessage: raw || 'Ekstraksi Gemini gagal.',
+    };
+  }
+
+  const retryMatch = raw.match(/retry in\s+([0-9hms.\s]+?)(?:\s+or\b|\.|,|$)/i);
+  const retryAfterText = retryMatch ? retryMatch[1].trim() : null;
+  const friendlyMessage = retryAfterText
+    ? `Kuota Gemini sedang habis (HTTP 429). Coba lagi sekitar ${retryAfterText}. Ekstraksi AI dihentikan sementara — Anda tetap dapat membuat sesi dan mengisi data secara manual.`
+    : 'Kuota Gemini sedang habis (HTTP 429). Ekstraksi AI dihentikan sementara — Anda tetap dapat membuat sesi dan mengisi data secara manual.';
+
+  return {
+    isQuota: true,
+    retryAfterText,
+    friendlyMessage,
+  };
+}
+
 let cachedClient: GoogleGenAI | null = null;
 let cachedApiKey = '';
 

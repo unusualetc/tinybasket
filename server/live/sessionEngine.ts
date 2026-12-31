@@ -6,6 +6,7 @@ import {
   createEmptyMetricValue,
   createEmptyMetricsMap,
   type ExtractedFieldValue,
+  type LiveAiQuotaState,
   type LiveAllowedMimeType,
   type LiveBlobInboxImportRecord,
   type LiveBlobInboxItem,
@@ -32,7 +33,7 @@ import {
   type LiveSessionRecord,
   type LiveValidationIssue,
 } from '../../src/lib/liveChronicleTypes.ts';
-import { extractLiveEvidenceWithGemini } from './extractor.ts';
+import { detectGeminiQuotaError, extractLiveEvidenceWithGemini } from './extractor.ts';
 import {
   extractExifCaptureDate,
   hammingDistanceFingerprint,
@@ -79,6 +80,7 @@ export interface UploadEvidenceResult {
   duplicate: boolean;
   nearDuplicateOfEvidenceId?: string | null;
   stageHistory: LiveProcessingStage[];
+  quotaExhausted?: boolean;
   message: string;
 }
 
@@ -761,9 +763,9 @@ export function recomputeSessionFromEvidence(
   if (startTimeLocal && endTimeLocal) {
     const computedDiff = timeMinutesDiff(startTimeLocal, endTimeLocal);
     if (computedDiff !== null && computedDiff > 0) {
-      if (durationMinutes === null) {
+      if (durationMinutes === null && !session.manualOverrides?.durationMinutes) {
         durationMinutes = computedDiff;
-      } else if (Math.abs(durationMinutes - computedDiff) > 5) {
+      } else if (durationMinutes !== null && Math.abs(durationMinutes - computedDiff) > 5) {
         issues.push({
           code: 'DURATION_MISMATCH',
           severity: 'warning',
@@ -1118,6 +1120,8 @@ export async function processUploadedEvidenceFile(params: {
     const exifCapture = extractExifCaptureDate(params.buffer, info.mimeType);
     let extraction: LiveExtractionResult | null = null;
     let extractError: string | null = null;
+    let quotaStateUpdate: LiveAiQuotaState | null = null;
+    let quotaExhausted = false;
     try {
       extraction = await extractLiveEvidenceWithGemini({
         evidenceId,
@@ -1126,7 +1130,18 @@ export async function processUploadedEvidenceFile(params: {
         hintBroadcastPhoto: params.hintBroadcastPhoto,
       });
     } catch (err: any) {
-      extractError = err?.message || 'Ekstraksi Gemini gagal.';
+      const quota = detectGeminiQuotaError(err);
+      extractError = quota.friendlyMessage;
+      if (quota.isQuota) {
+        quotaExhausted = true;
+        quotaStateUpdate = {
+          exhausted: true,
+          code: 'GEMINI_QUOTA_EXHAUSTED',
+          message: quota.friendlyMessage,
+          retryAfterText: quota.retryAfterText,
+          detectedAtIso: nowIso,
+        };
+      }
     }
 
     // Apply 4-tier date priority + partial date matching against verified historical sessions
@@ -1249,6 +1264,9 @@ export async function processUploadedEvidenceFile(params: {
       // Preserve the original uploaded screenshot even if extraction failed so retry works later
       emit('failed');
       await mutateLiveStore((store) => {
+        if (quotaStateUpdate) {
+          store.aiQuotaState = quotaStateUpdate;
+        }
         // Re-check hash inside lock for strict concurrency safety
         const raceDup = store.evidence.find((e) => e.contentHash === info.contentHash);
         if (raceDup) return;
@@ -1261,7 +1279,10 @@ export async function processUploadedEvidenceFile(params: {
         duplicate: false,
         nearDuplicateOfEvidenceId: nearDuplicateId,
         stageHistory,
-        message: `Screenshot tersimpan tetapi ekstraksi gagal: ${extractError}. Anda dapat mencoba ulang.`,
+        quotaExhausted,
+        message: quotaExhausted
+          ? extractError || 'Kuota Gemini sedang habis (HTTP 429). Screenshot tetap tersimpan untuk dikelola secara manual.'
+          : `Screenshot tersimpan tetapi ekstraksi gagal: ${extractError}. Anda dapat mencoba ulang atau mengisi data secara manual.`,
       };
     }
 
@@ -1295,6 +1316,7 @@ export async function processUploadedEvidenceFile(params: {
         };
       }
 
+      store.aiQuotaState = null;
       store.evidence.push(evidenceRecord);
 
       // Multi-session LIVE streams history handler (store ONE image once, link via sessionIds[])
@@ -1542,12 +1564,47 @@ export async function retryOrReprocessEvidence(evidenceId: string): Promise<{
   }
 
   const exifCapture = extractExifCaptureDate(bytes, target.mimeType);
-  const extraction = await extractLiveEvidenceWithGemini({
-    evidenceId: target.id,
-    imageBytes: bytes,
-    mimeType: target.mimeType,
-    hintBroadcastPhoto: target.evidenceType === 'broadcast_photo',
-  });
+  let extraction: LiveExtractionResult;
+  try {
+    extraction = await extractLiveEvidenceWithGemini({
+      evidenceId: target.id,
+      imageBytes: bytes,
+      mimeType: target.mimeType,
+      hintBroadcastPhoto: target.evidenceType === 'broadcast_photo',
+    });
+  } catch (err: any) {
+    const quota = detectGeminiQuotaError(err);
+    const nowIso = new Date().toISOString();
+    await mutateLiveStore((store) => {
+      const ev = store.evidence.find((e) => e.id === evidenceId);
+      if (ev) {
+        ev.lastError = quota.friendlyMessage;
+        ev.attemptCount += 1;
+        ev.updatedAtIso = nowIso;
+      }
+      if (quota.isQuota) {
+        store.aiQuotaState = {
+          exhausted: true,
+          code: 'GEMINI_QUOTA_EXHAUSTED',
+          message: quota.friendlyMessage,
+          retryAfterText: quota.retryAfterText,
+          detectedAtIso: nowIso,
+        };
+      }
+    });
+    if (quota.isQuota) {
+      const quotaErr = new Error(quota.friendlyMessage) as Error & {
+        statusCode?: number;
+        code?: string;
+        retryAfterText?: string | null;
+      };
+      quotaErr.statusCode = 429;
+      quotaErr.code = 'GEMINI_QUOTA_EXHAUSTED';
+      quotaErr.retryAfterText = quota.retryAfterText;
+      throw quotaErr;
+    }
+    throw err;
+  }
 
   const dateResolution = resolveBroadcastDateFallback({
     explicitDateIso: extraction.identity.broadcastDateIso.value,
@@ -1579,6 +1636,7 @@ export async function retryOrReprocessEvidence(evidenceId: string): Promise<{
   return mutateLiveStore((store) => {
     const ev = store.evidence.find((e) => e.id === evidenceId);
     if (!ev) throw new Error('Bukti tidak ditemukan.');
+    store.aiQuotaState = null;
     ev.extraction = extraction;
     ev.evidenceType = extraction.evidenceType;
     ev.hasPrivateInfo = extraction.containsPrivateAccountInfo;
@@ -1956,6 +2014,404 @@ export async function splitEvidenceToSession(
     classifyAllSessionsByUts(store);
     sortSessionsChronologically(store.sessions);
     return { evidence: ev, session: nextSession, previousSessionId };
+  });
+}
+
+export async function clearAiQuotaState(): Promise<void> {
+  await mutateLiveStore((store) => {
+    store.aiQuotaState = null;
+  });
+}
+
+export interface CreateManualSessionFromEvidenceParams {
+  evidenceIds: string[];
+  broadcastDateIso?: string | null;
+  startTimeLocal?: string | null;
+  endTimeLocal?: string | null;
+  durationMinutes?: number | null;
+  liveTitle?: string | null;
+  accountHandle?: string | null;
+  summaryNote?: string | null;
+  thumbnailEvidenceId?: string | null;
+  sessionCategory?: LiveSessionCategory;
+  metrics?: Partial<Record<LiveMetricKey, number | null>>;
+  confirmValidated?: boolean;
+}
+
+function normalizeUniqueEvidenceIds(rawIds: string[]): string[] {
+  const unique = Array.from(
+    new Set(rawIds.map((id) => String(id || '').trim()).filter(Boolean))
+  );
+  if (unique.length === 0) {
+    const err = new Error('Pilih minimal 1 screenshot terlebih dahulu.') as Error & {
+      statusCode?: number;
+    };
+    err.statusCode = 400;
+    throw err;
+  }
+  if (unique.length > 30) {
+    const err = new Error('Maksimal 30 screenshot dapat diproses sekaligus.') as Error & {
+      statusCode?: number;
+    };
+    err.statusCode = 400;
+    throw err;
+  }
+  return unique;
+}
+
+function detachEvidenceFromPreviousSessions(
+  store: LiveChronicleStoreData,
+  evidenceId: string,
+  keepSessionId?: string | null
+): void {
+  const toRemoveIds: string[] = [];
+  for (const s of store.sessions) {
+    if (keepSessionId && s.id === keepSessionId) continue;
+    if (s.evidenceIds.includes(evidenceId)) {
+      s.evidenceIds = s.evidenceIds.filter((id) => id !== evidenceId);
+      if (s.evidenceIds.length === 0) {
+        toRemoveIds.push(s.id);
+      } else {
+        const idx = store.sessions.findIndex((item) => item.id === s.id);
+        if (idx !== -1) {
+          store.sessions[idx] = recomputeSessionFromEvidence(s, store.evidence);
+        }
+      }
+    }
+  }
+  for (const rmId of toRemoveIds) {
+    if (store.config.officialUtsSessionId === rmId) {
+      store.config.officialUtsSessionId = null;
+    }
+    const rmIdx = store.sessions.findIndex((item) => item.id === rmId);
+    if (rmIdx !== -1) {
+      store.sessions.splice(rmIdx, 1);
+    }
+  }
+}
+
+function applyManualPatchToSession(
+  session: LiveSessionRecord,
+  patch: Omit<CreateManualSessionFromEvidenceParams, 'evidenceIds'>
+): void {
+  const overrides = { ...session.manualOverrides };
+
+  if ('broadcastDateIso' in patch) {
+    const cleanDate =
+      typeof patch.broadcastDateIso === 'string' && patch.broadcastDateIso.trim()
+        ? patch.broadcastDateIso.trim()
+        : null;
+    if (cleanDate && !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+      const err = new Error('Format tanggal LIVE harus YYYY-MM-DD.') as Error & {
+        statusCode?: number;
+      };
+      err.statusCode = 400;
+      throw err;
+    }
+    session.broadcastDateIso = cleanDate;
+    overrides.broadcastDateIso = Boolean(cleanDate);
+    session.dateSource = cleanDate ? 'manual' : 'missing';
+    session.dateConfidence = cleanDate ? 'confirmed' : 'missing';
+    session.dateRawEvidence = cleanDate ? 'Diisi manual oleh admin' : null;
+    session.dateNeedsConfirmation = !cleanDate;
+  }
+
+  if ('startTimeLocal' in patch) {
+    const clean =
+      typeof patch.startTimeLocal === 'string' && patch.startTimeLocal.trim()
+        ? patch.startTimeLocal.trim()
+        : null;
+    session.startTimeLocal = clean;
+    overrides.startTimeLocal = true;
+  }
+  if ('endTimeLocal' in patch) {
+    const clean =
+      typeof patch.endTimeLocal === 'string' && patch.endTimeLocal.trim()
+        ? patch.endTimeLocal.trim()
+        : null;
+    session.endTimeLocal = clean;
+    overrides.endTimeLocal = true;
+  }
+  if ('durationMinutes' in patch) {
+    session.durationMinutes =
+      typeof patch.durationMinutes === 'number' &&
+      Number.isFinite(patch.durationMinutes) &&
+      patch.durationMinutes >= 0
+        ? patch.durationMinutes
+        : null;
+    overrides.durationMinutes = true;
+  }
+  if ('liveTitle' in patch) {
+    session.liveTitle =
+      typeof patch.liveTitle === 'string' && patch.liveTitle.trim()
+        ? patch.liveTitle.trim().slice(0, 180)
+        : null;
+    overrides.liveTitle = true;
+  }
+  if ('accountHandle' in patch) {
+    session.accountHandle =
+      typeof patch.accountHandle === 'string' && patch.accountHandle.trim()
+        ? patch.accountHandle.trim().slice(0, 80)
+        : null;
+    overrides.accountHandle = true;
+  }
+  if ('summaryNote' in patch) {
+    session.summaryNote =
+      typeof patch.summaryNote === 'string' && patch.summaryNote.trim()
+        ? patch.summaryNote.trim().slice(0, 600)
+        : null;
+  }
+  if ('thumbnailEvidenceId' in patch && patch.thumbnailEvidenceId) {
+    if (session.evidenceIds.includes(patch.thumbnailEvidenceId)) {
+      session.thumbnailEvidenceId = patch.thumbnailEvidenceId;
+    }
+  }
+  if (patch.sessionCategory === 'official' || patch.sessionCategory === 'test') {
+    session.sessionCategory = patch.sessionCategory;
+  }
+
+  if (patch.metrics) {
+    for (const key of LIVE_METRIC_KEYS) {
+      if (key in patch.metrics) {
+        const raw = patch.metrics[key];
+        const validNumber = typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : null;
+        session.metrics[key] = {
+          value: validNumber,
+          rawText: validNumber !== null ? String(validNumber) : null,
+          precision: validNumber !== null ? 'exact' : 'unknown',
+          unit: LIVE_METRIC_DEFINITIONS[key].unit,
+          sourceEvidenceId: session.metrics[key]?.sourceEvidenceId || null,
+          extractionQuality: validNumber !== null ? 'high' : 'missing',
+          manuallyEdited: true,
+          conflict: false,
+        };
+        overrides[key] = true;
+      }
+    }
+  }
+
+  session.manualOverrides = overrides;
+}
+
+/**
+ * Creates ONE LIVE session manually from 1..30 selected evidence screenshots.
+ * Unknown/omitted fields remain strictly `null` (never coerced to 0), and upload
+ * timestamps are NEVER used as the LIVE broadcast date.
+ */
+export async function createSessionFromEvidenceBatch(
+  params: CreateManualSessionFromEvidenceParams
+): Promise<{ session: LiveSessionRecord; evidence: LiveEvidenceRecord[] }> {
+  const uniqueIds = normalizeUniqueEvidenceIds(params.evidenceIds);
+
+  return mutateLiveStore((store) => {
+    const matchedEvidence: LiveEvidenceRecord[] = [];
+    for (const id of uniqueIds) {
+      const ev = store.evidence.find((item) => item.id === id);
+      if (!ev) {
+        const err = new Error(`Screenshot bukti (${id}) tidak ditemukan.`) as Error & {
+          statusCode?: number;
+        };
+        err.statusCode = 404;
+        throw err;
+      }
+      matchedEvidence.push(ev);
+    }
+
+    if (params.confirmValidated) {
+      const cleanDate =
+        typeof params.broadcastDateIso === 'string' ? params.broadcastDateIso.trim() : '';
+      if (!cleanDate || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+        const err = new Error(
+          'Isi Tanggal LIVE yang valid (YYYY-MM-DD) sebelum memverifikasi & menyinkronkan ke Live Chronicle.'
+        ) as Error & { statusCode?: number };
+        err.statusCode = 400;
+        throw err;
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const newSessionId = `live-${crypto.randomBytes(6).toString('hex')}`;
+
+    for (const ev of matchedEvidence) {
+      detachEvidenceFromPreviousSessions(store, ev.id, null);
+    }
+
+    const chosenThumb =
+      params.thumbnailEvidenceId && uniqueIds.includes(params.thumbnailEvidenceId)
+        ? params.thumbnailEvidenceId
+        : uniqueIds[0];
+
+    const seed: LiveSessionRecord = {
+      id: newSessionId,
+      broadcastDateIso: null,
+      startTimeLocal: null,
+      endTimeLocal: null,
+      durationMinutes: null,
+      liveTitle: null,
+      accountHandle: null,
+      platformSessionId: null,
+      sessionStatus: 'completed',
+      sessionCategory: params.sessionCategory === 'test' ? 'test' : 'official',
+      possibleDuplicateOfSessionId: null,
+      phase: 'pending_uts_config',
+      isOfficialUtsSession: false,
+      metrics: createEmptyMetricsMap(),
+      metricProvenance: {},
+      demographics: null,
+      evidenceIds: [...uniqueIds],
+      thumbnailEvidenceId: chosenThumb,
+      dataQualityStatus: 'needs_attention',
+      validationIssues: [],
+      eligibleForTotals: false,
+      summaryNote: null,
+      dateSource: 'missing',
+      dateConfidence: 'missing',
+      dateRawEvidence: null,
+      dateNeedsConfirmation: true,
+      manualOverrides: {},
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
+    };
+
+    for (const ev of matchedEvidence) {
+      ev.sessionId = newSessionId;
+      ev.sessionIds = [newSessionId];
+    }
+
+    let computed = recomputeSessionFromEvidence(seed, store.evidence);
+    applyManualPatchToSession(computed, params);
+    computed = recomputeSessionFromEvidence(computed, store.evidence);
+
+    if (params.confirmValidated) {
+      computed.dataQualityStatus = 'manually_confirmed';
+      computed.eligibleForTotals = true;
+      computed.sessionStatus = 'completed';
+      computed.dateConfidence = 'confirmed';
+      computed.dateNeedsConfirmation = false;
+      computed.dateSource = computed.dateSource && computed.dateSource !== 'missing' ? computed.dateSource : 'manual';
+    } else if (computed.broadcastDateIso && !computed.dateNeedsConfirmation) {
+      computed.dataQualityStatus = 'incomplete_evidence';
+      computed.eligibleForTotals = false;
+    } else {
+      computed.dataQualityStatus = 'needs_attention';
+      computed.eligibleForTotals = false;
+    }
+
+    computed.updatedAtIso = nowIso;
+    store.sessions.push(computed);
+
+    for (const ev of matchedEvidence) {
+      ev.validationIssues = ev.validationIssues.filter((i) => i.code !== 'AMBIGUOUS_IDENTITY');
+      ev.lastError = null;
+      ev.validationStatus = computed.dataQualityStatus;
+      ev.processingStatus = params.confirmValidated
+        ? 'completed'
+        : computed.dateNeedsConfirmation
+        ? 'needs_attention'
+        : 'completed';
+      if (params.confirmValidated) {
+        ev.dateConfidence = 'confirmed';
+        ev.dateNeedsConfirmation = false;
+      } else if (computed.broadcastDateIso) {
+        ev.dateConfidence = computed.dateConfidence;
+        ev.dateNeedsConfirmation = computed.dateNeedsConfirmation;
+      }
+      ev.updatedAtIso = nowIso;
+    }
+
+    classifyAllSessionsByUts(store);
+    sortSessionsChronologically(store.sessions);
+    const saved = store.sessions.find((s) => s.id === newSessionId)!;
+    return { session: saved, evidence: matchedEvidence };
+  });
+}
+
+/**
+ * Attaches 1..30 selected evidence screenshots to an existing LIVE session,
+ * preserving manual overrides and removing any empty orphaned source sessions.
+ */
+export async function attachEvidenceBatchToSession(params: {
+  evidenceIds: string[];
+  targetSessionId: string;
+}): Promise<{ session: LiveSessionRecord; evidence: LiveEvidenceRecord[] }> {
+  const uniqueIds = normalizeUniqueEvidenceIds(params.evidenceIds);
+  const targetId = String(params.targetSessionId || '').trim();
+  if (!targetId) {
+    const err = new Error('Pilih sesi LIVE tujuan.') as Error & { statusCode?: number };
+    err.statusCode = 400;
+    throw err;
+  }
+
+  return mutateLiveStore((store) => {
+    const targetSession = store.sessions.find((s) => s.id === targetId);
+    if (!targetSession) {
+      const err = new Error('Sesi LIVE tujuan tidak ditemukan.') as Error & {
+        statusCode?: number;
+      };
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const matchedEvidence: LiveEvidenceRecord[] = [];
+    for (const id of uniqueIds) {
+      const ev = store.evidence.find((item) => item.id === id);
+      if (!ev) {
+        const err = new Error(`Screenshot bukti (${id}) tidak ditemukan.`) as Error & {
+          statusCode?: number;
+        };
+        err.statusCode = 404;
+        throw err;
+      }
+      matchedEvidence.push(ev);
+    }
+
+    const nowIso = new Date().toISOString();
+    for (const ev of matchedEvidence) {
+      detachEvidenceFromPreviousSessions(store, ev.id, targetId);
+      ev.sessionId = targetId;
+      ev.sessionIds = [targetId];
+      if (!targetSession.evidenceIds.includes(ev.id)) {
+        targetSession.evidenceIds.push(ev.id);
+      }
+      ev.validationIssues = ev.validationIssues.filter((i) => i.code !== 'AMBIGUOUS_IDENTITY');
+      ev.lastError = null;
+    }
+
+    const dstIdx = store.sessions.findIndex((s) => s.id === targetId);
+    const wasManuallyConfirmed = targetSession.dataQualityStatus === 'manually_confirmed';
+    const recomputed = recomputeSessionFromEvidence(targetSession, store.evidence);
+    if (wasManuallyConfirmed && recomputed.broadcastDateIso) {
+      recomputed.dataQualityStatus = 'manually_confirmed';
+      recomputed.eligibleForTotals = true;
+      recomputed.dateConfidence = 'confirmed';
+      recomputed.dateNeedsConfirmation = false;
+    }
+    if (!recomputed.thumbnailEvidenceId && uniqueIds[0]) {
+      recomputed.thumbnailEvidenceId = uniqueIds[0];
+    }
+    recomputed.updatedAtIso = nowIso;
+    store.sessions[dstIdx] = recomputed;
+
+    for (const ev of matchedEvidence) {
+      ev.validationStatus = recomputed.dataQualityStatus;
+      ev.processingStatus =
+        recomputed.dataQualityStatus === 'conflicting_evidence' ||
+        recomputed.dataQualityStatus === 'needs_attention'
+          ? 'needs_attention'
+          : 'completed';
+      if (recomputed.dateConfidence === 'confirmed' && recomputed.broadcastDateIso) {
+        ev.dateConfidence = 'confirmed';
+        ev.dateNeedsConfirmation = false;
+      }
+      ev.updatedAtIso = nowIso;
+    }
+
+    classifyAllSessionsByUts(store);
+    sortSessionsChronologically(store.sessions);
+    return {
+      session: store.sessions.find((s) => s.id === targetId)!,
+      evidence: matchedEvidence,
+    };
   });
 }
 
@@ -2868,6 +3324,7 @@ export interface BlobInboxImportResult {
   item: LiveBlobInboxItem;
   evidence: LiveEvidenceRecord | null;
   session: LiveSessionRecord | null;
+  quotaExhausted?: boolean;
   message: string;
 }
 
@@ -2994,7 +3451,8 @@ export async function importFromBlobInbox(params: {
           : 'Screenshot berhasil diproses ulang dari Vercel Blob.',
       };
     } catch (err: any) {
-      const errMsg = err?.message || 'Gagal memproses ulang screenshot dari Blob.';
+      const quota = detectGeminiQuotaError(err);
+      const errMsg = quota.isQuota ? quota.friendlyMessage : err?.message || 'Gagal memproses ulang screenshot dari Blob.';
       const updatedStore = await mutateLiveStore((s) => {
         const records = ensureBlobInboxRecords(s);
         const prev = records[safePath];
@@ -3027,6 +3485,7 @@ export async function importFromBlobInbox(params: {
         }),
         evidence: retryableEvidence,
         session: null,
+        quotaExhausted: quota.isQuota,
         message: errMsg,
       };
     }
@@ -3088,6 +3547,7 @@ export async function importFromBlobInbox(params: {
     }),
     evidence: result.evidence,
     session: result.session,
+    quotaExhausted: Boolean(result.quotaExhausted),
     message: result.message,
   };
 }

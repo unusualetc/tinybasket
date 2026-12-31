@@ -527,6 +527,14 @@ export interface LiveBlobInboxItem {
   thumbnailUrl: string; // Authenticated server proxy URL (never leaks BLOB_READ_WRITE_TOKEN)
 }
 
+export interface LiveAiQuotaState {
+  exhausted: boolean;
+  code: 'GEMINI_QUOTA_EXHAUSTED';
+  message: string;
+  retryAfterText?: string | null;
+  detectedAtIso: string;
+}
+
 export interface LiveChronicleStoreData {
   version: 1;
   sessions: LiveSessionRecord[];
@@ -535,6 +543,7 @@ export interface LiveChronicleStoreData {
   authCredential: LiveAdminCredential | null;
   reconciliationDismissedIds?: string[];
   blobInboxRecords?: Record<string, LiveBlobInboxImportRecord>;
+  aiQuotaState?: LiveAiQuotaState | null;
   stats?: LiveChronicleStoreStats;
   updatedAtIso: string;
 }

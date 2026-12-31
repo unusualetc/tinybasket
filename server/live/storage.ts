@@ -304,6 +304,7 @@ function createEmptyStore(): LiveChronicleStoreData {
     authCredential: null,
     reconciliationDismissedIds: [],
     blobInboxRecords: {},
+    aiQuotaState: null,
     stats: { duplicateSkippedCount: 0 },
     updatedAtIso: nowIso,
   };
@@ -419,6 +420,27 @@ function normalizeStoreData(raw: unknown): LiveChronicleStoreData {
       ? parsed.reconciliationDismissedIds.filter((id): id is string => typeof id === 'string')
       : [],
     blobInboxRecords: normalizeBlobInboxRecords(parsed.blobInboxRecords),
+    aiQuotaState:
+      parsed.aiQuotaState &&
+      typeof parsed.aiQuotaState === 'object' &&
+      (parsed.aiQuotaState as any).exhausted === true
+        ? {
+            exhausted: true,
+            code: 'GEMINI_QUOTA_EXHAUSTED',
+            message:
+              typeof (parsed.aiQuotaState as any).message === 'string'
+                ? (parsed.aiQuotaState as any).message
+                : 'Kuota Gemini sedang habis (HTTP 429). Ekstraksi AI dihentikan sementara.',
+            retryAfterText:
+              typeof (parsed.aiQuotaState as any).retryAfterText === 'string'
+                ? (parsed.aiQuotaState as any).retryAfterText
+                : null,
+            detectedAtIso:
+              typeof (parsed.aiQuotaState as any).detectedAtIso === 'string'
+                ? (parsed.aiQuotaState as any).detectedAtIso
+                : nowIso,
+          }
+        : null,
     stats: {
       duplicateSkippedCount: Number.isFinite(dupCount) && dupCount >= 0 ? Math.floor(dupCount) : 0,
     },

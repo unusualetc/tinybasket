@@ -350,9 +350,11 @@ export const BlobInboxModal: React.FC<BlobInboxModalProps> = ({
       let dupCount = 0;
       let failCount = 0;
       let haltedByAuth = false;
+      let haltedByQuota = false;
+      let quotaMessage = '';
 
       const worker = async () => {
-        while (!authHaltedRef.current) {
+        while (!authHaltedRef.current && !haltedByQuota) {
           const myIdx = cursorIdx;
           cursorIdx += 1;
           if (myIdx >= uniquePaths.length) break;
@@ -406,6 +408,50 @@ export const BlobInboxModal: React.FC<BlobInboxModalProps> = ({
             }
 
             const data = await res.json().catch(() => ({}));
+            if (res.status === 429 || data?.code === 'GEMINI_QUOTA_EXHAUSTED') {
+              const errMsg =
+                data?.error ||
+                'Kuota Gemini sedang habis (HTTP 429). Ekstraksi otomatis dihentikan sementara — Anda tetap dapat membuat sesi secara manual.';
+              haltedByQuota = true;
+              quotaMessage = errMsg;
+              failCount += 1;
+              pendingSet.delete(pathname);
+              const updatedQuotaItem = data?.item as LiveBlobInboxItem | undefined;
+              if (updatedQuotaItem) {
+                setItems((prev) =>
+                  prev.map((item) => (item.pathname === pathname ? updatedQuotaItem : item))
+                );
+              } else {
+                setItems((prev) =>
+                  prev.map((item) =>
+                    item.pathname === pathname
+                      ? { ...item, status: 'failed', lastError: errMsg }
+                      : item
+                  )
+                );
+              }
+              const remaining = Array.from(pendingSet);
+              setQueueState((prev) => {
+                const nextEntries = {
+                  ...prev.entryStatus,
+                  [pathname]: { state: 'failed' as BlobQueueEntryState, message: errMsg },
+                };
+                for (const p of remaining) {
+                  nextEntries[p] = {
+                    state: 'paused',
+                    message: 'Dihentikan — kuota Gemini habis (HTTP 429)',
+                  };
+                }
+                return {
+                  ...prev,
+                  completedCount: prev.completedCount + 1,
+                  pendingPathnames: remaining,
+                  entryStatus: nextEntries,
+                };
+              });
+              return;
+            }
+
             if (!res.ok || !data.ok) {
               const errMsg =
                 res.status === 504
@@ -499,12 +545,18 @@ export const BlobInboxModal: React.FC<BlobInboxModalProps> = ({
           ...prev,
           running: false,
           pausedByAuth: false,
-          pausedReason: null,
-          pendingPathnames: [],
+          pausedReason: haltedByQuota ? quotaMessage : null,
+          pendingPathnames: haltedByQuota ? Array.from(pendingSet) : [],
         }));
-        setListNotice(
-          `Proses selesai: ${importedOk} diimpor, ${dupCount} duplikat dilewati${failCount > 0 ? `, ${failCount} gagal` : ''}.`
-        );
+        if (haltedByQuota) {
+          setListError(
+            `${quotaMessage} (${importedOk} berhasil diimpor sebelum berhenti, ${pendingSet.size} file antrean ditahan).`
+          );
+        } else {
+          setListNotice(
+            `Proses selesai: ${importedOk} diimpor, ${dupCount} duplikat dilewati${failCount > 0 ? `, ${failCount} gagal` : ''}.`
+          );
+        }
         await onImportBatchComplete();
       }
     },

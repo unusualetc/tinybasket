@@ -1,7 +1,9 @@
 import express, { type Request, type Response } from 'express';
 import {
+  LIVE_METRIC_KEYS,
   LIVE_UPLOAD_LIMITS,
   type LiveEvidenceVisibility,
+  type LiveMetricKey,
 } from '../../src/lib/liveChronicleTypes.ts';
 import {
   getAuthStatusSummary,
@@ -20,12 +22,15 @@ import {
 } from './imageSecurity.ts';
 import {
   applyReconciliationActions,
+  attachEvidenceBatchToSession,
   buildBlobInboxListing,
   buildPresentationSnapshot,
   buildReconciliationPreview,
   bulkApproveSafeEvidence,
   bulkSetSessionCategory,
+  clearAiQuotaState,
   confirmSessionsBatch,
+  createSessionFromEvidenceBatch,
   deleteEvidenceRecord,
   deleteSessionRecord,
   getReconciliationPreview,
@@ -376,6 +381,7 @@ export function createLiveChronicleRouter() {
           duplicateSkippedCount: store.stats?.duplicateSkippedCount || 0,
         },
         reconciliation,
+        aiQuotaState: store.aiQuotaState || null,
         storage: getLiveStorageHealth(),
         geminiConfigured: isGeminiExtractorConfigured(),
       });
@@ -582,6 +588,19 @@ export function createLiveChronicleRouter() {
         hintBroadcastPhoto: Boolean(body.hintBroadcastPhoto),
         visibility: body.visibility === 'public_safe' ? 'public_safe' : 'private',
       });
+
+      if (result.quotaExhausted) {
+        res.status(429).json({
+          ok: false,
+          code: 'GEMINI_QUOTA_EXHAUSTED',
+          outcome: 'failed',
+          item: result.item,
+          evidence: result.evidence ? stripSensitiveEvidenceFields(result.evidence) : null,
+          session: result.session,
+          error: result.message,
+        });
+        return;
+      }
 
       res.status(200).json({
         ok: true,
@@ -832,27 +851,197 @@ export function createLiveChronicleRouter() {
     }
   });
 
+  const parseStrictManualFields = (body: any) => {
+    const errors: string[] = [];
+    const out: {
+      broadcastDateIso?: string | null;
+      startTimeLocal?: string | null;
+      endTimeLocal?: string | null;
+      durationMinutes?: number | null;
+      liveTitle?: string | null;
+      accountHandle?: string | null;
+      summaryNote?: string | null;
+      thumbnailEvidenceId?: string | null;
+      sessionCategory?: 'official' | 'test';
+      metrics?: Partial<Record<LiveMetricKey, number | null>>;
+      confirmValidated?: boolean;
+    } = {};
+
+    if ('broadcastDateIso' in body) {
+      const raw = body.broadcastDateIso;
+      if (raw === null || raw === '') {
+        out.broadcastDateIso = null;
+      } else if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+        out.broadcastDateIso = raw.trim();
+      } else {
+        errors.push('Format tanggal siaran harus YYYY-MM-DD.');
+      }
+    }
+
+    for (const timeField of ['startTimeLocal', 'endTimeLocal'] as const) {
+      if (timeField in body) {
+        const raw = body[timeField];
+        if (raw === null || raw === '') {
+          out[timeField] = null;
+        } else if (typeof raw === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.trim())) {
+          out[timeField] = raw.trim();
+        } else {
+          errors.push(`Format ${timeField === 'startTimeLocal' ? 'jam mulai' : 'jam selesai'} harus HH:mm.`);
+        }
+      }
+    }
+
+    if ('durationMinutes' in body) {
+      const raw = body.durationMinutes;
+      if (raw === null || raw === '') {
+        out.durationMinutes = null;
+      } else {
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n < 0 || n > 1440) {
+          errors.push('Durasi harus berupa angka 0–1440 menit atau kosong (null).');
+        } else {
+          out.durationMinutes = n;
+        }
+      }
+    }
+
+    if ('liveTitle' in body) {
+      out.liveTitle =
+        typeof body.liveTitle === 'string' && body.liveTitle.trim()
+          ? body.liveTitle.trim().slice(0, 180)
+          : null;
+    }
+    if ('accountHandle' in body) {
+      out.accountHandle =
+        typeof body.accountHandle === 'string' && body.accountHandle.trim()
+          ? body.accountHandle.trim().slice(0, 80)
+          : null;
+    }
+    if ('summaryNote' in body) {
+      out.summaryNote =
+        typeof body.summaryNote === 'string' && body.summaryNote.trim()
+          ? body.summaryNote.trim().slice(0, 600)
+          : null;
+    }
+    if ('thumbnailEvidenceId' in body) {
+      out.thumbnailEvidenceId =
+        typeof body.thumbnailEvidenceId === 'string' && body.thumbnailEvidenceId.trim()
+          ? body.thumbnailEvidenceId.trim()
+          : null;
+    }
+    if (body.sessionCategory !== undefined) {
+      if (body.sessionCategory !== 'official' && body.sessionCategory !== 'test') {
+        errors.push('Kategori sesi harus "official" atau "test".');
+      } else {
+        out.sessionCategory = body.sessionCategory;
+      }
+    }
+
+    if (body.metrics && typeof body.metrics === 'object' && !Array.isArray(body.metrics)) {
+      const metricsOut: Partial<Record<LiveMetricKey, number | null>> = {};
+      for (const key of LIVE_METRIC_KEYS) {
+        if (key in body.metrics) {
+          const raw = body.metrics[key];
+          if (raw === null || raw === '') {
+            metricsOut[key] = null;
+          } else {
+            const n = Number(raw);
+            if (!Number.isFinite(n) || n < 0) {
+              errors.push(`Nilai metrik "${key}" harus angka >= 0 atau kosong (null).`);
+            } else {
+              metricsOut[key] = n;
+            }
+          }
+        }
+      }
+      out.metrics = metricsOut;
+    }
+
+    if (typeof body.confirmValidated === 'boolean') {
+      out.confirmValidated = body.confirmValidated;
+    }
+
+    return { ok: errors.length === 0, errors, data: out };
+  };
+
+  router.post('/ai-quota/clear', async (_req, res) => {
+    try {
+      await clearAiQuotaState();
+      res.status(200).json({ ok: true });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal mereset status kuota AI.');
+    }
+  });
+
+  router.post('/sessions/create-from-evidence', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const rawIds = Array.isArray(body.evidenceIds) ? body.evidenceIds : [];
+      const evidenceIds = Array.from(
+        new Set(rawIds.map((id: unknown) => (typeof id === 'string' ? id.trim() : '')).filter(Boolean))
+      ) as string[];
+      if (evidenceIds.length === 0 || evidenceIds.length > 30) {
+        res.status(400).json({
+          ok: false,
+          error: 'Pilih 1 sampai 30 screenshot bukti untuk membuat sesi LIVE baru.',
+        });
+        return;
+      }
+      const parsed = parseStrictManualFields(body);
+      if (!parsed.ok) {
+        res.status(400).json({ ok: false, error: parsed.errors[0] });
+        return;
+      }
+      const result = await createSessionFromEvidenceBatch({
+        evidenceIds,
+        ...parsed.data,
+      });
+      res.status(201).json({
+        ok: true,
+        session: result.session,
+        evidence: result.evidence.map(stripSensitiveEvidenceFields),
+      });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal membuat sesi LIVE dari screenshot terpilih.');
+    }
+  });
+
+  router.post('/sessions/:id/attach-evidence', async (req, res) => {
+    try {
+      const targetSessionId = String(req.params.id || '').trim();
+      const rawIds = Array.isArray(req.body?.evidenceIds) ? req.body.evidenceIds : [];
+      const evidenceIds = Array.from(
+        new Set(rawIds.map((id: unknown) => (typeof id === 'string' ? id.trim() : '')).filter(Boolean))
+      ) as string[];
+      if (!targetSessionId || evidenceIds.length === 0 || evidenceIds.length > 30) {
+        res.status(400).json({
+          ok: false,
+          error: 'Sesi tujuan dan 1 sampai 30 screenshot bukti wajib valid.',
+        });
+        return;
+      }
+      const result = await attachEvidenceBatchToSession({
+        evidenceIds,
+        targetSessionId,
+      });
+      res.status(200).json({
+        ok: true,
+        session: result.session,
+        evidence: result.evidence.map(stripSensitiveEvidenceFields),
+      });
+    } catch (err) {
+      sendSafeError(res, err, 'Gagal menggabungkan screenshot ke sesi LIVE.');
+    }
+  });
+
   router.patch('/sessions/:id', async (req, res) => {
     try {
-      const patch = req.body || {};
-      if (
-        patch.broadcastDateIso !== undefined &&
-        patch.broadcastDateIso !== null &&
-        patch.broadcastDateIso !== '' &&
-        !/^\d{4}-\d{2}-\d{2}$/.test(String(patch.broadcastDateIso).trim())
-      ) {
-        res.status(400).json({ ok: false, error: 'Format tanggal siaran harus YYYY-MM-DD.' });
+      const parsed = parseStrictManualFields(req.body || {});
+      if (!parsed.ok) {
+        res.status(400).json({ ok: false, error: parsed.errors[0] });
         return;
       }
-      if (
-        patch.sessionCategory !== undefined &&
-        patch.sessionCategory !== 'official' &&
-        patch.sessionCategory !== 'test'
-      ) {
-        res.status(400).json({ ok: false, error: 'Kategori sesi harus "official" atau "test".' });
-        return;
-      }
-      const updated = await updateSessionManually(String(req.params.id || '').trim(), patch);
+      const updated = await updateSessionManually(String(req.params.id || '').trim(), parsed.data);
       res.status(200).json({ ok: true, session: updated });
     } catch (err) {
       sendSafeError(res, err, 'Gagal memperbarui sesi LIVE.');
