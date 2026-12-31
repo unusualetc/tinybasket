@@ -1161,7 +1161,7 @@ export function computeAdaptiveJourneyLayout(
         bucket: b,
         label: sessions[i].monthLabel,
         leftPct: Math.min(92, Math.max(8, checkpoints[i].leftPct)),
-        topPct: Math.max(6, Math.min(94, checkpoints[i].topPct - (compactMode ? 7.5 : 10))),
+        topPct: Math.max(6, Math.min(94, checkpoints[i].topPct - (compactMode ? 12 : 20))),
       });
     }
   }

@@ -221,17 +221,18 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
           )}
         </svg>
 
-        {/* Month mile-signs */}
-        {layout.monthMarkers.map((m) => (
-          <div
-            key={`${m.bucket}-${m.leftPct.toFixed(1)}`}
-            className="sb-lj-month-sign"
-            style={{ left: `${m.leftPct}%`, top: `${m.topPct}%` }}
-            aria-hidden="true"
-          >
-            {m.label}
-          </div>
-        ))}
+        {/* Month mile-signs (bottom strip on single-row layouts; multi-row anchors directly above first card of each month) */}
+        {layout.rowCount === 1 &&
+          layout.monthMarkers.map((m) => (
+            <div
+              key={`${m.bucket}-${m.leftPct.toFixed(1)}`}
+              className="sb-lj-month-sign"
+              style={{ left: `${m.leftPct}%`, top: `${m.topPct}%` }}
+              aria-hidden="true"
+            >
+              {m.label}
+            </div>
+          ))}
 
         {/* Honest "To be continued..." continuation label at end of dotted tail */}
         <div
@@ -284,10 +285,24 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
         {/* Dynamic interactive checkpoints placed strictly chronologically */}
         {completedSessions.length > 0 && (
           <div className="sb-lj-stops">
-            {layout.checkpoints.map((pt, idx) => {
+            {(() => {
+              const firstMonthBySessionId = new Map<string, string>();
+              if (layout.rowCount > 1) {
+                const seenBuckets = new Set<string>();
+                for (const item of displayedSessions) {
+                  if (!item.monthBucket || item.monthBucket === 'undated' || seenBuckets.has(item.monthBucket)) {
+                    continue;
+                  }
+                  seenBuckets.add(item.monthBucket);
+                  firstMonthBySessionId.set(item.session.id, item.monthLabel);
+                }
+              }
+
+              return layout.checkpoints.map((pt, idx) => {
               const enriched = displayedSessions[idx];
               if (!enriched) return null;
               const { session, classification, highlightBadge, primaryMetric } = enriched;
+              const anchoredMonthLabel = firstMonthBySessionId.get(session.id) || null;
               const isUts = session.isOfficialUtsSession;
               const isRecord = classification.tier === 'record_holder';
               const isMostViewed = highlightBadge === 'most_viewed';
@@ -348,6 +363,13 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                   }
                   aria-label={`Buka detail ${session.liveTitle || enriched.displayLabel}${isUts ? ' (UTS Milestone)' : ''}${badgeFlagText ? ` (${badgeFlagText})` : ''} — ${primaryLabel}`}
                 >
+                  {/* Anchored month sign cleanly above card, tape, and highlight flag */}
+                  {anchoredMonthLabel && (
+                    <span className="sb-lj-month-sign is-anchored" aria-hidden="true">
+                      {anchoredMonthLabel}
+                    </span>
+                  )}
+
                   {/* Floating sparkle stars for Current Record Holder (overlay only, zero layout shift) */}
                   {isRecord && (
                     <span className="sb-lj-record-aura" aria-hidden="true">
@@ -468,7 +490,8 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
                   )}
                 </button>
               );
-            })}
+            });
+            })()}
           </div>
         )}
       </div>
