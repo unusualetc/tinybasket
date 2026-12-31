@@ -89,6 +89,15 @@ const PASSPORT_METRIC_ORDER: LiveMetricKey[] = [
   'gmvIdr',
 ];
 
+const PASSPORT_METRIC_LABELS: Partial<Record<LiveMetricKey, string>> = {
+  views: 'Tayangan',
+  uniqueViewers: 'Penonton Unik',
+  peakConcurrentViewers: 'Puncak Penonton',
+  avgWatchSeconds: 'Rata-rata Waktu Tonton',
+  newFollowers: 'Pengikut Baru',
+  shares: 'Dibagikan',
+};
+
 const EVIDENCE_TYPE_LABELS: Record<string, string> = {
   live_streams_history: 'Riwayat LIVE Analytics',
   live_analysis_overview: 'Ringkasan LIVE analysis',
@@ -183,7 +192,7 @@ export const LivePerformancePassport: React.FC<LivePerformancePassportProps> = (
 
   if (!enriched) return null;
 
-  const { session, classification, achievements, availableMetricsCount, totalMetricsCount } = enriched;
+  const { session, classification, achievements } = enriched;
   const isUts = session.isOfficialUtsSession;
   const phaseTone = isUts
     ? 'wine'
@@ -415,43 +424,58 @@ export const LivePerformancePassport: React.FC<LivePerformancePassportProps> = (
               )}
             </div>
 
-            {/* Right — Validated Metrics, UTS Check, Coverage & Data Quality */}
+            {/* Right — Validated Metrics, UTS Check & Data Quality */}
             <div className="sb-passport-details">
-              <div>
-                <div className="sb-passport-section-head">
-                  <div className="sb-passport-section-label">
-                    Metrik Tervalidasi
+              {(() => {
+                const visibleMetrics = PASSPORT_METRIC_ORDER.map((key) => {
+                  const def = LIVE_METRIC_DEFINITIONS[key];
+                  const metric = session.metrics?.[key];
+                  const isConflict = Boolean(metric?.conflict);
+                  const hasNumericValue =
+                    Boolean(metric) &&
+                    typeof metric.value === 'number' &&
+                    Number.isFinite(metric.value);
+                  if (!isConflict && !hasNumericValue) return null;
+
+                  const display = isConflict
+                    ? 'Perlu tinjau'
+                    : formatMetricShort(key, metric!.value, metric!.precision);
+                  const trimmedDisplay = String(display ?? '').trim();
+                  if (!isConflict && (!trimmedDisplay || trimmedDisplay === '—')) return null;
+
+                  return {
+                    key,
+                    label: PASSPORT_METRIC_LABELS[key] ?? def.shortLabel,
+                    isConflict,
+                    isApproximate: !isConflict && metric?.precision === 'approximate',
+                    display: trimmedDisplay,
+                  };
+                }).filter((item): item is NonNullable<typeof item> => item !== null);
+
+                if (visibleMetrics.length === 0) return null;
+
+                return (
+                  <div>
+                    <div className="sb-passport-section-head">
+                      <div className="sb-passport-section-label">Performa LIVE</div>
+                    </div>
+                    <dl className="sb-passport-metrics">
+                      {visibleMetrics.map((item) => (
+                        <div
+                          key={item.key}
+                          className={`sb-passport-metric ${item.isConflict ? 'is-conflict' : ''}`}
+                        >
+                          <dt>
+                            {item.label}
+                            {item.isApproximate ? ' (≈)' : ''}
+                          </dt>
+                          <dd className="portfolio-tabular">{item.display}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </div>
-                  <span className="sb-passport-coverage portfolio-tabular">
-                    Cakupan: {availableMetricsCount} / {totalMetricsCount} metrik
-                  </span>
-                </div>
-                <dl className="sb-passport-metrics">
-                  {PASSPORT_METRIC_ORDER.map((key) => {
-                    const def = LIVE_METRIC_DEFINITIONS[key];
-                    const metric = session.metrics?.[key];
-                    const isConflict = Boolean(metric?.conflict);
-                    const isAvailable = Boolean(metric && metric.value !== null && !isConflict);
-                    const display = isConflict
-                      ? 'Perlu tinjau'
-                      : isAvailable && metric
-                      ? formatMetricShort(key, metric.value, metric.precision)
-                      : '—';
-                    return (
-                      <div
-                        key={key}
-                        className={`sb-passport-metric ${!isAvailable ? 'is-pending' : ''} ${isConflict ? 'is-conflict' : ''}`}
-                      >
-                        <dt>
-                          {def.shortLabel}
-                          {isAvailable && metric?.precision === 'approximate' ? ' (≈)' : ''}
-                        </dt>
-                        <dd className="portfolio-tabular">{display}</dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-              </div>
+                );
+              })()}
 
               {isUts && (
                 <div className={`sb-passport-uts-box ${utsFulfilled ? 'is-met' : ''}`}>

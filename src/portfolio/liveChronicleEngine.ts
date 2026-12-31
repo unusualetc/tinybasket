@@ -214,7 +214,7 @@ export function formatDurationMinutes(minutes: number | null | undefined): strin
   const m = rounded % 60;
   if (h === 0) return `${m} mnt`;
   if (m === 0) return `${h} jam`;
-  return `${h}j ${m}m`;
+  return `${h} jam ${m} mnt`;
 }
 
 export function formatMetricShort(
@@ -228,9 +228,15 @@ export function formatMetricShort(
   if (key === 'durationMinutes') return `${prefix}${formatDurationMinutes(value)}`;
   if (key === 'gmvIdr') return `${prefix}Rp${Math.round(value).toLocaleString('id-ID')}`;
   if (key === 'avgWatchSeconds') {
-    const mins = Math.floor(value / 60);
-    const secs = Math.round(value % 60);
-    return mins > 0 ? `${prefix}${mins}m ${String(secs).padStart(2, '0')}d` : `${prefix}${secs} dtk`;
+    const totalSecs = Math.max(0, Math.round(value));
+    const hours = Math.floor(totalSecs / 3600);
+    const mins = Math.floor((totalSecs % 3600) / 60);
+    const secs = totalSecs % 60;
+    const parts: string[] = [];
+    if (hours > 0) parts.push(`${hours} jam`);
+    if (mins > 0) parts.push(`${mins} mnt`);
+    if (secs > 0 || parts.length === 0) parts.push(`${secs} dtk`);
+    return `${prefix}${parts.join(' ')}`;
   }
   return `${prefix}${Math.round(value).toLocaleString('id-ID')}`;
 }
