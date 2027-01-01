@@ -64,7 +64,9 @@ import {
   clearSessionSnapshot,
   createPresenterSyncChannel,
   createSessionId,
+  getSlideInternalStepCount,
   isEditableTarget,
+  normalizeSlideStep,
   parsePresentationMode,
   readSessionSnapshot,
 } from './presenterSync';
@@ -153,7 +155,7 @@ const SCENE_CLASS_BY_ID: Record<string, string> = {
   'chapter-04-cover': 'sb-scene-chapter-cover',
   'slide-12': 'sb-s18-tiktok',
   'slide-live-journey': 'sb-lj',
-  'slide-13': 'sb-s17',
+  'slide-13': 'sb-s21-cinematic',
   'slide-14': 'sb-scene-ads',
   'slide-analytics-room': 'sb-acr',
   'slide-store-numbers': 'sb-store-numbers',
@@ -204,6 +206,15 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
     }
     return parseSlideIndexFromLocation(initialRoute);
   });
+  const [slideStep, setSlideStep] = useState<number>(() => {
+    if (initialModeMeta.mode === 'audience' && initialModeMeta.sessionId) {
+      const snap = readSessionSnapshot(initialModeMeta.sessionId);
+      if (snap && snap.slideIndex >= 0 && snap.slideIndex < TOTAL_SLIDES) {
+        return normalizeSlideStep(PORTFOLIO_SLIDES[snap.slideIndex]?.id, snap.slideStep);
+      }
+    }
+    return 0;
+  });
   const [outgoingIdx, setOutgoingIdx] = useState<number | null>(null);
   const [enteringIdx, setEnteringIdx] = useState<number | null>(null);
   const [pushOutActive, setPushOutActive] = useState<boolean>(false);
@@ -222,7 +233,9 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   const audienceReplayRef = useRef<number>(1);
   const currentIdxRef = useRef<number>(currentIdx);
   currentIdxRef.current = currentIdx;
-  const goRef = useRef<(targetIdx: number) => void>(() => {});
+  const slideStepRef = useRef<number>(slideStep);
+  slideStepRef.current = slideStep;
+  const goRef = useRef<(targetIdx: number, targetStep?: number) => void>(() => {});
 
   const isAudienceMode = viewMode === 'audience';
   const isLiveArticles = Boolean(articles && articles.length > 0);
@@ -245,7 +258,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   }, []);
 
   const go = useCallback(
-    (targetIdx: number) => {
+    (targetIdx: number, targetStep = 0) => {
       if (targetIdx < 0 || targetIdx >= TOTAL_SLIDES || targetIdx === currentIdx) {
         return;
       }
@@ -254,6 +267,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       const reduced = isReducedMotion();
       const prevIdx = currentIdx;
       const pushOut = PORTFOLIO_SLIDES[targetIdx]?.transition === 'verticalPushOut';
+      const normalizedStep = normalizeSlideStep(PORTFOLIO_SLIDES[targetIdx]?.id, targetStep);
 
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
@@ -264,6 +278,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       setPushOutActive(pushOut);
       setEnteringIdx(targetIdx);
       setCurrentIdx(targetIdx);
+      setSlideStep(normalizedStep);
       setVisitEpoch((e) => e + 1);
 
       // Pause/reset Slide 12 editorial engine whenever navigating to or away from it
@@ -297,15 +312,33 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   }, [flowRunning]);
 
   const next = useCallback(() => {
-    if (currentIdx < TOTAL_SLIDES - 1) {
-      go(currentIdx + 1);
+    const maxStep = getSlideInternalStepCount(currentSlide.id) - 1;
+    if (slideStep < maxStep) {
+      setSlideStep((s) => Math.min(maxStep, s + 1));
+      return;
     }
-  }, [currentIdx, go]);
+    if (currentIdx < TOTAL_SLIDES - 1) {
+      go(currentIdx + 1, 0);
+    }
+  }, [currentSlide.id, slideStep, currentIdx, go]);
 
   const prev = useCallback(() => {
+    if (slideStep > 0) {
+      setSlideStep((s) => Math.max(0, s - 1));
+      return;
+    }
     if (currentIdx <= 0) return;
-    go(currentIdx - 1);
-  }, [currentIdx, go]);
+    const prevIdx = currentIdx - 1;
+    const prevLastStep = getSlideInternalStepCount(PORTFOLIO_SLIDES[prevIdx]?.id) - 1;
+    go(prevIdx, prevLastStep);
+  }, [slideStep, currentIdx, go]);
+
+  const handleSelectSlideStep = useCallback(
+    (step: number) => {
+      setSlideStep(normalizeSlideStep(currentSlide.id, step));
+    },
+    [currentSlide.id]
+  );
 
   const toggleFullscreen = useCallback(async () => {
     if (typeof document === 'undefined') return;
@@ -436,6 +469,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       setBlackScreen(initialSnap.blackScreen);
       if (initialSnap.slideIndex >= 0 && initialSnap.slideIndex < TOTAL_SLIDES) {
         setCurrentIdx(initialSnap.slideIndex);
+        setSlideStep(normalizeSlideStep(PORTFOLIO_SLIDES[initialSnap.slideIndex]?.id, initialSnap.slideStep));
       }
     }
 
@@ -446,10 +480,19 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         setBlackScreen(payload.blackScreen);
 
         if (payload.slideIndex >= 0 && payload.slideIndex < TOTAL_SLIDES) {
+          const nextStep = normalizeSlideStep(
+            PORTFOLIO_SLIDES[payload.slideIndex]?.id,
+            payload.slideStep
+          );
           if (payload.slideIndex !== currentIdxRef.current) {
-            goRef.current(payload.slideIndex);
-          } else if (payload.replayEpoch !== audienceReplayRef.current) {
-            setVisitEpoch((e) => e + 1);
+            goRef.current(payload.slideIndex, nextStep);
+          } else {
+            if (nextStep !== slideStepRef.current) {
+              setSlideStep(nextStep);
+            }
+            if (payload.replayEpoch !== audienceReplayRef.current) {
+              setVisitEpoch((e) => e + 1);
+            }
           }
         }
         audienceReplayRef.current = payload.replayEpoch;
@@ -505,6 +548,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         setFlowRunning(false);
       }
       setCurrentIdx(idx);
+      setSlideStep(0);
       setVisitEpoch((e) => e + 1);
     };
     window.addEventListener('hashchange', onHash);
@@ -652,12 +696,14 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       <PresenterView
         sessionId={sessionId}
         initialSlideIdx={currentIdx}
+        initialSlideStep={slideStep}
         initialPopupBlocked={launchPopupBlocked}
         slideComponents={SLIDE_COMPONENTS}
         sceneClassById={SCENE_CLASS_BY_ID}
         liveArticles={verifiedArticles}
         isLiveArticles={isLiveArticles}
         onSlideIndexChange={handlePresenterSlideChange}
+        onSlideStepChange={setSlideStep}
         onEndPresentation={handleEndPresentation}
       />
     );
@@ -717,6 +763,8 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
                 flowRunning={flowRunning}
                 onRunFlow={runFlowOnSlide11}
                 isLightboxOpen={Boolean(lightbox)}
+                activeStep={isCurrent ? slideStep : 0}
+                onSelectStep={isCurrent ? handleSelectSlideStep : undefined}
               />
             )}
           </section>
@@ -725,7 +773,13 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
 
       {/* Floating Transparent Keynote Chrome (hidden in Audience View) */}
       {!isAudienceMode && (
-      <div className={`sb-chrome pf-no-print ${currentSlide.isDark ? 'dark' : ''}`}>
+      <div
+        className={`sb-chrome pf-no-print ${
+          (currentSlide.id === 'slide-13' ? slideStep === 0 || slideStep === 2 : currentSlide.isDark)
+            ? 'dark'
+            : ''
+        }`}
+      >
         <div className="sb-brand">
           <img src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))" alt="Logo SobatBunda" />
           <span>UNUSUAL · SobatBunda</span>

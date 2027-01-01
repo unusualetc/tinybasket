@@ -1,0 +1,846 @@
+/* ============================================================================
+ * SLIDE 21/32 — THE LIVE CHRONICLE: CINEMATIC DATA REVEAL
+ * Strictly scoped to .sb-s21-cinematic to avoid colliding with legacy .sb-s17.
+ * Palette:
+ *   Scene 01 — Deep Navy  #092B58  (Consistency)
+ *   Scene 02 — Baby Blue  #B5E1EF  (Discovery)
+ *   Scene 03 — Burgundy   #791F30  (Engagement)
+ *   Scene 04 — Warm Cream #FCF7E8  (Commerce)
+ *   Accent   — Soft Pink  #FCC4C4
+ * Motion: compositor-only (transform + opacity) + fullscreen color crossfade.
+ * ============================================================================ */
+
+.sb-s21-cinematic {
+  background: #092B58;
+  color: #FCF7E8;
+}
+
+.sb-s21-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(58px, 8.6vh, 92px) clamp(28px, 5vw, 84px) clamp(68px, 10.6vh, 106px);
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--body, 'Plus Jakarta Sans', system-ui, sans-serif);
+  transition:
+    background-color 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  --s21-bg: #092B58;
+  --s21-fg: #FCF7E8;
+  --s21-accent: #B5E1EF;
+  --s21-muted: rgba(252, 247, 232, 0.72);
+  --s21-rule: rgba(252, 247, 232, 0.22);
+  --s21-track: rgba(252, 247, 232, 0.16);
+  background-color: var(--s21-bg);
+  color: var(--s21-fg);
+}
+
+.sb-s21-stage.scene-0 {
+  --s21-bg: #092B58;
+  --s21-fg: #FCF7E8;
+  --s21-accent: #B5E1EF;
+  --s21-muted: rgba(252, 247, 232, 0.74);
+  --s21-rule: rgba(181, 225, 239, 0.28);
+  --s21-track: rgba(181, 225, 239, 0.18);
+}
+
+.sb-s21-stage.scene-1 {
+  --s21-bg: #B5E1EF;
+  --s21-fg: #092B58;
+  --s21-accent: #791F30;
+  --s21-muted: rgba(9, 43, 88, 0.76);
+  --s21-rule: rgba(9, 43, 88, 0.22);
+  --s21-track: rgba(9, 43, 88, 0.14);
+}
+
+.sb-s21-stage.scene-2 {
+  --s21-bg: #791F30;
+  --s21-fg: #FCF7E8;
+  --s21-accent: #FCC4C4;
+  --s21-muted: rgba(252, 247, 232, 0.78);
+  --s21-rule: rgba(252, 196, 196, 0.28);
+  --s21-track: rgba(252, 247, 232, 0.16);
+}
+
+.sb-s21-stage.scene-3 {
+  --s21-bg: #FCF7E8;
+  --s21-fg: #092B58;
+  --s21-accent: #791F30;
+  --s21-muted: rgba(9, 43, 88, 0.74);
+  --s21-rule: rgba(121, 31, 48, 0.22);
+  --s21-track: rgba(9, 43, 88, 0.12);
+}
+
+/* Razor-thin top cinematic progress hairline */
+.sb-s21-top-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--s21-track);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.sb-s21-top-progress > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--s21-accent);
+  transform-origin: left center;
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), background-color 560ms ease;
+}
+
+/* Subtle editorial ambient framing rules (no boxes, no illustrations, no watermarks) */
+.sb-s21-grid-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sb-s21-grid-lines i {
+  position: absolute;
+  left: clamp(28px, 5vw, 84px);
+  right: clamp(28px, 5vw, 84px);
+  height: 1px;
+  background: var(--s21-rule);
+  opacity: 0.55;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease, background-color 560ms ease;
+}
+
+.sb-s21-grid-lines i:nth-child(1) {
+  top: clamp(92px, 13.5vh, 136px);
+  transform-origin: left center;
+}
+
+.sb-s21-grid-lines i:nth-child(2) {
+  bottom: clamp(114px, 16.5vh, 162px);
+  transform-origin: right center;
+}
+
+.sb-s21-stage.scene-1 .sb-s21-grid-lines i:nth-child(1) {
+  transform: scaleX(0.92);
+}
+
+.sb-s21-stage.scene-2 .sb-s21-grid-lines i:nth-child(1) {
+  transform: scaleX(0.96);
+}
+
+.sb-s21-stage.scene-3 .sb-s21-grid-lines i:nth-child(1) {
+  transform: scaleX(1);
+}
+
+/* Header strip inside safe area */
+.sb-s21-meta {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: clamp(4px, 0.8vh, 10px);
+}
+
+.sb-s21-eyebrow {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: clamp(11px, 0.92vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--s21-accent);
+  transition: color 520ms ease;
+}
+
+.sb-s21-eyebrow-sep {
+  opacity: 0.45;
+}
+
+.sb-s21-eyebrow-period {
+  color: var(--s21-muted);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.sb-s21-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(11px, 0.85vw, 13px);
+  font-weight: 600;
+  color: var(--s21-muted);
+  text-align: right;
+}
+
+.sb-s21-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  color: var(--s21-fg);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 0;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 180ms ease;
+}
+
+.sb-s21-refresh-btn:hover {
+  opacity: 1;
+}
+
+/* Central kinetic theater */
+.sb-s21-center {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.sb-s21-scene-frame {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(14px, 2.2vh, 26px);
+  animation: sb21SceneIn 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sb-s21-scene-frame.is-discovery {
+  align-items: center;
+  text-align: center;
+  animation: sb21DiscoveryIn 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sb-s21-scene-frame.is-engagement {
+  gap: clamp(14px, 2vh, 22px);
+}
+
+.sb-s21-scene-frame.is-commerce {
+  gap: clamp(14px, 2.2vh, 24px);
+}
+
+@keyframes sb21SceneIn {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sb21DiscoveryIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sb21StaggerUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sb21HeroScale {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Giant Keynote Hero Metric */
+.sb-s21-hero-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 clamp(12px, 1.4vw, 22px);
+}
+
+.sb-s21-scene-frame.is-discovery .sb-s21-hero-row {
+  justify-content: center;
+  animation: sb21HeroScale 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.sb-s21-hero-num {
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-size: clamp(68px, 12.6vw, 178px);
+  color: var(--s21-fg);
+  transition: color 520ms ease;
+}
+
+.sb-s21-scene-frame.is-discovery .sb-s21-hero-num {
+  font-size: clamp(72px, 13.8vw, 196px);
+}
+
+.sb-s21-scene-frame.is-engagement .sb-s21-hero-num {
+  font-size: clamp(60px, 10.6vw, 148px);
+}
+
+.sb-s21-scene-frame.is-commerce .sb-s21-hero-num {
+  font-size: clamp(64px, 11.4vw, 162px);
+  color: #791F30;
+}
+
+.sb-s21-hero-num.is-empty {
+  opacity: 0.5;
+}
+
+.sb-s21-hero-unit {
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-weight: 600;
+  font-size: clamp(26px, 3.8vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--s21-accent);
+  transition: color 520ms ease;
+}
+
+/* Keynote Headline */
+.sb-s21-headline {
+  margin: 0;
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-weight: 600;
+  font-size: clamp(32px, 4.8vw, 70px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--s21-fg);
+  animation: sb21StaggerUp 620ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sb-s21-scene-frame.is-engagement .sb-s21-headline {
+  font-size: clamp(28px, 3.8vw, 54px);
+}
+
+.sb-s21-scene-frame.is-commerce .sb-s21-headline {
+  font-size: clamp(28px, 4.2vw, 60px);
+  color: #092B58;
+}
+
+/* Supporting lead line */
+.sb-s21-supporting {
+  margin: 0;
+  font-size: clamp(16px, 1.85vw, 26px);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--s21-accent);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  animation: sb21StaggerUp 620ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sb-s21-scene-frame.is-discovery .sb-s21-supporting,
+.sb-s21-scene-frame.is-commerce .sb-s21-supporting {
+  color: var(--s21-muted);
+  font-weight: 600;
+  font-size: clamp(14px, 1.35vw, 20px);
+}
+
+.sb-s21-supporting-sub {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: clamp(12px, 1vw, 15px);
+  font-weight: 500;
+  color: var(--s21-muted);
+}
+
+/* Scene 01 — Rhythmic consistency tick marks (abstract motion graphic, zero boxes) */
+.sb-s21-rhythm {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(8px, 1.1vw, 14px);
+  margin-top: clamp(12px, 2vh, 26px);
+  height: clamp(24px, 3.6vh, 38px);
+}
+
+.sb-s21-rhythm-tick {
+  width: clamp(3px, 0.32vw, 5px);
+  height: 100%;
+  border-radius: 2px;
+  background: rgba(181, 225, 239, 0.72);
+  transform-origin: bottom center;
+  animation: sb21TickGrow 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(280ms + var(--t-idx, 0) * 65ms);
+}
+
+.sb-s21-rhythm-tick.is-uts {
+  background: #FCC4C4;
+  height: 130%;
+}
+
+.sb-s21-rhythm-caption {
+  margin-left: 12px;
+  font-size: clamp(11px, 0.88vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--s21-muted);
+  line-height: 1;
+  padding-bottom: 2px;
+  animation: sb21StaggerUp 520ms 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sb21TickGrow {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* Scene 02 — Secondary discovery inline metrics (only if present) */
+.sb-s21-inline-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: clamp(16px, 3.6vw, 48px);
+  margin-top: clamp(6px, 1vh, 14px);
+  animation: sb21StaggerUp 620ms 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sb-s21-inline-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.sb-s21-inline-metric strong {
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-weight: 700;
+  font-size: clamp(20px, 2.3vw, 32px);
+  font-variant-numeric: tabular-nums;
+  color: var(--s21-fg);
+}
+
+.sb-s21-inline-metric span {
+  font-size: clamp(12px, 0.98vw, 15px);
+  font-weight: 600;
+  color: var(--s21-muted);
+}
+
+/* Scene 03 — Engagement split layout: Hero + Supporting on left, Phase bars on right */
+.sb-s21-engagement-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 4.5vw, 72px);
+  align-items: end;
+}
+
+.sb-s21-engagement-left {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.6vh, 20px);
+}
+
+.sb-s21-support-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(18px, 2.8vw, 40px);
+  margin: clamp(8px, 1.4vh, 18px) 0 0;
+  padding: clamp(12px, 1.8vh, 20px) 0 0;
+  border-top: 1px solid var(--s21-rule);
+}
+
+.sb-s21-support-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: sb21StaggerUp 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(320ms + var(--s-idx, 0) * 90ms);
+}
+
+.sb-s21-support-stat dt {
+  font-size: clamp(11px, 0.85vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--s21-muted);
+}
+
+.sb-s21-support-stat dd {
+  margin: 0;
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-weight: 700;
+  font-size: clamp(24px, 2.8vw, 40px);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--s21-fg);
+}
+
+.sb-s21-support-stat small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--s21-muted);
+}
+
+/* Scene 03 — Animated proportional phase comparison bars */
+.sb-s21-phase-compare {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vh, 22px);
+  padding-bottom: clamp(2px, 0.5vh, 8px);
+}
+
+.sb-s21-phase-head {
+  font-size: clamp(11px, 0.85vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #FCC4C4;
+  animation: sb21StaggerUp 540ms 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sb-s21-phase-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: sb21StaggerUp 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(460ms + var(--p-idx, 0) * 120ms);
+}
+
+.sb-s21-phase-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sb-s21-phase-name {
+  font-size: clamp(13px, 1.05vw, 16px);
+  font-weight: 700;
+  color: #FCF7E8;
+}
+
+.sb-s21-phase-value {
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-size: clamp(15px, 1.3vw, 20px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #FCF7E8;
+}
+
+.sb-s21-phase-value.is-empty {
+  color: rgba(252, 247, 232, 0.55);
+  font-weight: 600;
+}
+
+.sb-s21-phase-track {
+  position: relative;
+  width: 100%;
+  height: clamp(12px, 1.6vh, 18px);
+  border-radius: 999px;
+  background: rgba(252, 247, 232, 0.14);
+  overflow: hidden;
+}
+
+.sb-s21-phase-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(var(--bar-ratio, 0));
+  animation: sb21BarReveal 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(560ms + var(--p-idx, 0) * 140ms);
+}
+
+.sb-s21-phase-fill.is-blue {
+  background: #B5E1EF;
+}
+
+.sb-s21-phase-fill.is-wine {
+  background: #FCF7E8;
+}
+
+.sb-s21-phase-fill.is-pink {
+  background: #FCC4C4;
+}
+
+@keyframes sb21BarReveal {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(var(--bar-ratio, 0));
+  }
+}
+
+.sb-s21-phase-meta {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(252, 247, 232, 0.68);
+}
+
+.sb-s21-pending-note {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: rgba(252, 196, 196, 0.9);
+  font-weight: 600;
+}
+
+/* Scene 04 — Commerce clean editorial layout */
+.sb-s21-commerce-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(20px, 3.6vw, 56px);
+  margin: clamp(8px, 1.4vh, 16px) 0 0;
+  padding: clamp(14px, 2vh, 22px) 0 0;
+  border-top: 1px solid var(--s21-rule);
+}
+
+.sb-s21-commerce-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: sb21StaggerUp 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(280ms + var(--c-idx, 0) * 90ms);
+}
+
+.sb-s21-commerce-stat dt {
+  font-size: clamp(11px, 0.85vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--s21-muted);
+}
+
+.sb-s21-commerce-stat dd {
+  margin: 0;
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-weight: 700;
+  font-size: clamp(24px, 2.8vw, 40px);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: #092B58;
+}
+
+.sb-s21-commerce-stat small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--s21-muted);
+}
+
+.sb-s21-honesty-note {
+  margin: 4px 0 0;
+  max-width: 68ch;
+  font-size: clamp(12px, 0.96vw, 14px);
+  line-height: 1.5;
+  color: var(--s21-muted);
+  font-weight: 500;
+  animation: sb21StaggerUp 560ms 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Bottom scene dock: minimalist 01 — 04 indicator + quiet Audit action */
+.sb-s21-footer {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: clamp(2px, 0.6vh, 8px);
+}
+
+.sb-s21-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+}
+
+.sb-s21-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  cursor: pointer;
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-size: clamp(12px, 0.95vw, 14px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--s21-muted);
+  opacity: 0.62;
+  transition: opacity 220ms ease, color 220ms ease, transform 220ms ease;
+}
+
+.sb-s21-step-btn:hover {
+  opacity: 1;
+}
+
+.sb-s21-step-btn[aria-current='step'] {
+  color: var(--s21-fg);
+  opacity: 1;
+  font-weight: 700;
+}
+
+.sb-s21-step-label {
+  font-family: var(--body, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--s21-accent);
+  display: none;
+}
+
+.sb-s21-step-btn[aria-current='step'] .sb-s21-step-label {
+  display: inline;
+}
+
+.sb-s21-step-rule {
+  width: clamp(18px, 2.6vw, 38px);
+  height: 1px;
+  background: var(--s21-rule);
+  position: relative;
+  overflow: hidden;
+}
+
+.sb-s21-step-rule > span {
+  position: absolute;
+  inset: 0;
+  background: var(--s21-fg);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-s21-step-rule.is-filled > span {
+  transform: scaleX(1);
+}
+
+.sb-s21-audit-btn {
+  border: none;
+  border-bottom: 1px solid var(--s21-rule);
+  background: transparent;
+  padding: 4px 0;
+  cursor: pointer;
+  font-family: var(--body, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: clamp(11px, 0.88vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--s21-fg);
+  opacity: 0.82;
+  transition: opacity 200ms ease, border-color 200ms ease;
+}
+
+.sb-s21-audit-btn:hover {
+  opacity: 1;
+  border-bottom-color: currentColor;
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+  .sb-s21-engagement-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .sb-s21-step-btn[aria-current='step'] .sb-s21-step-label {
+    display: none;
+  }
+
+  .sb-s21-supporting-sub {
+    display: block;
+    margin-left: 0;
+    margin-top: 2px;
+  }
+}
+
+@media (max-height: 700px) {
+  .sb-s21-stage {
+    padding-top: 52px;
+    padding-bottom: 62px;
+  }
+
+  .sb-s21-grid-lines i:nth-child(1) {
+    top: 84px;
+  }
+
+  .sb-s21-grid-lines i:nth-child(2) {
+    bottom: 98px;
+  }
+
+  .sb-s21-hero-num {
+    font-size: clamp(54px, 10vw, 128px);
+  }
+
+  .sb-s21-scene-frame.is-discovery .sb-s21-hero-num {
+    font-size: clamp(58px, 11vw, 144px);
+  }
+
+  .sb-s21-scene-frame.is-engagement .sb-s21-hero-num {
+    font-size: clamp(48px, 8.8vw, 114px);
+  }
+
+  .sb-s21-scene-frame.is-commerce .sb-s21-hero-num {
+    font-size: clamp(52px, 9.6vw, 124px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-s21-stage,
+  .sb-s21-top-progress > span,
+  .sb-s21-grid-lines i,
+  .sb-s21-step-rule > span,
+  .sb-s21-step-btn {
+    transition: none !important;
+  }
+
+  .sb-s21-scene-frame,
+  .sb-s21-scene-frame.is-discovery,
+  .sb-s21-scene-frame.is-discovery .sb-s21-hero-row,
+  .sb-s21-headline,
+  .sb-s21-supporting,
+  .sb-s21-rhythm-tick,
+  .sb-s21-rhythm-caption,
+  .sb-s21-inline-metrics,
+  .sb-s21-support-stat,
+  .sb-s21-phase-head,
+  .sb-s21-phase-row,
+  .sb-s21-phase-fill,
+  .sb-s21-commerce-stat,
+  .sb-s21-honesty-note {
+    animation: none !important;
+  }
+}

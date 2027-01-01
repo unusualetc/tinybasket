@@ -22,6 +22,8 @@ export interface SlideRenderProps {
   flowRunning?: boolean;
   onRunFlow?: () => void;
   isLightboxOpen?: boolean;
+  activeStep?: number;
+  onSelectStep?: (step: number) => void;
 }
 
 export function formatIdr(value: number): string {

@@ -27,7 +27,9 @@ import {
   copyTextSafely,
   createPresenterSyncChannel,
   getSecondaryScreenFeatures,
+  getSlideInternalStepCount,
   isEditableTarget,
+  normalizeSlideStep,
   readNotesFontSize,
   readSessionSnapshot,
   supportsWindowManagementApi,
@@ -76,28 +78,38 @@ function getChapterMeta(slide: SlideDefinition) {
 export interface PresenterViewProps {
   sessionId: string;
   initialSlideIdx: number;
+  initialSlideStep?: number;
   initialPopupBlocked?: boolean;
   slideComponents: React.FC<SlideRenderProps>[];
   sceneClassById: Record<string, string>;
   liveArticles: SlideRenderProps['liveArticles'];
   isLiveArticles: boolean;
   onSlideIndexChange: (idx: number) => void;
+  onSlideStepChange?: (step: number) => void;
   onEndPresentation: (slideIdx: number) => void;
 }
 
 export const PresenterView: React.FC<PresenterViewProps> = ({
   sessionId,
   initialSlideIdx,
+  initialSlideStep = 0,
   initialPopupBlocked = false,
   slideComponents,
   sceneClassById,
   liveArticles,
   isLiveArticles,
   onSlideIndexChange,
+  onSlideStepChange,
   onEndPresentation,
 }) => {
   const initialSnap = useMemo(() => readSessionSnapshot(sessionId), [sessionId]);
   const [currentIdx, setCurrentIdx] = useState<number>(initialSlideIdx);
+  const [slideStep, setSlideStep] = useState<number>(() =>
+    normalizeSlideStep(
+      PORTFOLIO_SLIDES[initialSlideIdx]?.id,
+      initialSnap?.slideIndex === initialSlideIdx ? initialSnap.slideStep : initialSlideStep
+    )
+  );
   const [blackScreen, setBlackScreen] = useState<boolean>(
     () => initialSnap?.blackScreen ?? false
   );
@@ -122,8 +134,8 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
   const seqRef = useRef<number>(initialSnap?.seq ?? 1);
   const lastSeenRef = useRef<number>(0);
   const audienceWinRef = useRef<Window | null>(null);
-  const stateRef = useRef({ currentIdx, blackScreen, replayEpoch });
-  stateRef.current = { currentIdx, blackScreen, replayEpoch };
+  const stateRef = useRef({ currentIdx, slideStep, blackScreen, replayEpoch });
+  stateRef.current = { currentIdx, slideStep, blackScreen, replayEpoch };
 
   // Scaled 16:9 preview box measurement
   const stageBoxRef = useRef<HTMLDivElement | null>(null);
@@ -147,13 +159,15 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
 
   // Publish monotonic state snapshot + broadcast to Audience View
   const broadcastState = useCallback(
-    (nextIdx: number, nextBlack: boolean, nextReplay: number) => {
+    (nextIdx: number, nextBlack: boolean, nextReplay: number, nextStep = 0) => {
       const slide = PORTFOLIO_SLIDES[nextIdx] || PORTFOLIO_SLIDES[0];
+      const safeStep = normalizeSlideStep(slide.id, nextStep);
       const nextSeq = seqRef.current + 1;
       seqRef.current = nextSeq;
       writeSessionSnapshot({
         sessionId,
         slideIndex: nextIdx,
+        slideStep: safeStep,
         chapterId: slide.chapter,
         blackScreen: nextBlack,
         replayEpoch: nextReplay,
@@ -163,6 +177,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
       transportRef.current?.send({
         type: 'SYNC_STATE',
         slideIndex: nextIdx,
+        slideStep: safeStep,
         chapterId: slide.chapter,
         blackScreen: nextBlack,
         replayEpoch: nextReplay,
@@ -180,7 +195,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
         setConnectionStatus('connected');
         setPopupBlocked(false);
         const s = stateRef.current;
-        broadcastState(s.currentIdx, s.blackScreen, s.replayEpoch);
+        broadcastState(s.currentIdx, s.blackScreen, s.replayEpoch, s.slideStep);
       } else if (payload.type === 'HEARTBEAT') {
         lastSeenRef.current = Date.now();
         setConnectionStatus('connected');
@@ -193,7 +208,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
 
     // Seed snapshot immediately so even a fresh/reloaded Audience View starts synced
     const s = stateRef.current;
-    broadcastState(s.currentIdx, s.blackScreen, s.replayEpoch);
+    broadcastState(s.currentIdx, s.blackScreen, s.replayEpoch, s.slideStep);
 
     const checkInterval = window.setInterval(() => {
       if (lastSeenRef.current === 0) return;
@@ -209,10 +224,14 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
     };
   }, [sessionId, broadcastState]);
 
-  // Keep parent URL hash in sync with active slide
+  // Keep parent URL hash & active internal scene in sync with Presenter View
   useEffect(() => {
     onSlideIndexChange(currentIdx);
   }, [currentIdx, onSlideIndexChange]);
+
+  useEffect(() => {
+    onSlideStepChange?.(slideStep);
+  }, [slideStep, onSlideStepChange]);
 
   // Measure Active Preview Box for exact 16:9 uniform scaling
   useEffect(() => {
@@ -246,40 +265,86 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
 
   // Navigation actions
   const goToSlide = useCallback(
-    (targetIdx: number) => {
+    (targetIdx: number, targetStep = 0) => {
       if (targetIdx < 0 || targetIdx >= TOTAL_SLIDES) return;
       setIndexOpen(false);
-      if (targetIdx === stateRef.current.currentIdx) return;
+      const safeStep = normalizeSlideStep(PORTFOLIO_SLIDES[targetIdx]?.id, targetStep);
+      if (targetIdx === stateRef.current.currentIdx) {
+        if (safeStep !== stateRef.current.slideStep) {
+          setSlideStep(safeStep);
+          broadcastState(
+            targetIdx,
+            stateRef.current.blackScreen,
+            stateRef.current.replayEpoch,
+            safeStep
+          );
+        }
+        return;
+      }
       const nextReplay = stateRef.current.replayEpoch + 1;
       setCurrentIdx(targetIdx);
+      setSlideStep(safeStep);
       setReplayEpoch(nextReplay);
-      broadcastState(targetIdx, stateRef.current.blackScreen, nextReplay);
+      broadcastState(targetIdx, stateRef.current.blackScreen, nextReplay, safeStep);
+    },
+    [broadcastState]
+  );
+
+  const selectSlideStep = useCallback(
+    (step: number) => {
+      const idx = stateRef.current.currentIdx;
+      const safeStep = normalizeSlideStep(PORTFOLIO_SLIDES[idx]?.id, step);
+      setSlideStep(safeStep);
+      broadcastState(idx, stateRef.current.blackScreen, stateRef.current.replayEpoch, safeStep);
     },
     [broadcastState]
   );
 
   const goNext = useCallback(() => {
-    if (stateRef.current.currentIdx < TOTAL_SLIDES - 1) {
-      goToSlide(stateRef.current.currentIdx + 1);
+    const idx = stateRef.current.currentIdx;
+    const maxStep = getSlideInternalStepCount(PORTFOLIO_SLIDES[idx]?.id) - 1;
+    if (stateRef.current.slideStep < maxStep) {
+      selectSlideStep(stateRef.current.slideStep + 1);
+      return;
     }
-  }, [goToSlide]);
+    if (idx < TOTAL_SLIDES - 1) {
+      goToSlide(idx + 1, 0);
+    }
+  }, [goToSlide, selectSlideStep]);
 
   const goPrev = useCallback(() => {
-    if (stateRef.current.currentIdx > 0) {
-      goToSlide(stateRef.current.currentIdx - 1);
+    if (stateRef.current.slideStep > 0) {
+      selectSlideStep(stateRef.current.slideStep - 1);
+      return;
     }
-  }, [goToSlide]);
+    const idx = stateRef.current.currentIdx;
+    if (idx > 0) {
+      const prevIdx = idx - 1;
+      const prevLastStep = getSlideInternalStepCount(PORTFOLIO_SLIDES[prevIdx]?.id) - 1;
+      goToSlide(prevIdx, prevLastStep);
+    }
+  }, [goToSlide, selectSlideStep]);
 
   const toggleBlackScreen = useCallback(() => {
     const nextBlack = !stateRef.current.blackScreen;
     setBlackScreen(nextBlack);
-    broadcastState(stateRef.current.currentIdx, nextBlack, stateRef.current.replayEpoch);
+    broadcastState(
+      stateRef.current.currentIdx,
+      nextBlack,
+      stateRef.current.replayEpoch,
+      stateRef.current.slideStep
+    );
   }, [broadcastState]);
 
   const replayAnimation = useCallback(() => {
     const nextReplay = stateRef.current.replayEpoch + 1;
     setReplayEpoch(nextReplay);
-    broadcastState(stateRef.current.currentIdx, stateRef.current.blackScreen, nextReplay);
+    broadcastState(
+      stateRef.current.currentIdx,
+      stateRef.current.blackScreen,
+      nextReplay,
+      stateRef.current.slideStep
+    );
   }, [broadcastState]);
 
   const openAudienceWindow = useCallback(
@@ -585,7 +650,12 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
         <section className="sb-pv-left" aria-label="Preview slide dan kontrol navigasi">
           <div className="sb-pv-stage-wrap">
             <div className="sb-pv-card-label">
-              <span>Slide Aktif · {currentSlide.shortTitle}</span>
+              <span>
+                Slide Aktif · {currentSlide.shortTitle}
+                {getSlideInternalStepCount(currentSlide.id) > 1
+                  ? ` · Scene ${String(slideStep + 1).padStart(2, '0')}/${String(getSlideInternalStepCount(currentSlide.id)).padStart(2, '0')}`
+                  : ''}
+              </span>
               <span>{blackScreen ? 'Black Screen Aktif' : 'Tampil di Audience View'}</span>
             </div>
 
@@ -610,6 +680,8 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
                         flowRunning={currentSlide.id === 'slide-10'}
                         onRunFlow={replayAnimation}
                         isLightboxOpen={false}
+                        activeStep={slideStep}
+                        onSelectStep={selectSlideStep}
                       />
                     </section>
                   </div>
@@ -683,6 +755,30 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
               </button>
             </div>
           </div>
+
+          {getSlideInternalStepCount(currentSlide.id) > 1 && (
+            <div className="sb-pv-controls" role="group" aria-label="Pilih scene internal Slide 21">
+              <div className="sb-pv-ctrl-group">
+                {[
+                  { id: 0, code: '01', label: 'Consistency' },
+                  { id: 1, code: '02', label: 'Discovery' },
+                  { id: 2, code: '03', label: 'Engagement' },
+                  { id: 3, code: '04', label: 'Commerce' },
+                ].map((scene) => (
+                  <button
+                    key={scene.id}
+                    type="button"
+                    className={`sb-pv-btn ${slideStep === scene.id ? 'is-primary' : ''}`}
+                    aria-pressed={slideStep === scene.id}
+                    onClick={() => selectSlideStep(scene.id)}
+                  >
+                    <span className="font-bold">{scene.code}</span>
+                    <span>{scene.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Lightweight Static Next Slide Preview */}
           <div className="sb-pv-next">

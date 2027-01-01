@@ -7,6 +7,7 @@ export type AudienceConnectionStatus = 'waiting' | 'connected' | 'disconnected';
 export interface PresenterSessionSnapshot {
   sessionId: string;
   slideIndex: number;
+  slideStep?: number;
   chapterId: PortfolioChapterId;
   blackScreen: boolean;
   replayEpoch: number;
@@ -18,6 +19,7 @@ export type PresenterSyncPayload =
   | {
       type: 'SYNC_STATE';
       slideIndex: number;
+      slideStep?: number;
       chapterId: PortfolioChapterId;
       blackScreen: boolean;
       replayEpoch: number;
@@ -104,6 +106,17 @@ export function buildNormalPortfolioUrl(slideNumber: number): string {
   return `/portfolio#slide-${padded}`;
 }
 
+export function getSlideInternalStepCount(slideId: string | undefined): number {
+  if (slideId === 'slide-13') return 4;
+  return 1;
+}
+
+export function normalizeSlideStep(slideId: string | undefined, step: number | undefined): number {
+  const max = getSlideInternalStepCount(slideId) - 1;
+  if (typeof step !== 'number' || !Number.isFinite(step) || max <= 0) return 0;
+  return Math.max(0, Math.min(max, Math.floor(step)));
+}
+
 export function readSessionSnapshot(sessionId: string): PresenterSessionSnapshot | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -119,9 +132,14 @@ export function readSessionSnapshot(sessionId: string): PresenterSessionSnapshot
     ) {
       return null;
     }
+    const validStep =
+      typeof parsed.slideStep === 'number' && Number.isFinite(parsed.slideStep) && parsed.slideStep >= 0
+        ? Math.floor(parsed.slideStep)
+        : 0;
     return {
       sessionId,
       slideIndex: parsed.slideIndex,
+      slideStep: validStep,
       chapterId: parsed.chapterId,
       blackScreen: parsed.blackScreen,
       replayEpoch: parsed.replayEpoch,
