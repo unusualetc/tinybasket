@@ -1712,3 +1712,475 @@
     max-width: 340px;
   }
 }
+
+/* ============================================================================
+   SLIDE 19 — Split-Atmosphere LIVE Execution (Approved Mockup)
+   Navy / Deep Ocean Blue Left  ↔  Organic Wave  ↔  Cream / Soft Pink Right
+   ============================================================================ */
+.sb-s18-tiktok {
+  background: #fff7e8;
+}
+
+.sb-s18-tiktok .sb-tlive-split-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sb-s18-tiktok .sb-tlive-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.sb-s18-tiktok .sb-tlive-bg-right {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(52% 66% at 96% 42%, rgba(252, 196, 196, 0.56) 0%, rgba(252, 196, 196, 0.18) 54%, transparent 78%),
+    radial-gradient(40% 42% at 88% 92%, rgba(252, 196, 196, 0.34) 0%, transparent 72%),
+    linear-gradient(120deg, #fff9ee 0%, #fff7e8 58%, #fde3e2 100%);
+}
+
+.sb-s18-tiktok .sb-tlive-wave-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Inner canvas layout — full height safe zone without rigid dividing lines */
+.sb-s18-tiktok .sb-tlive-canvas {
+  position: absolute;
+  top: 7.4vh;
+  bottom: 7.2vh;
+  left: 4vw;
+  right: 4vw;
+  max-width: 1400px;
+  margin-inline: auto;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4vh, 14px);
+  min-height: 0;
+}
+
+.sb-s18-tiktok .sb-tlive-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+  align-items: center;
+  min-height: clamp(40px, 5.2vh, 56px);
+}
+
+.sb-s18-tiktok .sb-tlive-title {
+  color: #fff7e8;
+  font-size: clamp(26px, min(3.2vw, 4.4vh), 46px);
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 14px rgba(2, 21, 54, 0.35);
+}
+
+.sb-s18-tiktok .sb-live-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sb-s18-tiktok .sb-tlive-proof-trigger {
+  color: #092b58;
+  border-bottom: 1.5px solid rgba(9, 43, 88, 0.36);
+  font-size: clamp(12px, 0.94vw, 14px);
+  font-weight: 700;
+  padding: 3px 0;
+}
+
+.sb-s18-tiktok .sb-tlive-proof-trigger:hover:not(:disabled) {
+  color: #791f30;
+  border-color: #791f30;
+}
+
+.sb-s18-tiktok .sb-tlive-proof-trigger:disabled {
+  opacity: 0.78;
+}
+
+/* Main 2-Zone Stage */
+.sb-s18-tiktok .sb-tlive-main {
+  grid-template-columns: minmax(0, 0.44fr) minmax(0, 0.56fr);
+  gap: clamp(28px, 4.4vw, 72px);
+  align-items: center;
+}
+
+.sb-s18-tiktok .sb-tlive-phone-col {
+  position: relative;
+  justify-content: center;
+  padding-right: clamp(20px, 2.4vw, 42px);
+}
+
+/* Soft ambient halo behind phone */
+.sb-s18-tiktok .sb-tlive-phone-glow {
+  position: absolute;
+  width: min(92%, 370px);
+  height: 78%;
+  left: 46%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    rgba(67, 152, 224, 0.32) 0%,
+    rgba(252, 196, 196, 0.16) 46%,
+    transparent 74%
+  );
+  filter: blur(26px);
+}
+
+/* Soft warm coral floor bounce light underneath phone (matching mockup) */
+.sb-s18-tiktok .sb-tlive-phone-floor-glow {
+  position: absolute;
+  left: 46%;
+  bottom: 4.5%;
+  transform: translateX(-50%);
+  width: min(82%, 310px);
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(252, 168, 156, 0.56) 0%,
+    rgba(252, 196, 196, 0.22) 48%,
+    transparent 76%
+  );
+  filter: blur(12px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sb-s18-tiktok .sb-tlive-phone-wrap {
+  position: relative;
+  height: min(calc(100% - 26px), 570px);
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-s18-tiktok .sb-tlive-phone {
+  height: 100%;
+  background: linear-gradient(180deg, #0b3975 0%, #062552 100%);
+  border-radius: 36px;
+  padding: 8px;
+  box-shadow:
+    0 24px 48px -14px rgba(1, 16, 42, 0.62),
+    0 0 0 2px rgba(188, 228, 244, 0.42),
+    inset 0 0 0 1px rgba(255, 247, 232, 0.28);
+}
+
+/* Glowing pulsing LIVE badge beside top-right of phone */
+.sb-s18-tiktok .sb-tlive-outer-live {
+  position: absolute;
+  top: 2.4%;
+  left: calc(100% + 12px);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8c2737 0%, #6b1f2b 100%);
+  color: #fff7e8;
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-size: clamp(12.5px, 1.05vw, 15.5px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  border: 1px solid rgba(252, 196, 196, 0.44);
+  box-shadow:
+    0 0 22px rgba(245, 134, 146, 0.64),
+    0 6px 18px rgba(45, 10, 18, 0.44);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.sb-s18-tiktok .sb-tlive-outer-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff7e8;
+  box-shadow: 0 0 10px rgba(255, 247, 232, 0.9);
+}
+
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-outer-live {
+  animation: sbOuterLiveGlow 2.4s ease-in-out infinite;
+}
+
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-outer-live-dot {
+  animation: sbLiveDotPulse 1.6s ease-in-out infinite;
+}
+
+/* Exterior soft pink & cream hearts rising gently around the phone edge */
+.sb-s18-tiktok .sb-tlive-outer-hearts {
+  position: absolute;
+  left: calc(100% - 4px);
+  top: 0;
+  bottom: 0;
+  width: 72px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sb-s18-tiktok .sb-tlive-outer-heart {
+  position: absolute;
+  opacity: 0;
+  filter: drop-shadow(0 4px 10px rgba(245, 140, 150, 0.42));
+}
+
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-outer-heart {
+  animation: sbOuterHeartRise var(--eh-dur, 7.2s) ease-in-out var(--eh-delay, 0s) infinite;
+}
+
+/* Sync phone internal animations to new root wrapper */
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-phone {
+  animation: sbSoftIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+}
+
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-chat-track {
+  animation: sbTliveChatScroll 30s linear infinite;
+}
+
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-heart-item {
+  animation: sbTliveHeartFloat var(--h-dur, 4.2s) ease-out var(--h-delay, 0s) infinite;
+}
+
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-bag-btn {
+  animation: sbTliveBagPulse 3.6s ease-in-out infinite;
+}
+
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-live-dot {
+  animation: sbLiveDotPulse 1.9s ease-in-out infinite;
+}
+
+.sb-s18-tiktok .sb-tlive-split-root[data-live="false"] .sb-tlive-chat-track,
+.sb-s18-tiktok .sb-tlive-split-root[data-live="false"] .sb-tlive-heart-item,
+.sb-s18-tiktok .sb-tlive-split-root[data-live="false"] .sb-tlive-outer-heart,
+.sb-s18-tiktok .sb-tlive-split-root[data-live="false"] .sb-tlive-outer-live,
+.sb-s18-tiktok .sb-tlive-split-root[data-live="false"] .sb-tlive-outer-live-dot,
+.sb-s18-tiktok .sb-tlive-split-root[data-live="false"] .sb-tlive-bag-btn,
+.sb-s18-tiktok .sb-tlive-split-root[data-live="false"] .sb-tlive-live-dot {
+  animation-play-state: paused !important;
+}
+
+.sb-s18-tiktok .sb-tlive-caption {
+  color: rgba(255, 247, 232, 0.88);
+  font-size: clamp(11px, 0.88vw, 13px);
+  font-weight: 500;
+  max-width: 320px;
+}
+
+/* RIGHT — 3 Clean Non-Interactive Editorial Rows (Fredoka + Plus Jakarta Sans) */
+.sb-s18-tiktok .sb-tlive-summary-col {
+  max-width: 680px;
+  gap: clamp(16px, 2.6vh, 28px);
+  padding-left: clamp(8px, 1.4vw, 24px);
+}
+
+.sb-s18-tiktok .sb-tlive-editorial-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.sb-s18-tiktok .sb-tlive-editorial-row {
+  display: grid;
+  grid-template-columns: clamp(58px, 5vw, 72px) minmax(0, 1fr);
+  gap: clamp(16px, 1.8vw, 26px);
+  align-items: center;
+  padding: clamp(16px, 2.7vh, 26px) 0;
+  border-bottom: 1.5px solid rgba(107, 31, 43, 0.16);
+}
+
+.sb-s18-tiktok .sb-tlive-editorial-row:first-child {
+  padding-top: clamp(6px, 1vh, 12px);
+}
+
+.sb-s18-tiktok.playing .sb-tlive-split-root[data-live="true"] .sb-tlive-editorial-row {
+  animation: sbSoftIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--item-delay, 0.14s) both;
+}
+
+.sb-s18-tiktok .sb-tlive-icon-sq {
+  width: clamp(58px, 5vw, 72px);
+  height: clamp(58px, 5vw, 72px);
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.sb-s18-tiktok .sb-tlive-icon-sq.is-blue {
+  background: #c5e8fa;
+  color: #092b58;
+}
+
+.sb-s18-tiktok .sb-tlive-icon-sq.is-pink {
+  background: #fbd0d3;
+  color: #6b1f2b;
+}
+
+.sb-s18-tiktok .sb-tlive-icon-sq.is-cream {
+  background: #fcebc8;
+  color: #6b1f2b;
+}
+
+.sb-s18-tiktok .sb-tlive-editorial-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sb-s18-tiktok .sb-tlive-row-code {
+  font-family: var(--body, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: clamp(11px, 0.88vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #791f30;
+}
+
+.sb-s18-tiktok .sb-tlive-row-title {
+  margin: 0;
+  font-family: var(--head, 'Fredoka', system-ui, sans-serif);
+  font-size: clamp(22px, min(2.35vw, 3.4vh), 34px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #092b58;
+}
+
+.sb-s18-tiktok .sb-tlive-row-desc {
+  margin: 2px 0 0;
+  font-family: var(--body, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: clamp(13.5px, 1.15vw, 17.5px);
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(9, 43, 88, 0.86);
+}
+
+/* Honest draft attribution + dynamic target/actual duration line */
+.sb-s18-tiktok .sb-tlive-meta-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-s18-tiktok .sb-tlive-draft-note {
+  margin: 0;
+  font-family: var(--body, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: clamp(12px, 0.98vw, 14.5px);
+  font-weight: 500;
+  color: #791f30;
+}
+
+.sb-s18-tiktok .sb-tlive-draft-note em {
+  font-style: italic;
+}
+
+.sb-s18-tiktok .sb-tlive-duration-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-family: var(--body, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: clamp(13px, 1.08vw, 16px);
+  font-weight: 600;
+  color: #092b58;
+}
+
+.sb-s18-tiktok .sb-tlive-duration-line strong {
+  font-weight: 800;
+  color: #092b58;
+}
+
+.sb-s18-tiktok .sb-tlive-duration-line strong.is-met {
+  color: #2d6e26;
+}
+
+.sb-s18-tiktok .sb-tlive-duration-line strong.is-warn {
+  color: #791f30;
+}
+
+.sb-s18-tiktok .sb-tlive-dur-sep {
+  opacity: 0.45;
+  font-weight: 400;
+}
+
+.sb-s18-tiktok .sb-tlive-uts-facts {
+  margin-top: 2px;
+  padding-top: 10px;
+}
+
+@keyframes sbOuterLiveGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 18px rgba(245, 134, 146, 0.56),
+      0 6px 18px rgba(45, 10, 18, 0.42);
+  }
+  50% {
+    box-shadow:
+      0 0 30px rgba(252, 178, 178, 0.85),
+      0 6px 20px rgba(45, 10, 18, 0.5);
+  }
+}
+
+@keyframes sbOuterHeartRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.72);
+  }
+  18% {
+    opacity: 0.92;
+  }
+  55% {
+    opacity: 0.78;
+    transform: translate3d(var(--eh-drift, 6px), -18px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--eh-drift, 6px) * -0.5), -68px, 0) scale(0.86);
+  }
+}
+
+@media (max-width: 960px) {
+  .sb-s18-tiktok .sb-tlive-main {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .sb-s18-tiktok .sb-tlive-outer-live,
+  .sb-s18-tiktok .sb-tlive-outer-hearts {
+    display: none;
+  }
+
+  .sb-s18-tiktok .sb-tlive-summary-col {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-s18-tiktok .sb-tlive-outer-live,
+  .sb-s18-tiktok .sb-tlive-outer-live-dot,
+  .sb-s18-tiktok .sb-tlive-outer-heart,
+  .sb-s18-tiktok .sb-tlive-editorial-row,
+  .sb-s18-tiktok .sb-tlive-chat-track,
+  .sb-s18-tiktok .sb-tlive-heart-item,
+  .sb-s18-tiktok .sb-tlive-bag-btn,
+  .sb-s18-tiktok .sb-tlive-live-dot,
+  .sb-s18-tiktok .sb-tlive-phone {
+    animation: none !important;
+  }
+
+  .sb-s18-tiktok .sb-tlive-outer-heart {
+    opacity: 0.72 !important;
+  }
+}
+

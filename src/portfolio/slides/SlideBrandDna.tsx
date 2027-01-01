@@ -207,13 +207,13 @@ export const SlideBrandDna: React.FC<SlideRenderProps> = ({
 
       const startX =
         item.side === 'left'
-          ? btnRect.right - stageRect.left + 8
-          : btnRect.left - stageRect.left - 8;
-      const startY = btnRect.top - stageRect.top + btnRect.height * 0.45;
+          ? btnRect.right - stageRect.left + 6
+          : btnRect.left - stageRect.left - 6;
+      const startY = btnRect.top - stageRect.top + btnRect.height * 0.48;
 
       const endX = drawRect.left - stageRect.left + drawRect.width * item.anchor.x;
       const endY = drawRect.top - stageRect.top + drawRect.height * item.anchor.y;
-      const midX = startX + (endX - startX) * 0.5;
+      const midX = startX + (endX - startX) * 0.52;
 
       lines.push({
         id: item.id,
@@ -304,34 +304,6 @@ export const SlideBrandDna: React.FC<SlideRenderProps> = ({
 
   return (
     <div className={`sb-brand-dna relative w-full h-full ${ready ? 'is-ready' : ''}`}>
-      {/* Subtle scrapbook atmosphere */}
-      <div className="sb-bs-decor" aria-hidden="true">
-        <svg
-          className="sb-bs-cloud"
-          style={{ top: '5%', right: '16%', width: '112px' }}
-          viewBox="0 0 140 72"
-          fill="none"
-        >
-          <path
-            d="M28 58h86c12 0 21-8 21-19 0-10-8-18-18-19C113 9 102 2 89 2c-11 0-21 6-26 15-4-2-8-3-13-3-14 0-25 10-27 23C11 38 4 45 4 50c0 5 11 8 24 8Z"
-            fill="#BCE4F4"
-            fillOpacity="0.38"
-          />
-        </svg>
-        <svg
-          className="sb-bs-heart"
-          style={{ bottom: '11%', left: '3%', width: '22px', transform: 'rotate(-10deg)' }}
-          viewBox="0 0 32 30"
-          fill="none"
-        >
-          <path
-            d="M16 27S3 18.8 3 10.2C3 5.7 6.5 2.5 10.8 2.5c2.5 0 4.3 1.2 5.2 2.8.9-1.6 2.7-2.8 5.2-2.8 4.3 0 7.8 3.2 7.8 7.7C29 18.8 16 27 16 27Z"
-            fill="#FCC4C4"
-            stroke="#6B1F2B"
-            strokeWidth="1.6"
-          />
-        </svg>
-      </div>
 
       {/* Minimal editorial header */}
       <header className="sb-bs-head">
@@ -491,10 +463,11 @@ export const SlideBrandDna: React.FC<SlideRenderProps> = ({
           </div>
         </section>
 
-        {/* Right Zone: Open Color Palette + Typography Specimens */}
+        {/* Right Zone: Single Unified Off-White Identity Board Panel (Color Palette + Typography) */}
         <div className="sb-dna-right-col">
-          <section className="sb-dna-section" aria-label="Color Palette">
-            <h3 className="sb-dna-section-heading">Color Palette</h3>
+          <div className="sb-dna-identity-panel">
+            <section className="sb-dna-section" aria-label="Color Palette">
+              <h3 className="sb-dna-section-heading">Color Palette</h3>
 
             <div>
               <p className="sb-dna-tier-label">Primary Colors</p>
@@ -612,6 +585,7 @@ export const SlideBrandDna: React.FC<SlideRenderProps> = ({
               </div>
             </div>
           </section>
+          </div>
         </div>
       </div>
     </div>

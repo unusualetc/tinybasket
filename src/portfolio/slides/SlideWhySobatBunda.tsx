@@ -76,89 +76,23 @@ export const SlideWhySobatBunda: React.FC<SlideRenderProps> = ({
 
   return (
     <div className="sb-why-brand relative w-full h-full">
-      {/* Scrapbook decorative atmosphere: clouds, hearts, hand-drawn trails */}
-      <div className="sb-bs-decor" aria-hidden="true">
+      {/* The Embrace (Opsi A): asymmetric organic Baby Blue & Soft Pink curves cradling the Cream center */}
+      <div className="sb-why-embrace-bg" aria-hidden="true">
         <svg
-          className="sb-bs-cloud"
-          style={{ top: '10%', left: '4%', width: '128px' }}
-          viewBox="0 0 140 72"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="none"
+          className="sb-why-embrace-svg"
           fill="none"
         >
+          {/* Left organic Baby Blue embrace curving gently inward */}
           <path
-            d="M28 58h86c12 0 21-8 21-19 0-10-8-18-18-19C113 9 102 2 89 2c-11 0-21 6-26 15-4-2-8-3-13-3-14 0-25 10-27 23C11 38 4 45 4 50c0 5 11 8 24 8Z"
+            d="M0 0 H298 C252 108 164 166 156 294 C148 424 274 494 252 634 C232 762 126 838 0 900 Z"
             fill="#BCE4F4"
-            fillOpacity="0.55"
           />
-        </svg>
-
-        <svg
-          className="sb-bs-cloud"
-          style={{ top: '16%', right: '5%', width: '148px' }}
-          viewBox="0 0 140 72"
-          fill="none"
-        >
+          {/* Right organic Soft Pink embrace curving asymmetrically inward */}
           <path
-            d="M28 58h86c12 0 21-8 21-19 0-10-8-18-18-19C113 9 102 2 89 2c-11 0-21 6-26 15-4-2-8-3-13-3-14 0-25 10-27 23C11 38 4 45 4 50c0 5 11 8 24 8Z"
+            d="M1440 0 H1172 C1214 134 1318 192 1306 336 C1294 480 1168 552 1206 706 C1232 812 1326 862 1440 900 Z"
             fill="#FCC4C4"
-            fillOpacity="0.45"
-          />
-        </svg>
-
-        <svg
-          className="sb-bs-heart"
-          style={{ top: '28%', left: '11%', width: '28px', transform: 'rotate(-14deg)' }}
-          viewBox="0 0 32 30"
-          fill="none"
-        >
-          <path
-            d="M16 27S3 18.8 3 10.2C3 5.7 6.5 2.5 10.8 2.5c2.5 0 4.3 1.2 5.2 2.8.9-1.6 2.7-2.8 5.2-2.8 4.3 0 7.8 3.2 7.8 7.7C29 18.8 16 27 16 27Z"
-            fill="#FCC4C4"
-            stroke="#6B1F2B"
-            strokeWidth="1.6"
-          />
-        </svg>
-
-        <svg
-          className="sb-bs-heart"
-          style={{ bottom: '24%', right: '10%', width: '24px', transform: 'rotate(16deg)' }}
-          viewBox="0 0 32 30"
-          fill="none"
-        >
-          <path
-            d="M16 27S3 18.8 3 10.2C3 5.7 6.5 2.5 10.8 2.5c2.5 0 4.3 1.2 5.2 2.8.9-1.6 2.7-2.8 5.2-2.8 4.3 0 7.8 3.2 7.8 7.7C29 18.8 16 27 16 27Z"
-            fill="#BCE4F4"
-            stroke="#052C65"
-            strokeWidth="1.6"
-          />
-        </svg>
-
-        <svg
-          className="sb-bs-doodle-trail"
-          style={{ top: '42%', left: '2%', width: '160px' }}
-          viewBox="0 0 180 60"
-          fill="none"
-        >
-          <path
-            d="M4 46C34 10 82 54 126 22C146 8 162 12 174 20"
-            stroke="#052C65"
-            strokeWidth="2"
-            strokeDasharray="5 7"
-            strokeLinecap="round"
-          />
-        </svg>
-
-        <svg
-          className="sb-bs-doodle-trail"
-          style={{ bottom: '28%', right: '3%', width: '150px' }}
-          viewBox="0 0 180 60"
-          fill="none"
-        >
-          <path
-            d="M6 18C38 52 94 6 138 38C152 48 166 44 176 34"
-            stroke="#6B1F2B"
-            strokeWidth="2"
-            strokeDasharray="5 7"
-            strokeLinecap="round"
           />
         </svg>
       </div>

@@ -476,9 +476,9 @@ export const PORTFOLIO_SLIDES: SlideDefinition[] = [
     isDark: false,
     transition: 'verticalPush',
     presenterNotes: [
-      'Slide ini menampilkan sesi praktikum resmi UTS dari penyimpanan bukti terverifikasi, membedakan target akademik 60 menit dari durasi siaran aktual.',
-      'Visual ponsel dan komentar berjalan menggambarkan suasana siaran, sementara metrik serta screenshot asli ditarik langsung dari bukti TikTok LIVE Center.',
-      'Klik tombol UTS LIVE Passport di kanan atas untuk meninjau galeri bukti asli, cakupan metrik, dan pencapaian otomatis sesi UTS.',
+      'Mulai dari konsep yang dibawa saat sesi UTS: demonstrasi tekstur dan cara penyajian produk MPASI SobatBunda secara langsung agar Bunda bisa melihat konsistensi produk tanpa terasa seperti skrip kaku.',
+      'Lanjutkan ke topik pertanyaan yang umumnya muncul dari audiens — mulai dari kesesuaian usia, komposisi, tekstur, hingga pilihan varian. Catatan: contoh narasi di slide bersifat draf dan perlu dikonfirmasi langsung dengan pengalaman tim saat siaran.',
+      'Tutup dengan tantangan pelaksanaan LIVE, terutama menjaga alur interaksi agar tidak terjadi jeda dan menjawab pertanyaan secara spontan. Target praktikum 60 menit dibedakan jelas dari durasi aktual yang menunggu verifikasi bukti; tombol UTS LIVE Passport di kanan atas membuka bukti asli begitu sesi ditandai.',
     ],
   },
   {
@@ -988,6 +988,7 @@ export interface EcosystemChannelConfig {
   no: string;
   name: string;
   tagline: string;
+  journeyStep?: string;
   handle: string;
   accent: 'pink' | 'blue';
   deviceMode: 'mobile' | 'browser';
@@ -1008,29 +1009,11 @@ export interface EcosystemChannelConfig {
  */
 export const DIGITAL_ECOSYSTEM_CHANNELS: EcosystemChannelConfig[] = [
   {
-    id: 'tiktok-shop',
-    no: '01',
-    name: 'TikTok Shop',
-    tagline: 'Etalase 24 SKU Kering',
-    handle: `${siteConfig.purchaseSettings.tiktokShopUsername} · Etalase 24 SKU`,
-    accent: 'pink',
-    deviceMode: 'mobile',
-    url: siteConfig.purchaseSettings.tiktokShopUrl,
-    fallbackImage: sectionImages.paketBundlingShowcase,
-    ctaLabel: 'Open Channel',
-    summary:
-      'Etalase niaga langsung khusus 24 SKU kering suhu ruang (10 Kremesan 8M+ & 2 Abon 6M+) dengan harga patuh Anti-Dumping MAP Momacy.',
-    highlights: [
-      'Khusus 24 SKU stabil suhu ruang',
-      'Paket Bundling 3 varian hemat 14–15%',
-      'Gratis ongkir min. belanja Rp120.000',
-    ],
-  },
-  {
     id: 'tiktok',
-    no: '02',
+    no: '01',
     name: 'TikTok',
     tagline: 'Demo Tekstur & LIVE',
+    journeyStep: 'Discovery',
     handle: `${siteConfig.contact.tiktok} · Konten & Live Edukasi`,
     accent: 'blue',
     deviceMode: 'mobile',
@@ -1048,9 +1031,10 @@ export const DIGITAL_ECOSYSTEM_CHANNELS: EcosystemChannelConfig[] = [
   },
   {
     id: 'blog',
-    no: '03',
+    no: '02',
     name: 'Blog Edukasi',
     tagline: 'Jurnal Gizi Harian',
+    journeyStep: 'Education',
     handle: `${siteConfig.siteUrl.replace(/^https?:\/\//, '')}/artikel`,
     accent: 'blue',
     deviceMode: 'browser',
@@ -1063,6 +1047,26 @@ export const DIGITAL_ECOSYSTEM_CHANNELS: EcosystemChannelConfig[] = [
       'Artikel terbit langsung dari CMS',
       'Rujukan IDAI & WHO terverifikasi',
       'Internal link aman ke SKU & kalkulator',
+    ],
+  },
+  {
+    id: 'tiktok-shop',
+    no: '03',
+    name: 'TikTok Shop',
+    tagline: 'Etalase 24 SKU Kering',
+    journeyStep: 'Purchase',
+    handle: `${siteConfig.purchaseSettings.tiktokShopUsername} · Etalase 24 SKU`,
+    accent: 'pink',
+    deviceMode: 'mobile',
+    url: siteConfig.purchaseSettings.tiktokShopUrl,
+    fallbackImage: sectionImages.paketBundlingShowcase,
+    ctaLabel: 'Open Channel',
+    summary:
+      'Etalase niaga langsung khusus 24 SKU kering suhu ruang (10 Kremesan 8M+ & 2 Abon 6M+) dengan harga patuh Anti-Dumping MAP Momacy.',
+    highlights: [
+      'Khusus 24 SKU stabil suhu ruang',
+      'Paket Bundling 3 varian hemat 14–15%',
+      'Gratis ongkir min. belanja Rp120.000',
     ],
   },
   {

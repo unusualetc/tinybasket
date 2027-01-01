@@ -1634,11 +1634,160 @@
   object-fit: contain;
 }
 
+/* Slow ambient night light drift behind diorama & sky edges */
+.sb-cc4-night-aura {
+  position: absolute;
+  inset: -8%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(42% 34% at 18% 20%, rgba(188, 228, 244, 0.14) 0%, transparent 72%),
+    radial-gradient(38% 30% at 84% 18%, rgba(252, 196, 196, 0.09) 0%, transparent 72%),
+    radial-gradient(50% 34% at 52% 10%, rgba(30, 82, 148, 0.28) 0%, transparent 76%);
+  animation: sbCc4NightDrift 26s ease-in-out infinite alternate;
+}
+
+.sb-cc4-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.sb-cc4-sky-drift {
+  position: absolute;
+  inset: -6% -8%;
+  background:
+    radial-gradient(34% 26% at 16% 18%, rgba(188, 228, 244, 0.14) 0%, transparent 70%),
+    radial-gradient(32% 24% at 84% 20%, rgba(255, 247, 232, 0.1) 0%, transparent 70%);
+  opacity: 0.72;
+  animation: sbCc4NightDrift 22s ease-in-out infinite alternate-reverse;
+}
+
+.sb-cc4-star {
+  position: absolute;
+  border-radius: 50%;
+  opacity: var(--st-o, 0.65);
+  box-shadow: 0 0 6px currentColor;
+  transform: translate(-50%, -50%) scale(1);
+  animation: sbCc4Twinkle var(--st-d, 4.4s) ease-in-out var(--st-delay, 0s) infinite;
+}
+
+.sb-cc4-sparkle {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0.35;
+  filter: drop-shadow(0 0 4px currentColor);
+  animation: sbCc4Sparkle var(--sp-d, 6s) ease-in-out var(--sp-delay, 0s) infinite;
+}
+
+.sb-cc4-shooting-star {
+  position: absolute;
+  width: 96px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 247, 232, 0) 0%, rgba(188, 228, 244, 0.55) 55%, rgba(255, 247, 232, 0.98) 100%);
+  box-shadow: 0 0 6px rgba(255, 247, 232, 0.55);
+  opacity: 0;
+  transform-origin: right center;
+  will-change: transform, opacity;
+}
+
+.sb-cc4-shooting-star.is-a {
+  left: 6%;
+  top: 13%;
+  animation: sbCc4ShootA 19s cubic-bezier(0.2, 0.65, 0.35, 1) 4s infinite;
+}
+
+.sb-cc4-shooting-star.is-b {
+  left: 74%;
+  top: 11%;
+  width: 78px;
+  animation: sbCc4ShootB 24s cubic-bezier(0.2, 0.65, 0.35, 1) 14s infinite;
+}
+
+@keyframes sbCc4NightDrift {
+  0% {
+    transform: translate3d(-1.6%, -1%, 0) scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(1.8%, 1.2%, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes sbCc4Twinkle {
+  0%, 100% {
+    opacity: calc(var(--st-o, 0.65) * 0.28);
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  50% {
+    opacity: var(--st-o, 0.65);
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+}
+
+@keyframes sbCc4Sparkle {
+  0%, 100% {
+    opacity: 0.16;
+    transform: translate(-50%, -50%) scale(0.68) rotate(0deg);
+  }
+  45% {
+    opacity: 0.92;
+    transform: translate(-50%, -50%) scale(1.12) rotate(10deg);
+  }
+  70% {
+    opacity: 0.36;
+    transform: translate(-50%, -50%) scale(0.84) rotate(0deg);
+  }
+}
+
+@keyframes sbCc4ShootA {
+  0%, 84% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(16deg) scaleX(0.3);
+  }
+  86% {
+    opacity: 0.92;
+    transform: translate3d(24px, 7px, 0) rotate(16deg) scaleX(1);
+  }
+  91% {
+    opacity: 0;
+    transform: translate3d(205px, 59px, 0) rotate(16deg) scaleX(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(205px, 59px, 0) rotate(16deg) scaleX(0.3);
+  }
+}
+
+@keyframes sbCc4ShootB {
+  0%, 87% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(21deg) scaleX(0.3);
+  }
+  89% {
+    opacity: 0.82;
+    transform: translate3d(18px, 7px, 0) rotate(21deg) scaleX(1);
+  }
+  94% {
+    opacity: 0;
+    transform: translate3d(165px, 64px, 0) rotate(21deg) scaleX(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(165px, 64px, 0) rotate(21deg) scaleX(0.3);
+  }
+}
+
 /* Soft architectural & streetlamp warm light pools */
 .sb-cc4-glow {
   position: absolute;
   pointer-events: none;
   opacity: 0;
+  z-index: 2;
   transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1649,10 +1798,14 @@
 .sb-cc4-glow.is-lamps {
   inset: 0;
   background:
-    radial-gradient(circle 6% at 32.8% 66%, rgba(255, 224, 152, 0.24) 0%, transparent 72%),
-    radial-gradient(circle 6% at 47.4% 66%, rgba(255, 224, 152, 0.22) 0%, transparent 72%),
-    radial-gradient(circle 7% at 67.2% 68%, rgba(255, 224, 152, 0.26) 0%, transparent 72%),
-    radial-gradient(circle 5.5% at 88.6% 64%, rgba(255, 224, 152, 0.22) 0%, transparent 72%);
+    radial-gradient(circle 6% at 32.8% 66%, rgba(255, 224, 152, 0.28) 0%, transparent 72%),
+    radial-gradient(circle 6% at 47.4% 66%, rgba(255, 224, 152, 0.26) 0%, transparent 72%),
+    radial-gradient(circle 7% at 67.2% 68%, rgba(255, 224, 152, 0.3) 0%, transparent 72%),
+    radial-gradient(circle 5.5% at 88.6% 64%, rgba(255, 224, 152, 0.26) 0%, transparent 72%);
+}
+
+.sb-cc4-glow.is-lamps.is-lit {
+  animation: sbCc4LampPulse 6.4s ease-in-out infinite;
 }
 
 .sb-cc4-glow.is-live {
@@ -1662,7 +1815,11 @@
   height: 26%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 232, 198, 0.26) 0%, rgba(252, 196, 196, 0.14) 50%, transparent 74%);
+  background: radial-gradient(circle, rgba(255, 232, 198, 0.3) 0%, rgba(252, 196, 196, 0.16) 50%, transparent 74%);
+}
+
+.sb-cc4-glow.is-live.is-lit {
+  animation: sbCc4WarmGlow 5.8s ease-in-out -1.2s infinite;
 }
 
 .sb-cc4-glow.is-ads {
@@ -1672,7 +1829,11 @@
   height: 22%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(188, 228, 244, 0.22) 0%, rgba(255, 244, 214, 0.1) 52%, transparent 74%);
+  background: radial-gradient(circle, rgba(188, 228, 244, 0.26) 0%, rgba(255, 244, 214, 0.12) 52%, transparent 74%);
+}
+
+.sb-cc4-glow.is-ads.is-lit {
+  animation: sbCc4WarmGlow 7.1s ease-in-out -2.6s infinite;
 }
 
 .sb-cc4-glow.is-dome {
@@ -1694,6 +1855,16 @@
   50% { opacity: 1; }
 }
 
+@keyframes sbCc4LampPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes sbCc4WarmGlow {
+  0%, 100% { opacity: 0.68; }
+  50% { opacity: 1; }
+}
+
 .sb-cc4-glow.is-seller {
   left: 80.5%;
   top: 65%;
@@ -1701,7 +1872,31 @@
   height: 26%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 224, 160, 0.24) 0%, rgba(107, 31, 43, 0.08) 54%, transparent 74%);
+  background: radial-gradient(circle, rgba(255, 224, 160, 0.28) 0%, rgba(107, 31, 43, 0.1) 54%, transparent 74%);
+}
+
+.sb-cc4-glow.is-seller.is-lit {
+  animation: sbCc4WarmGlow 6.7s ease-in-out -0.8s infinite;
+}
+
+/* Pause Slide 18 ambient animations when slide is inactive or tab is hidden */
+.sb-cc-ch4[data-active='false'] .sb-cc4-night-aura,
+.sb-cc-ch4[data-active='false'] .sb-cc4-sky-drift,
+.sb-cc-ch4[data-active='false'] .sb-cc4-star,
+.sb-cc-ch4[data-active='false'] .sb-cc4-sparkle,
+.sb-cc-ch4[data-active='false'] .sb-cc4-shooting-star,
+.sb-cc-ch4[data-active='false'] .sb-cc4-glow,
+.sb-cc-ch4[data-tab-hidden='true'] .sb-cc4-night-aura,
+.sb-cc-ch4[data-tab-hidden='true'] .sb-cc4-sky-drift,
+.sb-cc-ch4[data-tab-hidden='true'] .sb-cc4-star,
+.sb-cc-ch4[data-tab-hidden='true'] .sb-cc4-sparkle,
+.sb-cc-ch4[data-tab-hidden='true'] .sb-cc4-shooting-star,
+.sb-cc-ch4[data-tab-hidden='true'] .sb-cc4-glow {
+  animation-play-state: paused !important;
+}
+
+.sb-cc-ch4 .sb-cc-head {
+  z-index: 6;
 }
 
 /* Fixed 1376×768 logical homography plane scaled uniformly over city pixels */
@@ -2654,6 +2849,15 @@
   .sb-cc5-monitor-screen,
   .sb-cc5-rec-plaque {
     opacity: 1 !important;
+  }
+  .sb-cc4-shooting-star {
+    display: none !important;
+  }
+  .sb-cc4-star {
+    opacity: var(--st-o, 0.65) !important;
+  }
+  .sb-cc4-sparkle {
+    opacity: 0.72 !important;
   }
   .sb-cc4-bar {
     transform: scaleY(1) !important;

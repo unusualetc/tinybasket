@@ -59,7 +59,10 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
       DIGITAL_ECOSYSTEM_CHANNELS.filter((ch) => !ch.optional || Boolean(ch.url.trim())),
     []
   );
-  const [selectedId, setSelectedId] = useSyncedState<EcosystemChannelId>('selectedChannelId', 'tiktok-shop');
+  const [selectedId, setSelectedId] = useSyncedState<EcosystemChannelId>(
+    'selectedChannelId',
+    visibleChannels[0]?.id ?? 'tiktok'
+  );
   const [isOnline, setIsOnline] = useState<boolean>(() => getSafeOnlineStatus());
   const [driveFallback, setDriveFallback] = useState<boolean>(false);
 
@@ -110,19 +113,42 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
   const headlinePrefix =
     visibleChannels.length === 3 ? 'Three Channels' : 'Four Channels';
 
-  const RHYTHM_STEPS: { id: EcosystemChannelId; step: string; label: string; channelName: string }[] = [
-    { id: 'tiktok', step: '01', label: 'Discovery', channelName: 'TikTok' },
-    { id: 'blog', step: '02', label: 'Education', channelName: 'Blog /artikel' },
-    { id: 'tiktok-shop', step: '03', label: 'Purchase', channelName: 'TikTok Shop' },
-  ];
+  const RHYTHM_STEPS = useMemo(
+    () =>
+      visibleChannels.map((ch) => ({
+        id: ch.id,
+        step: ch.no,
+        label: ch.journeyStep || ch.name,
+        channelName: ch.name,
+      })),
+    [visibleChannels]
+  );
 
   return (
     <div
       className={`sb-eco-exhibition theme-${stageTheme}`}
       data-interactive="true"
     >
-      {/* Subtle Ambient Stage Aura on Midnight Navy */}
-      <div className="sb-eco-aura" aria-hidden="true" />
+      {/* Brand Rhythm (Opsi B): Single organic flowing curved ribbon in upper-right */}
+      <svg
+        className="sb-eco-rhythm-ribbon"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMaxYMin slice"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="sbEcoRibbonGrad" x1="10%" y1="0%" x2="92%" y2="85%">
+            <stop offset="0%" stopColor="#BCE4F4" stopOpacity="0.85" />
+            <stop offset="56%" stopColor="#D9D4E6" stopOpacity="0.72" />
+            <stop offset="100%" stopColor="#FCC4C4" stopOpacity="0.86" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M930 -40 C1030 92, 1140 162, 1272 198 C1368 224, 1432 288, 1485 388 L1485 208 C1424 128, 1344 76, 1234 52 C1132 30, 1068 -8, 1032 -40 Z"
+          fill="url(#sbEcoRibbonGrad)"
+          opacity="0.62"
+        />
+      </svg>
 
       <div className="sb-eco-shell">
         {/* 1. Upper Slide Headline Across Full Exhibition Width */}
@@ -142,7 +168,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
 
           <div className="sb-eco-flow-rail" aria-label="Alur ekosistem Discovery ke Purchase">
             {RHYTHM_STEPS.map((st, idx) => {
-              const isCurrent = selectedId === st.id;
+              const isCurrent = activeChannel.id === st.id;
               return (
                 <React.Fragment key={st.id}>
                   <button
@@ -259,7 +285,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
         >
           <span className="sb-eco-slider-bar" aria-hidden="true" />
           {visibleChannels.map((ch) => {
-            const isSelected = ch.id === selectedId;
+            const isSelected = activeChannel.id === ch.id;
             return (
               <button
                 key={ch.id}

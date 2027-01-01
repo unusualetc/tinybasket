@@ -1090,6 +1090,50 @@ export const Chapter3CoverSlide: React.FC<SlideRenderProps> = ({
 // Sequential city light-up choreography completes within ~3.7s; all buildings stay lit.
 const CH4_CITY_TIMINGS_MS = [240, 1120, 2060, 2980] as const;
 
+// Upper-sky twinkling stars placed clear of the centered title (x:28–72%, y:4–20%),
+// Analytics dome (x:48–68%, y:18–40%), buildings, and top corner chrome.
+const CH4_NIGHT_STARS = [
+  // Left sky corridor
+  { x: 6, y: 15, s: 2, o: 0.72, d: 3.4, delay: -0.4, c: '#FFF7E8' },
+  { x: 10.5, y: 22, s: 1.5, o: 0.48, d: 4.8, delay: -1.9, c: '#BCE4F4' },
+  { x: 14, y: 13, s: 2.2, o: 0.68, d: 5.2, delay: -2.6, c: '#FFF7E8' },
+  { x: 17.5, y: 27, s: 1.8, o: 0.56, d: 3.9, delay: -0.8, c: '#BCE4F4' },
+  { x: 21, y: 17, s: 2.5, o: 0.8, d: 4.2, delay: -3.1, c: '#FFF7E8' },
+  { x: 24.5, y: 24, s: 1.6, o: 0.46, d: 6.1, delay: -1.2, c: '#FFF7E8' },
+  { x: 8, y: 31, s: 1.7, o: 0.52, d: 4.5, delay: -2.3, c: '#BCE4F4' },
+  { x: 13, y: 35, s: 1.4, o: 0.42, d: 5.6, delay: -0.5, c: '#FFF7E8' },
+  { x: 28, y: 28, s: 1.9, o: 0.58, d: 4.1, delay: -2.0, c: '#BCE4F4' },
+  { x: 4, y: 26, s: 1.6, o: 0.5, d: 5.0, delay: -3.7, c: '#FFF7E8' },
+  { x: 22.5, y: 11.5, s: 1.5, o: 0.54, d: 4.7, delay: -1.5, c: '#BCE4F4' },
+  { x: 32.5, y: 22, s: 1.6, o: 0.45, d: 5.9, delay: -2.8, c: '#FFF7E8' },
+  // Right sky corridor
+  { x: 75.5, y: 14, s: 2.1, o: 0.74, d: 3.7, delay: -1.1, c: '#FFF7E8' },
+  { x: 79, y: 22.5, s: 1.6, o: 0.5, d: 5.3, delay: -2.9, c: '#BCE4F4' },
+  { x: 82.5, y: 12.5, s: 1.8, o: 0.62, d: 4.4, delay: -0.6, c: '#BCE4F4' },
+  { x: 86, y: 19, s: 2.4, o: 0.78, d: 3.6, delay: -2.2, c: '#FFF7E8' },
+  { x: 90, y: 14.5, s: 1.5, o: 0.48, d: 5.8, delay: -3.4, c: '#FFF7E8' },
+  { x: 93.5, y: 23, s: 2.0, o: 0.66, d: 4.6, delay: -1.7, c: '#BCE4F4' },
+  { x: 73, y: 26, s: 1.5, o: 0.44, d: 5.4, delay: -0.3, c: '#BCE4F4' },
+  { x: 81, y: 30, s: 1.8, o: 0.54, d: 4.0, delay: -2.5, c: '#FFF7E8' },
+  { x: 88, y: 29, s: 1.6, o: 0.52, d: 5.1, delay: -1.4, c: '#BCE4F4' },
+  { x: 95, y: 33, s: 1.5, o: 0.42, d: 4.9, delay: -3.2, c: '#FFF7E8' },
+  { x: 70.5, y: 20, s: 1.6, o: 0.48, d: 6.2, delay: -2.1, c: '#FFF7E8' },
+  // Subtle mid-sky accents away from rooflines
+  { x: 38, y: 24, s: 1.5, o: 0.4, d: 5.5, delay: -1.8, c: '#BCE4F4' },
+  { x: 3.5, y: 40, s: 1.6, o: 0.44, d: 4.3, delay: -0.9, c: '#BCE4F4' },
+  { x: 96, y: 42, s: 1.7, o: 0.46, d: 5.2, delay: -2.7, c: '#FFF7E8' },
+] as const;
+
+// Four-point warm white & baby blue sparkles in open night-sky pockets
+const CH4_SPARKLES = [
+  { x: 11.5, y: 17.5, size: 11, c: '#FFF7E8', d: 5.4, delay: -0.8 },
+  { x: 24, y: 19, size: 9, c: '#BCE4F4', d: 6.2, delay: -2.9 },
+  { x: 16.5, y: 30, size: 8, c: '#FFF7E8', d: 7.0, delay: -1.6 },
+  { x: 77.5, y: 18, size: 10, c: '#BCE4F4', d: 5.8, delay: -2.1 },
+  { x: 88.5, y: 17, size: 12, c: '#FFF7E8', d: 6.4, delay: -0.4 },
+  { x: 84, y: 26, size: 8, c: '#BCE4F4', d: 6.8, delay: -3.6 },
+] as const;
+
 // Measured 1376×768 world-coordinate quads verified on chapter4_marketing_city.webp
 const CH4_CITY_QUADS = {
   liveSign: [
@@ -1208,6 +1252,9 @@ export const Chapter4CoverSlide: React.FC<SlideRenderProps> = ({
       data-active={isActive ? 'true' : 'false'}
       data-tab-hidden={tabHidden ? 'true' : 'false'}
     >
+      {/* Slow drifting ambient night glow behind diorama */}
+      <div className="sb-cc4-night-aura" aria-hidden="true" />
+
       <div
         ref={worldRef}
         className="sb-cc-world is-city-fit"
@@ -1218,6 +1265,56 @@ export const Chapter4CoverSlide: React.FC<SlideRenderProps> = ({
           alt="Diorama miniatur kota malam pemasaran digital SobatBunda dengan empat bangunan terhubung"
           className="sb-cc-world-bg"
         />
+
+        {/* Living night-sky atmosphere: twinkling stars, 4-pt sparkles & occasional shooting star */}
+        <div className="sb-cc4-sky" aria-hidden="true">
+          <span className="sb-cc4-sky-drift" />
+          {CH4_NIGHT_STARS.map((star, idx) => (
+            <span
+              key={`st-${idx}`}
+              className="sb-cc4-star"
+              style={
+                {
+                  left: `${star.x}%`,
+                  top: `${star.y}%`,
+                  width: `${star.s}px`,
+                  height: `${star.s}px`,
+                  backgroundColor: star.c,
+                  color: star.c,
+                  '--st-o': star.o,
+                  '--st-d': `${star.d}s`,
+                  '--st-delay': `${star.delay}s`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+          {CH4_SPARKLES.map((sp, idx) => (
+            <svg
+              key={`sp-${idx}`}
+              className="sb-cc4-sparkle"
+              viewBox="0 0 24 24"
+              fill="none"
+              style={
+                {
+                  left: `${sp.x}%`,
+                  top: `${sp.y}%`,
+                  width: `${sp.size}px`,
+                  height: `${sp.size}px`,
+                  color: sp.c,
+                  '--sp-d': `${sp.d}s`,
+                  '--sp-delay': `${sp.delay}s`,
+                } as React.CSSProperties
+              }
+            >
+              <path
+                d="M12 1C12.7 7.2 16.8 11.3 23 12C16.8 12.7 12.7 16.8 12 23C11.3 16.8 7.2 12.7 1 12C7.2 11.3 11.3 7.2 12 1Z"
+                fill="currentColor"
+              />
+            </svg>
+          ))}
+          <span className="sb-cc4-shooting-star is-a" />
+          <span className="sb-cc4-shooting-star is-b" />
+        </div>
 
         {/* Sequential warm architectural & streetlamp glow pools */}
         <div

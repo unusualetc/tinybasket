@@ -837,7 +837,7 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           (currentSlide.id === 'slide-13' ? slideStep === 0 || slideStep === 2 : currentSlide.isDark)
             ? 'dark'
             : ''
-        }`}
+        } ${currentSlide.id === 'slide-12' ? 'is-split-live' : ''}`}
       >
         <div className="sb-brand">
           <img src="/images/brand/logo.svg#svgView(viewBox(0,0,56,60))" alt="Logo SobatBunda" />

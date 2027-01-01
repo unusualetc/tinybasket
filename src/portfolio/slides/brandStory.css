@@ -6,15 +6,10 @@
  *   --font-body: Plus Jakarta Sans
  * ============================================================================ */
 
-/* ---------- Shared warm cream editorial scrapbook background ---------- */
+/* ---------- Shared clean Cream #FFF7E8 base (zero dot grid or gradients) ---------- */
 .sb-why-brand,
 .sb-brand-dna {
-  background:
-    radial-gradient(circle at 12% 16%, rgba(188, 228, 244, 0.34) 0%, rgba(188, 228, 244, 0) 38%),
-    radial-gradient(circle at 88% 82%, rgba(252, 196, 196, 0.34) 0%, rgba(252, 196, 196, 0) 40%),
-    radial-gradient(rgba(107, 31, 43, 0.045) 1px, transparent 1px),
-    var(--cream, #fff7e8);
-  background-size: 100% 100%, 100% 100%, 26px 26px, 100% 100%;
+  background: #fff7e8;
   color: var(--wine, #6b1f2b);
   display: flex;
   flex-direction: column;
@@ -23,28 +18,19 @@
   overflow: hidden;
 }
 
-.sb-bs-decor {
+/* ---------- Slide 05 — The Embrace (Opsi A) organic Baby Blue & Soft Pink layer ---------- */
+.sb-why-embrace-bg {
   position: absolute;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 0;
 }
 
-.sb-bs-cloud {
-  position: absolute;
-  opacity: 0.72;
-  filter: drop-shadow(0 8px 18px rgba(5, 44, 101, 0.045));
-}
-
-.sb-bs-heart {
-  position: absolute;
-  opacity: 0.48;
-}
-
-.sb-bs-doodle-trail {
-  position: absolute;
-  opacity: 0.32;
+.sb-why-embrace-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* ---------- Common compact header ---------- */
@@ -511,8 +497,8 @@
 }
 
 /* ============================================================================
- * SLIDE 05 — Our Brand DNA. (Open Editorial Brand Guideline Showcase)
- * Zero dashboard card chrome, oversized logo floating directly on cream canvas
+ * SLIDE 06 — Our Brand DNA. (Identity Board · Opsi B)
+ * Solid Cream #FFF7E8, enlarged unboxed logo (~25%), unified off-white right panel
  * ============================================================================ */
 .sb-dna-spread {
   position: relative;
@@ -520,9 +506,9 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
-  gap: clamp(24px, 3.8vw, 56px);
-  margin-top: clamp(8px, 1.6vh, 18px);
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr);
+  gap: clamp(22px, 3vw, 46px);
+  margin-top: clamp(8px, 1.5vh, 16px);
   align-items: stretch;
 }
 
@@ -601,15 +587,15 @@
   background: #4e151e;
 }
 
-/* Open balanced anatomy canvas — zero rectangular frame around logo */
+/* Open balanced anatomy canvas — enlarged ~25% logo with tight clean pointers */
 .sb-dna-anatomy-stage {
   position: relative;
   flex: 1;
-  min-height: clamp(250px, 42vh, 430px);
+  min-height: clamp(270px, 46vh, 470px);
   display: grid;
-  grid-template-columns: minmax(145px, 0.78fr) minmax(260px, 1.44fr) minmax(145px, 0.78fr);
+  grid-template-columns: minmax(128px, 0.64fr) minmax(320px, 1.72fr) minmax(128px, 0.64fr);
   align-items: center;
-  gap: clamp(4px, 0.8vw, 12px);
+  gap: clamp(2px, 0.45vw, 8px);
 }
 
 .sb-dna-pointer-svg {
@@ -663,13 +649,13 @@
   transform: scale(1.45);
 }
 
-/* Floating unboxed logo — ~35% larger, zero frame, zero crop */
+/* Floating unboxed logo — enlarged ~25%, zero frame, zero crop */
 .sb-dna-logo-open {
   position: relative;
   z-index: 1;
   width: 100%;
   height: 100%;
-  min-height: clamp(230px, 38vh, 390px);
+  min-height: clamp(270px, 45vh, 470px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -681,10 +667,10 @@
   width: 100%;
   height: 100%;
   max-width: 100%;
-  max-height: clamp(270px, 44vh, 430px);
+  max-height: clamp(330px, 53vh, 520px);
   object-fit: contain;
   object-position: center;
-  filter: drop-shadow(0 14px 28px rgba(107, 31, 43, 0.08));
+  filter: drop-shadow(0 12px 24px rgba(107, 31, 43, 0.06));
   user-select: none;
 }
 
@@ -808,21 +794,32 @@
   color: rgba(5, 44, 101, 0.76);
 }
 
-/* ---- Right Editorial Column: Color Palette + Typography (zero card boxes!) ---- */
+/* ---- Right Identity Board Column: Single Unified Off-White Panel ---- */
 .sb-dna-right-col {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(18px, 2.8vh, 30px);
-  padding-left: clamp(14px, 2vw, 28px);
-  border-left: 1px solid rgba(107, 31, 43, 0.12);
+  justify-content: center;
   min-height: 0;
+}
+
+.sb-dna-identity-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(16px, 2.2vh, 24px);
+  padding: clamp(18px, 2.4vh, 28px) clamp(18px, 2vw, 28px);
+  border-radius: 22px;
+  background: #fffdf9;
+  border: 1px solid rgba(107, 31, 43, 0.08);
+  box-shadow:
+    0 14px 34px -18px rgba(74, 37, 37, 0.14),
+    0 2px 8px -2px rgba(74, 37, 37, 0.05);
 }
 
 .sb-dna-section {
   display: flex;
   flex-direction: column;
-  gap: clamp(10px, 1.4vh, 14px);
+  gap: clamp(9px, 1.25vh, 13px);
 }
 
 .sb-dna-tier-label {
@@ -925,10 +922,10 @@
   margin: 0;
 }
 
-/* Typography — clean open specimen pairs, no nested card borders */
+/* Typography — separated inside the single panel by one thin burgundy hairline */
 .sb-dna-type-section {
-  padding-top: clamp(12px, 1.8vh, 18px);
-  border-top: 1px solid rgba(107, 31, 43, 0.12);
+  padding-top: clamp(14px, 2vh, 22px);
+  border-top: 1px solid rgba(107, 31, 43, 0.28);
 }
 
 .sb-dna-type-rows {
@@ -1016,9 +1013,9 @@
 
   .sb-dna-right-col {
     border-left: 0;
-    border-top: 1px solid rgba(107, 31, 43, 0.12);
+    border-top: 0;
     padding-left: 0;
-    padding-top: 20px;
+    padding-top: 0;
   }
 
   .sb-brand-dna {
@@ -1092,15 +1089,20 @@
   }
 
   .sb-dna-logo-img {
-    max-height: 40vh;
+    max-height: 46vh;
+  }
+
+  .sb-dna-identity-panel {
+    padding: 16px 20px;
+    gap: 14px;
   }
 
   .sb-dna-primary-swatches .sb-dna-swatch-fill {
-    height: 70px;
+    height: 68px;
   }
 
   .sb-dna-supporting-swatches .sb-dna-swatch-fill {
-    height: 46px;
+    height: 44px;
   }
 }
 

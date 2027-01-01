@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { type SlideRenderProps } from './EditorialShared';
-import { useSyncedState } from '../SlideSyncContext';
+import { useSlideAction, useSyncedState } from '../SlideSyncContext';
 import {
   JourneyAmbientScenery,
   StopIllustration,
@@ -92,6 +93,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
   const [isMoving, setIsMoving] = useState<boolean>(false);
   const [bubbleVisible, setBubbleVisible] = useState<boolean>(true);
   const [arrivalPulseEpoch, setArrivalPulseEpoch] = useState<number>(0);
+  const [replayEpoch, setReplayEpoch] = useState<number>(0);
 
   const trackFrameRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
@@ -410,6 +412,30 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
     navigateToStage(idx);
   };
 
+  const runReplay = useCallback(() => {
+    moveTokenRef.current += 1;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    const startT = stopProgressRef.current[0] ?? 0;
+    hasUserMovedRef.current = false;
+    setTargetIdx(0);
+    setArrivedIdx(0);
+    setIsMoving(false);
+    setBubbleVisible(true);
+    setArrivalPulseEpoch((n) => n + 1);
+    setReplayEpoch((n) => n + 1);
+    applyProgressToDom(startT);
+  }, [applyProgressToDom, setArrivedIdx, setTargetIdx]);
+
+  const triggerReplay = useSlideAction('replayJourney', runReplay);
+
+  const handleReplayClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    triggerReplay();
+  };
+
   const handleStopKeyDown = (e: React.KeyboardEvent, idx: number) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
@@ -439,9 +465,20 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             </span>
           </h2>
         </div>
-        <p className="sb-jrn-hint">
-          Hipotesis perjalanan persona fiktif · Klik titik untuk memindahkan pin Sari
-        </p>
+        <div className="sb-jrn-head-actions">
+          <p className="sb-jrn-hint">
+            Hipotesis perjalanan persona fiktif · Klik titik untuk memindahkan pin Sari
+          </p>
+          <button
+            type="button"
+            onClick={handleReplayClick}
+            className="sb-jrn-replay-btn"
+            aria-label="Ulangi animasi perjalanan dari tahap Discover"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Ulangi Perjalanan</span>
+          </button>
+        </div>
       </header>
 
       {/* Full-Height Immersive Illustrated Storybook Landscape */}
@@ -485,6 +522,7 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
 
             {/* Repeat Purchase Highlight Arc (Return -> Explore) */}
             <path
+              key={`loop-${replayEpoch}`}
               className={`sb-jrn-loop-path ${activeStage.id === 'return' && !isTraveling ? 'is-highlighted' : ''}`}
               d={REPEAT_LOOP_PATH_D}
               stroke="#6B1F2B"
@@ -494,49 +532,60 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
               markerEnd="url(#sb-jrn-loop-arrow)"
             />
 
-            {/* Soft Warm Cream Road Cushion */}
-            <path
-              className="sb-jrn-road-bed"
-              d={JOURNEY_PATH_D}
-              stroke="#FFFDF8"
-              strokeWidth="30"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-
-            {/* Upcoming Soft Blue Storybook Path (master SVG geometry reference) */}
+            {/* Permanent invisible geometry master path (always mounted for getPointAtLength) */}
             <path
               ref={pathRef}
-              className="sb-jrn-road-base"
               d={JOURNEY_PATH_D}
-              stroke="#BCE4F4"
-              strokeOpacity="0.86"
-              strokeWidth="16"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              stroke="none"
+              fill="none"
             />
 
-            {/* Completed Soft Pink Path Synchronized to the Moving Persona Pin */}
+            {/* Animated draw-in layers (remount cleanly on Ulangi Perjalanan) */}
+            <g key={`road-draw-${replayEpoch}`}>
+              {/* Subtle Warm Cream Road Rim */}
+              <path
+                className="sb-jrn-road-bed"
+                d={JOURNEY_PATH_D}
+                stroke="#FFF7E8"
+                strokeWidth="32"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Option B stronger pink winding road */}
+              <path
+                className="sb-jrn-road-base"
+                d={JOURNEY_PATH_D}
+                stroke="#F29EA9"
+                strokeOpacity="0.96"
+                strokeWidth="20"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+
+            {/* Deeper rose traversed accent synchronized to the moving Sari pin */}
             <path
               ref={traversedPathRef}
               className="sb-jrn-road-traversed"
               d={JOURNEY_PATH_D}
-              stroke="#FCC4C4"
-              strokeWidth="16"
+              stroke="#E67D8C"
+              strokeWidth="20"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeDasharray={totalPathLenRef.current}
               strokeDashoffset={totalPathLenRef.current}
             />
 
-            {/* Storybook Center Stitching */}
+            {/* Crisp white dashed centerline sitting above both road & traversed stroke */}
             <path
+              key={`stitch-${replayEpoch}`}
               className="sb-jrn-road-stitch"
               d={JOURNEY_PATH_D}
-              stroke="#052C65"
-              strokeOpacity="0.28"
-              strokeWidth="2.2"
-              strokeDasharray="5 10"
+              stroke="#FFFFFF"
+              strokeOpacity="0.95"
+              strokeWidth="2.8"
+              strokeDasharray="9 11"
               strokeLinecap="round"
             />
           </svg>
@@ -551,8 +600,8 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
             Siklus Repeat Order
           </button>
 
-          {/* All Four Destinations Permanently Visible */}
-          <div className="sb-jrn-stops-layer" role="tablist" aria-label="Tahapan Customer Journey">
+          {/* All Four Destinations Permanently Visible (replays sequential reveal on Ulangi Perjalanan) */}
+          <div key={`stops-${replayEpoch}`} className="sb-jrn-stops-layer" role="tablist" aria-label="Tahapan Customer Journey">
             {JOURNEY_STAGES.map((stage, idx) => {
               const isArrived = idx === arrivedIdx && !isTraveling;
               const isDestination = idx === targetIdx && isTraveling;

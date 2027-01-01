@@ -262,6 +262,68 @@ const POUR_TRAJECTORIES = [
   { delay: '0.64s', px: 70, py: 96, rot: 18 },
 ];
 
+// Four-point star centered at (0,0), crisp concave geometry matching Slide 16 mockup
+const FOUR_POINT_STAR_PATH =
+  'M0 -11 Q1.8 -2.2 11 0 Q1.8 2.2 0 11 Q-1.8 2.2 -11 0 Q-1.8 -2.2 0 -11 Z';
+
+// 12 ambient pastel four-point sparkles positioned strictly in open warm ivory lanes
+// (zero overlap with 6 jars, jar labels, napkin/bowl, or bottom explanation panel)
+const AMBIENT_SPARKLES: Array<{
+  x: number;
+  y: number;
+  scale: number;
+  color: string;
+  dur: string;
+  delay: string;
+  rotStart: string;
+  rotEnd: string;
+  maxOpacity: string;
+}> = [
+  // Left open lane + safe left margin
+  { x: 296, y: 82, scale: 0.96, color: '#F5A4AD', dur: '3.2s', delay: '0.1s', rotStart: '-10deg', rotEnd: '12deg', maxOpacity: '0.92' },
+  { x: 354, y: 154, scale: 1.24, color: '#F2CA5A', dur: '3.8s', delay: '1.3s', rotStart: '6deg', rotEnd: '-14deg', maxOpacity: '0.95' },
+  { x: 258, y: 224, scale: 0.88, color: '#7EC8E8', dur: '2.9s', delay: '2.1s', rotStart: '-8deg', rotEnd: '10deg', maxOpacity: '0.9' },
+  { x: 334, y: 308, scale: 0.78, color: '#F5A4AD', dur: '4.3s', delay: '0.8s', rotStart: '12deg', rotEnd: '-8deg', maxOpacity: '0.86' },
+  { x: 254, y: 358, scale: 0.72, color: '#F2CA5A', dur: '3.6s', delay: '2.7s', rotStart: '-6deg', rotEnd: '14deg', maxOpacity: '0.84' },
+  { x: 58, y: 138, scale: 0.82, color: '#F3C76E', dur: '4.6s', delay: '1.7s', rotStart: '8deg', rotEnd: '-10deg', maxOpacity: '0.82' },
+  // Right open lane + safe right margin
+  { x: 848, y: 96, scale: 0.88, color: '#7EC8E8', dur: '3.5s', delay: '0.5s', rotStart: '-12deg', rotEnd: '8deg', maxOpacity: '0.92' },
+  { x: 916, y: 176, scale: 1.2, color: '#F5A4AD', dur: '4.1s', delay: '1.9s', rotStart: '10deg', rotEnd: '-12deg', maxOpacity: '0.94' },
+  { x: 840, y: 266, scale: 0.96, color: '#F2CA5A', dur: '2.7s', delay: '2.5s', rotStart: '-8deg', rotEnd: '12deg', maxOpacity: '0.94' },
+  { x: 924, y: 326, scale: 0.78, color: '#7EC8E8', dur: '4.5s', delay: '1.1s', rotStart: '14deg', rotEnd: '-6deg', maxOpacity: '0.86' },
+  { x: 938, y: 368, scale: 0.68, color: '#F5A4AD', dur: '3.3s', delay: '3.0s', rotStart: '-10deg', rotEnd: '10deg', maxOpacity: '0.82' },
+  { x: 1144, y: 372, scale: 0.86, color: '#F3C76E', dur: '4.0s', delay: '0.3s', rotStart: '6deg', rotEnd: '-14deg', maxOpacity: '0.84' },
+];
+
+// 6 soft drifting ambient particles in the open warm ivory space
+const AMBIENT_PARTICLES: Array<{
+  x: number;
+  y: number;
+  r: number;
+  color: string;
+  dur: string;
+  delay: string;
+  driftX: string;
+  driftY: string;
+}> = [
+  { x: 46, y: 368, r: 2.8, color: '#7EC8E8', dur: '6.2s', delay: '0.4s', driftX: '4px', driftY: '-9px' },
+  { x: 292, y: 276, r: 2.5, color: '#F2CA5A', dur: '7.4s', delay: '1.6s', driftX: '5px', driftY: '-10px' },
+  { x: 364, y: 72, r: 3.1, color: '#F5A4AD', dur: '6.8s', delay: '0.9s', driftX: '-3px', driftY: '-8px' },
+  { x: 846, y: 178, r: 2.6, color: '#F5A4AD', dur: '7.8s', delay: '2.2s', driftX: '4px', driftY: '-9px' },
+  { x: 932, y: 82, r: 3.0, color: '#7EC8E8', dur: '6.5s', delay: '1.2s', driftX: '-5px', driftY: '-8px' },
+  { x: 1142, y: 152, r: 2.7, color: '#F2CA5A', dur: '8.2s', delay: '2.8s', driftX: '-4px', driftY: '-10px' },
+];
+
+// Staggered arrival flash sparkle offsets around the landing zone in bowl coordinates
+const BOWL_FLASH_SPARKS = [
+  { x: -24, y: -18, scale: 0.62, color: '#F2CA5A', rot: '-18deg' },
+  { x: 24, y: -16, scale: 0.56, color: '#FFFDF8', rot: '22deg' },
+  { x: -30, y: 8, scale: 0.48, color: '#F5A4AD', rot: '12deg' },
+  { x: 28, y: 10, scale: 0.52, color: '#7EC8E8', rot: '-14deg' },
+  { x: 0, y: -28, scale: 0.68, color: '#FFFDF8', rot: '8deg' },
+  { x: 2, y: 20, scale: 0.46, color: '#F2CA5A', rot: '-26deg' },
+];
+
 // All 6 ingredient spots coexist cleanly without overlap inside the bowl well (r <= 46)
 const BOWL_GARNISH_SPOTS: Record<
   IngredientId,
@@ -574,10 +636,10 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
             aria-label="Ilustrasi meja dapur interaktif SobatBunda: klik enam toples bahan SEO untuk menuangkannya ke mangkuk biru bayi"
           >
             <defs>
-              <radialGradient id="sbKitTableGlow" cx="38%" cy="32%" r="72%">
-                <stop offset="0%" stopColor="#FFFDF8" stopOpacity="0.95" />
-                <stop offset="58%" stopColor="#FFF7E8" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#F8ECD4" stopOpacity="0.95" />
+              <radialGradient id="sbKitTableGlow" cx="46%" cy="38%" r="74%">
+                <stop offset="0%" stopColor="#FFFDF8" stopOpacity="0.98" />
+                <stop offset="56%" stopColor="#FFF7E8" stopOpacity="0.94" />
+                <stop offset="100%" stopColor="#F7E8CC" stopOpacity="0.98" />
               </radialGradient>
 
               <radialGradient id="sbKitSoftShadow" cx="50%" cy="50%" r="50%">
@@ -662,8 +724,47 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
                 strokeOpacity="0.08"
                 strokeWidth="1.5"
               />
-              <line x1="28" y1="184" x2="1172" y2="184" stroke="#6B1F2B" strokeOpacity="0.045" strokeWidth="1" />
-              <line x1="28" y1="358" x2="1172" y2="358" stroke="#6B1F2B" strokeOpacity="0.045" strokeWidth="1" />
+            </g>
+
+            {/* 1b. Ambient Pastel Sparkles & Floating Magic Particles (always gentle behind props) */}
+            <g className="sb-kit-ambient-magic" aria-hidden="true">
+              {AMBIENT_PARTICLES.map((p, idx) => (
+                <circle
+                  key={`amb-dot-${idx}`}
+                  cx={p.x}
+                  cy={p.y}
+                  r={p.r}
+                  fill={p.color}
+                  className="sb-kit-amb-dot"
+                  style={
+                    {
+                      '--amb-dur': p.dur,
+                      '--amb-delay': p.delay,
+                      '--amb-dx': p.driftX,
+                      '--amb-dy': p.driftY,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+              {AMBIENT_SPARKLES.map((s, idx) => (
+                <g key={`amb-sp-${idx}`} transform={`translate(${s.x}, ${s.y})`}>
+                  <path
+                    d={FOUR_POINT_STAR_PATH}
+                    fill={s.color}
+                    className="sb-kit-amb-spark"
+                    style={
+                      {
+                        '--amb-dur': s.dur,
+                        '--amb-delay': s.delay,
+                        '--amb-scale': s.scale,
+                        '--amb-rot-a': s.rotStart,
+                        '--amb-rot-b': s.rotEnd,
+                        '--amb-max-op': s.maxOpacity,
+                      } as React.CSSProperties
+                    }
+                  />
+                </g>
+              ))}
             </g>
 
             {/* 2. Pink Gingham Napkin (elevated slightly to clear the editorial panel cleanly) */}
@@ -1246,71 +1347,174 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
               </g>
             </g>
 
-            {/* 6. Presenter-Triggered Pouring Stream Particles */}
+            {/* 6. Presenter-Triggered Sparkle Trail + Pouring Stream Particles + Arrival Flash */}
             {pouringIngredient && pourOrigin && (
-              <g
-                key={`pour-${pouringIngredient.id}`}
-                className="sb-kit-pour-stream"
-                aria-hidden="true"
-              >
-                {POUR_TRAJECTORIES.map((pt, idx) => (
-                  <g
-                    key={idx}
-                    transform={`translate(${pourOrigin.x}, ${pourOrigin.y})`}
-                  >
+              <>
+                <g
+                  key={`trail-${pouringIngredient.id}`}
+                  className="sb-kit-trail-layer"
+                  aria-hidden="true"
+                >
+                  {[0.14, 0.28, 0.44, 0.6, 0.76, 0.9].map((t, idx) => {
+                    const tx = pouringIngredient.x + pouringIngredient.dx * t;
+                    const ty =
+                      pouringIngredient.y -
+                      10 +
+                      pouringIngredient.dy * t -
+                      Math.sin(t * Math.PI) * 20;
+                    const trailColor =
+                      idx % 3 === 0
+                        ? pouringIngredient.accentColor
+                        : idx % 3 === 1
+                        ? '#F2CA5A'
+                        : '#FFFDF8';
+                    const trailStroke =
+                      idx % 3 === 2 ? pouringIngredient.secondaryColor : 'none';
+                    return (
+                      <g key={idx} transform={`translate(${tx}, ${ty})`}>
+                        <path
+                          d={FOUR_POINT_STAR_PATH}
+                          fill={trailColor}
+                          stroke={trailStroke}
+                          strokeWidth={trailStroke === 'none' ? 0 : 1.4}
+                          className="sb-kit-trail-spark"
+                          style={
+                            {
+                              '--trail-delay': `${(0.16 + idx * 0.068).toFixed(3)}s`,
+                              '--trail-scale': `${(0.62 + (idx % 2) * 0.24).toFixed(2)}`,
+                              '--trail-rot': `${idx % 2 === 0 ? 18 : -18}deg`,
+                            } as React.CSSProperties
+                          }
+                        />
+                      </g>
+                    );
+                  })}
+                </g>
+
+                <g
+                  key={`pour-${pouringIngredient.id}`}
+                  className="sb-kit-pour-stream"
+                  aria-hidden="true"
+                >
+                  {POUR_TRAJECTORIES.map((pt, idx) => (
                     <g
-                      className="sb-kit-pour-particle"
-                      style={
-                        {
-                          '--pour-delay': pt.delay,
-                          '--pour-x': `${pt.px * pourOrigin.dir}px`,
-                          '--pour-y': `${pt.py}px`,
-                          '--pour-rot': `${pt.rot}deg`,
-                        } as React.CSSProperties
-                      }
+                      key={idx}
+                      transform={`translate(${pourOrigin.x}, ${pourOrigin.y})`}
                     >
-                      {renderSingleParticle(
-                        pouringIngredient.particleShape,
-                        pouringIngredient.accentColor,
-                        pouringIngredient.secondaryColor
-                      )}
+                      <g
+                        className="sb-kit-pour-particle"
+                        style={
+                          {
+                            '--pour-delay': pt.delay,
+                            '--pour-x': `${pt.px * pourOrigin.dir}px`,
+                            '--pour-y': `${pt.py}px`,
+                            '--pour-rot': `${pt.rot}deg`,
+                          } as React.CSSProperties
+                        }
+                      >
+                        {renderSingleParticle(
+                          pouringIngredient.particleShape,
+                          pouringIngredient.accentColor,
+                          pouringIngredient.secondaryColor
+                        )}
+                      </g>
                     </g>
+                  ))}
+                </g>
+
+                {/* Brief arrival flash & radiating glint synced with ingredient landing (~0.74s) */}
+                <g
+                  key={`flash-${pouringIngredient.id}`}
+                  transform={`translate(${BOWL_CENTER_X}, ${BOWL_CENTER_Y}) scale(${BOWL_SCALE})`}
+                  className="sb-kit-bowl-flash"
+                  aria-hidden="true"
+                >
+                  <g transform={`translate(${pouringIngredient.side === 'left' ? -18 : 18}, -4)`}>
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="34"
+                      fill="none"
+                      stroke={pouringIngredient.accentColor}
+                      strokeWidth="3.5"
+                      className="sb-kit-flash-ring"
+                    />
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="20"
+                      fill="#FFFDF8"
+                      className="sb-kit-flash-core"
+                    />
+                    {BOWL_FLASH_SPARKS.map((sp, idx) => (
+                      <g key={idx} transform={`translate(${sp.x}, ${sp.y})`}>
+                        <path
+                          d={FOUR_POINT_STAR_PATH}
+                          fill={sp.color}
+                          stroke={sp.color === '#FFFDF8' ? '#F2CA5A' : 'none'}
+                          strokeWidth="1.2"
+                          className="sb-kit-flash-ray"
+                          style={
+                            {
+                              '--ray-scale': sp.scale,
+                              '--ray-rot': sp.rot,
+                              '--ray-delay': `${(0.64 + idx * 0.025).toFixed(3)}s`,
+                            } as React.CSSProperties
+                          }
+                        />
+                      </g>
+                    ))}
                   </g>
-                ))}
-              </g>
+                </g>
+              </>
             )}
 
-            {/* 6b. Playful Pastel Completion Sparkles around the bowl once 6/6 ingredients swirl together */}
+            {/* 6b. Elegant Pastel Celebration Sparkles around the bowl once 6/6 ingredients swirl together */}
             {isFinalStirActive && (
               <g className="sb-kit-complete-sparkles" aria-hidden="true">
-                <circle cx="476" cy="226" r="5.5" fill="#FF9AC3" className="sb-kit-spark s1" />
-                <circle cx="726" cy="222" r="5.5" fill="#7BD0F7" className="sb-kit-spark s2" />
-                <circle cx="546" cy="118" r="4.5" fill="#86E2B3" className="sb-kit-spark s5" />
-                <circle cx="658" cy="332" r="4.5" fill="#FFAE85" className="sb-kit-spark s6" />
-                <path
-                  d="M510 164 L513 172 L521 175 L513 178 L510 186 L507 178 L499 175 L507 172 Z"
-                  fill="#FFE169"
-                  className="sb-kit-spark s3"
+                <circle
+                  cx={BOWL_CENTER_X}
+                  cy={BOWL_CENTER_Y}
+                  r="134"
+                  fill="none"
+                  stroke="#F2CA5A"
+                  strokeWidth="2.5"
+                  className="sb-kit-celeb-ring"
                 />
-                <path
-                  d="M692 160 L695 167 L702 170 L695 173 L692 180 L689 173 L682 170 L689 167 Z"
-                  fill="#BE9FFF"
-                  className="sb-kit-spark s4"
+                <circle
+                  cx={BOWL_CENTER_X}
+                  cy={BOWL_CENTER_Y}
+                  r="152"
+                  fill="none"
+                  stroke="#F5A4AD"
+                  strokeWidth="1.8"
+                  strokeDasharray="6 8"
+                  className="sb-kit-celeb-ring is-outer"
                 />
-                <path
-                  d="M506 286 L508.5 292 L514.5 294.5 L508.5 297 L506 303 L503.5 297 L497.5 294.5 L503.5 292 Z"
-                  fill="#FFFDF8"
-                  stroke="#FF9AC3"
-                  strokeWidth="1"
-                  className="sb-kit-spark s2"
-                />
-                <path
-                  d="M696 280 L698.5 286 L704.5 288.5 L698.5 291 L696 297 L693.5 291 L687.5 288.5 L693.5 286 Z"
-                  fill="#FFFDF8"
-                  stroke="#86E2B3"
-                  strokeWidth="1"
-                  className="sb-kit-spark s1"
-                />
+                <circle cx="470" cy="226" r="5.5" fill="#F5A4AD" className="sb-kit-spark s1" />
+                <circle cx="730" cy="222" r="5.5" fill="#7EC8E8" className="sb-kit-spark s2" />
+                <circle cx="542" cy="110" r="4.8" fill="#86E2B3" className="sb-kit-spark s5" />
+                <circle cx="658" cy="336" r="4.8" fill="#FFAE85" className="sb-kit-spark s6" />
+                <circle cx="598" cy="96" r="4" fill="#F2CA5A" className="sb-kit-spark s3" />
+                <circle cx="602" cy="348" r="4" fill="#BE9FFF" className="sb-kit-spark s4" />
+                <g transform="translate(504, 166) scale(1.05)">
+                  <path d={FOUR_POINT_STAR_PATH} fill="#F2CA5A" className="sb-kit-spark s3" />
+                </g>
+                <g transform="translate(696, 162) scale(1.02)">
+                  <path d={FOUR_POINT_STAR_PATH} fill="#BE9FFF" className="sb-kit-spark s4" />
+                </g>
+                <g transform="translate(496, 290) scale(0.88)">
+                  <path d={FOUR_POINT_STAR_PATH} fill="#FFFDF8" stroke="#F5A4AD" strokeWidth="1.4" className="sb-kit-spark s2" />
+                </g>
+                <g transform="translate(702, 286) scale(0.88)">
+                  <path d={FOUR_POINT_STAR_PATH} fill="#FFFDF8" stroke="#86E2B3" strokeWidth="1.4" className="sb-kit-spark s1" />
+                </g>
+                <g transform="translate(462, 182) scale(0.76)">
+                  <path d={FOUR_POINT_STAR_PATH} fill="#7EC8E8" className="sb-kit-spark s6" />
+                </g>
+                <g transform="translate(740, 266) scale(0.78)">
+                  <path d={FOUR_POINT_STAR_PATH} fill="#F5A4AD" className="sb-kit-spark s5" />
+                </g>
               </g>
             )}
           </svg>

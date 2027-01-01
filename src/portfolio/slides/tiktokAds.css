@@ -1202,3 +1202,71 @@
     transition: none;
   }
 }
+
+/* ============================================================================
+ * CONTEXTUAL VISUAL ENHANCEMENT — Slide 22 (TikTok Ads Performance)
+ * Vertical feed-frame margin ticks & soft warm-to-cool campaign spotlight sweep
+ * ============================================================================ */
+.ads-slide {
+  isolation: isolate;
+}
+
+.ads-slide::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(5, 44, 101, 0.085) 0 12px,
+      transparent 12px 26px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(107, 31, 43, 0.075) 0 12px,
+      transparent 12px 26px
+    ),
+    radial-gradient(rgba(5, 44, 101, 0.055) 1px, transparent 1px);
+  background-size: 4px 100%, 4px 100%, 34px 34px;
+  background-position: 14px 0, calc(100% - 14px) 0, 0 0;
+  background-repeat: no-repeat, no-repeat, repeat;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 14%,
+    rgba(0, 0, 0, 0.85) 86%,
+    transparent 100%
+  );
+  opacity: 0.72;
+}
+
+.ads-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    conic-gradient(from 198deg at 86% -6%, rgba(188, 228, 244, 0.32) 0deg 26deg, transparent 36deg),
+    radial-gradient(46% 42% at 62% 58%, rgba(252, 196, 196, 0.2) 0%, transparent 72%),
+    linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.22) 50%, transparent 66%);
+  animation: adsStageGlow 12s ease-in-out infinite;
+}
+
+@keyframes adsStageGlow {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ads-slide::after {
+    animation: none !important;
+  }
+}
+

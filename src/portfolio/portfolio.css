@@ -222,6 +222,25 @@
   color: #ffffff;
 }
 
+/* Split-atmosphere contrast specifically for Slide 19 (navy left / cream-pink right) */
+.sb-chrome.is-split-live .sb-brand {
+  color: #fff7e8;
+}
+
+.sb-chrome.is-split-live .sb-brand img {
+  filter: brightness(0) invert(1);
+}
+
+.sb-chrome.is-split-live .sb-pagecount,
+.sb-chrome.is-split-live .sb-dots {
+  color: #fff7e8;
+}
+
+.sb-chrome.is-split-live .sb-tl,
+.sb-chrome.is-split-live .sb-arrows {
+  color: var(--wine);
+}
+
 .sb-brand {
   position: absolute;
   top: 2.3vh;
@@ -1695,25 +1714,13 @@
   --lavender: #E8DDF8;
 }
 
-.sb-s04-eco .sb-eco-aura {
+.sb-s04-eco .sb-eco-rhythm-ribbon {
   position: absolute;
-  inset: -14%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 0;
-  transition: background 0.75s var(--ease);
-  background: radial-gradient(circle at 50% 54%, rgba(252, 196, 196, 0.14) 0%, transparent 64%);
-}
-
-.sb-s04-eco .sb-eco-exhibition.theme-blue .sb-eco-aura {
-  background: radial-gradient(circle at 50% 54%, rgba(188, 228, 244, 0.16) 0%, transparent 64%);
-}
-
-.sb-s04-eco .sb-eco-exhibition.theme-cream .sb-eco-aura {
-  background: radial-gradient(circle at 50% 54%, rgba(255, 247, 232, 0.12) 0%, transparent 64%);
-}
-
-.sb-s04-eco .sb-eco-exhibition.theme-lavender .sb-eco-aura {
-  background: radial-gradient(circle at 50% 54%, rgba(232, 221, 248, 0.16) 0%, transparent 64%);
 }
 
 .sb-s04-eco .sb-eco-shell {
@@ -2512,7 +2519,7 @@
   padding: 13px 14px 6px;
   border: 0;
   background: transparent;
-  color: rgba(255, 247, 232, 0.6);
+  color: rgba(255, 247, 232, 0.84);
   text-align: left;
   cursor: pointer;
   min-width: 0;
@@ -2521,11 +2528,12 @@
 
 .sb-s04-eco .sb-eco-tab:hover {
   color: var(--cream);
-  background: rgba(255, 247, 232, 0.04);
+  background: rgba(255, 247, 232, 0.06);
 }
 
 .sb-s04-eco .sb-eco-tab.is-selected {
   color: var(--cream);
+  background: rgba(255, 247, 232, 0.07);
 }
 
 .sb-s04-eco .sb-eco-tab-meta {
@@ -2559,8 +2567,14 @@
 
 .sb-s04-eco .sb-eco-tab-tag {
   font-size: 12px;
-  opacity: 0.78;
+  color: rgba(255, 247, 232, 0.86);
+  opacity: 0.92;
   white-space: nowrap;
+}
+
+.sb-s04-eco .sb-eco-tab.is-selected .sb-eco-tab-tag {
+  color: var(--cream);
+  opacity: 1;
 }
 
 .sb-s04-eco button:focus-visible,
@@ -11041,7 +11055,15 @@
 .sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-blended-tint,
 .sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-garnish-body,
 .sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-garnish-fleck,
-.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-tiny-specks {
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-tiny-specks,
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-amb-spark,
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-amb-dot,
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-trail-spark,
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-flash-ring,
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-flash-core,
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-flash-ray,
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-celeb-ring,
+.sb-s13-seo .sb-kit-canvas[data-paused="true"] .sb-kit-spark {
   animation-play-state: paused !important;
 }
 
@@ -11441,6 +11463,191 @@
   50% {
     opacity: 0.85;
     transform: scale(1.04);
+  }
+}
+
+/* Slide 16 — Ambient Recipe Magic (Twinkling 4-point sparkles & drifting particles) */
+.sb-s13-seo .sb-kit-ambient-magic {
+  pointer-events: none;
+}
+
+.sb-s13-seo .sb-kit-amb-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.38;
+  transform: scale(calc(var(--amb-scale, 1) * 0.82)) rotate(var(--amb-rot-a, 0deg));
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-amb-spark {
+  animation: sbKitAmbTwinkle var(--amb-dur, 3.6s) ease-in-out var(--amb-delay, 0s) infinite;
+}
+
+.sb-s13-seo .sb-kit-amb-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.44;
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-amb-dot {
+  animation: sbKitAmbDrift var(--amb-dur, 6.8s) ease-in-out var(--amb-delay, 0s) infinite;
+}
+
+/* Interactive Pour Sparkle Trail & Bowl Landing Glint */
+.sb-s13-seo .sb-kit-trail-layer,
+.sb-s13-seo .sb-kit-bowl-flash {
+  pointer-events: none;
+}
+
+.sb-s13-seo .sb-kit-trail-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-trail-spark {
+  animation: sbKitTrailSparkPop 0.44s cubic-bezier(0.22, 1, 0.36, 1) var(--trail-delay, 0.2s) both;
+}
+
+.sb-s13-seo .sb-kit-flash-ring,
+.sb-s13-seo .sb-kit-flash-core,
+.sb-s13-seo .sb-kit-flash-ray {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-flash-ring {
+  animation: sbKitFlashRing 0.46s cubic-bezier(0.16, 1, 0.3, 1) 0.64s both;
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-flash-core {
+  animation: sbKitFlashCore 0.32s ease-out 0.64s both;
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-flash-ray {
+  animation: sbKitFlashRay 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--ray-delay, 0.66s) both;
+}
+
+.sb-s13-seo .sb-kit-celeb-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-celeb-ring {
+  animation: sbKitCelebRingBurst 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-celeb-ring.is-outer {
+  animation: sbKitCelebRingPulse 3.6s ease-in-out 0.15s infinite;
+}
+
+@keyframes sbKitAmbTwinkle {
+  0%,
+  100% {
+    opacity: 0.24;
+    transform: scale(calc(var(--amb-scale, 1) * 0.68)) rotate(var(--amb-rot-a, -8deg));
+  }
+  50% {
+    opacity: var(--amb-max-op, 0.92);
+    transform: scale(calc(var(--amb-scale, 1) * 1.06)) rotate(var(--amb-rot-b, 10deg));
+  }
+}
+
+@keyframes sbKitAmbDrift {
+  0%,
+  100% {
+    opacity: 0.26;
+    transform: translate(0px, 0px) scale(0.86);
+  }
+  50% {
+    opacity: 0.68;
+    transform: translate(var(--amb-dx, 4px), var(--amb-dy, -9px)) scale(1.1);
+  }
+}
+
+@keyframes sbKitTrailSparkPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(var(--trail-scale, 0.72)) rotate(var(--trail-rot, 16deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.18) rotate(calc(var(--trail-rot, 16deg) * 1.8));
+  }
+}
+
+@keyframes sbKitFlashRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  28% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes sbKitFlashCore {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  35% {
+    opacity: 0.65;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@keyframes sbKitFlashRay {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(var(--ray-scale, 0.56)) rotate(var(--ray-rot, 14deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.22) rotate(calc(var(--ray-rot, 14deg) * 1.8));
+  }
+}
+
+@keyframes sbKitCelebRingBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  32% {
+    opacity: 0.68;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes sbKitCelebRingPulse {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: scale(0.98) rotate(0deg);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(1.04) rotate(8deg);
   }
 }
 
@@ -14274,6 +14481,8 @@
   .sb-s13-seo .sb-kit-editorial-panel,
   .sb-s13-seo .sb-kit-complete-banner,
   .sb-s13-seo .sb-kit-active-caption,
+  .sb-s13-seo .sb-kit-amb-spark,
+  .sb-s13-seo .sb-kit-amb-dot,
   .sb-s18-tiktok .sb-tlive-eyebrow,
   .sb-s18-tiktok .sb-tlive-title .maskword span,
   .sb-s18-tiktok .sb-tlive-phone,
@@ -14360,6 +14569,22 @@
   .sb-s13-seo .sb-kit-tiny-specks.is-active {
     animation: none !important;
     opacity: 0.85 !important;
+  }
+  .sb-s13-seo .sb-kit-amb-spark {
+    opacity: 0.56 !important;
+    transform: scale(var(--amb-scale, 0.9)) !important;
+  }
+  .sb-s13-seo .sb-kit-amb-dot {
+    opacity: 0.46 !important;
+    transform: none !important;
+  }
+  .sb-s13-seo .sb-kit-trail-spark,
+  .sb-s13-seo .sb-kit-bowl-flash,
+  .sb-s13-seo .sb-kit-flash-ring,
+  .sb-s13-seo .sb-kit-flash-core,
+  .sb-s13-seo .sb-kit-flash-ray,
+  .sb-s13-seo .sb-kit-celeb-ring {
+    display: none !important;
   }
 }
 
@@ -16092,8 +16317,8 @@
   gap: 6px;
   padding: 5px 8px;
   border-radius: 999px;
-  background: rgba(255, 247, 232, 0.1);
-  border: 1px solid rgba(188, 228, 244, 0.26);
+  background: rgba(5, 44, 101, 0.86);
+  border: 1px solid rgba(188, 228, 244, 0.34);
 }
 
 .sb-s04-eco .sb-eco-flow-step {
@@ -16686,7 +16911,11 @@
 .sb-s13-seo .sb-kit-spark {
   transform-box: fill-box;
   transform-origin: center;
-  animation: sbSeoSpark 2.2s ease-in-out infinite;
+  opacity: 0.3;
+}
+
+.sb-s13-seo.playing .sb-kit-canvas[data-live="true"] .sb-kit-spark {
+  animation: sbSeoSpark 2.4s ease-in-out infinite;
 }
 
 .sb-s13-seo .sb-kit-spark.s2 { animation-delay: 0.45s; }
@@ -16696,8 +16925,8 @@
 .sb-s13-seo .sb-kit-spark.s6 { animation-delay: 1.1s; }
 
 @keyframes sbSeoSpark {
-  0%, 100% { opacity: 0.25; transform: scale(0.7); }
-  50% { opacity: 0.95; transform: scale(1.12); }
+  0%, 100% { opacity: 0.28; transform: scale(0.72) rotate(-8deg); }
+  50% { opacity: 0.96; transform: scale(1.12) rotate(10deg); }
 }
 
 .sb-s13-seo .sb-kit-complete-badge {
@@ -19676,6 +19905,61 @@
   --jrn-below-offset: clamp(46px, 3.8vw, 56px);
 }
 
+/* Header actions & synced Ulangi Perjalanan button */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-head-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(10px, 1.2vw, 16px);
+  flex-wrap: wrap;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-replay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: #fff7e8;
+  border: 1.5px solid rgba(5, 44, 101, 0.22);
+  color: var(--navy);
+  font-family: inherit;
+  font-size: clamp(10.5px, 0.85vw, 12px);
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(5, 44, 101, 0.1);
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-replay-btn:hover {
+  background: #fcc4c4;
+  border-color: var(--burgundy);
+  color: var(--burgundy);
+  transform: translateY(-1px);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-replay-btn:active {
+  transform: translateY(1px);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-replay-btn:focus-visible {
+  outline: 2px solid var(--burgundy);
+  outline-offset: 2px;
+}
+
+/* Option B — Modern Journey Baby Blue Map Board */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-board {
+  background: linear-gradient(180deg, #b8e1f2 0%, #bce4f4 64%, #b3dcf0 100%);
+  border: 1.5px solid rgba(5, 44, 101, 0.12);
+  box-shadow: 0 18px 38px -22px rgba(5, 44, 101, 0.2);
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-hills {
+  height: 46%;
+}
+
 /* Aspect-locked Track Frame matching the expanded 1200×560 immersive landscape */
 .sb-s08-journey .sb-s08-pin-edition .sb-jrn-track-frame {
   width: min(98cqw, calc(96cqh * 1200 / 560));
@@ -20038,7 +20322,23 @@
   }
 }
 
-/* Enhanced Scene Microanimations: Explore Check Pop & Return Rising Steam */
+/* Enhanced Scene Microanimations: Discover Feed/Search, Explore Check, Shop Awning, Return Staggered Steam */
+.sb-s08-journey.playing
+  .sb-s08-pin-edition
+  .sb-jrn-illu.is-discover.is-stage-active
+  .sb-jrn-feed-scroll {
+  animation: sbJrnFeedScroll 3.2s cubic-bezier(0.37, 0, 0.63, 1) 0.35s 1 both;
+}
+
+.sb-s08-journey.playing
+  .sb-s08-pin-edition
+  .sb-jrn-illu.is-discover.is-stage-active
+  .sb-jrn-search-icon {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: sbJrnSearchPulse 0.9s ease-in-out 0.15s 2;
+}
+
 .sb-s08-journey.playing
   .sb-s08-pin-edition
   .sb-jrn-illu.is-explore.is-stage-active
@@ -20050,24 +20350,134 @@
 
 .sb-s08-journey.playing
   .sb-s08-pin-edition
-  .sb-jrn-illu.is-return.is-stage-active
-  .sb-jrn-steam {
+  .sb-jrn-illu.is-shop.is-stage-active
+  .sb-jrn-shop-awning {
   transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: sbJrnSteamRise 2.2s ease-out 2 both;
+  transform-origin: center top;
+  animation: sbJrnAwningLift 2.4s ease-in-out 1;
 }
 
-/* Visibly Noticeable Yet Calm Ambient Cloud Drift */
+.sb-s08-journey.playing
+  .sb-s08-pin-edition
+  .sb-jrn-illu.is-return.is-stage-active
+  .sb-jrn-steam-a {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: sbJrnSteamRise 2.1s ease-out 0s 2 both;
+}
+
+.sb-s08-journey.playing
+  .sb-s08-pin-edition
+  .sb-jrn-illu.is-return.is-stage-active
+  .sb-jrn-steam-b {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: sbJrnSteamRise 2.1s ease-out 0.45s 2 both;
+}
+
+/* Living Breeze Scenery: Seamless Continuous Cloud Drift (zero jump, zero bounce) */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud {
+  left: 0;
+  right: auto;
+  will-change: transform;
+  animation-name: sbJrnCloudLoop;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-play-state: paused !important;
+}
+
 .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-1 {
-  animation: sbJrnPinCloudA 26s ease-in-out infinite;
+  width: clamp(112px, 12vw, 176px);
+  top: 4.5%;
+  animation-duration: 38s;
+  animation-delay: -6s;
 }
 
 .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-2 {
-  animation: sbJrnPinCloudB 34s ease-in-out infinite;
+  width: clamp(90px, 9.6vw, 142px);
+  top: 11%;
+  animation-duration: 50s;
+  animation-delay: -26s;
 }
 
 .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-3 {
-  animation: sbJrnPinCloudC 29s ease-in-out infinite;
+  width: clamp(78px, 8.2vw, 122px);
+  top: 5.5%;
+  right: auto;
+  animation-duration: 58s;
+  animation-delay: -44s;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-4 {
+  width: clamp(100px, 10.6vw, 156px);
+  top: 15.5%;
+  animation-duration: 44s;
+  animation-delay: -15s;
+}
+
+/* Living Breeze: 10 flat 2D trees (base sway + flexible canopy secondary motion) */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-tree-wrap {
+  position: absolute;
+  height: auto;
+  transform-origin: bottom center;
+  will-change: transform;
+  animation: sbJrnBreezeTree var(--sway-dur, 5.6s) ease-in-out var(--sway-delay, 0s) infinite;
+  animation-play-state: paused !important;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-tree-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-tree-canopy {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  will-change: transform;
+  animation: sbJrnCanopyFlex calc(var(--sway-dur, 5.6s) * 0.85) ease-in-out calc(var(--sway-delay, 0s) - 0.6s) infinite;
+  animation-play-state: paused !important;
+}
+
+/* Living Breeze: 15 wildflowers & 7 grass tufts */
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-flower-wrap,
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-grass-wrap {
+  position: absolute;
+  height: auto;
+  transform-origin: bottom center;
+  will-change: transform;
+  animation: sbJrnBreezeStem var(--sway-dur, 3.6s) ease-in-out var(--sway-delay, 0s) infinite;
+  animation-play-state: paused !important;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-flower-head {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: sbJrnPetalFlutter calc(var(--sway-dur, 3.6s) * 0.72) ease-in-out var(--sway-delay, 0s) infinite;
+  animation-play-state: paused !important;
+}
+
+.sb-s08-journey .sb-s08-pin-edition .sb-jrn-sky-sparkle {
+  position: absolute;
+  width: clamp(13px, 1.25vw, 18px);
+  height: auto;
+  top: 17%;
+  right: 25.5%;
+  opacity: 0.78;
+  animation: sbJrnSparkleBreath 4.2s ease-in-out infinite;
+  animation-play-state: paused !important;
+}
+
+/* Run ambient breeze animations ONLY while Slide 11 is active */
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-cloud,
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-tree-wrap,
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-tree-canopy,
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-flower-wrap,
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-flower-head,
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-grass-wrap,
+.sb-s08-journey.playing .sb-s08-pin-edition .sb-jrn-sky-sparkle {
+  animation-play-state: running !important;
 }
 
 @keyframes sbJrnPinSettle {
@@ -20096,6 +20506,40 @@
   }
 }
 
+@keyframes sbJrnFeedScroll {
+  0%,
+  12% {
+    transform: translateY(0);
+  }
+  48%,
+  64% {
+    transform: translateY(-22px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sbJrnSearchPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes sbJrnAwningLift {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.94);
+  }
+}
+
 @keyframes sbJrnCheckPop {
   0% {
     opacity: 0.2;
@@ -20113,46 +20557,77 @@
 
 @keyframes sbJrnSteamRise {
   0% {
-    opacity: 0.15;
-    transform: translateY(3px) scaleY(0.88);
+    opacity: 0.14;
+    transform: translateY(3px) scaleY(0.86);
   }
-  38% {
+  40% {
     opacity: 0.85;
-    transform: translateY(-3px) scaleY(1.04);
+    transform: translateY(-4px) scaleY(1.04);
   }
   100% {
-    opacity: 0.25;
-    transform: translateY(-10px) scaleY(1.1);
+    opacity: 0;
+    transform: translateY(-13px) scaleY(1.12);
   }
 }
 
-@keyframes sbJrnPinCloudA {
-  0%,
-  100% {
-    transform: translateX(-46px);
+@keyframes sbJrnCloudLoop {
+  from {
+    transform: translate3d(-220px, 0, 0);
   }
-  50% {
-    transform: translateX(74px);
-  }
-}
-
-@keyframes sbJrnPinCloudB {
-  0%,
-  100% {
-    transform: translateX(52px);
-  }
-  50% {
-    transform: translateX(-64px);
+  to {
+    transform: translate3d(calc(100cqw + 220px), 0, 0);
   }
 }
 
-@keyframes sbJrnPinCloudC {
+@keyframes sbJrnBreezeTree {
   0%,
   100% {
-    transform: translateX(-38px);
+    transform: rotate(calc(var(--sway-deg, 3deg) * -0.55));
   }
   50% {
-    transform: translateX(58px);
+    transform: rotate(var(--sway-deg, 3deg));
+  }
+}
+
+@keyframes sbJrnCanopyFlex {
+  0%,
+  100% {
+    transform: rotate(calc(var(--flex-deg, 1.6deg) * -0.6));
+  }
+  50% {
+    transform: rotate(var(--flex-deg, 1.6deg));
+  }
+}
+
+@keyframes sbJrnBreezeStem {
+  0%,
+  100% {
+    transform: rotate(calc(var(--sway-deg, 4.5deg) * -0.6));
+  }
+  50% {
+    transform: rotate(var(--sway-deg, 4.5deg));
+  }
+}
+
+@keyframes sbJrnPetalFlutter {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes sbJrnSparkleBreath {
+  0%,
+  100% {
+    opacity: 0.52;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.06);
   }
 }
 
@@ -20263,10 +20738,31 @@
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-body,
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-shadow,
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-tree-wrap,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-tree-canopy,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-flower-wrap,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-flower-head,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-grass-wrap,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-sky-sparkle,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-feed-scroll,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-search-icon,
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-shop-awning,
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-check-pop,
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-steam {
     animation: none !important;
     transition: none !important;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-1 {
+    transform: translate3d(14cqw, 0, 0) !important;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-2 {
+    transform: translate3d(44cqw, 0, 0) !important;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-3 {
+    transform: translate3d(72cqw, 0, 0) !important;
+  }
+  .sb-s08-journey .sb-s08-pin-edition .sb-jrn-cloud-4 {
+    transform: translate3d(88cqw, 0, 0) !important;
   }
   .sb-s08-journey .sb-s08-pin-edition .sb-jrn-pin-body {
     transform: none !important;
@@ -21438,7 +21934,139 @@
   }
 }
 
+/* ============================================================================
+ * GLOBAL CONTEXTUAL VISUAL ENHANCEMENT (Slides 15, 19, 26, 30)
+ * Lightweight CSS/SVG layers · z-index: -1 inside isolation: isolate
+ * Zero text clutter · Projector-safe contrast · Respects prefers-reduced-motion
+ * ============================================================================ */
 
+/* Slide 07 — Brand Rhythm (Opsi B): pure Deep Navy base; concentric rings/floor overlay removed */
+.sb-eco-exhibition {
+  isolation: isolate;
+}
 
+/* Slide 15 — More Than a Blog: Subtle ruled editorial notebook paper & warm desk lamp wash */
+.sb-s12-blog {
+  isolation: isolate;
+  background:
+    radial-gradient(54% 48% at 86% 18%, rgba(252, 196, 196, 0.24) 0%, transparent 68%),
+    radial-gradient(46% 42% at 10% 90%, rgba(188, 228, 244, 0.22) 0%, transparent 72%),
+    var(--cream);
+}
 
+.sb-s12-blog::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(107, 31, 43, 0.055) 1px, transparent 1px),
+    repeating-linear-gradient(to bottom, transparent 0 33px, rgba(5, 44, 101, 0.04) 33px 34px);
+  background-size: 100% 100%, 100% 34px;
+  background-position: 4.2vw 0, 0 12px;
+  background-repeat: no-repeat, repeat;
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.85) 14%, rgba(0, 0, 0, 0.85) 86%, transparent 100%);
+}
+
+/* Slide 19 — The Day We Went LIVE: split-atmosphere wave styled in liveChronicle.css */
+.sb-s18-tiktok {
+  isolation: isolate;
+}
+
+/* Slide 26 — Authenticated Project Archive: Architectural gallery track-light cones & matte framing ticks */
+.sb-s19-archive {
+  isolation: isolate;
+  background:
+    radial-gradient(36% 64% at 22% 0%, rgba(255, 247, 232, 0.12) 0%, transparent 72%),
+    radial-gradient(36% 64% at 52% 0%, rgba(188, 228, 244, 0.11) 0%, transparent 72%),
+    radial-gradient(36% 64% at 82% 0%, rgba(252, 196, 196, 0.09) 0%, transparent 72%),
+    linear-gradient(180deg, #04214d 0%, #052c65 56%, #031a3d 100%);
+}
+
+.sb-s19-archive::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(188, 228, 244, 0.09) 1px, transparent 1px),
+    linear-gradient(rgba(188, 228, 244, 0.07) 1px, transparent 1px);
+  background-size: 100% 1px, 100% 1px;
+  background-position: 0 18%, 0 84%;
+  background-repeat: no-repeat;
+}
+
+.sb-s19-archive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 247, 232, 0.065) 0.9px, transparent 0.9px);
+  background-size: 22px 22px;
+  opacity: 0.45;
+  mask-image: radial-gradient(88% 72% at 50% 52%, transparent 32%, black 100%);
+}
+
+/* Slide 30 — Grand Synthesis: Subtle luminous rim halo behind converging storefront hub */
+.sb-s20-synth {
+  isolation: isolate;
+}
+
+.sb-s20-synth::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: min(62vw, 760px);
+  height: min(62vw, 760px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(188, 228, 244, 0.14) 0%, rgba(252, 196, 196, 0.08) 38%, transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+  animation: sbStudioBreathe 10s ease-in-out infinite;
+}
+
+.sb-s20-synth::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 247, 232, 0.09) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(66% 58% at 50% 54%, transparent 28%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+@keyframes sbStudioBreathe {
+  0%, 100% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+}
+
+@keyframes sbRingPulse {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.68;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-s18-tiktok::after,
+  .sb-s20-synth::before {
+    animation: none !important;
+  }
+}
 

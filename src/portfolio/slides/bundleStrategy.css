@@ -9,10 +9,7 @@
   padding: clamp(4.75rem, 8.4vh, 5.8rem) 4.4vw calc(2.8vh + 58px);
   color: var(--wine);
   font-family: var(--body);
-  background:
-    radial-gradient(45% 50% at 98% 8%, rgba(252, 196, 196, 0.28), transparent 72%),
-    radial-gradient(38% 45% at 5% 85%, rgba(188, 228, 244, 0.26), transparent 72%),
-    var(--cream);
+  background: linear-gradient(100deg, #BCE4F4 0%, #FFF7E8 50%, #FCC4C4 100%);
 }
 
 .bundle-header {
