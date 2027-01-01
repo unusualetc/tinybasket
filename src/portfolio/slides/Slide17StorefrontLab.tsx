@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSyncedState } from '../SlideSyncContext';
 import {
   ArrowUpRight,
   Camera,
@@ -284,11 +285,11 @@ function prefersReducedMotion(): boolean {
 }
 
 export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, visitEpoch }) => {
-  const [mode, setMode] = useState<OptimizationMode>('discoverability');
-  const [activeTokenId, setActiveTokenId] = useState<string | null>(null);
-  const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
+  const [mode, setMode] = useSyncedState<OptimizationMode>('mode', 'discoverability');
+  const [activeTokenId, setActiveTokenId] = useSyncedState<string | null>('activeTokenId', null);
+  const [isAutoPlaying, setIsAutoPlaying] = useSyncedState<boolean>('isAutoPlaying', false);
   const [hasCompletedIntro, setHasCompletedIntro] = useState<boolean>(false);
-  const [lensEpoch, setLensEpoch] = useState<number>(0);
+  const [lensEpoch, setLensEpoch] = useSyncedState<number>('lensEpoch', 0);
 
   const autoTimerRef = useRef<number | null>(null);
   const sequenceStepRef = useRef<number>(0);

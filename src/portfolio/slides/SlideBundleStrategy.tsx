@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { bundlesData, resolveBundleProducts, type ProductBundle } from '../../data/bundles';
 import { calculateBundleSimulation } from '../bundlePricing';
 import {
@@ -8,6 +8,7 @@ import {
   getPortfolioTikTokPrice,
 } from '../productPricing';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import './bundleStrategy.css';
 
 type Tier = '80g' | '125g';
@@ -38,18 +39,20 @@ function defaultHpp(bundle: ProductBundle, tier: Tier): string[] {
 }
 
 export const SlideBundleStrategy: React.FC<SlideRenderProps> = ({ isActive }) => {
-  const [bundle, setBundle] = useState(bundlesData[0]);
-  const [tier, setTier] = useState<Tier>('80g');
-  const [panel, setPanel] = useState<Panel>(null);
-  const [prices, setPrices] = useState<string[]>(() => defaultPrices(bundlesData[0], '80g'));
-  const [sizes, setSizes] = useState<string[]>(() => resolveBundleProducts(bundlesData[0]).map(({ product }) => product.weightOptions.some(o => o.label === '80g') ? '80g' : ''));
-  const [hpp, setHpp] = useState<string[]>(() => defaultHpp(bundlesData[0], '80g'));
-  const [map, setMap] = useState<string[]>(['', '', '']);
-  const [discount, setDiscount] = useState('');
-  const [fee, setFee] = useState('');
-  const [packaging, setPackaging] = useState('');
-  const [voucher, setVoucher] = useState('');
-  const [advertising, setAdvertising] = useState('');
+  const [bundleId, setBundleId] = useSyncedState<string>('bundleId', bundlesData[0].id);
+  const bundle = bundlesData.find((b) => b.id === bundleId) || bundlesData[0];
+  const setBundle = (next: ProductBundle) => setBundleId(next.id);
+  const [tier, setTier] = useSyncedState<Tier>('tier', '80g');
+  const [panel, setPanel] = useSyncedState<Panel>('panel', null);
+  const [prices, setPrices] = useSyncedState<string[]>('prices', () => defaultPrices(bundlesData[0], '80g'));
+  const [sizes, setSizes] = useSyncedState<string[]>('sizes', () => resolveBundleProducts(bundlesData[0]).map(({ product }) => product.weightOptions.some(o => o.label === '80g') ? '80g' : ''));
+  const [hpp, setHpp] = useSyncedState<string[]>('hpp', () => defaultHpp(bundlesData[0], '80g'));
+  const [map, setMap] = useSyncedState<string[]>('map', ['', '', '']);
+  const [discount, setDiscount] = useSyncedState('discount', '');
+  const [fee, setFee] = useSyncedState('fee', '');
+  const [packaging, setPackaging] = useSyncedState('packaging', '');
+  const [voucher, setVoucher] = useSyncedState('voucher', '');
+  const [advertising, setAdvertising] = useSyncedState('advertising', '');
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (panel) panelRef.current?.focus(); }, [panel]);
   useEffect(() => { if (!isActive) setPanel(null); }, [isActive]);

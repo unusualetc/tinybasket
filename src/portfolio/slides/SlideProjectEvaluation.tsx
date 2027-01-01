@@ -9,6 +9,7 @@ import { useLiveChronicle } from '../useLiveChronicle';
 import { useSellerCenter } from '../useSellerCenter';
 import { PORTFOLIO_SLIDES } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import './finalSlides.css';
 
 type FunnelId = 'traffic' | 'content' | 'conversion';
@@ -87,7 +88,7 @@ export const SlideProjectEvaluation: React.FC<SlideRenderProps> = ({
   liveArticles,
   onGoToSlide,
 }) => {
-  const [selectedId, setSelectedId] = useState<FunnelId>('traffic');
+  const [selectedId, setSelectedId] = useSyncedState<FunnelId>('selectedFunnelId', 'traffic');
   const { derived: liveDerived } = useLiveChronicle();
   const { snapshot: sellerSnapshot } = useSellerCenter(isActive);
   const [adsState, setAdsState] = useState<TikTokAdsPreview>({

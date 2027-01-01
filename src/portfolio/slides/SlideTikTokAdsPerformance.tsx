@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { KEYNOTE_ASSETS } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import type { TikTokAdsApiResponse, TikTokAdsDateRangeKey } from '../../lib/tiktokAdsMetrics';
 import './tiktokAds.css';
 
@@ -129,14 +130,14 @@ function Counter({
 
 export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive }) => {
   const [data, setData] = useState<TikTokAdsApiResponse | null>(null);
-  const [campaign, setCampaign] = useState('all');
-  const [range, setRange] = useState<TikTokAdsDateRangeKey>('all');
-  const [metric, setMetric] = useState<Metric>('spendIdr');
+  const [campaign, setCampaign] = useSyncedState('campaign', 'all');
+  const [range, setRange] = useSyncedState<TikTokAdsDateRangeKey>('range', 'all');
+  const [metric, setMetric] = useSyncedState<Metric>('metric', 'spendIdr');
   const [error, setError] = useState(false);
-  const [selectedCreative, setSelectedCreative] = useState<string | null>(null);
-  const [activeConceptIdx, setActiveConceptIdx] = useState(0);
-  const [activeBeatIdx, setActiveBeatIdx] = useState(0);
-  const [isPlayingStory, setIsPlayingStory] = useState(true);
+  const [selectedCreative, setSelectedCreative] = useSyncedState<string | null>('selectedCreative', null);
+  const [activeConceptIdx, setActiveConceptIdx] = useSyncedState<number>('activeConceptIdx', 0);
+  const [activeBeatIdx, setActiveBeatIdx] = useSyncedState<number>('activeBeatIdx', 0);
+  const [isPlayingStory, setIsPlayingStory] = useSyncedState<boolean>('isPlayingStory', true);
 
   useEffect(() => {
     setActiveBeatIdx(0);

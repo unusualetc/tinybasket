@@ -9,6 +9,7 @@ import {
   PORTFOLIO_SLIDES,
 } from '../portfolioData';
 import { EvidenceStatusText, type SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 
 /**
  * SLIDE 19 — Creative Proof & Production Evidence Filmstrip (Midnight Navy)
@@ -620,7 +621,7 @@ export const Slide23ApprovalSheet: React.FC<
  * SLIDE 24 — Cinematic Closing Statement + Print-Ready Academic Endorsement Modal
  */
 export const Slide24Closing: React.FC<SlideRenderProps> = ({ onGoToSlide }) => {
-  const [approvalOpen, setApprovalOpen] = useState(false);
+  const [approvalOpen, setApprovalOpen] = useSyncedState<boolean>('approvalOpen', false);
 
   return (
     <>

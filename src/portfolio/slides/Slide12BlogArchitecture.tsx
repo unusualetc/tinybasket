@@ -7,6 +7,7 @@ import {
 } from '../portfolioData';
 import { ResilientArticleImage } from '../../components/ui/ResilientArticleImage';
 import { useCountUp, type SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 
 interface PipelineNode {
   id: 'notion' | 'react-vite' | 'vercel';
@@ -195,8 +196,8 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
   liveArticles,
   isLiveArticles = false,
 }) => {
-  const [viewMode, setViewMode] = useState<'local' | 'live'>('local');
-  const [selectedCat, setSelectedCat] = useState<string>('Semua');
+  const [viewMode, setViewMode] = useSyncedState<'local' | 'live'>('viewMode', 'local');
+  const [selectedCat, setSelectedCat] = useSyncedState<string>('selectedCat', 'Semua');
   const [iframeReady, setIframeReady] = useState<boolean>(false);
 
   const verifiedArticles = useMemo(

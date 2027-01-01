@@ -17,6 +17,7 @@ import {
   type TeamMemberProfile,
 } from '../portfolioData';
 import { EvidenceStatusText, type SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 
 /**
  * SLIDE 01 — Opening (V2-Lite .s1 Signature Composition + Cinematic Film Reveal)
@@ -665,7 +666,7 @@ const PortraitFrameDecor: React.FC<{
  * SLIDE 02 — Meet the Team (Baby Blue Editorial Portrait Showcase + Profile Spotlight)
  */
 export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useSyncedState<string | null>('selectedMemberId', null);
   const [isClosing, setIsClosing] = useState<boolean>(false);
   const closeTimerRef = useRef<number | null>(null);
 
@@ -1198,8 +1199,8 @@ function computeOrbitState(angleRad: number) {
 
 export const Slide03Objectives: React.FC<SlideRenderProps> = ({ isActive }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [manualPaused, setManualPaused] = useState<boolean>(false);
+  const [selectedId, setSelectedId] = useSyncedState<string | null>('selectedObjectiveId', null);
+  const [manualPaused, setManualPaused] = useSyncedState<boolean>('manualPaused', false);
 
   const isPaused = manualPaused || hoveredId !== null || selectedId !== null;
   const emphasizedId = selectedId ?? hoveredId;

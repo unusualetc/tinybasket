@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSyncedState } from '../SlideSyncContext';
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -297,10 +298,10 @@ export const SlideStoreNumbers: React.FC<SlideRenderProps> = ({ isActive, visitE
   const { snapshot } = useSellerCenter(isActive);
   const reducedMotion = useReducedMotion();
 
-  const [selectedProduct, setSelectedProduct] = useState<SellerCenterBestsellerItem | null>(null);
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [galleryIdx, setGalleryIdx] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  const [selectedProduct, setSelectedProduct] = useSyncedState<SellerCenterBestsellerItem | null>('selectedProduct', null);
+  const [galleryOpen, setGalleryOpen] = useSyncedState<boolean>('galleryOpen', false);
+  const [galleryIdx, setGalleryIdx] = useSyncedState<number>('galleryIdx', 0);
+  const [zoom, setZoom] = useSyncedState<number>('zoom', 1);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
 

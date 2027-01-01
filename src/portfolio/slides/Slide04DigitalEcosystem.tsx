@@ -18,6 +18,7 @@ import { siteConfig } from '../../data/siteConfig';
 import { resolveArticleCoverImage } from '../../data/articleStockImages';
 import { ResilientArticleImage } from '../../components/ui/ResilientArticleImage';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 
 type StageTheme = 'pink' | 'blue' | 'cream' | 'lavender';
 
@@ -58,7 +59,7 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
       DIGITAL_ECOSYSTEM_CHANNELS.filter((ch) => !ch.optional || Boolean(ch.url.trim())),
     []
   );
-  const [selectedId, setSelectedId] = useState<EcosystemChannelId>('tiktok-shop');
+  const [selectedId, setSelectedId] = useSyncedState<EcosystemChannelId>('selectedChannelId', 'tiktok-shop');
   const [isOnline, setIsOnline] = useState<boolean>(() => getSafeOnlineStatus());
   const [driveFallback, setDriveFallback] = useState<boolean>(false);
 

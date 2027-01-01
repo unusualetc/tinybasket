@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, FileText, Send, ShieldCheck, SquarePen } from 'lucide-react';
 import {
   PORTFOLIO_KEYWORD_MATRIX,
   getVerifiedArticlePortfolio,
@@ -14,6 +14,7 @@ import {
   useCountUp,
   type SlideRenderProps,
 } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 
 /**
  * SLIDE 09 — Keyword Research (Interactive Intent Constellation on Midnight Navy)
@@ -601,34 +602,15 @@ function samplePathPose(
 
 const StageIconSvg: React.FC<{ kind: EditorialMachineStage['icon'] }> = ({ kind }) => {
   if (kind === 'brief') {
-    return (
-      <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M6 2h8l4 4v16H6z M14 2v5h5 M9 12h6 M9 16h4" />
-      </svg>
-    );
+    return <FileText className="icon" strokeWidth={2.15} aria-hidden="true" />;
   }
   if (kind === 'draft') {
-    // Editorial writing document & pen icon (replacing generic sparkle)
-    return (
-      <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
-        <path d="M18.4 3.6a2.1 2.1 0 0 1 3 3L12.5 15.5l-4 1 1-4Z" />
-        <path d="M8 9h3" />
-      </svg>
-    );
+    return <SquarePen className="icon" strokeWidth={2.15} aria-hidden="true" />;
   }
   if (kind === 'qc') {
-    return (
-      <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M8 12l3 3 5-6" />
-      </svg>
-    );
+    return <ShieldCheck className="icon" strokeWidth={2.15} aria-hidden="true" />;
   }
-  return (
-    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 12l18-9-7 18-3-8z M11 13L21 3" />
-    </svg>
-  );
+  return <Send className="icon" strokeWidth={2.15} aria-hidden="true" />;
 };
 
 interface SkyGeometry {
@@ -646,12 +628,69 @@ interface SkyGeometry {
   hopWidthLocal: number;
 }
 
+interface S11AmbientStar {
+  x: number;
+  y: number;
+  size: number;
+  color: '#FFF7E8' | '#B8DFEE' | '#FCC4C4';
+  kind: 'dot' | 'sparkle';
+  minOp: number;
+  maxOp: number;
+  dur: number;
+  delay: number;
+  glow?: boolean;
+  pulseScale?: boolean;
+}
+
+// 32 asymmetric stars (26 dots + 6 four-point sparkles), strictly avoiding title, labels, and 08.00 WIB
+const S11_AMBIENT_STARS: S11AmbientStar[] = [
+  // Upper sky & top-left corner (subtle framing above headline)
+  { x: 3.2, y: 8.5, size: 2, color: '#B8DFEE', kind: 'dot', minOp: 0.16, maxOp: 0.42, dur: 5.4, delay: 0.4 },
+  { x: 9.8, y: 4.8, size: 1.5, color: '#FFF7E8', kind: 'dot', minOp: 0.15, maxOp: 0.36, dur: 6.1, delay: 2.1 },
+  { x: 18.4, y: 7.2, size: 4, color: '#B8DFEE', kind: 'sparkle', minOp: 0.18, maxOp: 0.46, dur: 5.8, delay: 1.3, pulseScale: true },
+  { x: 26.5, y: 5.4, size: 2, color: '#FFF7E8', kind: 'dot', minOp: 0.15, maxOp: 0.34, dur: 4.9, delay: 3.6 },
+  { x: 34.2, y: 8.6, size: 1.5, color: '#B8DFEE', kind: 'dot', minOp: 0.15, maxOp: 0.32, dur: 6.6, delay: 0.9 },
+  { x: 43.7, y: 6.1, size: 2.5, color: '#FFF7E8', kind: 'dot', minOp: 0.18, maxOp: 0.48, dur: 4.7, delay: 2.8, glow: true },
+  { x: 49.6, y: 10.4, size: 1.5, color: '#B8DFEE', kind: 'dot', minOp: 0.15, maxOp: 0.35, dur: 5.2, delay: 4.4 },
+
+  // Upper-right & around handwritten neon SobatBunda (primary focal sky)
+  { x: 55.4, y: 14.8, size: 2, color: '#FFF7E8', kind: 'dot', minOp: 0.2, maxOp: 0.52, dur: 4.4, delay: 0.7 },
+  { x: 58.2, y: 24.6, size: 4.5, color: '#FCC4C4', kind: 'sparkle', minOp: 0.22, maxOp: 0.58, dur: 5.1, delay: 1.9, glow: true, pulseScale: true },
+  { x: 61.9, y: 12.1, size: 2, color: '#B8DFEE', kind: 'dot', minOp: 0.18, maxOp: 0.45, dur: 6.2, delay: 3.2 },
+  { x: 66.8, y: 17.5, size: 1.5, color: '#FFF7E8', kind: 'dot', minOp: 0.16, maxOp: 0.4, dur: 4.8, delay: 5.0 },
+  { x: 70.4, y: 9.8, size: 3, color: '#FFF7E8', kind: 'dot', minOp: 0.22, maxOp: 0.56, dur: 5.6, delay: 1.1, glow: true },
+  { x: 75.8, y: 14.2, size: 2, color: '#FCC4C4', kind: 'dot', minOp: 0.18, maxOp: 0.48, dur: 3.9, delay: 2.6 },
+  { x: 80.6, y: 10.9, size: 5, color: '#FFF7E8', kind: 'sparkle', minOp: 0.24, maxOp: 0.62, dur: 5.3, delay: 0.2, glow: true, pulseScale: true },
+  { x: 85.4, y: 16.4, size: 2, color: '#B8DFEE', kind: 'dot', minOp: 0.17, maxOp: 0.44, dur: 6.4, delay: 4.1 },
+  { x: 90.2, y: 12.6, size: 2.5, color: '#FCC4C4', kind: 'dot', minOp: 0.2, maxOp: 0.5, dur: 4.5, delay: 1.7, glow: true },
+  { x: 94.6, y: 19.2, size: 1.5, color: '#FFF7E8', kind: 'dot', minOp: 0.15, maxOp: 0.38, dur: 5.9, delay: 3.8 },
+  { x: 91.4, y: 27.8, size: 4.5, color: '#B8DFEE', kind: 'sparkle', minOp: 0.2, maxOp: 0.54, dur: 4.6, delay: 2.3, pulseScale: true },
+  { x: 87.9, y: 36.2, size: 2, color: '#FFF7E8', kind: 'dot', minOp: 0.16, maxOp: 0.42, dur: 6.5, delay: 5.3 },
+  { x: 64.5, y: 38.4, size: 2, color: '#FCC4C4', kind: 'dot', minOp: 0.16, maxOp: 0.44, dur: 4.2, delay: 0.8 },
+  { x: 54.8, y: 34.9, size: 2.5, color: '#B8DFEE', kind: 'dot', minOp: 0.18, maxOp: 0.48, dur: 5.7, delay: 3.4, glow: true },
+  { x: 96.3, y: 31.4, size: 2, color: '#B8DFEE', kind: 'dot', minOp: 0.15, maxOp: 0.36, dur: 6.8, delay: 1.5 },
+
+  // Outer left & right vertical margins (away from title & circles)
+  { x: 2.4, y: 26.8, size: 2, color: '#FFF7E8', kind: 'dot', minOp: 0.15, maxOp: 0.36, dur: 5.5, delay: 4.7 },
+  { x: 3.8, y: 46.2, size: 4, color: '#FFF7E8', kind: 'sparkle', minOp: 0.18, maxOp: 0.48, dur: 6.0, delay: 2.0, pulseScale: true },
+  { x: 2.1, y: 63.4, size: 1.5, color: '#B8DFEE', kind: 'dot', minOp: 0.15, maxOp: 0.34, dur: 4.8, delay: 0.5 },
+  { x: 96.8, y: 48.6, size: 2, color: '#FCC4C4', kind: 'dot', minOp: 0.17, maxOp: 0.42, dur: 5.2, delay: 3.9 },
+  { x: 95.4, y: 62.5, size: 2.5, color: '#B8DFEE', kind: 'dot', minOp: 0.16, maxOp: 0.44, dur: 6.3, delay: 1.2, glow: true },
+
+  // Sparse lower edge corners (clear of Ulangi alur & 08.00 WIB)
+  { x: 4.6, y: 89.2, size: 2, color: '#B8DFEE', kind: 'dot', minOp: 0.15, maxOp: 0.38, dur: 5.9, delay: 2.9 },
+  { x: 29.8, y: 87.4, size: 1.5, color: '#FFF7E8', kind: 'dot', minOp: 0.15, maxOp: 0.32, dur: 6.7, delay: 4.5 },
+  { x: 46.2, y: 82.8, size: 4, color: '#FCC4C4', kind: 'sparkle', minOp: 0.16, maxOp: 0.44, dur: 5.4, delay: 1.6, pulseScale: true },
+  { x: 52.6, y: 88.6, size: 2, color: '#FFF7E8', kind: 'dot', minOp: 0.15, maxOp: 0.36, dur: 4.9, delay: 3.3 },
+  { x: 94.8, y: 88.4, size: 2.5, color: '#FFF7E8', kind: 'dot', minOp: 0.18, maxOp: 0.46, dur: 5.8, delay: 0.3, glow: true },
+];
+
 export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
   isActive = false,
   visitEpoch = 0,
 }) => {
-  const [selectedStageIdx, setSelectedStageIdx] = useState<number | null>(null);
-  const [isPaused, setIsPaused] = useState<boolean>(false);
+  const [selectedStageIdx, setSelectedStageIdx] = useSyncedState<number | null>('selectedStageIdx', null);
+  const [isPaused, setIsPaused] = useSyncedState<boolean>('isPaused', false);
   const [phase, setPhase] = useState<'idle' | 'travel' | 'hold' | 'flight' | 'done'>('idle');
   const [activeNodeIdx, setActiveNodeIdx] = useState<number>(-1);
   const [completedCount, setCompletedCount] = useState<number>(0);
@@ -690,7 +729,7 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
   const pausedRef = useRef<boolean>(false);
   const runKeyRef = useRef<number>(0);
   const skyGeoRef = useRef<SkyGeometry | null>(null);
-  const [runKey, setRunKey] = useState<number>(0);
+  const [runKey, setRunKey] = useSyncedState<number>('runKey', 0);
 
   useEffect(() => {
     pausedRef.current = isPaused;
@@ -1140,11 +1179,102 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
     ? `translate(${skyGeo.tx.toFixed(2)}, ${skyGeo.ty.toFixed(2)}) rotate(${skyGeo.tiltDeg}) scale(${skyGeo.scale.toFixed(4)})`
     : undefined;
 
+  const neonGlowCenter = useMemo(() => {
+    if (!skyGeo || skyGeo.w <= 0 || skyGeo.h <= 0) {
+      return { xPct: '74%', yPct: '29%' };
+    }
+    const center = localToWorld(
+      { x: SKY_WORD_LOCAL_CENTER_X, y: SKY_WORD_LOCAL_CENTER_Y },
+      skyGeo.tx,
+      skyGeo.ty,
+      skyGeo.scale,
+      skyGeo.tiltRad
+    );
+    return {
+      xPct: `${Math.max(40, Math.min(92, (center.x / skyGeo.w) * 100)).toFixed(1)}%`,
+      yPct: `${Math.max(14, Math.min(48, (center.y / skyGeo.h) * 100)).toFixed(1)}%`,
+    };
+  }, [skyGeo]);
+
   return (
     <div
       ref={rootRef}
       className={`sb-s11-machine is-phase-${phase} ${planeDetached ? 'is-plane-launched' : ''}`}
+      style={
+        {
+          '--s11-neon-x': neonGlowCenter.xPct,
+          '--s11-neon-y': neonGlowCenter.yPct,
+        } as React.CSSProperties
+      }
     >
+      {/* Pure CSS Midnight Blue atmospheric glow layers (no images, no particles) */}
+      <div className="sb-s11-bg-base" aria-hidden="true" />
+      <div className="sb-s11-bg-neon-glow" aria-hidden="true" />
+      <div className="sb-s11-bg-publish-glow" aria-hidden="true" />
+
+      {/* Subtle asymmetric ambient starfield strictly behind slide content (32 stars + 2 neon completion sparkles) */}
+      <div className="sb-s11-starfield" aria-hidden="true">
+        {S11_AMBIENT_STARS.map((star, idx) => {
+          const style = {
+            left: `${star.x}%`,
+            top: `${star.y}%`,
+            width: `${star.size}px`,
+            height: `${star.size}px`,
+            color: star.color,
+            '--s-min': star.minOp,
+            '--s-max': star.maxOp,
+            '--s-dur': `${star.dur}s`,
+            '--s-delay': `${star.delay}s`,
+          } as React.CSSProperties;
+
+          if (star.kind === 'sparkle') {
+            return (
+              <svg
+                key={idx}
+                viewBox="0 0 12 12"
+                className={`sb-s11-star is-sparkle ${star.glow ? 'is-glow' : ''} ${star.pulseScale ? 'is-scale' : ''}`}
+                style={style}
+              >
+                <path
+                  fill="currentColor"
+                  d="M6 0.4C6.35 3.65 8.35 5.65 11.6 6C8.35 6.35 6.35 8.35 6 11.6C5.65 8.35 3.65 6.35 0.4 6C3.65 5.65 5.65 3.65 6 0.4Z"
+                />
+              </svg>
+            );
+          }
+
+          return (
+            <span
+              key={idx}
+              className={`sb-s11-star is-dot ${star.glow ? 'is-glow' : ''} ${star.pulseScale ? 'is-scale' : ''}`}
+              style={style}
+            />
+          );
+        })}
+
+        {/* 2 soft signature sparkles revealed gently once neon handwriting finishes */}
+        <svg
+          viewBox="0 0 12 12"
+          className="sb-s11-neon-sparkle is-a"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            d="M6 0.4C6.35 3.65 8.35 5.65 11.6 6C8.35 6.35 6.35 8.35 6 11.6C5.65 8.35 3.65 6.35 0.4 6C3.65 5.65 5.65 3.65 6 0.4Z"
+          />
+        </svg>
+        <svg
+          viewBox="0 0 12 12"
+          className="sb-s11-neon-sparkle is-b"
+          aria-hidden="true"
+        >
+          <path
+            fill="currentColor"
+            d="M6 0.4C6.35 3.65 8.35 5.65 11.6 6C8.35 6.35 6.35 8.35 6 11.6C5.65 8.35 3.65 6.35 0.4 6C3.65 5.65 5.65 3.65 6 0.4Z"
+          />
+        </svg>
+      </div>
+
       <div className="section-head">
         <div ref={headlineBlockRef}>
           <h2>
@@ -1173,7 +1303,7 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
                 height="260%"
                 colorInterpolationFilters="sRGB"
               >
-                <feGaussianBlur stdDeviation="2.8" />
+                <feGaussianBlur stdDeviation="2.35" />
               </filter>
             </defs>
 
@@ -1358,29 +1488,16 @@ export const Slide11BlogStrategy: React.FC<SlideRenderProps> = ({
                 >
                   <div
                     ref={isPublish ? publishCircleRef : undefined}
-                    className={`roundnode ${isPublish && planeDetached ? 'is-plane-away' : ''}`}
+                    className={`roundnode ${isPublish ? 'is-publish-node' : 'is-editorial-node'}`}
                   >
                     <StageIconSvg kind={stage.icon} />
-                    {isCompleted && !isPublish && (
+                    {isCompleted && (
                       <span className="sb-s11-check" aria-hidden="true">
                         <svg viewBox="0 0 12 12" fill="none">
                           <path
                             d="M2.5 6.2L5 8.7L9.5 3.6"
-                            stroke="#052C65"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </span>
-                    )}
-                    {isPublish && isCompleted && (
-                      <span className="sb-s11-check" aria-hidden="true">
-                        <svg viewBox="0 0 12 12" fill="none">
-                          <path
-                            d="M2.5 6.2L5 8.7L9.5 3.6"
-                            stroke="#052C65"
-                            strokeWidth="2"
+                            stroke="#082B59"
+                            strokeWidth="2.35"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />

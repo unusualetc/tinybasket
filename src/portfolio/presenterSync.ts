@@ -4,6 +4,15 @@ export type PresentationMode = 'normal' | 'presenter' | 'audience';
 
 export type AudienceConnectionStatus = 'waiting' | 'connected' | 'disconnected';
 
+export type SlideStatesMap = Record<string, Record<string, unknown>>;
+
+export interface SlideActionEvent {
+  actionId: string;
+  slideId: string;
+  name: string;
+  payload?: unknown;
+}
+
 export interface PresenterSessionSnapshot {
   sessionId: string;
   slideIndex: number;
@@ -11,6 +20,8 @@ export interface PresenterSessionSnapshot {
   chapterId: PortfolioChapterId;
   blackScreen: boolean;
   replayEpoch: number;
+  slideStates?: SlideStatesMap;
+  lightbox?: unknown | null;
   seq: number;
   updatedAt: number;
 }
@@ -23,6 +34,28 @@ export type PresenterSyncPayload =
       chapterId: PortfolioChapterId;
       blackScreen: boolean;
       replayEpoch: number;
+      slideStates?: SlideStatesMap;
+      lightbox?: unknown | null;
+      seq: number;
+    }
+  | {
+      type: 'PATCH_SLIDE_STATE';
+      slideId: string;
+      key: string;
+      value: unknown;
+      seq: number;
+    }
+  | {
+      type: 'SYNC_LIGHTBOX';
+      lightbox: unknown | null;
+      seq: number;
+    }
+  | {
+      type: 'TRIGGER_SLIDE_ACTION';
+      actionId: string;
+      slideId: string;
+      name: string;
+      payload?: unknown;
       seq: number;
     }
   | { type: 'AUDIENCE_READY' }
@@ -51,8 +84,67 @@ export function createSessionId(): string {
   return `sb-${Date.now().toString(36)}-${rand}`;
 }
 
+export function createActionId(name = 'act'): string {
+  return `${name}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function createId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function sanitizeSlideStates(raw: unknown): SlideStatesMap {
+  if (!isPlainObject(raw)) return {};
+  const result: SlideStatesMap = {};
+  for (const [slideId, entries] of Object.entries(raw)) {
+    if (!slideId || !isPlainObject(entries)) continue;
+    const cleanEntries: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(entries)) {
+      if (!k || v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+      cleanEntries[k] = v;
+    }
+    if (Object.keys(cleanEntries).length > 0) {
+      result[slideId] = cleanEntries;
+    }
+  }
+  return result;
+}
+
+export function cloneJsonSafe<T>(value: T): T {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  try {
+    return JSON.parse(JSON.stringify(value)) as T;
+  } catch {
+    return value;
+  }
+}
+
+export function patchSlideStatesMap(
+  prev: SlideStatesMap,
+  slideId: string,
+  key: string,
+  value: unknown
+): SlideStatesMap {
+  if (!slideId || !key) return prev;
+  const currentSlideState = prev[slideId] || {};
+  if (Object.is(currentSlideState[key], value)) {
+    return prev;
+  }
+  const nextSlideState: Record<string, unknown> = { ...currentSlideState };
+  if (value === undefined) {
+    delete nextSlideState[key];
+  } else {
+    nextSlideState[key] = cloneJsonSafe(value);
+  }
+  return {
+    ...prev,
+    [slideId]: nextSlideState,
+  };
 }
 
 export function parsePresentationMode(initialRoute?: string): {
@@ -136,6 +228,9 @@ export function readSessionSnapshot(sessionId: string): PresenterSessionSnapshot
       typeof parsed.slideStep === 'number' && Number.isFinite(parsed.slideStep) && parsed.slideStep >= 0
         ? Math.floor(parsed.slideStep)
         : 0;
+    const validSlideStates = sanitizeSlideStates(parsed.slideStates);
+    const validLightbox =
+      parsed.lightbox === null || isPlainObject(parsed.lightbox) ? parsed.lightbox : null;
     return {
       sessionId,
       slideIndex: parsed.slideIndex,
@@ -143,6 +238,8 @@ export function readSessionSnapshot(sessionId: string): PresenterSessionSnapshot
       chapterId: parsed.chapterId,
       blackScreen: parsed.blackScreen,
       replayEpoch: parsed.replayEpoch,
+      slideStates: validSlideStates,
+      lightbox: validLightbox,
       seq: parsed.seq,
       updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
     };
@@ -154,9 +251,17 @@ export function readSessionSnapshot(sessionId: string): PresenterSessionSnapshot
 export function writeSessionSnapshot(snapshot: PresenterSessionSnapshot): void {
   if (typeof window === 'undefined') return;
   try {
+    const normalized: PresenterSessionSnapshot = {
+      ...snapshot,
+      slideStates: sanitizeSlideStates(snapshot.slideStates),
+      lightbox:
+        snapshot.lightbox === null || isPlainObject(snapshot.lightbox)
+          ? cloneJsonSafe(snapshot.lightbox)
+          : null,
+    };
     window.localStorage.setItem(
       `${SNAPSHOT_KEY_PREFIX}:${snapshot.sessionId}`,
-      JSON.stringify(snapshot)
+      JSON.stringify(normalized)
     );
   } catch {
     // Ignore storage quota or private mode restrictions safely

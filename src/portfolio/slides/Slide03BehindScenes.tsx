@@ -5,6 +5,7 @@ import {
   type BehindTheScenesPhoto,
 } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 
 interface MosaicRect {
   c: number;
@@ -215,12 +216,12 @@ export const Slide03BehindScenes: React.FC<SlideRenderProps> = ({
   isActive,
   visitEpoch,
 }) => {
-  const [step, setStep] = useState(0);
-  const [layoutIdx, setLayoutIdx] = useState(0);
+  const [step, setStep] = useSyncedState<number>('step', 0);
+  const [layoutIdx, setLayoutIdx] = useSyncedState<number>('layoutIdx', 0);
   const [isPortraitViewport, setIsPortraitViewport] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isPaused, setIsPaused] = useSyncedState<boolean>('isPaused', false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [viewerIndex, setViewerIndex] = useSyncedState<number | null>('viewerIndex', null);
   const [loadedMap, setLoadedMap] = useState<Record<string, boolean>>({});
   const viewerCloseRef = useRef<HTMLButtonElement | null>(null);
 

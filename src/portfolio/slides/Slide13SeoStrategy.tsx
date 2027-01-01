@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSyncedState } from '../SlideSyncContext';
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import { getVerifiedArticlePortfolio } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
@@ -372,10 +373,10 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
   isLightboxOpen = false,
   liveArticles,
 }) => {
-  const [addedIds, setAddedIds] = useState<IngredientId[]>([]);
-  const [pouringId, setPouringId] = useState<IngredientId | null>(null);
-  const [selectedId, setSelectedId] = useState<IngredientId | null>(null);
-  const [isStirring, setIsStirring] = useState<boolean>(false);
+  const [addedIds, setAddedIds] = useSyncedState<IngredientId[]>('addedIds', []);
+  const [pouringId, setPouringId] = useSyncedState<IngredientId | null>('pouringId', null);
+  const [selectedId, setSelectedId] = useSyncedState<IngredientId | null>('selectedId', null);
+  const [isStirring, setIsStirring] = useSyncedState<boolean>('isStirring', false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
   const isPourLockedRef = useRef<boolean>(false);

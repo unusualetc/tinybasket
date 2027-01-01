@@ -20,16 +20,24 @@ import {
   PORTFOLIO_SLIDES,
   type SlideDefinition,
 } from './portfolioData';
-import type { SlideRenderProps } from './slides/EditorialShared';
+import {
+  EvidenceStatusText,
+  type LightboxPayload,
+  type SlideRenderProps,
+} from './slides/EditorialShared';
+import { SlideSyncProvider } from './SlideSyncContext';
 import {
   type AudienceConnectionStatus,
+  type SlideStatesMap,
   buildAudienceUrl,
   copyTextSafely,
+  createActionId,
   createPresenterSyncChannel,
   getSecondaryScreenFeatures,
   getSlideInternalStepCount,
   isEditableTarget,
   normalizeSlideStep,
+  patchSlideStatesMap,
   readNotesFontSize,
   readSessionSnapshot,
   supportsWindowManagementApi,
@@ -38,6 +46,8 @@ import {
   clearSessionSnapshot,
   type SyncTransport,
 } from './presenterSync';
+
+const EMPTY_SLIDE_STATE: Record<string, unknown> = {};
 
 const TOTAL_SLIDES = PORTFOLIO_SLIDES.length;
 const PRESET_MINUTES = [5, 10, 15, 20] as const;
@@ -116,6 +126,16 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
   const [replayEpoch, setReplayEpoch] = useState<number>(
     () => initialSnap?.replayEpoch ?? 1
   );
+  const [slideStates, setSlideStates] = useState<SlideStatesMap>(
+    () => initialSnap?.slideStates ?? {}
+  );
+  const [lightbox, setLightbox] = useState<LightboxPayload | null>(
+    () => (initialSnap?.lightbox as LightboxPayload | null) ?? null
+  );
+  const [pendingExtLink, setPendingExtLink] = useState<{
+    href: string;
+    label: string;
+  } | null>(null);
   const [indexOpen, setIndexOpen] = useState<boolean>(false);
   const [guideOpen, setGuideOpen] = useState<boolean>(false);
   const [popupBlocked, setPopupBlocked] = useState<boolean>(initialPopupBlocked);
@@ -134,8 +154,22 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
   const seqRef = useRef<number>(initialSnap?.seq ?? 1);
   const lastSeenRef = useRef<number>(0);
   const audienceWinRef = useRef<Window | null>(null);
-  const stateRef = useRef({ currentIdx, slideStep, blackScreen, replayEpoch });
-  stateRef.current = { currentIdx, slideStep, blackScreen, replayEpoch };
+  const stateRef = useRef({
+    currentIdx,
+    slideStep,
+    blackScreen,
+    replayEpoch,
+    slideStates,
+    lightbox,
+  });
+  stateRef.current = {
+    currentIdx,
+    slideStep,
+    blackScreen,
+    replayEpoch,
+    slideStates,
+    lightbox,
+  };
 
   // Scaled 16:9 preview box measurement
   const stageBoxRef = useRef<HTMLDivElement | null>(null);
@@ -157,23 +191,52 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
     [sessionId, currentSlide.number]
   );
 
-  // Publish monotonic state snapshot + broadcast to Audience View
-  const broadcastState = useCallback(
-    (nextIdx: number, nextBlack: boolean, nextReplay: number, nextStep = 0) => {
+  // Persist snapshot helper
+  const persistSnapshot = useCallback(
+    (
+      nextIdx: number,
+      nextBlack: boolean,
+      nextReplay: number,
+      nextStep: number,
+      nextSlideStates: SlideStatesMap,
+      nextLightbox: LightboxPayload | null,
+      nextSeq: number
+    ) => {
       const slide = PORTFOLIO_SLIDES[nextIdx] || PORTFOLIO_SLIDES[0];
-      const safeStep = normalizeSlideStep(slide.id, nextStep);
-      const nextSeq = seqRef.current + 1;
-      seqRef.current = nextSeq;
       writeSessionSnapshot({
         sessionId,
         slideIndex: nextIdx,
-        slideStep: safeStep,
+        slideStep: normalizeSlideStep(slide.id, nextStep),
         chapterId: slide.chapter,
         blackScreen: nextBlack,
         replayEpoch: nextReplay,
+        slideStates: nextSlideStates,
+        lightbox: nextLightbox,
         seq: nextSeq,
         updatedAt: Date.now(),
       });
+    },
+    [sessionId]
+  );
+
+  // Publish monotonic full state snapshot + broadcast to Audience View
+  const broadcastState = useCallback(
+    (
+      nextIdx: number,
+      nextBlack: boolean,
+      nextReplay: number,
+      nextStep = 0,
+      overrideSlideStates?: SlideStatesMap,
+      overrideLightbox?: LightboxPayload | null
+    ) => {
+      const slide = PORTFOLIO_SLIDES[nextIdx] || PORTFOLIO_SLIDES[0];
+      const safeStep = normalizeSlideStep(slide.id, nextStep);
+      const nextStates = overrideSlideStates ?? stateRef.current.slideStates;
+      const nextLb =
+        overrideLightbox !== undefined ? overrideLightbox : stateRef.current.lightbox;
+      const nextSeq = seqRef.current + 1;
+      seqRef.current = nextSeq;
+      persistSnapshot(nextIdx, nextBlack, nextReplay, safeStep, nextStates, nextLb, nextSeq);
       transportRef.current?.send({
         type: 'SYNC_STATE',
         slideIndex: nextIdx,
@@ -181,11 +244,98 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
         chapterId: slide.chapter,
         blackScreen: nextBlack,
         replayEpoch: nextReplay,
+        slideStates: nextStates,
+        lightbox: nextLb,
         seq: nextSeq,
       });
     },
-    [sessionId]
+    [persistSnapshot]
   );
+
+  // Publish semantic delta for a single slide state field
+  const handleSetSlideValue = useCallback(
+    (slideId: string, key: string, value: unknown) => {
+      const prevStates = stateRef.current.slideStates;
+      const nextStates = patchSlideStatesMap(prevStates, slideId, key, value);
+      if (nextStates === prevStates) return;
+      stateRef.current.slideStates = nextStates;
+      setSlideStates(nextStates);
+      const nextSeq = seqRef.current + 1;
+      seqRef.current = nextSeq;
+      persistSnapshot(
+        stateRef.current.currentIdx,
+        stateRef.current.blackScreen,
+        stateRef.current.replayEpoch,
+        stateRef.current.slideStep,
+        nextStates,
+        stateRef.current.lightbox,
+        nextSeq
+      );
+      transportRef.current?.send({
+        type: 'PATCH_SLIDE_STATE',
+        slideId,
+        key,
+        value: value === undefined ? null : value,
+        seq: nextSeq,
+      });
+    },
+    [persistSnapshot]
+  );
+
+  // Publish semantic one-shot slide action (replay/reset/etc.)
+  const handleTriggerSlideAction = useCallback(
+    (slideId: string, name: string, payload?: unknown) => {
+      const nextSeq = seqRef.current + 1;
+      seqRef.current = nextSeq;
+      transportRef.current?.send({
+        type: 'TRIGGER_SLIDE_ACTION',
+        actionId: createActionId(name),
+        slideId,
+        name,
+        payload,
+        seq: nextSeq,
+      });
+    },
+    []
+  );
+
+  // Open or close evidence lightbox on both Presenter and Audience Views
+  const handleSetLightbox = useCallback(
+    (nextLb: LightboxPayload | null) => {
+      stateRef.current.lightbox = nextLb;
+      setLightbox(nextLb);
+      const nextSeq = seqRef.current + 1;
+      seqRef.current = nextSeq;
+      persistSnapshot(
+        stateRef.current.currentIdx,
+        stateRef.current.blackScreen,
+        stateRef.current.replayEpoch,
+        stateRef.current.slideStep,
+        stateRef.current.slideStates,
+        nextLb,
+        nextSeq
+      );
+      transportRef.current?.send({
+        type: 'SYNC_LIGHTBOX',
+        lightbox: nextLb,
+        seq: nextSeq,
+      });
+    },
+    [persistSnapshot]
+  );
+
+  // Intercept external / route links inside preview so Audience View never navigates away
+  const handleStageClickCapture = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
+    if (!anchor) return;
+    const rawHref = anchor.getAttribute('href');
+    if (!rawHref || rawHref.startsWith('#')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const label = (anchor.textContent || anchor.getAttribute('aria-label') || rawHref).trim().slice(0, 60);
+    setPendingExtLink({ href: rawHref, label: label || rawHref });
+  }, []);
 
   // Initialize sync transport & handshake
   useEffect(() => {
@@ -195,7 +345,14 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
         setConnectionStatus('connected');
         setPopupBlocked(false);
         const s = stateRef.current;
-        broadcastState(s.currentIdx, s.blackScreen, s.replayEpoch, s.slideStep);
+        broadcastState(
+          s.currentIdx,
+          s.blackScreen,
+          s.replayEpoch,
+          s.slideStep,
+          s.slideStates,
+          s.lightbox
+        );
       } else if (payload.type === 'HEARTBEAT') {
         lastSeenRef.current = Date.now();
         setConnectionStatus('connected');
@@ -282,10 +439,20 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
         return;
       }
       const nextReplay = stateRef.current.replayEpoch + 1;
+      stateRef.current.lightbox = null;
+      setLightbox(null);
+      setPendingExtLink(null);
       setCurrentIdx(targetIdx);
       setSlideStep(safeStep);
       setReplayEpoch(nextReplay);
-      broadcastState(targetIdx, stateRef.current.blackScreen, nextReplay, safeStep);
+      broadcastState(
+        targetIdx,
+        stateRef.current.blackScreen,
+        nextReplay,
+        safeStep,
+        stateRef.current.slideStates,
+        null
+      );
     },
     [broadcastState]
   );
@@ -439,6 +606,8 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
       if (e.key === 'Escape') {
         if (guideOpen) setGuideOpen(false);
         else if (indexOpen) setIndexOpen(false);
+        else if (stateRef.current.lightbox) handleSetLightbox(null);
+        else if (pendingExtLink) setPendingExtLink(null);
         return;
       }
       if (isEditableTarget(e.target)) return;
@@ -484,7 +653,17 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [guideOpen, indexOpen, toggleBlackScreen, replayAnimation, goNext, goPrev, goToSlide]);
+  }, [
+    guideOpen,
+    indexOpen,
+    pendingExtLink,
+    handleSetLightbox,
+    toggleBlackScreen,
+    replayAnimation,
+    goNext,
+    goPrev,
+    goToSlide,
+  ]);
 
   // Countdown math & status
   const totalSeconds = durationMinutes * 60;
@@ -667,23 +846,89 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
                 <div
                   className="sb-pv-stage-inner"
                   style={{ transform: `scale(${previewSize.scale})` }}
+                  onClickCapture={handleStageClickCapture}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="sb-keynote" aria-hidden="true">
+                  <div className="sb-keynote">
                     <section key={`${currentSlide.id}-${replayEpoch}`} className={activeSceneClass}>
-                      <ActiveSlideComp
-                        isActive={true}
-                        visitEpoch={replayEpoch}
-                        onGoToSlide={goToSlide}
-                        onOpenLightbox={() => {}}
-                        liveArticles={liveArticles}
-                        isLiveArticles={isLiveArticles}
-                        flowRunning={currentSlide.id === 'slide-10'}
-                        onRunFlow={replayAnimation}
-                        isLightboxOpen={false}
-                        activeStep={slideStep}
-                        onSelectStep={selectSlideStep}
-                      />
+                      <SlideSyncProvider
+                        mode="presenter"
+                        slideId={currentSlide.id}
+                        slideState={slideStates[currentSlide.id] || EMPTY_SLIDE_STATE}
+                        setSlideValue={handleSetSlideValue}
+                        triggerAction={handleTriggerSlideAction}
+                      >
+                        <ActiveSlideComp
+                          isActive={true}
+                          visitEpoch={replayEpoch}
+                          onGoToSlide={goToSlide}
+                          onOpenLightbox={handleSetLightbox}
+                          liveArticles={liveArticles}
+                          isLiveArticles={isLiveArticles}
+                          flowRunning={currentSlide.id === 'slide-10'}
+                          onRunFlow={replayAnimation}
+                          isLightboxOpen={Boolean(lightbox)}
+                          activeStep={slideStep}
+                          onSelectStep={selectSlideStep}
+                        />
+                      </SlideSyncProvider>
                     </section>
+
+                    {lightbox && (
+                      <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={lightbox.title}
+                        className="sb-modal-backdrop"
+                        data-interactive="true"
+                        onClick={() => handleSetLightbox(null)}
+                      >
+                        <div className="sb-modal-sheet" onClick={(e) => e.stopPropagation()}>
+                          <div className="sb-modal-head">
+                            <div>
+                              <EvidenceStatusText tier={lightbox.tier} />
+                              <h3 className="sb-modal-title">{lightbox.title}</h3>
+                              <p className="text-xs text-[#2B1B1B]/72 mt-1">{lightbox.subtitle}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleSetLightbox(null)}
+                              aria-label="Tutup lightbox"
+                              className="sb-modal-close"
+                            >
+                              <X className="w-5 h-5" />
+                            </button>
+                          </div>
+                          <div className="sb-modal-body pf-scroll-subtle space-y-4">
+                            {lightbox.image && (
+                              <div className="bg-[#FFF7E8] border border-[#6B1F2B]/15 max-h-[340px] flex items-center justify-center overflow-hidden">
+                                <img
+                                  src={lightbox.image}
+                                  alt={lightbox.title}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full max-h-[340px] object-contain"
+                                />
+                              </div>
+                            )}
+                            <div className="space-y-2.5 text-sm text-[#2B1B1B]/88 leading-relaxed">
+                              {lightbox.bodyParagraphs.map((para) => (
+                                <p key={para}>{para}</p>
+                              ))}
+                            </div>
+                            {lightbox.metaPairs && lightbox.metaPairs.length > 0 && (
+                              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-[#6B1F2B]/15 text-xs">
+                                {lightbox.metaPairs.map((pair) => (
+                                  <div key={pair.label} className="bg-[#FFF7E8] p-3 border border-[#6B1F2B]/15">
+                                    <dt className="font-bold text-[#6B1F2B]">{pair.label}</dt>
+                                    <dd className="text-[#2B1B1B]/85 mt-0.5 break-all">{pair.value}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -696,6 +941,36 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
                 </div>
               )}
             </div>
+
+            {pendingExtLink && (
+              <div className="sb-pv-extlink-bar" role="region" aria-label="Konfirmasi link eksternal">
+                <div className="sb-pv-extlink-meta">
+                  <ExternalLink className="w-3.5 h-3.5 text-[#FCC4C4] shrink-0" aria-hidden="true" />
+                  <span title={pendingExtLink.href}>
+                    Link ditahan agar Audience View tidak keluar: <strong>{pendingExtLink.label}</strong>
+                  </span>
+                </div>
+                <div className="sb-pv-extlink-actions">
+                  <a
+                    href={pendingExtLink.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="sb-pv-extlink-open"
+                    onClick={() => setPendingExtLink(null)}
+                  >
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                    <span>Buka di Tab Baru</span>
+                  </a>
+                  <button
+                    type="button"
+                    className="sb-pv-extlink-close"
+                    onClick={() => setPendingExtLink(null)}
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Transport Controls */}

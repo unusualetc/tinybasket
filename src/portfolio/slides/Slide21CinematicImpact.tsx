@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { CheckCircle2, Clock, RefreshCw } from 'lucide-react';
 import { TIKTOK_LIVE_RECAP, getVerifiedArticlePortfolio } from '../portfolioData';
 import { HISTORICAL_LIVE_BASELINE } from '../../lib/liveChronicleTypes';
 import { formatMetricShort } from '../liveChronicleEngine';
 import { useLiveChronicle } from '../useLiveChronicle';
 import { KeynoteModal, useCountUp, type SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import './slide21Cinematic.css';
 
 const SCENE_META = [
@@ -38,7 +39,7 @@ export const Slide21CinematicImpact: React.FC<SlideRenderProps> = ({
   activeStep = 0,
   onSelectStep,
 }) => {
-  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [ledgerOpen, setLedgerOpen] = useSyncedState<boolean>('ledgerOpen', false);
   const { status, derived, isStale, errorMessage, refresh } = useLiveChronicle();
 
   const step = Math.max(0, Math.min(3, Math.floor(activeStep)));

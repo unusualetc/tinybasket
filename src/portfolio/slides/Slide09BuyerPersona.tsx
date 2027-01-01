@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { type SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import {
   PERSONA_CUTOUT_CONFIG,
   type PersonaAttributeIcon,
@@ -76,7 +77,7 @@ const renderInsightIcon = (key: PersonaInsightKey) => {
 };
 
 export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) => {
-  const [selectedId, setSelectedId] = useState<PersonaId | null>(null);
+  const [selectedId, setSelectedId] = useSyncedState<PersonaId | null>('selectedPersonaId', null);
 
   // Close folded paper note cleanly whenever leaving Slide 09
   useEffect(() => {

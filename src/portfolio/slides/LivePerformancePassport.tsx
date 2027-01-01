@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSyncedState } from '../SlideSyncContext';
 import {
   AlertTriangle,
   Award,
@@ -123,9 +124,9 @@ export const LivePerformancePassport: React.FC<LivePerformancePassportProps> = (
   onClose,
   returnFocusRef,
 }) => {
-  const [evidenceIdx, setEvidenceIdx] = useState(0);
-  const [zoomOpen, setZoomOpen] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState(1);
+  const [evidenceIdx, setEvidenceIdx] = useSyncedState<number>('passportEvidenceIdx', 0);
+  const [zoomOpen, setZoomOpen] = useSyncedState<boolean>('passportZoomOpen', false);
+  const [zoomLevel, setZoomLevel] = useSyncedState<number>('passportZoomLevel', 1);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
 

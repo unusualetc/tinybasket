@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { AlertCircle, Camera, Crown, FlaskConical, RefreshCw, Sparkles } from 'lucide-react';
 import {
   computeAdaptiveJourneyLayout,
@@ -8,6 +8,7 @@ import {
 import { useLiveChronicle } from '../useLiveChronicle';
 import { LiveEvidenceProbeImg, LivePerformancePassport } from './LivePerformancePassport';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import './liveChronicle.css';
 
 const RECORD_STARS = [
@@ -18,8 +19,8 @@ const RECORD_STARS = [
 ];
 
 export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
-  const [activeMonthFilter, setActiveMonthFilter] = useState<string>('all');
+  const [selectedSessionId, setSelectedSessionId] = useSyncedState<string | null>('selectedSessionId', null);
+  const [activeMonthFilter, setActiveMonthFilter] = useSyncedState<string>('activeMonthFilter', 'all');
   const triggerRefs = useRef<Map<string, HTMLButtonElement | null>>(new Map());
   const activeReturnRef = useRef<HTMLElement | null>(null);
 

@@ -5033,6 +5033,178 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  background: #061831;
+}
+
+/* Cinematic Midnight Blue layered CSS gradients (zero images, zero particles) */
+.sb-s11 .sb-s11-bg-base {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(66% 64% at 92% 92%, rgba(32, 87, 139, 0.72) 0%, rgba(16, 58, 101, 0.34) 44%, transparent 76%),
+    radial-gradient(56% 52% at 6% 6%, rgba(6, 24, 49, 0.96) 0%, transparent 72%),
+    linear-gradient(132deg, #061831 0%, #082B59 46%, #103A65 80%, #20578B 100%);
+  opacity: 0;
+  transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-s11.playing .sb-s11-bg-base {
+  opacity: 1;
+}
+
+/* Subtle ambient radial blue glow behind handwritten neon SobatBunda */
+.sb-s11 .sb-s11-bg-neon-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    32% 30% at var(--s11-neon-x, 74%) var(--s11-neon-y, 29%),
+    rgba(32, 87, 139, 0.68) 0%,
+    rgba(16, 58, 101, 0.32) 45%,
+    transparent 78%
+  );
+  opacity: 0.72;
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-s11 .sb-s11-machine.is-phase-flight .sb-s11-bg-neon-glow,
+.sb-s11 .sb-s11-machine.is-phase-done .sb-s11-bg-neon-glow {
+  opacity: 1;
+}
+
+/* Subtle ambient blue illumination when workflow reaches Publish */
+.sb-s11 .sb-s11-bg-publish-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(36% 40% at 84% 58%, rgba(32, 87, 139, 0.48) 0%, rgba(16, 58, 101, 0.18) 52%, transparent 80%),
+    radial-gradient(30% 28% at 78% 82%, rgba(32, 87, 139, 0.28) 0%, transparent 72%);
+  opacity: 0;
+  transition: opacity 820ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-s11 .sb-s11-machine.is-phase-hold .sb-s11-bg-publish-glow,
+.sb-s11 .sb-s11-machine.is-phase-flight .sb-s11-bg-publish-glow,
+.sb-s11 .sb-s11-machine.is-phase-done .sb-s11-bg-publish-glow {
+  opacity: 1;
+}
+
+/* Subtle asymmetric ambient starfield strictly behind Slide 17 content */
+.sb-s11 .sb-s11-starfield {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.sb-s11 .sb-s11-star {
+  position: absolute;
+  display: block;
+  transform: translate(-50%, -50%) scale(1);
+  opacity: var(--s-max, 0.4);
+  animation: sbS11Twinkle var(--s-dur, 4.8s) ease-in-out var(--s-delay, 0s) infinite;
+  will-change: opacity, transform;
+}
+
+.sb-s11 .sb-s11-star.is-dot {
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sb-s11 .sb-s11-star.is-sparkle {
+  overflow: visible;
+}
+
+.sb-s11 .sb-s11-star.is-scale {
+  animation-name: sbS11TwinkleScale;
+}
+
+.sb-s11 .sb-s11-star.is-dot.is-glow {
+  box-shadow: 0 0 6px 1px currentColor;
+}
+
+.sb-s11 .sb-s11-star.is-sparkle.is-glow {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+@keyframes sbS11Twinkle {
+  0%, 100% {
+    opacity: var(--s-min, 0.16);
+  }
+  50% {
+    opacity: var(--s-max, 0.56);
+  }
+}
+
+@keyframes sbS11TwinkleScale {
+  0%, 100% {
+    opacity: var(--s-min, 0.18);
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  50% {
+    opacity: var(--s-max, 0.62);
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+}
+
+/* 2 soft sparkles near neon SobatBunda revealed gently after handwriting finishes */
+.sb-s11 .sb-s11-neon-sparkle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  color: #FCC4C4;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  filter: drop-shadow(0 0 5px rgba(252, 196, 196, 0.72));
+  transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-s11 .sb-s11-neon-sparkle.is-a {
+  left: calc(var(--s11-neon-x, 74%) - 14%);
+  top: calc(var(--s11-neon-y, 29%) - 6.5%);
+  width: 5px;
+  height: 5px;
+  color: #FFF7E8;
+  filter: drop-shadow(0 0 4px rgba(255, 247, 232, 0.7));
+}
+
+.sb-s11 .sb-s11-neon-sparkle.is-b {
+  left: calc(var(--s11-neon-x, 74%) + 15.5%);
+  top: calc(var(--s11-neon-y, 29%) + 4.5%);
+  width: 4.5px;
+  height: 4.5px;
+  color: #FCC4C4;
+  transition-delay: 160ms;
+}
+
+.sb-s11 .sb-s11-machine.is-phase-done .sb-s11-neon-sparkle.is-a {
+  opacity: 0.65;
+  transform: translate(-50%, -50%) scale(1);
+  animation: sbS11SparkleRest 4.6s ease-in-out 0.6s infinite;
+}
+
+.sb-s11 .sb-s11-machine.is-phase-done .sb-s11-neon-sparkle.is-b {
+  opacity: 0.56;
+  transform: translate(-50%, -50%) scale(1);
+  animation: sbS11SparkleRest 5.4s ease-in-out 1.4s infinite;
+}
+
+@keyframes sbS11SparkleRest {
+  0%, 100% {
+    opacity: 0.36;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
 }
 
 .sb-s11 .section-head {
@@ -5050,6 +5222,7 @@
 .sb-s11 h2 {
   font-size: clamp(42px, 6.4vw, 96px);
   margin: 1vh 0;
+  color: #FFF7E8;
 }
 
 .sb-s11 .kicker {
@@ -5058,7 +5231,7 @@
 
 .sb-s11 .subline {
   font-size: clamp(12.5px, 1.25vw, 19px);
-  color: var(--blue);
+  color: #B8DFEE;
   font-weight: 600;
 }
 
@@ -5102,7 +5275,7 @@
 
 .sb-s11 .sb-s11-sky-glow-stroke {
   fill: none;
-  stroke: rgba(252, 196, 196, 0.56);
+  stroke: rgba(252, 196, 196, 0.44);
   stroke-dasharray: 0 99999;
   stroke-dashoffset: 0;
   stroke-linecap: round;
@@ -5111,22 +5284,22 @@
 
 .sb-s11 .sb-s11-sky-stroke {
   fill: none;
-  stroke: var(--pink);
+  stroke: #FCC4C4;
   stroke-dasharray: 0 99999;
   stroke-dashoffset: 0;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.96;
+  opacity: 0.98;
 }
 
 .sb-s11 .sb-s11-sky-core {
   fill: none;
-  stroke: var(--cream);
+  stroke: #FFF7E8;
   stroke-dasharray: 0 99999;
   stroke-dashoffset: 0;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.62;
+  opacity: 0.78;
 }
 
 .sb-s11 .sb-s11-flying-plane {
@@ -5150,11 +5323,12 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
+  z-index: 1;
 }
 
 .sb-s11 .flowpath .route-line {
   fill: none;
-  stroke: rgba(188, 228, 244, 0.24);
+  stroke: rgba(184, 223, 238, 0.22);
   stroke-width: 2;
   stroke-dasharray: 4 9;
   stroke-linecap: round;
@@ -5162,8 +5336,8 @@
 
 .sb-s11 .flowpath .route-active {
   fill: none;
-  stroke: var(--pink);
-  stroke-width: 3.2;
+  stroke: #FCC4C4;
+  stroke-width: 3.4;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
   stroke-linecap: round;
@@ -5171,7 +5345,7 @@
 }
 
 .sb-s11 .sb-s11-doc-token {
-  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 5px 10px rgba(6, 24, 49, 0.42));
   will-change: transform, opacity;
 }
 
@@ -5182,6 +5356,7 @@
   grid-template-columns: repeat(4, 1fr);
   align-items: center;
   gap: 3vw;
+  z-index: 2;
 }
 
 .sb-s11 .node {
@@ -5220,99 +5395,104 @@
 }
 
 .sb-s11 .node .roundnode {
-  background: var(--navy);
-  color: var(--blue);
+  background: #B8DFEE;
+  color: #082B59;
   display: grid;
   place-items: center;
-  border: 1.5px solid rgba(188, 228, 244, 0.68);
+  border: 0;
   width: clamp(56px, 6.8vw, 106px);
   aspect-ratio: 1;
   border-radius: 50%;
   position: relative;
-  transition: background 0.32s var(--ease), color 0.32s var(--ease), transform 0.32s var(--ease),
-    border-color 0.32s var(--ease), box-shadow 0.32s var(--ease);
+  opacity: 1;
+  box-shadow: 0 12px 26px -10px rgba(6, 24, 49, 0.62), 0 4px 10px -4px rgba(6, 24, 49, 0.42);
+  transition: transform 0.28s var(--ease), box-shadow 0.32s var(--ease);
+}
+
+.sb-s11 .node .roundnode.is-publish-node {
+  background: #FCC4C4;
+  color: #082B59;
 }
 
 .sb-s11 .roundnode-btn:hover .roundnode {
   transform: scale(1.06);
-  border-color: var(--pink);
+  box-shadow: 0 16px 32px -10px rgba(6, 24, 49, 0.68), 0 0 0 5px rgba(184, 223, 238, 0.22);
+}
+
+.sb-s11 .roundnode-btn:hover .roundnode.is-publish-node {
+  box-shadow: 0 16px 32px -10px rgba(6, 24, 49, 0.68), 0 0 0 5px rgba(252, 196, 196, 0.24);
 }
 
 .sb-s11 .node svg.icon {
   position: static;
   width: 42%;
   height: 42%;
+  color: #082B59;
   fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
+  stroke: #082B59;
+  stroke-width: 2.15;
   stroke-linejoin: round;
   stroke-linecap: round;
-  transition: opacity 0.28s ease, transform 0.28s ease;
+  opacity: 1;
+  transition: transform 0.28s var(--ease);
 }
 
-/* Stage state machine driven by Slide11BlogStrategy rAF */
-.sb-s11 .node.is-stage-active .roundnode {
-  background: var(--pink);
-  color: var(--navy);
-  border-color: var(--pink);
-  transform: scale(1.09);
-  box-shadow: 0 0 0 8px rgba(252, 196, 196, 0.22), 0 14px 30px -12px rgba(0, 0, 0, 0.5);
+/* Stage state machine driven by Slide11BlogStrategy rAF: solid colors, 100% icon opacity */
+.sb-s11 .node.is-stage-active .roundnode.is-editorial-node {
+  background: #B8DFEE;
+  color: #082B59;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 7px rgba(184, 223, 238, 0.24), 0 14px 28px -10px rgba(6, 24, 49, 0.64);
 }
 
-.sb-s11 .node.is-stage-done .roundnode {
-  background: rgba(252, 196, 196, 0.2);
-  color: var(--cream);
-  border-color: var(--pink);
+.sb-s11 .node.is-stage-done .roundnode.is-editorial-node {
+  background: #B8DFEE;
+  color: #082B59;
 }
 
-.sb-s11 .node.is-stage-active.is-stage-done .roundnode {
-  background: var(--pink);
-  color: var(--navy);
+.sb-s11 .node.is-stage-done .roundnode.is-publish-node,
+.sb-s11 .node.is-stage-active .roundnode.is-publish-node {
+  background: #FCC4C4;
+  color: #082B59;
 }
 
-.sb-s11 .node.is-publish-lit .roundnode {
-  background: var(--pink);
-  color: var(--navy);
-  border-color: var(--cream);
-  box-shadow: 0 0 0 10px rgba(252, 196, 196, 0.28), 0 0 28px rgba(252, 196, 196, 0.42);
+.sb-s11 .node.is-stage-active .roundnode.is-publish-node,
+.sb-s11 .node.is-publish-lit .roundnode.is-publish-node {
+  background: #FCC4C4;
+  color: #082B59;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 8px rgba(252, 196, 196, 0.24), 0 0 26px rgba(252, 196, 196, 0.34),
+    0 14px 30px -10px rgba(6, 24, 49, 0.64);
 }
 
-.sb-s11 .node .roundnode.is-plane-away {
-  background: rgba(5, 44, 101, 0.72);
-  color: var(--blue);
-  border-style: dashed;
-  border-color: rgba(252, 196, 196, 0.7);
-  box-shadow: none;
+.sb-s11 .sb-s11-machine.is-phase-done .node.is-publish-lit .roundnode.is-publish-node {
   transform: scale(1);
-}
-
-.sb-s11 .node .roundnode.is-plane-away svg.icon {
-  opacity: 0.22;
-  transform: scale(0.86);
+  box-shadow: 0 0 0 6px rgba(252, 196, 196, 0.18), 0 0 22px rgba(252, 196, 196, 0.28),
+    0 12px 28px -10px rgba(6, 24, 49, 0.62);
 }
 
 .sb-s11 .node.is-detail-open .roundnode {
-  box-shadow: 0 0 0 4px var(--cream), 0 0 0 10px rgba(188, 228, 244, 0.25);
+  box-shadow: 0 0 0 3px #FFF7E8, 0 0 0 8px rgba(184, 223, 238, 0.28);
 }
 
 .sb-s11 .sb-s11-check {
   position: absolute;
   top: -3px;
   right: -3px;
-  width: 22px;
-  height: 22px;
+  width: clamp(20px, 1.9vw, 24px);
+  height: clamp(20px, 1.9vw, 24px);
   border-radius: 50%;
-  background: var(--cream);
-  border: 2px solid var(--navy);
+  background: #FFF7E8;
+  border: 2px solid #082B59;
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 10px rgba(6, 24, 49, 0.36);
   animation: sbS11CheckPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .sb-s11 .sb-s11-check svg {
-  width: 12px;
-  height: 12px;
+  width: 62%;
+  height: 62%;
   position: static;
 }
 
@@ -5381,22 +5561,32 @@
   display: flex;
   align-items: center;
   gap: clamp(10px, 1.4vw, 20px);
-  opacity: 1;
-  transform: none;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 5;
 }
 
+.sb-s11 .sb-s11-machine.is-phase-hold .schedule,
+.sb-s11 .sb-s11-machine.is-phase-flight .schedule,
+.sb-s11 .sb-s11-machine.is-phase-done .schedule {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 .sb-s11 .schedule strong {
-  color: var(--pink);
+  color: #FCC4C4;
   font: 600 clamp(34px, 5.2vw, 82px) / 1 var(--head);
   letter-spacing: -0.04em;
 }
 
 .sb-s11 .schedule span:not(.sb-s11-confirm-beacon) {
   font-size: clamp(10.5px, 0.96vw, 15px);
-  color: var(--blue);
+  color: #FFF7E8;
   font-weight: 700;
   max-width: 14ch;
+  line-height: 1.25;
 }
 
 .sb-s11 .run-controls {
@@ -5447,15 +5637,17 @@
 }
 
 .sb-s11.playing .section-head {
-  animation: sbTechIn 0.72s var(--ease) 0.2s both;
+  animation: sbS11HeadIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
-@keyframes sbTechIn {
+@keyframes sbS11HeadIn {
   from {
-    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    transform: translateY(16px);
   }
   to {
-    clip-path: inset(0);
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -13956,8 +14148,35 @@
   .sb-s08-journey .sb-jrn-loop-path,
   .sb-s11 .sb-s11-confirm-beacon,
   .sb-s11 .sb-s11-check,
-  .sb-s11 .sb-s11-detail-strip {
+  .sb-s11 .sb-s11-detail-strip,
+  .sb-s11.playing .section-head,
+  .sb-s11.playing .node {
     animation: none !important;
+  }
+
+  .sb-s11 .sb-s11-bg-base,
+  .sb-s11 .sb-s11-bg-neon-glow,
+  .sb-s11 .sb-s11-bg-publish-glow,
+  .sb-s11 .schedule,
+  .sb-s11 .sb-s11-neon-sparkle {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .sb-s11 .sb-s11-star,
+  .sb-s11 .sb-s11-neon-sparkle {
+    animation: none !important;
+  }
+
+  .sb-s11 .sb-s11-star {
+    opacity: var(--s-max, 0.4) !important;
+    transform: translate(-50%, -50%) !important;
+  }
+
+  .sb-s11 .sb-s11-neon-sparkle {
+    opacity: 0.55 !important;
+    transform: translate(-50%, -50%) !important;
   }
 
   .sb-s05 .sb-shelf-dim-backdrop,

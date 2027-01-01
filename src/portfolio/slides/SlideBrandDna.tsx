@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Check, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import type { SlideRenderProps } from './EditorialShared';
 import { OFFICIAL_SOBATBUNDA_LOGO_SRC } from './SlideWhySobatBunda';
+import { useSyncedState } from '../SlideSyncContext';
 import './brandStory.css';
 
 interface AnatomyItem {
@@ -153,7 +154,7 @@ export const SlideBrandDna: React.FC<SlideRenderProps> = ({
   visitEpoch,
 }) => {
   const [ready, setReady] = useState<boolean>(false);
-  const [activeOrder, setActiveOrder] = useState<number>(0); // 0 = overview (all legible), 1..5 = focused
+  const [activeOrder, setActiveOrder] = useSyncedState<number>('activeOrder', 0); // 0 = overview (all legible), 1..5 = focused
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [pointerLines, setPointerLines] = useState<PointerLine[]>([]);
   const [bottomDot, setBottomDot] = useState<{ x: number; y: number } | null>(null);

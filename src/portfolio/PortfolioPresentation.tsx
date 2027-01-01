@@ -56,8 +56,11 @@ import { SlideRecommendations } from './slides/SlideRecommendations';
 import { SlideProjectSynthesis } from './slides/SlideProjectSynthesis';
 import { Maximize2, Minimize2, Presentation, X } from 'lucide-react';
 import { PresenterView } from './PresenterView';
+import { SlideSyncProvider } from './SlideSyncContext';
 import {
   type PresentationMode,
+  type SlideActionEvent,
+  type SlideStatesMap,
   buildAudienceUrl,
   buildNormalPortfolioUrl,
   buildPresenterUrl,
@@ -68,8 +71,12 @@ import {
   isEditableTarget,
   normalizeSlideStep,
   parsePresentationMode,
+  patchSlideStatesMap,
   readSessionSnapshot,
+  sanitizeSlideStates,
 } from './presenterSync';
+
+const EMPTY_SLIDE_STATE: Record<string, unknown> = {};
 
 const TOTAL_SLIDES = PORTFOLIO_SLIDES.length;
 
@@ -222,7 +229,19 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
   const [flowRunning, setFlowRunning] = useState<boolean>(false);
   const [notesOpen, setNotesOpen] = useState<boolean>(false);
   const [indexOpen, setIndexOpen] = useState<boolean>(false);
-  const [lightbox, setLightbox] = useState<LightboxPayload | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxPayload | null>(() => {
+    if (initialModeMeta.mode === 'audience' && initialModeMeta.sessionId) {
+      return (readSessionSnapshot(initialModeMeta.sessionId)?.lightbox as LightboxPayload | null) ?? null;
+    }
+    return null;
+  });
+  const [slideStates, setSlideStates] = useState<SlideStatesMap>(() => {
+    if (initialModeMeta.mode === 'audience' && initialModeMeta.sessionId) {
+      return readSessionSnapshot(initialModeMeta.sessionId)?.slideStates ?? {};
+    }
+    return {};
+  });
+  const [lastSlideAction, setLastSlideAction] = useState<SlideActionEvent | null>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   const deckRef = useRef<HTMLElement | null>(null);
@@ -467,6 +486,8 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
       audienceSeqRef.current = initialSnap.seq;
       audienceReplayRef.current = initialSnap.replayEpoch;
       setBlackScreen(initialSnap.blackScreen);
+      setSlideStates(sanitizeSlideStates(initialSnap.slideStates));
+      setLightbox((initialSnap.lightbox as LightboxPayload | null) ?? null);
       if (initialSnap.slideIndex >= 0 && initialSnap.slideIndex < TOTAL_SLIDES) {
         setCurrentIdx(initialSnap.slideIndex);
         setSlideStep(normalizeSlideStep(PORTFOLIO_SLIDES[initialSnap.slideIndex]?.id, initialSnap.slideStep));
@@ -478,6 +499,12 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
         if (payload.seq < audienceSeqRef.current) return;
         audienceSeqRef.current = payload.seq;
         setBlackScreen(payload.blackScreen);
+        if (payload.slideStates !== undefined) {
+          setSlideStates(sanitizeSlideStates(payload.slideStates));
+        }
+        if (payload.lightbox !== undefined) {
+          setLightbox((payload.lightbox as LightboxPayload | null) ?? null);
+        }
 
         if (payload.slideIndex >= 0 && payload.slideIndex < TOTAL_SLIDES) {
           const nextStep = normalizeSlideStep(
@@ -486,6 +513,9 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           );
           if (payload.slideIndex !== currentIdxRef.current) {
             goRef.current(payload.slideIndex, nextStep);
+            if (payload.lightbox) {
+              setLightbox(payload.lightbox as LightboxPayload);
+            }
           } else {
             if (nextStep !== slideStepRef.current) {
               setSlideStep(nextStep);
@@ -496,9 +526,31 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
           }
         }
         audienceReplayRef.current = payload.replayEpoch;
+      } else if (payload.type === 'PATCH_SLIDE_STATE') {
+        if (payload.seq < audienceSeqRef.current) return;
+        audienceSeqRef.current = payload.seq;
+        setSlideStates((prev) =>
+          patchSlideStatesMap(prev, payload.slideId, payload.key, payload.value)
+        );
+      } else if (payload.type === 'SYNC_LIGHTBOX') {
+        if (payload.seq < audienceSeqRef.current) return;
+        audienceSeqRef.current = payload.seq;
+        setLightbox((payload.lightbox as LightboxPayload | null) ?? null);
+      } else if (payload.type === 'TRIGGER_SLIDE_ACTION') {
+        if (payload.seq < audienceSeqRef.current) return;
+        audienceSeqRef.current = payload.seq;
+        setLastSlideAction({
+          actionId: payload.actionId,
+          slideId: payload.slideId,
+          name: payload.name,
+          payload: payload.payload,
+        });
       } else if (payload.type === 'END_SESSION') {
         clearSessionSnapshot(sessionId);
         setBlackScreen(false);
+        setLightbox(null);
+        setSlideStates({});
+        setLastSlideAction(null);
         setSessionId(null);
         setViewMode('normal');
         if (typeof window !== 'undefined') {
@@ -753,19 +805,26 @@ export const PortfolioPresentation: React.FC<PortfolioPresentationProps> = ({
             aria-label={`Slide ${slide.number}: ${slide.shortTitle}`}
           >
             {shouldMount && (
-              <SlideComp
-                isActive={isCurrent}
-                visitEpoch={visitEpoch}
-                onGoToSlide={go}
-                onOpenLightbox={setLightbox}
-                liveArticles={verifiedArticles}
-                isLiveArticles={isLiveArticles}
-                flowRunning={flowRunning}
-                onRunFlow={runFlowOnSlide11}
-                isLightboxOpen={Boolean(lightbox)}
-                activeStep={isCurrent ? slideStep : 0}
-                onSelectStep={isCurrent ? handleSelectSlideStep : undefined}
-              />
+              <SlideSyncProvider
+                mode={isAudienceMode ? 'audience' : 'normal'}
+                slideId={slide.id}
+                slideState={isAudienceMode ? slideStates[slide.id] || EMPTY_SLIDE_STATE : EMPTY_SLIDE_STATE}
+                lastAction={isAudienceMode ? lastSlideAction : null}
+              >
+                <SlideComp
+                  isActive={isCurrent}
+                  visitEpoch={visitEpoch}
+                  onGoToSlide={isAudienceMode ? () => {} : go}
+                  onOpenLightbox={isAudienceMode ? () => {} : setLightbox}
+                  liveArticles={verifiedArticles}
+                  isLiveArticles={isLiveArticles}
+                  flowRunning={flowRunning}
+                  onRunFlow={runFlowOnSlide11}
+                  isLightboxOpen={Boolean(lightbox)}
+                  activeStep={isCurrent ? slideStep : 0}
+                  onSelectStep={isCurrent && !isAudienceMode ? handleSelectSlideStep : undefined}
+                />
+              </SlideSyncProvider>
             )}
           </section>
         );

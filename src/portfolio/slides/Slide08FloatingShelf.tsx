@@ -5,6 +5,7 @@ import {
   type SupplierComparisonItem,
 } from '../portfolioData';
 import { formatIdr, type SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import { ShelfPackagingArt } from './ShelfPackagingArt';
 import { ProteinDoodle } from './ProteinDoodle';
 
@@ -57,10 +58,10 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
   const topShelfRows = useMemo(() => catalogRows.slice(0, 6), [catalogRows]);
   const bottomShelfRows = useMemo(() => catalogRows.slice(6, 12), [catalogRows]);
 
-  const [spotlightSlug, setSpotlightSlug] = useState<string | null>(null);
+  const [spotlightSlug, setSpotlightSlug] = useSyncedState<string | null>('spotlightSlug', null);
   const [isSpotlightClosing, setIsSpotlightClosing] = useState<boolean>(false);
-  const [galleryIdx, setGalleryIdx] = useState<number>(0);
-  const [activePkgSlug, setActivePkgSlug] = useState<string | null>(null);
+  const [galleryIdx, setGalleryIdx] = useSyncedState<number>('galleryIdx', 0);
+  const [activePkgSlug, setActivePkgSlug] = useSyncedState<string | null>('activePkgSlug', null);
   const [closingPkgSlug, setClosingPkgSlug] = useState<string | null>(null);
 
   const closePkgTimerRef = useRef<number | null>(null);

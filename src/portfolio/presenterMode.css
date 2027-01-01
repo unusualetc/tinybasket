@@ -40,6 +40,16 @@
   background: #05070b;
 }
 
+.sb-audience-mode .sb-scene {
+  pointer-events: none;
+  user-select: none;
+}
+
+.sb-audience-mode .sb-modal-backdrop,
+.sb-audience-mode .sb-modal-close {
+  pointer-events: none;
+}
+
 .sb-audience-fs-btn {
   position: fixed;
   top: 16px;
@@ -376,7 +386,7 @@
   width: 1440px;
   height: 810px;
   transform-origin: 0 0;
-  pointer-events: none;
+  pointer-events: auto;
   overflow: hidden;
   contain: layout paint;
   isolation: isolate;
@@ -392,7 +402,84 @@
   position: absolute;
   inset: 0;
   visibility: visible;
-  pointer-events: none;
+  pointer-events: auto;
+}
+
+.sb-pv-stage-inner .sb-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+}
+
+.sb-pv-extlink-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(188, 228, 244, 0.34);
+  background: rgba(13, 39, 78, 0.96);
+  color: #fff7e8;
+  font-size: 12px;
+}
+
+.sb-pv-extlink-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sb-pv-extlink-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #bce4f4;
+}
+
+.sb-pv-extlink-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-pv-extlink-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #fcc4c4;
+  color: #6b1f2b;
+  font-weight: 800;
+  font-size: 11.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sb-pv-extlink-open:hover {
+  background: #fff7e8;
+}
+
+.sb-pv-extlink-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(188, 228, 244, 0.28);
+  background: transparent;
+  color: #fff7e8;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sb-pv-extlink-close:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .sb-pv-stage-blackout {

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, FileImage, ShoppingCart, X } from 'lucide-react';
 import { KEYNOTE_ASSETS } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import './analyticsControlRoom.css';
 
 type SimEventId = 'page_view' | 'article_view' | 'view_item' | 'add_to_cart';
@@ -159,12 +160,12 @@ const Ga4LogoMark: React.FC = () => (
 );
 
 export const SlideAnalyticsControlRoom: React.FC<SlideRenderProps> = ({ isActive }) => {
-  const [activeEvent, setActiveEvent] = useState<SimEventId>('page_view');
-  const [pulseKey, setPulseKey] = useState<number>(0);
+  const [activeEvent, setActiveEvent] = useSyncedState<SimEventId>('activeEvent', 'page_view');
+  const [pulseKey, setPulseKey] = useSyncedState<number>('pulseKey', 0);
   const [isPulsing, setIsPulsing] = useState<boolean>(false);
-  const [viewer, setViewer] = useState<ViewerKind>(null);
-  const [gscTab, setGscTab] = useState<'overview' | 'sitemap'>('overview');
-  const [ga4Tab, setGa4Tab] = useState<'realtime' | 'datastream'>('realtime');
+  const [viewer, setViewer] = useSyncedState<ViewerKind>('viewer', null);
+  const [gscTab, setGscTab] = useSyncedState<'overview' | 'sitemap'>('gscTab', 'overview');
+  const [ga4Tab, setGa4Tab] = useSyncedState<'realtime' | 'datastream'>('ga4Tab', 'realtime');
   const [autoPausedUntil, setAutoPausedUntil] = useState<number>(0);
 
   const pulseTimerRef = useRef<number | null>(null);

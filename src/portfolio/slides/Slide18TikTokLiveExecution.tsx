@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { Heart, Maximize2, RefreshCw, ShoppingBag } from 'lucide-react';
 import { KEYNOTE_ASSETS } from '../portfolioData';
 import {
@@ -12,6 +12,7 @@ import {
   LivePerformancePassport,
 } from './LivePerformancePassport';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import './liveChronicle.css';
 
 interface LiveCommentItem {
@@ -65,8 +66,8 @@ const EDITORIAL_BEATS = [
 ] as const;
 
 export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({ isActive }) => {
-  const [activeBeatId, setActiveBeatId] = useState<(typeof EDITORIAL_BEATS)[number]['id']>('concept');
-  const [passportOpen, setPassportOpen] = useState(false);
+  const [activeBeatId, setActiveBeatId] = useSyncedState<(typeof EDITORIAL_BEATS)[number]['id']>('activeBeatId', 'concept');
+  const [passportOpen, setPassportOpen] = useSyncedState<boolean>('passportOpen', false);
   const passportTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const { status, derived, isStale, errorMessage, refresh } = useLiveChronicle();

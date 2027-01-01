@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import {
   JourneyAmbientScenery,
   StopIllustration,
@@ -86,8 +87,8 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, visitEpoch }) => {
-  const [targetIdx, setTargetIdx] = useState<number>(0);
-  const [arrivedIdx, setArrivedIdx] = useState<number>(0);
+  const [targetIdx, setTargetIdx] = useSyncedState<number>('targetIdx', 0);
+  const [arrivedIdx, setArrivedIdx] = useSyncedState<number>('arrivedIdx', 0);
   const [isMoving, setIsMoving] = useState<boolean>(false);
   const [bubbleVisible, setBubbleVisible] = useState<boolean>(true);
   const [arrivalPulseEpoch, setArrivalPulseEpoch] = useState<number>(0);

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import momacyDailyMockupImg from '../../assets/images/momacy_daily_mockup_1798374165065.jpg';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import './finalSlides.css';
 
 type ViewMode = 'compare' | 'before' | 'after';
@@ -77,8 +78,8 @@ export const SlideMomacyReimagined: React.FC<SlideRenderProps> = ({
   isActive,
   visitEpoch,
 }) => {
-  const [mode, setMode] = useState<ViewMode>('compare');
-  const [revealed, setRevealed] = useState<boolean>(false);
+  const [mode, setMode] = useSyncedState<ViewMode>('viewMode', 'compare');
+  const [revealed, setRevealed] = useSyncedState<boolean>('revealed', false);
   const timerRef = useRef<number | null>(null);
 
   const playReveal = useCallback(() => {

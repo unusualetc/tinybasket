@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { PORTFOLIO_SLIDES } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 import './finalSlides.css';
 
 interface RecommendationStage {
@@ -64,7 +65,7 @@ const RECOMMENDATION_STAGES: RecommendationStage[] = [
 export const SlideRecommendations: React.FC<SlideRenderProps> = ({
   onGoToSlide,
 }) => {
-  const [focusedId, setFocusedId] = useState<RecommendationStage['id'] | null>(null);
+  const [focusedId, setFocusedId] = useSyncedState<RecommendationStage['id'] | null>('focusedStageId', null);
 
   return (
     <div className="sb-wn-slide" data-interactive="true">

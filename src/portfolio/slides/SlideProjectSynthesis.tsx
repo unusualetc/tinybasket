@@ -5,6 +5,7 @@ import {
   getArticleCategorySummary,
 } from '../portfolioData';
 import type { SlideRenderProps } from './EditorialShared';
+import { useSyncedState } from '../SlideSyncContext';
 
 interface SynthStar {
   id: number;
@@ -60,8 +61,8 @@ export const SlideProjectSynthesis: React.FC<SlideRenderProps> = ({
   isLiveArticles,
 }) => {
   const [phase, setPhase] = useState<'outer' | 'converged'>('converged');
-  const [replayCount, setReplayCount] = useState(0);
-  const [focusedCourse, setFocusedCourse] = useState<string | null>(null);
+  const [replayCount, setReplayCount] = useSyncedState<number>('replayCount', 0);
+  const [focusedCourse, setFocusedCourse] = useSyncedState<string | null>('focusedCourse', null);
   const timerRef = useRef<number | null>(null);
 
   const articleSummary = useMemo(
