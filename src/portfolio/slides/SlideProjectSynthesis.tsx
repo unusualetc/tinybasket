@@ -213,7 +213,6 @@ export const SlideProjectSynthesis: React.FC<SlideRenderProps> = ({
       >
         <header className="sb-synth-head">
           <div>
-            <div className="sb-synth-eyebrow">05 · Grand Synthesis · Callback to Slide 04</div>
             <h2 className="sb-synth-title">
               <span className="maskword">
                 <span>Three Courses. One Storefront.</span>

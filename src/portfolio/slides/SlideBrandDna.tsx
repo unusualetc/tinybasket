@@ -333,10 +333,9 @@ export const SlideBrandDna: React.FC<SlideRenderProps> = ({
         </svg>
       </div>
 
-      {/* Minimal editorial header (redundant upper-right subtitle removed) */}
+      {/* Minimal editorial header */}
       <header className="sb-bs-head">
         <div>
-          <p className="sb-bs-kicker">Brand Guidelines</p>
           <h2 className="sb-bs-title">Our Brand DNA.</h2>
         </div>
       </header>

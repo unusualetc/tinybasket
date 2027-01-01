@@ -827,7 +827,6 @@ export const Slide02MeetTeam: React.FC<SlideRenderProps> = ({ isActive }) => {
 
       <div className="sb-team-canvas">
         <header className="sb-team-head">
-          <div className="kicker sb-team-eyebrow">TEAM UNUSUAL · MEET THE TEAM</div>
           <h2>
             <span className="maskword">
               <span style={{ '--i': 0 } as React.CSSProperties}>The people</span>

@@ -18,7 +18,7 @@
   color: var(--wine, #6b1f2b);
   display: flex;
   flex-direction: column;
-  padding: clamp(60px, 7vh, 78px) clamp(28px, 4.6vw, 72px) clamp(58px, 6.8vh, 74px);
+  padding: clamp(68px, 8.6vh, 84px) clamp(28px, 4.6vw, 72px) clamp(58px, 6.8vh, 74px);
   box-sizing: border-box;
   overflow: hidden;
 }

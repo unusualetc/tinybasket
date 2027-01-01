@@ -276,7 +276,6 @@ export const Slide09BuyerPersona: React.FC<SlideRenderProps> = ({ isActive }) =>
         {/* Scrapbook Header */}
         <header className="sb-sc-head">
           <div>
-            <div className="kicker sb-sc-eyebrow">MEET OUR AUDIENCE</div>
             <h2 className="sb-sc-title">
               <span className="maskword">
                 <span style={{ '--i': 0 } as React.CSSProperties}>Our Buyer</span>

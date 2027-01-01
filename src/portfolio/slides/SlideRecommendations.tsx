@@ -71,7 +71,6 @@ export const SlideRecommendations: React.FC<SlideRenderProps> = ({
     <div className="sb-wn-slide" data-interactive="true">
       <header className="sb-fs-head">
         <div>
-          <p className="sb-fs-kicker">Strategic Roadmap · Untuk Pemilik MOMACY</p>
           <h2 className="sb-fs-title">What&apos;s Next for MOMACY?</h2>
           <p className="sb-fs-sub">
             Tiga rekomendasi tindak lanjut yang terhubung langsung dengan hasil audit Slide 27.

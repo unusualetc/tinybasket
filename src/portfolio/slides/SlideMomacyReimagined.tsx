@@ -118,9 +118,8 @@ export const SlideMomacyReimagined: React.FC<SlideRenderProps> = ({
     <div className="sb-mr-slide" data-interactive="true">
       <header className="sb-fs-head">
         <div>
-          <p className="sb-fs-kicker">Brand Concept Proposal · Conceptual</p>
           <h2 className="sb-fs-title">MOMACY, Reimagined.</h2>
-          <p className="sb-fs-sub">Usulan pengembangan identitas merek MOMACY.</p>
+          <p className="sb-fs-sub">Konsep usulan pengembangan identitas merek MOMACY.</p>
         </div>
 
         <div className="sb-mr-head-controls">

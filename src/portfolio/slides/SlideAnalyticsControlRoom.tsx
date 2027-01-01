@@ -245,7 +245,6 @@ export const SlideAnalyticsControlRoom: React.FC<SlideRenderProps> = ({ isActive
     <div className={`sb-acr-shell ${isActive ? 'is-running' : ''}`}>
       {/* Slide Title Block */}
       <header className="sb-acr-header">
-        <p className="sb-acr-eyebrow">Google Ads &amp; Analytics · Measurement Infrastructure</p>
         <h2 className="sb-acr-title">
           Houston, We Have <span className="sb-acr-title-accent">Data.</span>
         </h2>

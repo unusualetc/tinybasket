@@ -128,7 +128,6 @@ export const Slide04DigitalEcosystem: React.FC<SlideRenderProps> = ({
         {/* 1. Upper Slide Headline Across Full Exhibition Width */}
         <header className="sb-eco-top sb-eco-top-with-flow">
           <div>
-            <div className="kicker sb-eco-eyebrow">OUR DIGITAL ECOSYSTEM</div>
             <h2>
               <span className="maskword">
                 <span style={{ '--i': 0 } as React.CSSProperties}>{headlinePrefix}</span>

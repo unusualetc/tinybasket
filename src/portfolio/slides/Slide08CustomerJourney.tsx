@@ -433,7 +433,6 @@ export const Slide08CustomerJourney: React.FC<SlideRenderProps> = ({ isActive, v
       {/* Compact Editorial Slide Title */}
       <header className="sb-jrn-head">
         <div>
-          <div className="sb-jrn-eyebrow">THE CUSTOMER JOURNEY</div>
           <h2 className="sb-jrn-title">
             <span className="maskword">
               <span>How Parents Meet SobatBunda</span>

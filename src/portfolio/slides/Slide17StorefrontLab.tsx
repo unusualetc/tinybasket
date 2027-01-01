@@ -439,7 +439,6 @@ export const Slide17StorefrontLab: React.FC<SlideRenderProps> = ({ isActive, vis
       {/* 1. Compact Exhibition Header (Preserves Title, Authentic Badge & TikTok Shop CTA) */}
       <header className="sb-lab-head">
         <div className="sb-lab-head-titlewrap">
-          <div className="sb-lab-eyebrow">STOREFRONT &amp; CATALOG OPTIMIZATION</div>
           <h2 className="sb-lab-title">
             <span className="maskword">
               <span>Helping Parents Spot Every Variant</span>

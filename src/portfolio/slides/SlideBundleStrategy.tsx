@@ -95,7 +95,6 @@ export const SlideBundleStrategy: React.FC<SlideRenderProps> = ({ isActive }) =>
   return <div className="bundle-slide" data-interactive="true">
     <header className="bundle-header">
       <div>
-        <span className="bundle-eyebrow">04 · Bundle &amp; Pricing Strategy</span>
         <h2>
           <span className="maskword"><span>Value Bundles</span></span>{' '}
           <span className="maskword"><span>for Daily MPASI</span></span>

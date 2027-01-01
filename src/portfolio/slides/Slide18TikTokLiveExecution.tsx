@@ -117,7 +117,7 @@ export const Slide18TikTokLiveExecution: React.FC<SlideRenderProps> = ({ isActiv
     >
       <header className="sb-tlive-head">
         <div>
-          <div className="sb-tlive-eyebrow">13 · The LIVE Chronicle · Official UTS Session</div>
+          <div className="sb-tlive-eyebrow">Official UTS Session</div>
           <h2 className="sb-tlive-title">
             <span className="maskword">
               <span>The Day We Went LIVE.</span>

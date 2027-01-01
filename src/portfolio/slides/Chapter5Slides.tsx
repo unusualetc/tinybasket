@@ -30,7 +30,6 @@ export const Slide19EvidenceGallery: React.FC<SlideRenderProps> = ({ onOpenLight
     <div className="sb-stage sb-ev-stage" data-interactive="true">
       <div className="sb-stage-head border-b border-[#BCE4F4]/25 pb-3.5">
         <div>
-          <div className="kicker text-[#BCE4F4]">05 · Production Evidence</div>
           <h2 className="sb-stage-title text-[#FFF7E8]">Authenticated Project Archive</h2>
         </div>
         <div className="flex items-center gap-3 text-xs font-bold">

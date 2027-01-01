@@ -405,7 +405,6 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
         {/* 1. Minimal Concept-Store Header */}
         <header className="sb-shelf-head">
           <div className="sb-shelf-head-left">
-            <div className="kicker sb-shelf-eyebrow">MOMACY × SOBATBUNDA</div>
             <h2 className="sb-shelf-title">
               <span className="maskword">
                 <span style={{ '--i': 0 } as React.CSSProperties}>Our Product</span>
@@ -416,12 +415,12 @@ export const Slide08FloatingShelf: React.FC<SlideRenderProps> = ({ isActive }) =
                 </span>
               </span>
             </h2>
-            <p className="sb-shelf-subtitle">12 varian produk MPASI dalam 24 SKU.</p>
+            <p className="sb-shelf-subtitle">12 varian MPASI Momacy (10 Kremesan &amp; 2 Abon) dalam 24 SKU.</p>
           </div>
 
           <div className="sb-shelf-head-right">
             <span className="text-xs font-bold tracking-wide text-[#052C65]/75">
-              Harga Jual TikTok Shop · 10 Kremesan &amp; 2 Abon
+              Harga Jual TikTok Shop
             </span>
           </div>
         </header>

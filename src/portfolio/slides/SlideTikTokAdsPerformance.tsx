@@ -202,7 +202,6 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
       <div className="ads-slide ads-plan" data-interactive="true">
         <header className="ads-header">
           <div>
-            <div className="ads-eyebrow">04 · Paid Media · TikTok Ads Only</div>
             <h2>
               TikTok Ads <em>Performance</em>
             </h2>
@@ -371,11 +370,9 @@ export const SlideTikTokAdsPerformance: React.FC<SlideRenderProps> = ({ isActive
     <div className="ads-slide" data-interactive="true">
       <header className="ads-header">
         <div>
-          <div className="ads-eyebrow">04 · Paid Media · TikTok Ads</div>
           <h2>
             TikTok Ads <em>Performance</em>
           </h2>
-          <p>TikTok Ads — Performa Kampanye Aktual</p>
         </div>
         <div className="ads-controls">
           <span className="ads-status-note">

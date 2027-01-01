@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(46px, 5.8vh, 62px) clamp(20px, 3.8vw, 56px) clamp(64px, 8.8vh, 82px);
+  padding: clamp(66px, 8.4vh, 80px) clamp(20px, 3.8vw, 56px) clamp(64px, 8.8vh, 82px);
   box-sizing: border-box;
   isolation: isolate;
 }

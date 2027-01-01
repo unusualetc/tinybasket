@@ -224,7 +224,7 @@
 
 .sb-brand {
   position: absolute;
-  top: 3vh;
+  top: 2.3vh;
   left: 4vw;
   display: flex;
   gap: 9px;
@@ -235,13 +235,13 @@
 }
 
 .sb-brand img {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
 }
 
 .sb-tl {
   position: absolute;
-  top: 3.6vh;
+  top: 2.7vh;
   right: 4vw;
   display: flex;
   gap: 14px;
@@ -1718,8 +1718,8 @@
 
 .sb-s04-eco .sb-eco-shell {
   position: absolute;
-  top: 6.4vh;
-  bottom: 7.4vh;
+  top: 8.6vh;
+  bottom: 7.6vh;
   left: 6vw;
   right: 6vw;
   max-width: 1320px;
@@ -7439,8 +7439,8 @@
  * ============================================================================ */
 .sb-s08-journey .sb-jrn-canvas {
   position: absolute;
-  top: 6.4vh;
-  bottom: 7.4vh;
+  top: 8.6vh;
+  bottom: 7.6vh;
   left: 4vw;
   right: 4vw;
   display: flex;
@@ -8573,7 +8573,7 @@
  * ============================================================================ */
 .sb-s17-storefront .sb-lab-canvas {
   position: absolute;
-  top: 6.4vh;
+  top: 8.4vh;
   bottom: 7.8vh;
   left: 3.8vw;
   right: 3.8vw;
@@ -9598,7 +9598,7 @@
 
 .sb-s12-blog .sb-ba-canvas {
   position: absolute;
-  top: 7.4vh;
+  top: 8.8vh;
   bottom: 8.2vh;
   left: 4vw;
   right: 4vw;
@@ -10588,8 +10588,8 @@
 
 .sb-s13-seo .sb-kit-canvas {
   position: absolute;
-  top: 6.8vh;
-  bottom: 7.4vh;
+  top: 8.6vh;
+  bottom: 7.6vh;
   left: 3.6vw;
   right: 3.6vw;
   max-width: 1460px;
@@ -11457,7 +11457,7 @@
 
 .sb-s18-tiktok .sb-tlive-canvas {
   position: absolute;
-  top: 7vh;
+  top: 8.8vh;
   bottom: 7.8vh;
   left: 4.4vw;
   right: 4.4vw;
@@ -13830,7 +13830,7 @@
     font-size: clamp(24px, 4vw, 46px);
   }
   .sb-s04-eco .sb-eco-shell {
-    top: 6.4vh;
+    top: 8.2vh;
     bottom: 7.8vh;
     gap: 10px;
   }
@@ -13866,7 +13866,7 @@
     font-size: 24px;
   }
   .sb-s05 .sb-shelf-stage {
-    top: 7.4vh;
+    top: 8.4vh;
     bottom: 8vh;
     gap: 6px;
   }
@@ -13900,7 +13900,7 @@
     font-size: 10.5px;
   }
   .sb-s09-scrapbook .sb-sc-canvas {
-    top: 7.4vh;
+    top: 8.4vh;
     bottom: 8vh;
     gap: 6px;
   }
@@ -13917,7 +13917,7 @@
     font-size: 10px;
   }
   .sb-s08-journey .sb-jrn-canvas {
-    top: 6.2vh;
+    top: 8.2vh;
     bottom: 7vh;
     gap: 5px;
   }
@@ -13943,7 +13943,7 @@
     font-size: 10.5px;
   }
   .sb-s17-storefront .sb-lab-canvas {
-    top: 5.8vh;
+    top: 8vh;
     bottom: 7.4vh;
     gap: 8px;
   }
@@ -14009,7 +14009,7 @@
     padding: 4px 2px;
   }
   .sb-s18-tiktok .sb-tlive-canvas {
-    top: 7.4vh;
+    top: 8.4vh;
     bottom: 8vh;
     gap: 8px;
   }
@@ -15723,7 +15723,7 @@
 .sb-rec-canvas,
 .sb-synth-canvas {
   position: absolute;
-  top: 7.6vh;
+  top: 9vh;
   bottom: 8.6vh;
   left: 4.8vw;
   right: 4.8vw;
@@ -18485,8 +18485,8 @@
 }
 
 .sb-s09-scrapbook.sb-s07-editorial .sb-sc-canvas {
-  top: 6.4vh;
-  bottom: 7.4vh;
+  top: 8.6vh;
+  bottom: 7.6vh;
   left: 3.4vw;
   right: 3.4vw;
   max-width: 1520px;
@@ -19118,8 +19118,8 @@
     --sc-body-h: clamp(270px, 54vh, 360px);
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-canvas {
-    top: 6vh;
-    bottom: 7.2vh;
+    top: 8.2vh;
+    bottom: 7.4vh;
     gap: 6px;
   }
   .sb-s09-scrapbook.sb-s07-editorial .sb-sc-collage-stage {
@@ -20545,7 +20545,7 @@
 }
 
 .sb-s05 .sb-shelf-stage {
-  top: 7.4vh;
+  top: 8.8vh;
   bottom: 8.2vh;
   max-width: 1460px;
   gap: clamp(8px, 1.25vh, 16px);

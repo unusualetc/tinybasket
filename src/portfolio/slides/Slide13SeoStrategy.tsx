@@ -521,14 +521,12 @@ export const Slide13SeoStrategy: React.FC<SlideRenderProps> = ({
       {/* Minimal Editorial Header */}
       <header className="sb-kit-head">
         <div className="sb-kit-head-left">
-          <div className="sb-kit-eyebrow">OUR RECIPE FOR ORGANIC GROWTH</div>
           <div className="sb-kit-title-row">
             <h2 className="sb-kit-title">
               <span className="maskword">
                 <span>Six Ingredients Behind Discovery</span>
               </span>
             </h2>
-            <p className="sb-kit-tagline">Enam bahan SEO yang diracik perlahan saat presentasi.</p>
           </div>
         </div>
 

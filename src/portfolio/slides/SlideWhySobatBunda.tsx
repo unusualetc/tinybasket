@@ -166,7 +166,6 @@ export const SlideWhySobatBunda: React.FC<SlideRenderProps> = ({
       {/* Header */}
       <header className="sb-bs-head">
         <div>
-          <p className="sb-bs-kicker">Brand Story</p>
           <h2 className="sb-bs-title">Why SobatBunda?</h2>
         </div>
 

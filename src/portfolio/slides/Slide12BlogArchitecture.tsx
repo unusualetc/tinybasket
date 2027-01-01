@@ -276,7 +276,6 @@ export const Slide12BlogArchitecture: React.FC<SlideRenderProps> = ({
       {/* 1. Editorial Masthead */}
       <header className="sb-ba-head">
         <div className="sb-ba-head-copy">
-          <div className="sb-ba-eyebrow">THE EDITORIAL ECOSYSTEM · /ARTIKEL</div>
           <h2 className="sb-ba-title">
             <span className="maskword">
               <span>

@@ -67,9 +67,8 @@ export const SlideLiveJourney: React.FC<SlideRenderProps> = ({ isActive }) => {
     >
       <header className="sb-lj-head">
         <div>
-          <p className="sb-lj-eyebrow">The LIVE Chronicle · {derived.periodLabel}</p>
           <h2 className="sb-lj-title">Beyond the Exam.</h2>
-          <p className="sb-lj-sub">Rekap TikTok LIVE selama satu semester.</p>
+          <p className="sb-lj-sub">Rekap TikTok LIVE · {derived.periodLabel}</p>
         </div>
 
         <div className="sb-lj-head-right">

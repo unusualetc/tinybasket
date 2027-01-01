@@ -21,7 +21,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(58px, 8.6vh, 92px) clamp(28px, 5vw, 84px) clamp(68px, 10.6vh, 106px);
+  padding: clamp(72px, 9.2vh, 96px) clamp(28px, 5vw, 84px) clamp(68px, 10.6vh, 106px);
   box-sizing: border-box;
   overflow: hidden;
   cursor: pointer;
@@ -789,7 +789,7 @@
 
 @media (max-height: 700px) {
   .sb-s21-stage {
-    padding-top: 52px;
+    padding-top: 68px;
     padding-bottom: 62px;
   }
 

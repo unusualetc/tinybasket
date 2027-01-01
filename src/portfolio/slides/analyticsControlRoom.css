@@ -32,7 +32,7 @@
 .sb-acr .sb-acr-shell {
   position: absolute;
   inset: 0;
-  padding: clamp(44px, 5.4vh, 62px) clamp(14px, 2.4vw, 38px) clamp(54px, 7vh, 72px);
+  padding: clamp(64px, 8.4vh, 80px) clamp(14px, 2.4vw, 38px) clamp(54px, 7vh, 72px);
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -193,7 +193,6 @@ export const SlideProjectEvaluation: React.FC<SlideRenderProps> = ({
     <div className="sb-bn-slide" data-interactive="true">
       <header className="sb-fs-head">
         <div>
-          <p className="sb-fs-kicker">Bottleneck Audit · Ecosystem Review</p>
           <h2 className="sb-fs-title">Where Can We Improve?</h2>
           <p className="sb-fs-sub">
             Evaluasi hambatan dalam ekosistem digital SobatBunda.
